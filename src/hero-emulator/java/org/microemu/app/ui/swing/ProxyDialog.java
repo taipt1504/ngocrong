@@ -16,7 +16,6 @@ import java.io.FileReader;
 import java.net.Authenticator;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
-import java.net.PasswordAuthentication;
 import java.net.Proxy;
 import java.net.URL;
 import java.util.Collections;
@@ -50,6 +49,7 @@ import org.microemu.app.util.ProxyInfo;
 import org.microemu.app.util.ProxyManager;
 import org.microemu.util.JadMidletEntry;
 import org.microemu.util.JadProperties;
+import org.microemu.app.util.ProxyAuthenticator;
 
 public class ProxyDialog extends JDialog {
    public Main main;
@@ -526,12 +526,7 @@ public class ProxyDialog extends JDialog {
                   }
 
                   if (proxyinfo.getUsername() != null && !proxyinfo.getUsername().isEmpty()) {
-                     Authenticator.setDefault(new Authenticator() {
-                        @Override
-                        public PasswordAuthentication getPasswordAuthentication() {
-                           return new PasswordAuthentication(proxyinfo.getUsername(), proxyinfo.getPassword().toCharArray());
-                        }
-                     });
+                     Authenticator.setDefault(new ProxyAuthenticator(proxyinfo));
                   }
 
                   URL url = new URL("http://www.google.com");

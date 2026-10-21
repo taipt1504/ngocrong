@@ -8,6 +8,23 @@ luật, chế độ important-only: 729 cảnh báo, 88% là cảnh báo "obfusc
 MicroEmulator 2.0.4 gốc bằng `javap`, giải mã offline ảnh `icon.png`. Đường dẫn dưới đây tương đối với
 `src/dragonboy250/java/nro/` (game) hoặc `src/hero-emulator/java/` (emulator).
 
+## Đã xử lý (2026-10-21)
+
+Phạm vi xử lý theo mục tiêu của bản mod: các tính năng cheat/tự động (G3–G5, G9) là chủ đích của mod nên giữ nguyên.
+Chỉ xử lý những gì có thể dùng làm trojan, theo dõi hoặc lấy cắp tài khoản, và các liên kết lạ.
+
+| Mục | Thay đổi |
+|---|---|
+| G1 | Xoá `ModNotice` cùng các lời gọi trong `AutoThread` và `HeroMod`; xoá `SplashScr.decodeTextFromImageLsb`; xoá bit ẩn trong `resources/icon.png` (giải mã lại ra chuỗi rỗng). Không còn `hunghero.id.vn` / `xtgem.com`. |
+| G2 | Bỏ URL Firebase mặc định của tác giả (`RemoteControlSetupForm`); `FirebaseRemoteControl` chỉ kết nối khi người dùng tự nhập URL `https://` và UserID. Tính năng vẫn giữ (opt-in). |
+| I3 | Xoá `XorCipher` và `StringDecoder` (helper làm rối không được dùng). |
+| E3 | Thêm `org.microemu.app.util.ProxyAuthenticator`: chỉ trả credential cho đúng host/port của proxy. |
+| E5 | `platformRequest` chỉ mở `http`/`https` và phải được người dùng xác nhận. |
+
+Liên kết còn lại trong source đều là chính thức hoặc vô hại: server và website TeaMobi (`*.teamobi.com`,
+`ngocrongonline.com`, IP server game), Indonaga (`dragonball.indonaga.com`), `http://www.google.com` (nút Test proxy),
+`127.0.0.1` (IPC). Jar gốc trong `docs/source/` vẫn chứa payload cũ: chỉ dùng jar build từ `src/`.
+
 ## Kết luận
 
 **Không phát hiện trojan, keylogger hay đánh cắp tài khoản.**

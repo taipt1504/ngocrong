@@ -1,7 +1,5 @@
 package nro;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import javax.microedition.lcdui.Image;
 
 public final class SplashScr extends mScreen {
@@ -29,54 +27,6 @@ public final class SplashScr extends mScreen {
       }
 
       ServerListScreen.connectSelectedServer();
-   }
-
-   public static String decodeTextFromImageLsb(String path) {
-      InputStream inputstream = null;
-
-      try {
-         inputstream = Runtime.getRuntime().getClass().getResourceAsStream(path);
-         if (inputstream == null) {
-            return "Error: Image not found!";
-         }
-
-         Image image = Image.createImage(inputstream);
-         int i = image.getWidth();
-         int j = image.getHeight();
-         int[] aint = new int[i * j];
-         image.getRGB(aint, 0, i, 0, 0, i, j);
-         ByteArrayOutputStream bytearrayoutputstream = new ByteArrayOutputStream();
-         int k = 0;
-         byte b0 = 0;
-
-         for (int l = 0; l < aint.length; l++) {
-            int i1 = aint[l];
-            int j1 = i1 & 1;
-            b0 = (byte)(b0 << 1 | j1);
-            if (++k == 8) {
-               if (b0 == 0) {
-                  break;
-               }
-
-               bytearrayoutputstream.write(b0);
-               k = 0;
-               b0 = 0;
-            }
-         }
-
-         bytearrayoutputstream.close();
-         byte[] abyte = bytearrayoutputstream.toByteArray();
-         return new String(abyte, 0, abyte.length, "UTF-8");
-      } catch (Exception exception1) {
-         return "Error decoding!";
-      } finally {
-         try {
-            if (inputstream != null) {
-               inputstream.close();
-            }
-         } catch (Exception exception) {
-         }
-      }
    }
 
    public SplashScr() {

@@ -44,18 +44,6 @@ public class AutoThread implements Runnable {
                AutoHealNamek.update();
                AutoAttack.updateAttackBoss();
 
-               try {
-                  if (ModNotice.fetchStarted && !ModNotice.noticeLines.isEmpty() && System.currentTimeMillis() - HeroMod.lastAutoChatTime >= 180000L) {
-                     if (ModNotice.noticeLines.size() > 2) {
-                        String s = (String)ModNotice.noticeLines.elementAt(10);
-                        GameScr.gI().chatVip(s);
-                     }
-
-                     HeroMod.lastAutoChatTime = System.currentTimeMillis();
-                  }
-               } catch (Exception exception) {
-               }
-
                if (AutoReconnect.isReturnZone && AutoReconnect.lastMapId == TileMap.mapID && AutoReconnect.lastZoneId != TileMap.zoneID) {
                   Service.gI().requestChangeZone(AutoReconnect.lastZoneId);
                }
@@ -79,8 +67,6 @@ public class AutoThread implements Runnable {
                   AutoDropFilteredItems.useListedBagItems();
                }
             }
-
-            ModNotice.fetchIfDue();
             LockPlayer.update();
          } catch (Exception exception1) {
             GameScr.info1.addInfo("Lỗi Auto: " + exception1.getMessage(), 0);

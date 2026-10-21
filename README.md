@@ -71,7 +71,8 @@ Running the game connects to `112.213.94.23:14445`, `hunghero.id.vn` and `nro-co
 - `fixups_*.py` patch the few spots that are not valid Java; `addthrows.py` restores stripped `throws`;
   `autocast.py` adds casts lost with stripped generics.
 
-Regenerate after editing a mapping. This overwrites `src/*/java`, discarding edits made there:
+Regenerate after editing a mapping. This overwrites `src/*/java`, discarding edits made there, including the security
+fixes listed in `docs/security/AUDIT.md` (they would have to be re-applied):
 
 ```bash
 WORK=/tmp/db-work    tools/decompile/regen_dragonboy.sh

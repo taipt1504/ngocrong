@@ -78,7 +78,6 @@ public class HeroMod {
    public static byte tanSatMoveType;
    public static String bossNames;
    public static byte ttnlMode;
-   public static long lastAutoChatTime;
    public static int proxyPort;
    public static int offMinute;
    public static String proxyHost;
@@ -863,7 +862,6 @@ public class HeroMod {
 
    public void update() {
       AutoMove.update();
-      ModNotice.checkShowNotice();
       XMap.update();
       AutoJoinZone.update();
       KeepTarget.update();

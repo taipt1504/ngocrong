@@ -33,7 +33,8 @@ public class RemoteControlSetupForm implements CommandListener {
 
    static {
       HeroMod.remoteControlMode = 1;
-      HeroMod.firebaseUrl = "https://nro-controller-default-rtdb.firebaseio.com";
+      // no default endpoint: the user must enter their own Firebase database
+      HeroMod.firebaseUrl = "";
       HeroMod.firebaseUserId = "";
 
       try {

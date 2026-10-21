@@ -4,6 +4,8 @@ import java.awt.Desktop;
 import java.awt.Desktop.Action;
 import java.io.InputStream;
 import java.net.URI;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import org.microemu.DisplayComponent;
 import org.microemu.EmulatorContext;
 import org.microemu.device.DeviceDisplay;
@@ -61,14 +63,38 @@ public class SlotEmulatorContext implements EmulatorContext {
    @Override
    public boolean platformRequest(String url) {
       try {
-         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Action.BROWSE)) {
-            Desktop.getDesktop().browse(new URI(url));
+         // only web links, and only after the user agrees: a MIDlet must not open files or other URI handlers
+         URI uri = new URI(url);
+         String scheme = uri.getScheme();
+         if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
             return false;
+         }
+
+         if (confirmOpen(url) && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Action.BROWSE)) {
+            Desktop.getDesktop().browse(uri);
          }
       } catch (Throwable throwable) {
       }
 
       return false;
+   }
+
+   private static boolean confirmOpen(String url) throws Exception {
+      final boolean[] ok = new boolean[1];
+      Runnable ask = new Runnable() {
+         @Override
+         public void run() {
+            ok[0] = JOptionPane.showConfirmDialog(null, "Game muốn mở liên kết:\n" + url + "\n\nMở trong trình duyệt?", "Mở liên kết",
+               JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+         }
+      };
+      if (SwingUtilities.isEventDispatchThread()) {
+         ask.run();
+      } else {
+         SwingUtilities.invokeAndWait(ask);
+      }
+
+      return ok[0];
    }
 
    public SlotEmulatorContext(int id, DisplayComponent component, ClassLoader loader) {

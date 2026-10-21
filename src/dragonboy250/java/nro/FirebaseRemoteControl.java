@@ -88,10 +88,15 @@ public class FirebaseRemoteControl implements Runnable {
       }
    }
 
+   /** Only talk to a database the user configured: an https:// URL and a user id. */
+   static boolean isConfigured() {
+      return HeroMod.firebaseUrl != null && HeroMod.firebaseUrl.startsWith("https://") && HeroMod.firebaseUserId != null && HeroMod.firebaseUserId.length() > 0;
+   }
+
    public void run() {
       while (running) {
          try {
-            if (HeroMod.remoteControlMode == 0) {
+            if (HeroMod.remoteControlMode == 0 && isConfigured()) {
                uploadCharStatus();
                pollChatCommand();
                Thread.sleep(5000L);

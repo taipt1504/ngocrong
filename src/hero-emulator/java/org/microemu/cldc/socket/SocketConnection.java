@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Authenticator;
 import java.net.InetSocketAddress;
-import java.net.PasswordAuthentication;
 import java.net.Proxy;
 import java.net.Socket;
 import java.net.Proxy.Type;
@@ -16,6 +15,7 @@ import org.microemu.MIDletBridge;
 import org.microemu.app.util.ProxyInfo;
 import org.microemu.app.util.ProxyManager;
 import org.microemu.util.Base64Coder;
+import org.microemu.app.util.ProxyAuthenticator;
 
 public class SocketConnection implements javax.microedition.io.SocketConnection {
    public String midletId;
@@ -76,13 +76,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection 
                   );
                Proxy proxy = new Proxy(Type.SOCKS, new InetSocketAddress(proxyinfo.getHost(), proxyinfo.getPort()));
                if (proxyinfo.getUsername() != null && !proxyinfo.getUsername().isEmpty()) {
-                  Authenticator.setDefault(new Authenticator() {
-                     @Override
-                     public PasswordAuthentication getPasswordAuthentication() {
-                        System.out.println("[Proxy] Authenticating SOCKS5 for user: " + proxyinfo.getUsername());
-                        return new PasswordAuthentication(proxyinfo.getUsername(), proxyinfo.getPassword().toCharArray());
-                     }
-                  });
+                  Authenticator.setDefault(new ProxyAuthenticator(proxyinfo));
                }
 
                this.socket = new Socket(proxy);
