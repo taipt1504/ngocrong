@@ -89,6 +89,24 @@ Tổng cộng 5 281 message.
 4. **Không có heartbeat riêng.** Server không cần gói nào từ client để giữ kết nối trong 226 giây ngoài polling của mod. Còn cần một phiên client gốc để xác nhận chiều ngược lại: tắt polling thì kết nối có bị đóng không.
 5. **Client nhận cả danh sách server lẫn cờ nạp tiền từ server** (`-29/2`). Danh sách thật có 22 máy chủ, nhiều hơn danh sách viết cứng trong `ServerListScreen.javaVN` (thêm Vũ trụ 12–15, Super 1–3, VIP 2).
 
+## Đối chiếu đặc tả với bytes thật
+
+Độ dài suy ra từ bảng field trong `protocol.md`, so với độ dài quan sát được (phân bố trong toàn phiên):
+
+| cmd | field theo đặc tả | độ dài dự kiến | quan sát | kết quả |
+|---|---|---|---|---|
+| S>C `-42` ME_LOAD_POINT | 3 int, 4 long, 4 byte, 2 long, byte, long, short, int `cDefGoc`, byte, byte, short | 83 | 83 (4/4) | ✓ (khớp cả 2 field mới so với C#: `cDamReduce`, `cCritDamage`) |
+| S>C `-9` MOB_HP | ubyte, long, long, bool, byte | 19 | 19 (170/170) | ✓ |
+| S>C `54` PLAYER_ATTACK_NPC | int, ubyte, n × byte | 5 + n | 6 (139/139) | ✓, luôn 1 mục tiêu |
+| S>C `113` SERVER_EFFECT | byte, byte, 4 × short | 10 | 10 | ✓ |
+| S>C `-90` UPDATE_BODY | byte, int, 3 × short, byte | 12 | 12 | ✓ |
+| S>C `-13` NPC_LIVE | ubyte, byte, byte, long | 11 | 11 (124/124) | ✓ |
+| S>C `-10` NPC_ATTACK_PLAYER | ubyte, int, long, [long cMP] | 13 hoặc 21 | 13 (68/68) | ✓, phiên này server không gửi `cMP` |
+| S>C `-7` PLAYER_MOVE | int, short, short | 8 | 8 | ✓ |
+| S>C `-30/14` HP người chơi | sub, int, long, byte, [long] | 14 hoặc 22 | 22 | ✓ |
+| S>C `-12` NPC_DIE | ubyte, long, bool, byte nDrop, nDrop × (4 short, int) | 11 + 12·n | 10 (125), 23 (4) | **sửa đặc tả**: `nDrop` vắng mặt khi không rơi đồ (10 byte); 23 = 10 + 1 + 12 khớp 1 món rơi |
+| C>S `-7` PLAYER_MOVE | byte, short x, [short y khi y đổi] | 3 hoặc 5 | 3 và 5 | ✓ |
+
 ## Phụ lục: bảng đầy đủ
 
 `hướng | cmd | sub | tên trong Cmd.java (có thể trùng nghĩa) | số lần | tổng byte payload | chu kỳ trung vị (ms, khi có ít nhất 5 mẫu)`

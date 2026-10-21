@@ -22,11 +22,11 @@ Các mục này sửa hành vi hiện có. Chúng giảm lưu lượng lạ và 
 | 0.1 | Bỏ polling vô điều kiện trong `HeroMod.update`:<br>- `openUIZone` mỗi 20 tick<br>- `petInfo` mỗi 20 tick<br>- `pickItem(-1)` mỗi 10 tick ở map nhà<br><br>Thay bằng:<br>- gửi khi người dùng mở bảng khu / tab đệ tử;<br>- hoặc khi overlay cần dữ liệu, với chu kỳ ≥ 5 s. | `capture.md`: 506/909 gói C>S (56 %) trong một phiên đứng yên. Gói gốc chỉ gửi khi mở UI. `HeroMod.java:917–927` (F69, F28). | S |
 | 0.2 | Đưa tốc chạy mặc định về 4 như game gốc. Chỉ bật tốc cao khi người dùng chọn, kèm cảnh báo. | `HeroMod.charSpeed = 8` (`HeroMod.java:9`). Client báo số giây thực cho mỗi 100 gói `-7` qua `CHECK_MOVE -78` (`Service.java:775`, `GameScr.java:4855–4863`). | S |
 | 0.3 | Dịch chuyển (`g`, F03) không gửi 3 gói `-7` liền nhau. Đi theo bước như `AutoMove`, mỗi gói không vượt quãng client gốc đi được trong một nhịp. | `HeroMod.java:977–983`. Server private bỏ qua bước nhảy > 500 px ở NRSD. Server chính thức chưa rõ. | M |
-| 0.4 | Bán đồ không được khoá các auto khác. Thêm ngoặc thiếu trong điều kiện kích hoạt. | `mod-features.md` mục "Khoảng trống B". | S |
-| 0.5 | Chế độ vứt đồ không `sleep(500)` trong `AutoThread`. Chuyển sang hàng đợi xử lý mỗi tick một ô. | như trên | S |
-| 0.6 | Sửa lệnh chat thiếu tham số: `s`, `td`, `k`, `x`, `out`. Không nuốt chat bắt đầu bằng `sm`/`mv`. Lệnh `sz` có giãn cách. | như trên | S |
-| 0.7 | Lưu trạng thái bật/tắt của các auto vào RMS (hiện mất khi khởi động lại). | như trên | M |
-| 0.8 | `HideObjects` không xoá danh sách nhân vật khi đang lặp. Chỉ ẩn lúc vẽ. | như trên | S |
+| 0.4 | Bán đồ không được khoá các auto khác. Thêm ngoặc thiếu trong điều kiện kích hoạt. | `AutoSellItems.isActive` chỉ được trả về `false` ở `GoBack.java:58`, nên không bật `gb` thì `HeroMod.java:891` chặn Tàn sát/Nhặt/… mãi. Điều kiện `AutoSellItems.java:31–32` thiếu ngoặc quanh hai nhánh `\|\|`. | S |
+| 0.5 | Chế độ vứt đồ không `sleep(500)` trong `AutoThread`. Chuyển sang hàng đợi xử lý mỗi tick một ô. | `AutoDropFilteredItems.java:13`, gọi từ `AutoThread`. | S |
+| 0.6 | *(theo kiểm kê, chưa kiểm lại từng dòng)* Sửa lệnh chat thiếu tham số: `s`, `td`, `k`, `x`, `out`. Không nuốt chat bắt đầu bằng `sm`/`mv`. Lệnh `sz` có giãn cách. | như trên | S |
+| 0.7 | *(theo kiểm kê)* Lưu trạng thái bật/tắt của các auto vào RMS (hiện mất khi khởi động lại). | như trên | M |
+| 0.8 | *(theo kiểm kê)* `HideObjects` không xoá danh sách nhân vật khi đang lặp. Chỉ ẩn lúc vẽ. | như trên | S |
 
 ## 1. Thông tin trên màn hình
 

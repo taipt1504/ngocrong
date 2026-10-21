@@ -1830,7 +1830,7 @@ Ghi chú: hai nhánh `lowGraphic` trong `loadInfoMap` (`:1046–1210`) đọc c�
 
 #### `-12` `Cmd.NPC_DIE` (mob chết)
 - Nguồn: `:5311–5351`
-- Payload: `ubyte mobIndex`, `long damage`, `bool isCrit`, `byte nDrop`; lặp nDrop: `short itemMapId`, `short templateId`, `short toX`, `short toY`, `int ownerId` (S4 ctor 1, from = vị trí mob).
+- Payload: `ubyte mobIndex`, `long damage`, `bool isCrit`, `byte nDrop` (**tùy chọn**: bản ghi thật cho thấy server bỏ hẳn byte này khi không rơi đồ, message dài 10 byte; client đọc trong try/catch); lặp nDrop: `short itemMapId`, `short templateId`, `short toX`, `short toY`, `int ownerId` (S4 ctor 1, from = vị trí mob).
 - Liên quan gameplay/mod: ownerId cho auto nhặt đồ của mình.
 
 #### `-11` `Cmd.NPC_ATTACK_ME`
