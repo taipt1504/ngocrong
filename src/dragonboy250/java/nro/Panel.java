@@ -1096,7 +1096,7 @@ public final class Panel implements IActionListener, IChatable {
       if (optionId == 102 && param > ChatPopup.numSlot) {
          int j2 = getColorItemUpgrade(param);
          param -= ChatPopup.numSlot;
-         int b1 = (byte)j2;
+         int b1 = j2;
          int i = param;
          int b0 = 34;
          j2 = y;
@@ -1337,7 +1337,7 @@ public final class Panel implements IActionListener, IChatable {
                   String s2 = "- " + Char.myCharz().taskMaint.subNames[k1];
                   String s1;
                   int l;
-                  byte b1;
+                  int b1;
                   mFont mfontxxxxxx;
                   mGraphics mgraphics;
                   if (Char.myCharz().taskMaint.counts[k1] != -1) {
@@ -1441,7 +1441,7 @@ public final class Panel implements IActionListener, IChatable {
                      mgraphics = g;
                      s1 = "- ...";
                      l = this.xstart + 5;
-                     b1 = (byte)(mfontx == mFont.tahoma_7_blue && GameCanvas.gameTick % 20 > 10 ? GameCanvas.gameTick % 4 / 2 : 0);
+                     b1 = (mfontx == mFont.tahoma_7_blue && GameCanvas.gameTick % 20 > 10 ? GameCanvas.gameTick % 4 / 2 : 0);
                   }
 
                   mfontxxxxxx.drawString(mgraphics, s1, l + b1, this.yPaint += 12, 0);

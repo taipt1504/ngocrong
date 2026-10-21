@@ -1560,7 +1560,7 @@ public final class MethodWriter implements MethodVisitor {
          if ((bytevector1 = l5 == 0 ? this.E : this.G) != null) {
             abyte = bytevector1.data;
 
-            for (byte b0 = 0; b0 < bytevector1.length; b0 += 10) {
+            for (int b0 = 0; b0 < bytevector1.length; b0 += 10) {
                int j4 = c(abyte, b0);
                int k5 = getNewOffset(aint, aint1, 0, j4);
                writeShort(abyte, b0, k5);
@@ -1574,7 +1574,7 @@ public final class MethodWriter implements MethodVisitor {
       if (this.I != null) {
          abyte = this.I.data;
 
-         for (byte b1 = 0; b1 < this.I.length; b1 += 4) {
+         for (int b1 = 0; b1 < this.I.length; b1 += 4) {
             writeShort(abyte, b1, getNewOffset(aint, aint1, 0, c(abyte, b1)));
          }
       }

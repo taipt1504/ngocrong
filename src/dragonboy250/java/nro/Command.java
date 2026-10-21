@@ -60,7 +60,7 @@ public final class Command {
    }
 
    public static void paintOngMau(Image img0, Image img1, Image img2, int posX, int posY, int size, mGraphics g) {
-      for (byte b0 = 10; b0 <= size - 20; b0 += 10) {
+      for (int b0 = 10; b0 <= size - 20; b0 += 10) {
          g.drawImage(img1, posX + b0, posY, 0);
       }
 

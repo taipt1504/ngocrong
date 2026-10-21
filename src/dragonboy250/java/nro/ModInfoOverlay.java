@@ -35,7 +35,7 @@ public class ModInfoOverlay {
 
    public static void paintCharsInMap(mGraphics g) {
       int i = 0;
-      byte b0 = 105;
+      int b0 = 105;
 
       for (int j = 0; j < GameScr.vCharInMap.size(); j++) {
          Char c0 = (Char)GameScr.vCharInMap.elementAt(j);
@@ -93,7 +93,7 @@ public class ModInfoOverlay {
 
    public static void updateCharListTouch() {
       int i = 0;
-      byte b0 = 105;
+      int b0 = 105;
 
       for (int j = 0; j < GameScr.vCharInMap.size(); j++) {
          Char c0 = (Char)GameScr.vCharInMap.elementAt(j);

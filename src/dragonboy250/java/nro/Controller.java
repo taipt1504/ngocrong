@@ -463,7 +463,7 @@ public final class Controller implements IMessageHandler {
                   Res.outz("Cmd.REQUEST_MAPTEMPLATE=10  w|H= " + TileMap.tmw + "|" + TileMap.tmh + "\n Dien Tich = " + TileMap.tmw * TileMap.tmh);
 
                   for (int j = 0; j < TileMap.maps.length; j++) {
-                     short short1;
+                     int short1;
                      if ((short1 = msg.reader().readByte()) < 0) {
                         short1 += 256;
                      }
@@ -5073,7 +5073,7 @@ public final class Controller implements IMessageHandler {
                ItemMap itemmap = new ItemMap(j6, short22, short23, short24, short25, short26);
                boolean flag2 = false;
 
-               for (byte b88 = 0; b88 < GameScr.vItemMap.size(); b88 += 1) {
+               for (int b88 = 0; b88 < GameScr.vItemMap.size(); b88 += 1) {
                   if (((ItemMap)GameScr.vItemMap.elementAt(b88)).itemMapID == itemmap.itemMapID) {
                      flag2 = true;
                      break;
@@ -5196,7 +5196,7 @@ public final class Controller implements IMessageHandler {
                   Char.myCharz().imgSpeacialSkill = new short[b46][];
                   GameCanvas.panel.specialTabName = new String[b46][];
 
-                  for (byte b47 = 0; b47 < b46; b47 += 1) {
+                  for (int b47 = 0; b47 < b46; b47 += 1) {
                      GameCanvas.panel.specialTabName[b47] = new String[2];
                      String[] astring2;
                      if ((astring2 = Res.split(msg.reader().readUTF(), "\n", 0)).length == 2) {
@@ -5212,7 +5212,7 @@ public final class Controller implements IMessageHandler {
                      Char.myCharz().infoSpeacialSkill[b47] = new String[b45];
                      Char.myCharz().imgSpeacialSkill[b47] = new short[b45];
 
-                     for (byte b48 = 0; b48 < b45; b48 += 1) {
+                     for (int b48 = 0; b48 < b45; b48 += 1) {
                         Char.myCharz().imgSpeacialSkill[b47][b48] = msg.reader().readShort();
                         Char.myCharz().infoSpeacialSkill[b47][b48] = msg.reader().readUTF();
                      }

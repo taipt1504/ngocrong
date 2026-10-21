@@ -961,7 +961,7 @@ public final class ClassReader {
                   int i14 = this.readUnsignedShort(j1 + 8);
                   String s15 = null;
                   if (aint1 != null) {
-                     for (byte b3 = 0; b3 < aint1.length; b3 += 3) {
+                     for (int b3 = 0; b3 < aint1.length; b3 += 3) {
                         if (aint1[b3] == j13 && aint1[b3 + 1] == i14) {
                            s15 = this.readUTF8(aint1[b3 + 2], achar);
                            break;

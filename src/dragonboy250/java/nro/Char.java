@@ -2621,7 +2621,7 @@ public class Char implements IMapObject {
    public void startHoverIfHigh() {
       boolean flag = true;
 
-      for (byte b0 = 0; b0 < 150; b0 += 24) {
+      for (int b0 = 0; b0 < 150; b0 += 24) {
          if ((TileMap.tileTypeAtPixel(this.cx, this.cy + b0) & 2) == 2 || this.cy + b0 > TileMap.tmh * TileMap.size - 24) {
             flag = false;
             break;

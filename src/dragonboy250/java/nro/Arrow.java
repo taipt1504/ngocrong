@@ -33,7 +33,7 @@ public final class Arrow {
       i = Res.angle(i, -j);
       j = 0;
 
-      byte b0;
+      int b0;
       while (true) {
          if (j >= ARROWINDEX.length - 1) {
             b0 = 0;
@@ -41,14 +41,14 @@ public final class Arrow {
          }
 
          if (i >= ARROWINDEX[j] && i <= ARROWINDEX[j + 1]) {
-            b0 = (byte)(j >= 16 ? 0 : j);
+            b0 = j >= 16 ? 0 : j;
             break;
          }
 
          j++;
       }
 
-      byte b1 = b0;
+      int b1 = b0;
       SmallImage.drawSmallImage(g, this.arrp.imgId[FRAME[b1]], this.x, this.ay, TRANSFORM[b1], 3);
    }
 

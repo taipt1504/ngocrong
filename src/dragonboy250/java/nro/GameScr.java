@@ -3919,7 +3919,7 @@ public final class GameScr extends mScreen implements IChatable {
             Char.myCharz().delayFall = 0;
             x = Char.myCharz().canFly && Char.myCharz().cMP > 0L ? 0 : 1000;
             if (this.yClick <= Char.myCharz().cy || Res.abs(this.xClick - Char.myCharz().cx) >= 12) {
-               for (byte b0 = 0; b0 < x + 60 && this.yClick + b0 < TileMap.pxh - 24; b0 += 24) {
+               for (int b0 = 0; b0 < x + 60 && this.yClick + b0 < TileMap.pxh - 24; b0 += 24) {
                   if (TileMap.tileTypeAt(this.xClick, this.yClick + b0, 2)) {
                      this.yClick = TileMap.tileYofPixel(this.yClick + b0);
                      this.isClickOnLand = true;
@@ -3927,7 +3927,7 @@ public final class GameScr extends mScreen implements IChatable {
                   }
                }
 
-               for (byte b1 = 0; b1 < x + 40; b1 += 24) {
+               for (int b1 = 0; b1 < x + 40; b1 += 24) {
                   if (TileMap.tileTypeAt(this.xClick, this.yClick - b1, 2)) {
                      this.yClick = TileMap.tileYofPixel(this.yClick - b1);
                      this.isClickOnLand = true;
