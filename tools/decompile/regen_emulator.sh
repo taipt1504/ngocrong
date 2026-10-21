@@ -31,6 +31,8 @@ find "$WORK/src" -name '*.java' > "$WORK/files.txt"
 python3 "$HERE/fixdupvars.py" "$STUBS" "$WORK/files.txt" "$WORK/classes"
 python3 "$HERE/name_leftovers.py" "$WORK/src"
 python3 "$HERE/autocast.py" "$STUBS" "$WORK/files.txt" "$WORK/classes"
+# 4. Widen byte/short locals the decompiler invented (they wrap and hang loops), checked against mapped.jar bytecode.
+python3 "$HERE/widen_locals.py" "$STUBS" "$WORK/files.txt" "$WORK/classes" "$WORK/mapped.jar"
 
 rm -rf "$ROOT/src/hero-emulator/java" && mkdir -p "$ROOT/src/hero-emulator/java"
 cp -R "$WORK/src/." "$ROOT/src/hero-emulator/java/"

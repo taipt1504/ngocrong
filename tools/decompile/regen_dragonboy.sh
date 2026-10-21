@@ -29,6 +29,8 @@ find "$WORK/src" -name '*.java' > "$WORK/files.txt"
 python3 "$HERE/fixdupvars.py" "$API" "$WORK/files.txt" "$WORK/classes"
 python3 "$HERE/name_leftovers.py" "$WORK/src"
 python3 "$HERE/addthrows.py" "$API" "$WORK/files.txt" "$WORK/classes"
+# 4. Widen byte/short locals the decompiler invented (they wrap and hang loops), checked against mapped.jar bytecode.
+python3 "$HERE/widen_locals.py" "$API" "$WORK/files.txt" "$WORK/classes" "$WORK/mapped.jar"
 
 rm -rf "$ROOT/src/dragonboy250/java" && mkdir -p "$ROOT/src/dragonboy250/java"
 cp -R "$WORK/src/nro" "$ROOT/src/dragonboy250/java/"

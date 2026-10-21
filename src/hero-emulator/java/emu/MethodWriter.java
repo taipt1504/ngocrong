@@ -1011,7 +1011,7 @@ public final class MethodWriter implements MethodVisitor {
          this.writeFrameTypes(ix + 3, ix + 3 + jx);
       } else {
          int kx = this.x[1];
-         short short1 = 255;
+         int short1 = 255;
          int l = 0;
          int i1;
          if (this.u == 0) {
@@ -1029,7 +1029,7 @@ public final class MethodWriter implements MethodVisitor {
                   kx = ix;
                   break;
                case 0:
-                  short1 = (short)(i1 < 64 ? 0 : 251);
+                  short1 = (i1 < 64 ? 0 : 251);
                   break;
                case 1:
                case 2:
@@ -1037,7 +1037,7 @@ public final class MethodWriter implements MethodVisitor {
                   short1 = 252;
             }
          } else if (ix == kx && jx == 1) {
-            short1 = (short)(i1 < 63 ? 64 : 247);
+            short1 = (i1 < 63 ? 64 : 247);
          }
 
          if (short1 != 255) {

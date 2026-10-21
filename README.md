@@ -70,6 +70,8 @@ Running the game connects to `112.213.94.23:14445`, `hunghero.id.vn` and `nro-co
   `val$` names differ). Where things live: `docs/MODDING.md`.
 - `fixups_*.py` patch the few spots that are not valid Java; `addthrows.py` restores stripped `throws`;
   `autocast.py` adds casts lost with stripped generics.
+- `widen_locals.py` turns `byte`/`short` locals the decompiler invented back into `int` (a `byte` loop counter wraps
+  at 127 and hangs the game), in every method that compiles to more `i2b`/`i2s` than in `mapped.jar`.
 
 Regenerate after editing a mapping. This overwrites `src/*/java`, discarding edits made there, including the security
 fixes listed in `docs/security/AUDIT.md` (they would have to be re-applied):

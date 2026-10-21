@@ -41,7 +41,7 @@ public final class Arrow {
          }
 
          if (i >= ARROWINDEX[j] && i <= ARROWINDEX[j + 1]) {
-            b0 = j >= 16 ? 0 : j;
+            b0 = (j >= 16 ? 0 : j);
             break;
          }
 
