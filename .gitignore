@@ -4,3 +4,4 @@ build/
 !.idea/runConfigurations/
 .DS_Store
 .claude/settings.local.json
+docs/account.md

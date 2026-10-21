@@ -1,0 +1,33 @@
+class	className	templateId	name	maxPoint	manaUseType	type	iconId	damInfo	description
+0	Chưa vào lớp	0	Chiêu đấm Dragon	7	0	1	539	Tăng sức đánh: #%	Tấn công cận chiến
+0	Chưa vào lớp	1	Chiêu Kamejoko	7	0	1	540	Tăng sức đánh: #%	Đánh xa nhờ năng lượng
+0	Chưa vào lớp	6	Thái Dương Hạ San	7	1	3	717	Thời gian tác dụng: # mili giây	Làm chói mắt đối phương
+0	Chưa vào lớp	9	Kaioken	7	0	1	716	Tăng sức đánh: #%	Tấn công cận chiến, mức sát thương lớn
+0	Chưa vào lớp	10	Quả cầu kênh khi	7	1	1	711	Gây sát thương #%	Quả cầu năng lượng có mức sát thương cực lớn
+0	Chưa vào lớp	20	Dịch chuyển tức thời	7	0	1	3783	Dịch chuyển tức thời và gây choáng kẻ thù	Dịch chuyển tức thời
+0	Chưa vào lớp	22	Thôi miên	7	0	1	3782	Ru ngủ kẻ thù # giây	Thôi miên
+0	Chưa vào lớp	24	Super Kamejoko	9	1	4	11162	Tăng sức đánh: #%	Đánh xa nhờ năng lượng
+0	Chưa vào lớp	19	Khiên năng lượng	7	1	3	3784	Vô hiệu các đòn tấn công	Khiên năng lượng
+1	Ninja Kiếm	2	Chiêu đấm Demon	7	0	1	539	Tăng sức đánh: #%	Tấn công cận chiến
+1	Ninja Kiếm	3	Chiêu Masenko	7	0	1	540	Tăng sức đánh: #%	Đánh xa nhờ năng lượng
+1	Ninja Kiếm	7	Trị thương	7	1	2	724	Phục hồi #% HP và KI cho đồng đội	Phục hồi HP KI cho đồng đội
+1	Ninja Kiếm	11	Makankosappo	7	2	1	723	Gây sát thương #%	Chưởng tia lazer xoắn ốc
+1	Ninja Kiếm	12	Đẻ trứng	7	1	3	722	Tạo quái đi theo hỗ trợ	Đẻ trứng tạo quái vật
+1	Ninja Kiếm	17	Liên hoàn	7	0	1	3778	Tăng sức đánh: #%	Liên hoàn
+1	Ninja Kiếm	18	Biến Sôcôla	7	1	1	3780	Biến quái thành Sôcôla	Biến socola
+1	Ninja Kiếm	26	Ma phong ba	9	1	4	11194	Gây sát thương chuẩn mỗi giây bằng #% max HP bản thân	Nhốt đối thủ vào bình chứa
+1	Ninja Kiếm	19	Khiên năng lượng	7	1	3	3784	Vô hiệu các đòn tấn công	Khiên năng lượng
+2	Ninja Phi Tiêu	4	Chiêu đấm Galick	7	0	1	539	Tăng sức đánh: #%	Tấn công cận chiến
+2	Ninja Phi Tiêu	5	Chiêu Antomic	7	0	1	540	Tăng sức đánh: #%	Đánh xa nhờ năng lượng
+2	Ninja Phi Tiêu	8	Tái tạo năng lượng	7	1	3	720	Tự tái tạo HP MP #%/s	Tái tạo lại HP và MP đang có
+2	Ninja Phi Tiêu	13	Biến hình	7	1	3	718	Tăng sức đánh, HP và tốc độ	Biến hình thành khỉ
+2	Ninja Phi Tiêu	14	Tự phát nổ	7	1	3	2248	Hy sinh, gây sát thương lớn cho kẻ thù	Tự phát nổ
+2	Ninja Phi Tiêu	21	Huýt sáo	7	0	3	3781	Tăng tạm thời +#%HP cho mọi người xung quanh và +1 đòn chí mạng	Huýt sáo
+2	Ninja Phi Tiêu	23	Trói	7	0	1	3779	Trói kẻ thù	Trói
+2	Ninja Phi Tiêu	25	Cađíc liên hoàn chưởng	9	1	4	11193	Tăng sức đánh: #%	Đánh xa nhờ năng lượng
+2	Ninja Phi Tiêu	19	Khiên năng lượng	7	1	3	3784	Vô hiệu các đòn tấn công	Khiên năng lượng
+3	Ninja Kunai	19	Khiên năng lượng	7	1	3	3784	Vô hiệu các đòn tấn công	Khiên năng lượng
+4	Ninja Cung	15	Danh	7	0	0	0	Danh	Danh
+4	Ninja Cung	16	Chuong	7	0	0	0	Chuong	Chuong
+5	Ninja Đao	19	Khiên năng lượng	7	1	3	3784	Vô hiệu các đòn tấn công	Khiên năng lượng
+6	Ninja Quạt	19	Khiên năng lượng	7	1	3	3784	Vô hiệu các đòn tấn công	Khiên năng lượng

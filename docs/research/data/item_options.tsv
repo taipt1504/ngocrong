@@ -1,0 +1,270 @@
+id	name	byte	type
+0	Tấn công+#	0	8
+1	Thời gian sử dụng # phút	0	
+2	HP, KI+#000	0	
+3	Hấp thụ #% sát thương chưởng KI (pvp)	0	
+4	Hồi phục #% KI khi bị đánh	0	
+5	+#% sức đánh chí mạng	0	
+6	HP+#	1	
+7	KI+#	1	
+8	Hút #% HP, KI xung quanh mỗi 5 giây	1	
+9	Hiệu lực trong # phút	1	
+10	Sát thương chuẩn #%	1	
+11	Công đức +#	2	
+12	Số lần sử dụng còn lại +#	2	
+13	Số yêu quái đã hạ +#	2	
+14	Chí mạng+#%	2	
+15	Phản đòn cận chiến+#	2	
+16	Tốc độ di chuyển+#%	2	
+17	Né đòn: +#	2	
+18	Chính xác: +#%	2	
+19	Tấn công+#% khi đánh quái	2	
+20	PIN #	2	
+21	Yêu cầu sức mạnh # tỉ	2	
+22	HP+#K	2	
+23	KI+#K	2	
+24	Làm tăng trọng lực, gây chậm mọi người xung quanh	2	
+25	Tàng hình mỗi 5 giây	2	
+26	Hóa đá mọi người xung quanh mỗi 30 giây	2	
+27	+# HP/30s	2	
+28	+# KI/30s	2	
+29	Biến Sôcôla mọi người xung quanh mỗi 30 giây	5	
+30	Không giao dịch	0	
+31	Số lượng #	0	
+32	Không bị hóa Xương	0	
+33	Dịch chuyển tức thời	6	
+34	Tinh ấn	6	
+35	Nguyệt ấn	6	
+36	Nhật ấn	6	
+37	Số lần đã ký gửi #	4	
+38	Chỉ có tác dụng khi hợp thể	5	
+39	<Cập nhật bản mới để xem>	6	
+40	Siêu cải trang # đá ngũ sắc	7	
+41	Chỉ số thưởng +#:	7	
+42	Tấn công+#% lên quái bay	7	
+43	Tấn công+#% lên quái khỉ	7	
+44	Tấn công+#% lên quái mặt đất	7	
+45	Tấn công+#% lên tộc Namếc	7	
+46	Tấn công+#% lên tộc Trái đất	7	
+47	Giáp+#	0	
+48	HP, KI+#	2	
+49	Tấn công+#%	1	
+50	Sức đánh+#%	1	
+51	Sôn Gô Ku ss#	0	
+52	Ca Đic siêu ss#	0	
+53	Broly	0	
+54	Mr. Santa	0	
+55	Broly ss#	0	
+56	Ca Lích	0	
+57	Thên Xin Hăng	0	
+58	Pic	0	
+59	Siêu na mếc #	0	
+60	Sôn Gô Tên	0	
+61	Sôn Gô Ku	0	
+62	Phục hồi thể lực #%	2	
+63	Còn lại # ngày	0	
+64	Còn lại # giờ	0	
+65	Còn lại # phút	0	
+66	Chưa có	0	
+67	Dùng nâng cấp găng tay	0	
+68	Dùng để nâng cấp áo	0	
+69	Dùng để nâng cấp quần	0	
+70	Dùng để nâng cấp giày	0	
+71	Dùng để nâng cấp rađa	0	
+72	Cấp #	0	
+73		0	
+74	Dùng để ép thành đá	0	
+75	Dùng để làm phép	0	
+76	Vip	0	
+77	HP+#%	0	
+78	Sức hủy diệt+#%	0	
+79	Đệ tử #% sức đánh	0	
+80	HP+#%/30s	0	
+81	KI+#%/30s	0	
+82	Không bị quái chủ động đánh và giảm 20% sát thương khi bị đánh	0	
+83	Tăng 20% sức mạnh và tiềm năng nhận được khi đánh quái	0	
+84	Dùng để bay không tốn KI	0	
+85	Dùng để bay và phục hồi KI	0	
+86	Ký gửi vàng	0	
+87	Ký gửi ngọc	0	
+88	Cộng #% exp khi đánh quái	0	
+89	Dùng để bay và phục hồi HP, KI	0	
+90	Tặng cho người khác (bỏ ra đất) sẽ được nhận may mắn	0	
+91	Mở ra để nhận may mắn	0	
+92	Chúc tết bang hội và mọi người kèm theo pháo hoa	0	
+93	Hạn sử dụng # ngày	0	
+94	Giảm #% sát thương	0	
+95	Biến #% tấn công thành HP	0	
+96	Biến #% tấn công thành KI	0	
+97	Phản #% sát thương	0	
+98	Xuyên giáp #% chưởng	0	
+99	Xuyên giáp #% cận chiến	0	
+100	+#% vàng rơi	0	
+101	+#% tiềm năng, sức mạnh	0	
+102	# Sao Pha Lê	0	
+103	KI +#%	0	
+104	Biến #% tấn công quái thành HP	0	
+105	Vô hình khi không đánh quái và boss	0	
+106	Chống lạnh	0	
+107	# Sao Pha Lê	0	
+108	#% Né đòn	0	
+109	Hôi, giảm #% HP	0	
+110	Dò pha lê	0	
+111	Phân tâm	0	
+112	Giảm #% khi mua Avatar hoặc Cải trang	0	
+113	Ném cho Sói Hẹc Quyn	0	
+114	+#% TĐ chạy	0	
+115	Biến cà rốt	0	
+116	Kháng TDHS	0	
+117	Đẹp: bản thân và người xung quanh tăng sức đánh +#%	0	
+118	Tới ngay mục tiêu và gây choáng trong # mili giây	0	
+119	Gây mù xung quanh trong # giây	0	
+120	Ra đòn sau # giây	0	
+121	Ru ngủ trong # giây	0	
+122	Bảo vệ trong # giây	0	
+123	Trói gô mục tiêu trong # giây	0	
+124	Tỉnh giấc bị yếu đi -#% sức đánh trong 10 giây	0	
+125	Tăng và hồi phục #% HP tạm thời cho mình và xung quanh trong 30 giây	0	
+126	Biến sôcôla làm yếu đi -#% sức đánh trong 30 giây	0	
+127	Set Thên Xin Hăng	0	
+128	Set Kirin	0	
+129	Set Sôngôku	0	
+130	Set Picolo	0	
+131	Set Ốc tiêu	0	
+132	Set Pikkoro Daimao	0	
+133	Set Kakarot	0	
+134	Set Ca Đíc	0	
+135	Set Nappa	0	
+136	$(5 món +100% sát thương đấm Galick)	9	
+137	$(5 món x5 thời gian hóa khỉ)	9	
+138	$(5 món +80% HP)	9	
+139	$(5 món x2 thời gian chói mắt)	9	
+140	$(5 món +100% sát thương Quả Cầu Kênh Khi)	9	
+141	$(5 món +100% sát thương Kamejoko)	9	
+142	$(5 món +100% sát thương Masenkosappo +50% KI)	9	
+143	$(5 món Bất tử xung quanh khi đánh quái)	9	
+144	$(5 món +150% sát thương +20% chí mạng và bất tử đệ từ Đẻ Trứng)	9	
+145	$(Ở gần 1 CT Dr Slum khác loại +20% sức đánh +66% tốc độ chạy)	0	
+146	$(Ở gần 2 CT Dr Slum khác loại +30% sức đánh +100% tốc độ chạy)	0	
+147	+#% sức đánh	0	
+148	+#% tốc độ chạy	0	
+149	(Chỉ số tăng khi ở gần CT Hải Tặc khác loại)	0	
+150	(Chỉ số tăng khi ở gần Android Sát Thủ khác loại)	0	
+151	$(Ở gần 1 CT nhóm Piláp khác loại +20% sức đánh +66% tốc độ chạy)	0	
+152	$(Ở gần 2 CT nhóm Piláp khác loại +30% sức đánh +100% tốc độ chạy)	0	
+153	#% tỉ lệ phát nổ sau khi chết	0	
+154	Không thể bán lại	0	
+155	Giảm 50% sức đánh, HP, KI và +#% SM, TN, vàng từ quái	0	
+156	Cộng dồn 1% sức đánh khi chỉ dùng chiêu đấm, tối đa #%	0	
+157	Giảm #% mọi sát thương khi KI dưới 20%	0	
+158	Khi ở trần và không đeo cải trang sẽ có cơ hội tìm thấy vật phẩm sự kiện	0	
+159	x# sức đánh đòn chưởng cơ bản mỗi phút	0	
+160	+#% TN, SM cho đệ tử khi sư phụ mặc	0	
+161	Thêm # ngọc mỗi ngày khi đánh quái.	0	
+162	Cute hồi #% KI/s bản thân và xung quanh	0	
+163	Biến người xung quanh thành Bí Ngô	0	
+164	Đổi bằng # điểm sự kiện	0	
+165	Cơ hội ra đòn +#% sát thương lửa khi cận chiến quái	0	
+166	Ngầu +#% sức đánh lên quái khi bay với Cải Trang Tàu Pảy Pảy	0	
+167	Tạo không khí lạnh	0	
+168	Hấp thụ sức mạnh rồi bộc phá	0	
+169	Cơ hội hạ độc đối thủ	0	
+170	Ngầu +#% sức đánh lên quái khi bay với Cải Trang nhà Fide	0	
+171	Số lượng #K	0	
+172	#	0	
+173	Phục hồi #% HP và KI cho đồng đội	0	
+174	Sự kiện năm #	0	
+175	Giảm #% thời gian bị mù	0	
+176	$(Ở gần đủ 5 loại +20% sức đánh +50% tốc độ chạy)	0	
+177	$(Tối đa +2% tất cả khi ở gần Mabư mập)	0	
+178	KI+#%/10s	0	
+179	+2% sức đánh, tối đa 10% khi ở gần Cải Trang tộc Demons Frost	0	
+180	+#% sức đánh khi ở gần Cải Trang Black Gohan Rose	0	
+181	Dịch chuyển tức thời +#% sát thương	0	
+182	+#% sát thương đệ từ trứng	0	
+183	Giảm #% thời gian hồi Khiên	0	
+184	+#% sức đánh, tối đa 10% khi ở gần Gohan xanh, Poc đỏ, Arale búp bê	0	
+185	+# giờ sử dụng	0	
+186	Biến kẹo 30 giây	0	
+187	Giảm # giây thời gian bị mù	0	
+188	Đệ tử chưởng kamejoko +#% sát thương	0	
+189	Đệ tử chưởng antomic +#% sát thương	0	
+190	Đệ tử chưởng masenko +#% sát thương	0	
+191	Né chí mạng+#%	0	
+192	+#% Chí mạng	0	
+193	+#% sức đánh, tối đa 11% khi ở gần Cải trang cầu thủ khác	0	
+194	+#% sức đánh, tối đa 10% khi ở gần Cải trang hè khác	0	
+195	+#% sức đánh, tối đa 10% khi ở gần Cải trang siêu nhân khác	0	
+196	Xinh +#% sức đánh, tối đa 18% khi ở gần Cải trang Thỏ khác	0	
+197	Tấn công+#% lên tộc Xayda	7	
+198	Giảm #% sát thương từ tộc Trái Đất	7	
+199	Giảm #% sát thương từ tộc Namếc	7	
+200	Giảm #% sát thương từ tộc Xayda	7	
+201	Tấn công+#% gần 2 thành viên bang	7	
+202	HP+#% gần 2 thành viên bang	7	
+203	KI+#% gần 2 thành viên bang	7	
+204	Tấn công+#% lên Boss	7	
+205	Đi cùng CT Diệt Quỷ +#% SĐ, tối đa 18%	7	
+206	Vật phẩm hiếm rơi từ quái (+#%)	0	
+207	Vật phẩm hiếm rơi từ boss (+#%)	0	
+208	Trang bị đã chuyển hóa	0	
+209	Bị rớt cấp # lần	0	
+210	# Dòng chỉ số ẩn	0	
+211	Giám định #/5	0	
+212	Độ bền #/1000	0	
+213	Giá bán: # triệu vàng	0	
+214	Phạm vi tuyệt kỹ +#%	0	
+215	Số lượng mục tiêu +#	0	
+216	Tuyệt kỹ +#% sát thương	0	
+217	- Chưa giám định	0	
+218	 ---------	0	
+219	Số lần tẩy #	0	
+220	Hoàn thành #%	0	
+221	Phục hồi #% HP và  KI mỗi 30 giây cho bản thân và đồng bang	0	
+222	120 giây kích nộ sức đánh #% trong 30 giây	0	
+223	120 giây kích hồi #% HP trong vòng 30 giây	0	
+224	Giảm thời gian cooldown của tất cả kỹ năng về 0,1 giây	0	
+225	Giảm # giây bị phong ấn của Ma Phong Ba	0	
+226	Cute +#% SĐ cho mình và người xung quanh	0	
+227	Giảm #% tác dụng của các đòn khống chế khi dùng khiên năng lượng	0	
+228	Cường hóa tới ô sao pha lê #	0	
+229	Lạnh gây giảm #% HP , KI mỗi 30s cho những người xung quanh	0	
+230	+# triệu tiềm năng, sức mạnh	0	
+231	Hạn sử dụng hoặc vĩnh viễn	0	
+232	Số lần giao dịch còn lại: #	0	
+233	Set Gohan	0	
+234	$(5 món +300% may mắn +50% vàng rơi từ quái)	9	
+235	Số lần ký gửi còn lại: #	0	
+236	+#% May mắn	0	
+237	Set Nail chiến binh Namếc	0	
+238	$[2] Tăng nhẹ sát thương chí mạng	10	
+239	$[4] Tăng vừa sát thương Masenko	10	
+240	$[5] Tăng mạnh sát thương Masenko	10	
+241	Set Cađic M	0	
+242	$[2] Tăng nhẹ HP và phạm vi ảnh hưởng chiêu phát nổ	10	
+243	$[4] Tăng nhẹ sát thương chiêu phát nổ	10	
+244	$[5] Tăng mạnh sát thương chiêu phát nổ	10	
+245	Set Thần Vũ Trụ Kaio	0	
+246	$[2] Tăng mạnh chí mạng	10	
+247	$[4] Giảm nhẹ hao HP,KI chiêu Kaioken	10	
+248	$[5] Tăng mạnh sát thương và giảm mạnh hao HP,KI chiêu Kaioken	10	
+249	Hắc hóa: +#% HP cho người chơi xung quanh	0	
+250	Cool: +#% sức đánh bản thân và đồng minh	0	
+251	Hồi HP +#%/10s cho bản thân và đồng minh	0	
+252	Hạn sử dụng # giờ	0	
+253	# Kilis	0	
+254	Set Thần hủy diệt Champa	0	
+255	$[2] Tăng vừa phải sát thương lên boss	10	
+256	$[4] Tăng đáng kể sát thương lên boss	10	
+257	$[5] Tăng mạnh sát thương lên boss và tăng đáng kể sức đánh chí mạng	10	
+258	Dành cho đệ tử 2	0	
+259	Ngầu +#% giảm sát thương cho người xung quanh	0	
+260	#% cơ hội ra Chống Lạnh	0	
+261	Sát thương chuẩn (5-10%)	0	
+262	Wow: Tăng #% Chí mạng cho người xung quanh	0	
+263	Sát thương cuối +#%	0	
+264	Hạn sử dụng: #	0	
+265	$[2] Tăng vừa phải sức đánh và sát thương chí mạng	10	
+266	$[4] Tăng đáng kể sức đánh và sát thương chí mạng	10	
+267	$[5] Tăng mạnh sức đánh và sát thương chí mạng	10	
+268	Set Thần hủy diệt Beerus	0	

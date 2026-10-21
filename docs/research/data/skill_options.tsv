@@ -1,0 +1,64 @@
+id	name
+0	Tấn công ngoại: +#%
+1	Tấn công nội: +#%
+2	Hỏa công: +#
+3	Băng sát: +#
+4	Phong lôi: +#
+5	Hỏa công ngoại: +#
+6	Băng sát ngoại: +#
+7	Phong lôi ngoại: +#
+8	Hỏa công nội: +#
+9	Băng sát nội: +#
+10	Phong lôi nội: +#
+11	Tấn công cơ bản: +#%
+12	Chính xác: +#
+13	Né đòn: +#
+14	Chí mạng: +#
+15	Phản đòn cận chiến: +#
+16	Tốc độ di chuyển: +#
+17	Tỉ lệ HP tối đa: +#%
+18	Tỉ lệ MP tối đa: +#%
+19	Kháng tất cả: +#
+20	Kháng hỏa: +#
+21	Kháng băng: +#
+22	Kháng phong: +#
+23	Kháng phản đòn: +#
+24	Xác xuất gây bỏng: +#% duy trì 2 giây
+25	Xác xuất đóng băng: +#% duy trì 1.5 giây
+26	Xác xuất gây choáng: +#% duy trì 1 giây
+27	Nữa giây phục hồi HP: +# duy trì 5 giây
+28	Hồi phục cho đồng đội, sau khi hồi phục sẽ giúp đồng đội tăng khả năng né tránh: +# duy trì 5 giây
+29	Tăng % kinh nghiệm khi đánh quái: +#%
+30	Khi Mp lớn hơn 10%, dùng MP hút sát thương: +#% duy trì 90 giây
+31	Né tránh hoàn toàn tấn công: +#%
+32	Hạ khắc: +#
+33	Tương khắc: +#
+34	Xác xuất gây bỏng: +#% duy trì 4 giây
+35	Xác xuất đóng băng: +#% duy trì 3 giây
+36	Xác xuất gây choáng: +#% duy trì 2 giây
+37	Giảm thời gian bị bỏng: -0.# giây
+38	Giảm thời gian bị đóng băng: -0.# giây
+39	Giảm thời gian bị choáng: -0.# giây
+40	Giảm 3 giây thời gian bị bỏng: duy trì # giây
+41	Giảm 2 giây thời gian bị đóng băng: duy trì # giây
+42	Giảm 1 giây thời gian bị choáng: duy trì # giây
+43	Nữa giây phục hồi HP cho đồng đội: +# duy trì 5 giây
+44	Tăng tỉ lệ Hp cho đồng đội: +#%
+45	Tăng kháng tất cả cho mình và đồng đội: +# duy trì 90 giây
+46	Tăng tấn công cơ bản cho mình và đồng đội: +#% duy trì 90 giây
+47	Giảm 2 giây thời gian bị bỏng cho đồng đội: duy trì # giây
+48	Vô hiệu hóa tấn công của quái vật: duy trì +# giây
+49	Tạo vật thế thân: duy trì +# giây
+50	Biến quái thành thức ăn: tăng +#HP
+51	Đốt Hp của quái vật dựa trên tấn công hiện tại: +#% duy trì 30 giây
+52	Ẩn thân mỗi nữa giây phục hồi Mp, Hp: +# duy trì 5 giây
+53	Tàng hình: duy trì # giây
+54	Giảm 1 giây thời gian bị đóng băng cho đồng đội: duy trì # giây
+55	Làm cho đối phương không thể di chuyển: duy trì +# giây
+56	Mỗi nữa giây giảm trừ 3% Hp đồng thời tăng tấn công cơ bản: +#% duy trì 5 giây
+57	Giảm 0.5 giây thời gian bị choáng cho đồng đội: duy trì # giây
+58	Hỗ trợ tấn công chiêu cấp 30: +#%
+59	Hỗ trợ tấn công chiêu cấp 40: +#%
+60	Hỗ trợ tấn công chiêu cấp 50: +#%
+61	#
+62	# 
