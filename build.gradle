@@ -1,0 +1,32 @@
+plugins {
+    id 'idea'
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    // Sources live directly in java/ and resources/ (not src/main/...).
+    sourceSets.main {
+        java.srcDirs = ['java']
+        resources.srcDirs = ['resources']
+        resources.exclude 'META-INF/MANIFEST.MF'
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 8
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-g', '-nowarn']   // full debug info: lines, sources, locals
+    }
+
+    // Keep the original manifests (MIDlet-1 / Main-Class) verbatim.
+    jar {
+        manifest.from file('resources/META-INF/MANIFEST.MF')
+        destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+    }
+}
+
+idea {
+    module {
+        excludeDirs += [file('decompiled'), file('docs')]
+    }
+}

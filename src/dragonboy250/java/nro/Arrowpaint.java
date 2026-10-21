@@ -1,0 +1,8 @@
+package nro;
+
+public final class Arrowpaint {
+   public int[] imgId = new int[3];
+
+   static {
+   }
+}

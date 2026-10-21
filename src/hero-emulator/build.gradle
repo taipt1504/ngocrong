@@ -1,0 +1,27 @@
+plugins {
+    id 'application'
+}
+
+// netscape.javascript.JSObject: compile-only stub of the browser plug-in API, not packaged.
+sourceSets {
+    stubs { java.srcDirs = ['stubs'] }
+}
+dependencies {
+    compileOnly sourceSets.stubs.output
+}
+
+application {
+    mainClass = 'org.microemu.app.Main'
+}
+
+// ./gradlew run                      -> emulator + game built from source
+// ./gradlew run -PgameJar=/path.jar  -> emulator + any MIDlet jar
+// ./gradlew run --debug-jvm          -> waits for a debugger on port 5005
+tasks.named('run', JavaExec) {
+    def gameJar = project(':game').tasks.named('jar')
+    dependsOn gameJar
+    workingDir = rootProject.projectDir
+    def jarPath = providers.gradleProperty('gameJar')
+        .orElse(gameJar.flatMap { it.archiveFile }.map { it.asFile.absolutePath })
+    argumentProviders.add({ [jarPath.get()] } as CommandLineArgumentProvider)
+}
