@@ -38,6 +38,11 @@ public final class SlotInfo {
     public final String modResult;
     /** Tàn sát v2 figures ("farm.<key>"): state, kills, kph, picks, respawnMs, dmg. */
     public final Map<String, String> farm;
+    public final boolean captcha;
+    public final int stamina;
+    /** Other players and bosses in the map, by name. */
+    public final List<String> players;
+    public final List<String> bosses;
     /** Keys the hook implements, comma separated. */
     public final String modKeys;
 
@@ -77,6 +82,10 @@ public final class SlotInfo {
         this.farm = Collections.unmodifiableMap(fm);
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
+        this.captcha = "1".equals(s.get("captcha"));
+        this.stamina = num(s.get("stamina"));
+        this.players = lines(s.get("players"));
+        this.bosses = lines(s.get("bosses"));
         String sv = s.get("servers");
         this.servers = sv == null || sv.isEmpty()
             ? Collections.<String>emptyList()
@@ -109,6 +118,11 @@ public final class SlotInfo {
     @Override
     public int hashCode() {
         return Objects.hash(summary());
+    }
+
+    private static List<String> lines(String v) {
+        return v == null || v.isEmpty() ? Collections.<String>emptyList()
+            : Collections.unmodifiableList(Arrays.asList(v.split("\n")));
     }
 
     private static String str(String v) {

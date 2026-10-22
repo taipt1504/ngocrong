@@ -298,6 +298,23 @@ public final class ManagerHook {
 
          h.put("modKeys", keys.toString());
          FarmEngine.report(h);
+         // for the manager's alerts (features/display-perf-misc.md (b))
+         h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");
+         h.put("stamina", String.valueOf(Char.myCharz().cStamina));
+         StringBuffer players = new StringBuffer();
+         StringBuffer bosses = new StringBuffer();
+         for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+            Char c = (Char)GameScr.vCharInMap.elementAt(i);
+            if (c == null || c.isPet || c.isMiniPet || c.cName == null || c.cName.length() == 0) {
+               continue;
+            }
+
+            StringBuffer to = c.charID > 0 ? players : bosses;
+            to.append(to.length() > 0 ? "\n" : "").append(c.cName);
+         }
+
+         h.put("players", players.toString());
+         h.put("bosses", bosses.toString());
       }
 
       h.put("modResult", modResult);

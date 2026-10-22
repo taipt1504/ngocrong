@@ -87,6 +87,14 @@ public final class SlotController implements LoginTarget {
         final Set<String> modMatched = new HashSet<>();
         ModStatus mod = ModStatus.NONE;
         boolean modKeysChecked;
+        /** Alert latches: captcha shown, stamina empty, names already reported in this map. */
+        boolean captchaSeen;
+        boolean staminaSeen;
+        String alertMap = "";
+        final Set<String> knownPlayers = new HashSet<>();
+        final Set<String> knownBosses = new HashSet<>();
+        final List<String> newStrangers = new ArrayList<>();
+        long strangerLogAt;
 
         Session(Account account, int attempt) {
             this.account = account;
@@ -447,6 +455,7 @@ public final class SlotController implements LoginTarget {
                 break;
             case IN_GAME:
                 updateMods(s, slot);
+                alerts(s, slot);
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.missing = 0;
                     s.charName = slot.charName;
@@ -514,6 +523,56 @@ public final class SlotController implements LoginTarget {
         if (s.mod.state != before && s.mod.state != ModStatus.State.OK) {
             ManagerLog.warn(s.account.label + ": mod " + s.mod.state.label.toLowerCase() + ": "
                 + String.join("; ", s.mod.details));
+        }
+    }
+
+    /**
+     * Alerts across slots (features/display-perf-misc.md (b)): captcha (the farm engine pauses itself; the user must
+     * answer it by hand, never automatically), empty stamina, strangers and bosses entering the map. Own accounts are
+     * not strangers. Each event is reported once per map visit.
+     */
+    private void alerts(Session s, SlotInfo slot) {
+        String who = s.account.label + " (slot " + s.slotId + ")";
+        if (slot.captcha && !s.captchaSeen) {
+            ManagerLog.error(who + ": CAPTCHA — cần trả lời bằng tay. Tàn sát v2 đã tạm dừng.");
+            java.awt.Toolkit.getDefaultToolkit().beep();
+            SwingUtilities.invokeLater(() -> {
+                EmulatorSlotPanel p = screens.getSlot(s.slotId);
+                if (p != null) screens.setActiveSlot(p);
+            });
+        }
+        s.captchaSeen = slot.captcha;
+        if (slot.stamina <= 0 && !s.staminaSeen && slot.screen == SlotInfo.Screen.IN_GAME) {
+            ManagerLog.warn(who + ": hết thể lực, không đánh được.");
+        }
+        s.staminaSeen = slot.stamina <= 0;
+        if (!slot.map.equals(s.alertMap)) {
+            s.alertMap = slot.map;
+            s.knownPlayers.clear();
+            s.knownPlayers.addAll(slot.players); // who was already there is not news
+            s.knownBosses.clear();
+        }
+        Set<String> own = new HashSet<>();
+        for (Session o : sessions.values()) {
+            if (!o.charName.isEmpty()) own.add(o.charName);
+        }
+        for (String p : slot.players) {
+            if (s.knownPlayers.add(p) && !own.contains(p)) {
+                s.newStrangers.add(p);
+            }
+        }
+        long now = System.currentTimeMillis();
+        if (!s.newStrangers.isEmpty() && now - s.strangerLogAt >= 60_000) { // busy maps: one line a minute at most
+            List<String> shown = s.newStrangers.subList(0, Math.min(3, s.newStrangers.size()));
+            ManagerLog.warn(who + ": " + s.newStrangers.size() + " người lạ vào map " + slot.map + ": "
+                + String.join(", ", shown) + (s.newStrangers.size() > 3 ? "…" : "") + ".");
+            s.newStrangers.clear();
+            s.strangerLogAt = now;
+        }
+        for (String b : slot.bosses) {
+            if (s.knownBosses.add(b)) {
+                ManagerLog.warn(who + ": boss trong map " + slot.map + ": " + b + ".");
+            }
         }
     }
 
