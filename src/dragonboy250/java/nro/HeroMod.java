@@ -914,17 +914,7 @@ public class HeroMod {
          AutoSellItems.update();
       }
 
-      if (GameCanvas.gameTick % 20 == 0) {
-         Service.gI().openUIZone();
-      }
-
-      if (TileMap.mapID == Char.myCharz().cgender + 21 && GameCanvas.gameTick % 10 == 0) {
-         Service.gI().pickItem(-1);
-      }
-
-      if (Char.myCharz().havePet && GameCanvas.gameTick % 20 == 0) {
-         Service.gI().petInfo();
-      }
+      ManagerHook.periodicRequests();
 
       if (HideObjects.hideChar && GameCanvas.gameTick % 5 == 0) {
          HideObjects.clearOtherChars();

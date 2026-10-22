@@ -1,22 +1,44 @@
 #!/usr/bin/env python3
-"""Re-insert the Control Manager hook call into regenerated game source.
+"""Re-insert the Control Manager hook calls into regenerated game source.
 
 Run after tools/decompile/regen_dragonboy.sh. ManagerHook.java itself lives in src/dragonboy250/manager/ (not touched
-by regen); only the call at the top of GameCanvas.update has to be put back. Safe to run twice.
+by regen); only these edits to generated files have to be put back. Safe to run twice.
 """
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-CANVAS = ROOT / 'src/dragonboy250/java/nro/GameCanvas.java'
-ANCHOR = '   public final void update() {\n'
-CALL = '      ManagerHook.tick();\n'
+NRO = ROOT / 'src/dragonboy250/java/nro'
 
-s = CANVAS.read_text(encoding='utf-8')
-if ANCHOR + CALL in s:
-    print('hook already present')
-    sys.exit(0)
-if s.count(ANCHOR) != 1:
-    sys.exit(f'expected exactly one GameCanvas.update in {CANVAS}, found {s.count(ANCHOR)}')
-CANVAS.write_text(s.replace(ANCHOR, ANCHOR + CALL), encoding='utf-8')
-print('hook inserted')
+PATCHES = [
+    # the hook's tick, top of GameCanvas.update
+    ('GameCanvas.java',
+     '   public final void update() {\n',
+     '   public final void update() {\n      ManagerHook.tick();\n'),
+    # the mod's unconditional zone / pet / home-pick polling, replaced by on-demand requests
+    ('HeroMod.java',
+     '''      if (GameCanvas.gameTick % 20 == 0) {
+         Service.gI().openUIZone();
+      }
+
+      if (TileMap.mapID == Char.myCharz().cgender + 21 && GameCanvas.gameTick % 10 == 0) {
+         Service.gI().pickItem(-1);
+      }
+
+      if (Char.myCharz().havePet && GameCanvas.gameTick % 20 == 0) {
+         Service.gI().petInfo();
+      }
+''',
+     '      ManagerHook.periodicRequests();\n'),
+]
+
+for name, old, new in PATCHES:
+    path = NRO / name
+    s = path.read_text(encoding='utf-8')
+    if new in s:
+        print(f'{name}: already patched')
+        continue
+    if s.count(old) != 1:
+        sys.exit(f'{name}: expected the original code exactly once, found {s.count(old)}')
+    path.write_text(s.replace(old, new), encoding='utf-8')
+    print(f'{name}: patched')

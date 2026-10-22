@@ -113,6 +113,30 @@ public final class ManagerHook {
       HeroMod.remoteControlMode = 1;
    }
 
+   private static long lastZonePoll;
+   private static long lastPetPoll;
+
+   /**
+    * Replaces the mod's unconditional polling in HeroMod.update (zone list and pet info every ~0.8 s, pickItem(-1) at
+    * home every ~0.4 s: 56 % of client traffic in docs/research/capture.md; features/display-perf-misc.md F69/F28).
+    * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
+    * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
+    */
+   public static void periodicRequests() {
+      long now = System.currentTimeMillis();
+      if ((BossZoneScanner.isEnabled || AutoJoinZone.isActive) && now - lastZonePoll >= 30000L) {
+         lastZonePoll = now;
+         Service.gI().openUIZone();
+      }
+
+      boolean petFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo
+         || AutoUseBuffItems.isAutoPorata || HeroMod.petBeanMode == 0;
+      if (Char.myCharz().havePet && petFeature && now - lastPetPoll >= 60000L) {
+         lastPetPoll = now;
+         Service.gI().petInfo();
+      }
+   }
+
    private static boolean inGame() {
       return GameCanvas.currentScreen != null && GameCanvas.currentScreen == GameScr.instance
          && !Char.isLoadingMap && Char.myCharz().arrItemBag != null;
