@@ -1,6 +1,9 @@
 # Control Manager: tính năng mod theo nhóm tài khoản (thiết kế)
 
-Trạng thái: **đề xuất**, chưa implement. Bổ sung cho [`DESIGN.md`](DESIGN.md).
+Trạng thái: **đang implement.** Bổ sung cho [`DESIGN.md`](DESIGN.md).
+
+Đã có: nhóm mod và áp theo nhóm (catalog mục 5 trừ bậc tiêu tài nguyên chưa làm), lưu cài đặt mod theo tài khoản (4.3), lịch dùng item buff (4.4), sửa hook (2.8), guard (2.5), bỏ gói định kỳ ẩn, Tàn sát v2 ([`TANSAT.md`](TANSAT.md)), đổi khu kiểu người chơi (`ZoneKeeper`), cảnh báo (captcha, thể lực, người lạ, boss), hồi sinh bằng ngọc có giới hạn.
+Chưa làm: bán đồ / vứt đồ có `ItemGuard`, mua TDLT, cho/thu đậu, buff đậu, Xmap mới, đệ tử, Porata, tự đánh/khoá mục tiêu/khoá người theo tài khoản, vẽ thưa cho slot ẩn, nhận dạng client.
 
 Bằng chứng (đọc từ source, kèm `file:line`): [`research/f01-f22.md`](research/f01-f22.md), [`research/f23-f47.md`](research/f23-f47.md), [`research/f48-f73-infra.md`](research/f48-f73-infra.md). Mã `F..` theo [`docs/research/mod-features.md`](../research/mod-features.md).
 
