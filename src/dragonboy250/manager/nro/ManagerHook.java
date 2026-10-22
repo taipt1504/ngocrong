@@ -84,6 +84,15 @@ public final class ManagerHook {
       }
 
       if (inGame()) {
+         countMyDrops();
+         try {
+            gotoStep();
+         } catch (Throwable t) {
+            error = "goto: " + t;
+            gotoMap = -1;
+            TripLock.release("goto");
+         }
+
          try {
             BuffScheduler.tick();
          } catch (Throwable t) {
@@ -194,6 +203,49 @@ public final class ManagerHook {
       }
    }
 
+   /** "Đi tới map" from the manager: walk there with the Xmap stepper (Travel); -1 when idle. */
+   private static int gotoMap = -1;
+   private static String gotoState = "";
+
+   private static void gotoStep() {
+      if (gotoMap < 0) {
+         return;
+      }
+
+      if (!TripLock.acquire("goto")) {
+         return;
+      }
+
+      String r = Travel.to(gotoMap);
+      if (!r.equals("go")) {
+         gotoState = r.equals("ok") ? "ok:" + gotoMap : r;
+         gotoMap = -1;
+         TripLock.release("goto");
+      } else {
+         gotoState = "go:" + gotoMap;
+      }
+   }
+
+   private static int myDrops;
+   private static final java.util.Hashtable seenDrops = new java.util.Hashtable();
+
+   /** Items that appear on the ground owned by us: the server gives the drop to the killer (comparison metric). */
+   private static void countMyDrops() {
+      int me = Char.myCharz().charID;
+      for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+         ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
+         Integer key = new Integer(it.itemMapID);
+         if (it.playerId == me && !seenDrops.containsKey(key)) {
+            seenDrops.put(key, Boolean.TRUE);
+            myDrops++;
+         }
+      }
+
+      if (seenDrops.size() > 1000) {
+         seenDrops.clear();
+      }
+   }
+
    private static boolean inGame() {
       return GameCanvas.currentScreen != null && GameCanvas.currentScreen == GameScr.instance
          && !Char.isLoadingMap && Char.myCharz().arrItemBag != null;
@@ -207,6 +259,16 @@ public final class ManagerHook {
 
       if ("download".equals(cmd[0])) {
          return download();
+      }
+
+      if ("goto".equals(cmd[0])) {
+         if (!inGame()) {
+            return false;
+         }
+
+         gotoMap = Integer.parseInt(cmd[1]);
+         gotoState = "";
+         return true;
       }
 
       if ("owners".equals(cmd[0])) {
@@ -362,6 +424,12 @@ public final class ManagerHook {
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
+         h.put("stat.mydrops", String.valueOf(myDrops));
+         h.put("goto", gotoState);
+         h.put("mapId", String.valueOf(TileMap.mapID));
+         h.put("tdlt.on", TdltKeeper.active() ? "1" : "0");
+         h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
+         h.put("gems", String.valueOf(Char.myCharz().luong));
          Char pet = Char.myPetz();
          h.put("pet.has", Char.myCharz().havePet ? "1" : "0");
          if (Char.myCharz().havePet) {
@@ -414,7 +482,8 @@ public final class ManagerHook {
          StringBuffer bosses = new StringBuffer();
          for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
             Char c = (Char)GameScr.vCharInMap.elementAt(i);
-            if (c == null || c.isPet || c.isMiniPet || c.cName == null || c.cName.length() == 0) {
+            if (c == null || c.isPet || c.isMiniPet || c.cName == null || c.cName.length() == 0
+               || c.cName.charAt(0) == '$' || c.cName.charAt(0) == '#') { // other players' pets and copies
                continue;
             }
 

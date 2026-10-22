@@ -167,6 +167,20 @@ public final class SlotController implements LoginTarget {
         }));
     }
 
+    /** Walks each account that is in game to a map (the game's Xmap stepper, walking mode). */
+    public void gotoMap(Collection<String> accountIds, int mapId) {
+        List<String> ids = new ArrayList<>(accountIds);
+        worker.execute(() -> safely(() -> {
+            for (String id : ids) {
+                Session s = sessions.get(id);
+                if (s != null && s.state == AccountSession.State.IN_GAME) {
+                    link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(mapId));
+                    ManagerLog.info(s.account.label + ": đi tới map " + mapId + ".");
+                }
+            }
+        }));
+    }
+
     public void setGameJar(String path) {
         gameJar = path != null ? path : "";
     }

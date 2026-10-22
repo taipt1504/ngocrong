@@ -11,7 +11,16 @@ Trạng thái: **bản đầu đã implement** (`src/dragonboy250/manager/nro/Fa
 - "Quái bị tranh" đoán theo HP giảm khi mình không đánh; "đã tham gia giết" chỉ tính khi HP giảm ngay sau đòn của mình; "rơi đồ của mình" đếm đồ rơi có chủ là mình (người kết liễu nhận đồ).
 - Ăn đậu khi HP hoặc KI ≤ 20 % qua `doUseHP` gốc (như vòng TDLT), giữ cooldown 10 s của game.
 
-**Chạy thử** (tài khoản test, Vũ trụ 4, map Thành phố phía nam khu 0, rất đông người, 3 lần × ~70 s): 31 đòn gửi đi (`54`), tham gia giết 12 quái, 0 gói đánh người, 8 gói chọn skill; rơi đồ của mình 0 vì người khác kết liễu trước. Chưa đo so với Tàn sát cũ (chờ bạn quyết cách đo). Khu đông người cần thêm chọn khu vắng (`ZoneKeeper`, `features/movement.md`).
+**Chạy thử** (tài khoản test, Vũ trụ 4, map Thành phố phía nam khu 0, rất đông người, 3 lần × ~70 s): 31 đòn gửi đi (`54`), tham gia giết 12 quái, 0 gói đánh người, 8 gói chọn skill; rơi đồ của mình 0 vì người khác kết liễu trước. Khu đông người: đã thêm chọn khu vắng (`ZoneKeeper`).
+
+**So sánh (phương án b).** Tài khoản test chưa có TDLT (item 521) và chỉ có 2 ngọc, nên không chạy được vòng tự đánh TDLT gốc. Mốc so sánh dùng tự đánh gốc của client không có TDLT (bấm đánh hai lần → `GameScr.auto`, focus quái gần nhất của game; key `ak`), cùng tài khoản, cùng map Rừng nấm, mỗi bên 150 s, đổi nhóm ngay khi đang trong game:
+
+| | Đòn đánh (`54`) | Đồ rơi của mình | Gói đánh người | Gói chọn skill |
+|---|---|---|---|---|
+| Tự đánh gốc | 28 | 4 | 0 | 0 |
+| Tàn sát v2 | 121 | 17 | 0 | 0 |
+
+Tàn sát v2 ≈ 4,3 lần số đòn và ≈ 4,25 lần số lần rơi đồ của mình. Tự đánh gốc còn đi lạc sang map bên (Thung lũng tre). Một lần đo, một map; cần đo thêm ở map khác và so với vòng TDLT khi có item 521.
 
 Bằng chứng (đọc source, kèm `file:line`; số liệu server lấy từ source private server nên ghi rõ nguồn):
 [`research/tansat-combat.md`](research/tansat-combat.md), [`research/tansat-tdlt-drops.md`](research/tansat-tdlt-drops.md), [`research/f01-f22.md`](research/f01-f22.md) (F13–F17).

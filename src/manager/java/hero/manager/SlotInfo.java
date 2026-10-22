@@ -40,6 +40,10 @@ public final class SlotInfo {
     public final Map<String, String> farm;
     /** Resources spent by manager features this session ("spend.<key>"), e.g. gem revives. */
     public final Map<String, String> spend;
+    /** "on/stock" of the TDLT item (521): effect active, any in the bag. */
+    public final String tdlt;
+    public final int gems;
+    public final int myDrops;
     public final boolean hasPet;
     public final long petPower;
     public final boolean captcha;
@@ -91,6 +95,9 @@ public final class SlotInfo {
         this.modKeys = str(s.get("modKeys"));
         this.captcha = "1".equals(s.get("captcha"));
         this.hasPet = "1".equals(s.get("pet.has"));
+        this.tdlt = str(s.get("tdlt.on")) + "/" + str(s.get("tdlt.stock"));
+        this.gems = num(s.get("gems"));
+        this.myDrops = num(s.get("stat.mydrops"));
         long pp = -1L;
         try {
             pp = s.get("pet.power") != null ? Long.parseLong(s.get("pet.power")) : -1L;
@@ -119,6 +126,7 @@ public final class SlotInfo {
             if (!data.isEmpty() && !data.equals("ready")) b.append(", data ").append(data).append(' ').append(percent).append('%');
             if (!dialog.isEmpty()) b.append(", dialog \"").append(dialog).append('"');
             if (!error.isEmpty()) b.append(", error ").append(error);
+            if (screen == Screen.IN_GAME) b.append(", tdlt ").append(tdlt).append(", gems ").append(gems).append(", mydrops ").append(myDrops);
             if (!farm.isEmpty()) b.append(", farm ").append(farm.get("state")).append(" kills ").append(farm.get("kills"))
                 .append(" drops ").append(farm.get("drops")).append(" picks ").append(farm.get("picks")).append(" dmg ").append(farm.get("dmg")).append(" fires ").append(farm.get("fires")).append(" clicks ").append(farm.get("clicks"));
         }
