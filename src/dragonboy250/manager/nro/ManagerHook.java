@@ -20,11 +20,15 @@ public final class ManagerHook {
    private static String error = "";
    private static int seq;
    private static int ticks;
+   /** About one second at the game's frame rate: the connection to the picked server settles before "Chơi TK". */
+   private static final int CONNECTED_TICKS = 25;
+   private static int loginStep;
+   private static int connectedTicks;
 
    private ManagerHook() {
    }
 
-   /** Queues a command. {"login", user, pass, serverName} is the only one so far. */
+   /** Queues a command: {"download"} or {"login", user, pass, serverName}. */
    public static void post(String[] cmd) {
       queue.addElement(cmd);
    }
@@ -49,39 +53,85 @@ public final class ManagerHook {
       } catch (Throwable t) {
          error = String.valueOf(t);
          queue.removeAllElements();
+         loginStep = 0;
       }
    }
 
    /** @return true when the command is done (ran or failed), false to keep it queued for a later tick */
    private static boolean runCommand(String[] cmd) {
       if ("login".equals(cmd[0])) {
-         if (GameCanvas.currentScreen != GameCanvas.serverScreen || ServerListScreen.nameServer == null) {
-            return false;
-         }
+         return login(cmd[1], cmd[2], cmd[3]);
+      }
 
+      if ("download".equals(cmd[0])) {
+         return download();
+      }
+
+      error = "unknown command: " + cmd[0];
+      return true;
+   }
+
+   /** Presses "Tải dữ liệu" on the server screen, as a player does once per fresh install (one slot = one install). */
+   private static boolean download() {
+      if (ServerListScreen.loadScreen) {
+         return true;
+      }
+
+      if (GameCanvas.currentScreen != GameCanvas.serverScreen || ServerListScreen.cmdDownload == null) {
+         return false;
+      }
+
+      if (!ServerListScreen.isGetData) {
+         GameCanvas.serverScreen.perform(2, null);
+      }
+
+      return true;
+   }
+
+   /**
+    * Logs in the way a player does on the server screen, one step per tick:
+    * 1. pick the server (ServerScr: setIpSelect + selectServer), with the account saved in RMS;
+    * 2. once the new connection has finished its key exchange and been up for CONNECTED_TICKS, press "Chơi TK" (perform(3) = loginSelectedServer).
+    * Waits while the game data is not downloaded yet.
+    */
+   private static boolean login(String user, String pass, String serverName) {
+      if (GameCanvas.currentScreen != GameCanvas.serverScreen || ServerListScreen.nameServer == null
+         || !ServerListScreen.loadScreen) {
+         return false;
+      }
+
+      if (loginStep == 0) {
          int idx = -1;
          for (int i = 0; i < ServerListScreen.nameServer.length; i++) {
-            if (cmd[3].equals(ServerListScreen.nameServer[i])) {
+            if (serverName.equals(ServerListScreen.nameServer[i])) {
                idx = i;
                break;
             }
          }
 
          if (idx < 0) {
-            error = "server not found: " + cmd[3];
+            error = "server not found: " + serverName;
             return true;
          }
 
          error = "";
-         Rms.saveRMSString(Rms.rmsAcc, cmd[1]);
-         Rms.saveRMSString(Rms.rmsPass, cmd[2]);
+         Rms.saveRMSString(Rms.rmsAcc, user);
+         Rms.saveRMSString(Rms.rmsPass, pass);
          ServerListScreen.setIpSelect(idx, true);
-         ServerListScreen.tWaitToLogin = 0;
-         ServerListScreen.waitToLogin = true;
-         return true;
+         GameCanvas.serverScreen.selectServer();
+         loginStep = 1;
+         connectedTicks = 0;
+         return false;
       }
 
-      error = "unknown command: " + cmd[0];
+      Session_ME session = Session_ME.gI();
+      connectedTicks = session != null && session.isConnected() && session.getKeyComplete ? connectedTicks + 1 : 0;
+      if (connectedTicks < CONNECTED_TICKS) {
+         return false;
+      }
+
+      loginStep = 0;
+      GameCanvas.serverScreen.perform(3, null);
       return true;
    }
 
@@ -117,6 +167,8 @@ public final class ManagerHook {
          h.put("servers", join(ServerListScreen.nameServer, "\n"));
       }
 
+      h.put("data", ServerListScreen.loadScreen ? "ready" : ServerListScreen.isGetData ? "downloading" : "missing");
+      h.put("percent", String.valueOf(ServerListScreen.percent));
       h.put("error", error);
       h.put("seq", String.valueOf(seq));
       h.put("pending", String.valueOf(queue.size()));

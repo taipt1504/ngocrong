@@ -625,7 +625,9 @@ final class ManagerWindow extends JFrame {
         private String screenText(SlotInfo s) {
             switch (s.screen) {
                 case SPLASH: return "màn khởi động";
-                case SERVER_LIST: return "màn chọn server";
+                case SERVER_LIST:
+                    if (s.data.equals("downloading")) return "đang tải dữ liệu game " + s.percent + "%";
+                    return s.data.equals("missing") ? "chưa tải dữ liệu game" : "màn chọn server";
                 case LOGIN: return "màn đăng nhập";
                 case SELECT_CHAR: return "chọn nhân vật";
                 case IN_GAME: return s.connected ? "trong game" : "trong game, mất kết nối";

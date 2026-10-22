@@ -25,6 +25,9 @@ public final class SlotInfo {
     public final String error;
     public final int seq;
     public final int pending;
+    /** Game data on this slot: "ready", "downloading" or "missing" (fresh slot, "Tải dữ liệu" not pressed yet). */
+    public final String data;
+    public final int percent;
     public final List<String> servers;
 
     SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
@@ -48,6 +51,8 @@ public final class SlotInfo {
         this.error = str(s.get("error"));
         this.seq = num(s.get("seq"));
         this.pending = num(s.get("pending"));
+        this.data = str(s.get("data"));
+        this.percent = num(s.get("percent"));
         String sv = s.get("servers");
         this.servers = sv == null || sv.isEmpty()
             ? Collections.<String>emptyList()
@@ -63,6 +68,7 @@ public final class SlotInfo {
             if (!charName.isEmpty()) b.append(", char ").append(charName);
             if (!map.isEmpty()) b.append(", ").append(map);
             if (!servers.isEmpty()) b.append(", ").append(servers.size()).append(" servers");
+            if (!data.isEmpty() && !data.equals("ready")) b.append(", data ").append(data).append(' ').append(percent).append('%');
             if (!dialog.isEmpty()) b.append(", dialog \"").append(dialog).append('"');
             if (!error.isEmpty()) b.append(", error ").append(error);
         }

@@ -70,6 +70,8 @@ public final class SlotController implements LoginTarget {
         long postedAt;
         int postedSeq;
         String dialogAtPost = "";
+        boolean downloadRequested;
+        int lastPercent = -1;
         int missing;
         String charName = "";
         String map = "";
@@ -352,8 +354,19 @@ public final class SlotController implements LoginTarget {
                 if (slot.emu == SlotInfo.Emu.ERROR) {
                     fail(s, "Lỗi nạp game vào slot " + s.slotId + ".");
                 } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
-                    && !slot.servers.isEmpty()) {
+                    && !slot.servers.isEmpty() && slot.data.equals("ready")) {
                     sendLogin(s, slot, now);
+                } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
+                    && !slot.data.isEmpty() && !slot.data.equals("ready")) {
+                    s.state = AccountSession.State.READY;
+                    if (!s.downloadRequested) {
+                        s.downloadRequested = link(s.slotId).post(loaders.get(s.slotId), "download");
+                        ManagerLog.info(s.account.label + ": slot " + s.slotId + " chưa có dữ liệu game, tải lần đầu.");
+                    }
+                    if (slot.percent != s.lastPercent) {
+                        s.lastPercent = slot.percent;
+                        s.deadline = now + LOAD_TIMEOUT_MS; // still downloading: keep waiting
+                    }
                 } else if (now > s.deadline) {
                     fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa tới màn chọn server.");
                 } else if (st == AccountSession.State.LOADING && slot.emu == SlotInfo.Emu.RUNNING) {

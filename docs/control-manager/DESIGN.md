@@ -89,11 +89,16 @@ public static void post(String[] cmd);               // xếp hàng, chạy ở 
 
 Khoá của snapshot: `screen` (`SPLASH`, `SERVER_LIST`, `LOGIN`, `SELECT_CHAR`, `IN_GAME`, `OTHER`), `connected`, `server`, `char`, `map`, `dialog` (nội dung hộp thoại đang hiện), `servers` (tên server thật, ngăn bởi `\n`), `error` (lỗi của lệnh gần nhất), `seq` (số lệnh đã chạy).
 
-Lệnh `{"login", user, pass, serverName}`:
-1. Chỉ chạy khi `GameCanvas.currentScreen == GameCanvas.serverScreen` và `ServerListScreen.nameServer != null`; chưa đủ thì giữ trong hàng đợi.
+Lệnh `{"download"}`: slot mới chưa có dữ liệu game (màn "Vui lòng tải dữ liệu để chơi"). Hook bấm "Tải dữ liệu" một lần (`ServerListScreen.perform(2)`), như người chơi làm lần đầu cài game. Mỗi slot là một bản cài riêng nên mỗi slot tải một lần.
+
+Lệnh `{"login", user, pass, serverName}` làm đúng các bước người chơi làm trên màn chọn server, mỗi bước một tick:
+1. Chờ tới khi `GameCanvas.currentScreen == GameCanvas.serverScreen`, có `nameServer` và dữ liệu đã tải (`ServerListScreen.loadScreen`).
 2. Tìm `serverName` trong `nameServer` hiện tại. Không thấy thì báo `error`, **không** đăng nhập vào server khác.
-3. `Rms.saveRMSString(Rms.rmsAcc, user)`, `Rms.saveRMSString(Rms.rmsPass, pass)`, `ServerListScreen.setIpSelect(idx, true)`.
-4. `ServerListScreen.tWaitToLogin = 0`, `ServerListScreen.waitToLogin = true`. Đây là đường game tự dùng khi server đổi server (`Controller2.java:702–707`) và đường bộ bắt gói đã đăng nhập thành công (`tools/research/capture/Trace.java:97–105`).
+3. Chọn server như bảng chọn server (`ServerScr.java:484–491`): lưu `acc`/`pass` vào RMS, `ServerListScreen.setIpSelect(idx, true)`, `serverScreen.selectServer()`.
+4. Chờ kết nối mới tới server đó xong bước trao khoá (`Session_ME.getKeyComplete`) và giữ ổn định 25 tick (khoảng 1 s).
+5. Bấm "Chơi TK" (`serverScreen.perform(3)` = `loginSelectedServer`).
+
+Bản đầu dùng cờ `ServerListScreen.waitToLogin` như bộ bắt gói. Test thật cho thấy cách đó không đăng nhập: `update` tắt cờ ở tick 50 nên nhánh `doLogin` ở tick 100 không bao giờ chạy (`ServerListScreen.java:104–118`). Lần bắt gói trước đăng nhập được là nhờ cú chạm "Chơi TK".
 
 Server lưu theo **tên** (ví dụ "Vũ trụ 4"), không theo chỉ số: danh sách cứng trong client (`ServerListScreen.javaVN`, 14 mục) khác danh sách server gửi về (22 mục).
 
