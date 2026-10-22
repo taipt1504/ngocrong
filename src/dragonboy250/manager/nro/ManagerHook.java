@@ -98,6 +98,7 @@ public final class ManagerHook {
 
          try {
             PetKeeper.tick();
+            TargetKeeper.tick();
             BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();

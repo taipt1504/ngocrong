@@ -14,7 +14,7 @@ import java.util.Map;
  * The list order is the apply order: parameters before the switches that use them, ats before ts.
  */
 public final class ModCatalog {
-    public enum Type { BOOL, INT, TEXT }
+    public enum Type { BOOL, INT, TEXT, NAMES }
 
     public enum Tier {
         SAFE(""),
@@ -67,6 +67,9 @@ public final class ModCatalog {
             if (type == Type.BOOL) {
                 return "0".equals(value) || "1".equals(value) ? null : "phải là 0 hoặc 1";
             }
+            if (type == Type.NAMES) {
+                return value.indexOf(';') < 0 && value.indexOf('\n') < 0 ? null : "tên cách nhau bằng dấu phẩy";
+            }
             if (type == Type.TEXT) {
                 return value.matches("\\s*(\\d+\\s*(,\\s*\\d+\\s*)*)?") ? null : "dạng 225, 226, 227";
             }
@@ -110,6 +113,8 @@ public final class ModCatalog {
         l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
         l.add(num("ahsmax", "Hồi sinh", "Hồi sinh bằng ngọc: tối đa mỗi phiên", 0, 50, "3", "",
             "Đăng nhập lại mới đếm lại"));
+        l.add(new Feature("keepnames", "Mục tiêu", "Tên mục tiêu (người, boss, quái), cách nhau bằng dấu phẩy", Type.NAMES,
+            0, 0, "", Tier.SAFE, false, false, "", "Ví dụ tên nhân vật của tài khoản khác trong nhóm"));
         l.add(num("petmode", "Đệ tử", "Trạng thái đệ: -1 giữ nguyên, 0 đi theo, 1 bảo vệ, 2 tấn công, 3 về nhà", -1, 3,
             "1", "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử"));
         l.add(num("petgoalm", "Đệ tử", "Đệ đủ sức mạnh (triệu) thì dừng và thoát (0 = tắt)", 0, 2000000, "0", "",
@@ -166,7 +171,11 @@ public final class ModCatalog {
         l.add(bool("ats", "Đánh quái", "Auto skill", Tier.SAFE, true, "Danh sách skill để trong game, theo từng tài khoản"));
         l.add(bool("ts", "Đánh quái", "Tàn sát", Tier.SAFE, true, "Tự tắt nếu danh sách skill rỗng"));
         l.add(bool("ttnl", "Đánh quái", "Auto TTNL", Tier.SAFE, false, "Cần skill TTNL trên thanh"));
-        l.add(bool("ak", "Đánh quái", "Tự đánh mục tiêu đang chọn", Tier.SAFE, false, ""));
+        l.add(bool("ak", "Mục tiêu", "Tự đánh mục tiêu đang chọn", Tier.SAFE, false,
+            "Như bấm đánh hai lần trong game; không gửi gói đánh tự dựng"));
+        l.add(bool("switch", "Mục tiêu", "Đổi lần lượt giữa các tên sau mỗi đòn", Tier.SAFE, false, ""));
+        l.add(bool("keep", "Mục tiêu", "Khoá mục tiêu theo tên", Tier.SAFE, false,
+            "Đánh người chỉ khi game cho phép (cờ PK); không có thì chờ"));
         l.add(bool("kok", "Đệ tử", "Up đệ Kaioken", Tier.SAFE, false, "Danh sách quái để trong game"));
         l.add(bool("view1", "Boss", "Thông báo boss", Tier.SAFE, false, ""));
         l.add(bool("sb", "Boss", "Dò khu tìm boss", Tier.SAFE, true, "Tự tắt khi tìm thấy"));
@@ -231,7 +240,8 @@ public final class ModCatalog {
                 out.addAll(Arrays.asList(f.key + ".buf", validBuffer(buf)));
             }
             out.add(f.key);
-            out.add(f.type == Type.TEXT ? v.replaceAll("\\s", "") : v); // the game reports "225,226"
+            out.add(f.type == Type.TEXT ? v.replaceAll("\\s", "")
+                : f.type == Type.NAMES ? v.trim().replaceAll("\\s*,\\s*", ",") : v); // as the game reports it
         }
         return out;
     }

@@ -14,6 +14,7 @@ public final class ModControl {
       "eatpct", "petpct", "beanreserve", "beanmax", "donatereserve", "donatemax",
       "eatbean", "thudau", "xindau", "chodau",
       "petmode", "petcall", "porata", "petgoalm",
+      "keepnames", "keep", "switch",
       "tdltmin", "tdltrefill", "tdltmax", "tdlt", "tdltbuy",
       "sellids", "sellfree", "sellmax", "sell", "dropids", "dropfree", "dropmax", "drop",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
@@ -93,7 +94,10 @@ public final class ModControl {
       if (key.equals("ats")) return bool(AutoSkillExecutor.isAutoSkill);
       if (key.equals("ttnl")) return bool(AutoSkillExecutor.isAutoTtnl);
       if (key.equals("kok")) return bool(AutoKaioken.autoKaioken);
-      if (key.equals("ak")) return bool(AutoAttack.autoAttack);
+      if (key.equals("ak")) return bool(TargetKeeper.autoFire);
+      if (key.equals("keep")) return bool(TargetKeeper.keep);
+      if (key.equals("switch")) return bool(TargetKeeper.rotate);
+      if (key.equals("keepnames")) return names(TargetKeeper.names);
       if (key.equals("view1")) return bool(ModInfoOverlay.showBossNotice);
       if (key.equals("sb")) return bool(BossZoneScanner.isEnabled);
       if (key.equals("akb")) return bool(AutoAttack.autoAttackBoss);
@@ -227,7 +231,15 @@ public final class ModControl {
       } else if (key.equals("kok")) {
          AutoKaioken.autoKaioken = on;
       } else if (key.equals("ak")) {
-         AutoAttack.autoAttack = on;
+         TargetKeeper.autoFire = on;
+         TargetKeeper.configure();
+      } else if (key.equals("keep")) {
+         TargetKeeper.keep = on;
+         TargetKeeper.configure();
+      } else if (key.equals("switch")) {
+         TargetKeeper.rotate = on;
+      } else if (key.equals("keepnames")) {
+         TargetKeeper.setNames(value);
       } else if (key.equals("view1")) {
          ModInfoOverlay.showBossNotice = on;
          Rms.saveRMSInt("PaintBoss", on ? 1 : 0);
@@ -326,6 +338,15 @@ public final class ModControl {
       }
 
       return "ok";
+   }
+
+   private static String names(java.util.Vector v) {
+      StringBuffer sb = new StringBuffer();
+      for (int i = 0; i < v.size(); i++) {
+         sb.append(i > 0 ? "," : "").append(v.elementAt(i));
+      }
+
+      return sb.toString();
    }
 
    private static int clamp(String v, int min, int max) {
