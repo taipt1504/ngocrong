@@ -17,6 +17,7 @@ public final class ManagerHook {
    private static final int SNAPSHOT_EVERY = 10;
    private static final Vector queue = new Vector();
    private static volatile Hashtable snapshot;
+   private static volatile boolean cancelRequested;
    private static String error = "";
    private static int seq;
    private static int ticks;
@@ -33,6 +34,11 @@ public final class ManagerHook {
       queue.addElement(cmd);
    }
 
+   /** Drops queued commands and any login half-way (server picked, waiting for the connection) at the next tick. */
+   public static void cancel() {
+      cancelRequested = true;
+   }
+
    /** Latest state built by tick(), or null until the game has ticked. Keys: see buildSnapshot(). */
    public static Hashtable snapshot() {
       return snapshot;
@@ -40,6 +46,13 @@ public final class ManagerHook {
 
    public static void tick() {
       try {
+         if (cancelRequested) {
+            cancelRequested = false;
+            queue.removeAllElements();
+            loginStep = 0;
+            connectedTicks = 0;
+         }
+
          if (!queue.isEmpty() && runCommand((String[])queue.elementAt(0))) {
             queue.removeElementAt(0);
             seq++;

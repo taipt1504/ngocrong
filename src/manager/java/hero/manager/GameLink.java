@@ -15,6 +15,7 @@ final class GameLink {
     private ClassLoader loader;
     private Method snapshot;
     private Method post;
+    private Method cancel;
 
     /** @return the latest snapshot, or null when the game has not ticked yet or has no hook */
     synchronized Map<String, String> snapshot(ClassLoader cl) {
@@ -49,6 +50,18 @@ final class GameLink {
         }
     }
 
+    /** Drops the game's queued commands, including a login still waiting for its connection. */
+    synchronized void cancel(ClassLoader cl) {
+        if (!bind(cl)) {
+            return;
+        }
+        try {
+            cancel.invoke(null);
+        } catch (ReflectiveOperationException e) {
+            ManagerLog.warn("cancel failed: " + e);
+        }
+    }
+
     private boolean bind(ClassLoader cl) {
         if (cl == null) {
             return false;
@@ -57,10 +70,12 @@ final class GameLink {
             loader = cl;
             snapshot = null;
             post = null;
+            cancel = null;
             try {
                 Class<?> c = cl.loadClass("nro.ManagerHook");
                 snapshot = c.getMethod("snapshot");
                 post = c.getMethod("post", String[].class);
+                cancel = c.getMethod("cancel");
             } catch (ReflectiveOperationException | LinkageError e) {
                 ManagerLog.warn("game has no nro.ManagerHook: " + e);
             }

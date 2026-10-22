@@ -430,6 +430,10 @@ public final class SlotController implements LoginTarget {
     }
 
     private void fail(Session s, String why) {
+        if (s.slotId > 0) {
+            // the slot stays open to show the game's message; make sure the game does not log in later on its own
+            link(s.slotId).cancel(loaders.get(s.slotId));
+        }
         s.state = AccountSession.State.FAILED;
         s.error = why;
         ManagerLog.error(s.account.label + ": " + why + " Không thử lại.");

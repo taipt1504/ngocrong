@@ -85,6 +85,7 @@ Tính năng sau này là **hành động áp lên các slot đang chọn** (ví 
 public static void tick();                           // gọi ở đầu GameCanvas.update
 public static Hashtable snapshot();                  // bản dựng sẵn bởi tick(), null nếu game chưa chạy tick nào
 public static void post(String[] cmd);               // xếp hàng, chạy ở tick() kế tiếp
+public static void cancel();                         // bỏ mọi lệnh đang chờ ở tick() kế tiếp
 ```
 
 Khoá của snapshot: `screen` (`SPLASH`, `SERVER_LIST`, `LOGIN`, `SELECT_CHAR`, `IN_GAME`, `OTHER`), `connected`, `server`, `char`, `map`, `dialog` (nội dung hộp thoại đang hiện), `servers` (tên server thật, ngăn bởi `\n`), `error` (lỗi của lệnh gần nhất), `seq` (số lệnh đã chạy).
@@ -118,6 +119,7 @@ EMPTY ─nạp game─► LOADING ─thấy SERVER_LIST─► READY ─Login─�
 
 - Trạng thái lấy từ `EmulatorSlotPanel.State` (mức emulator) và `snapshot().screen` (mức game), đọc mỗi 1 s. Đọc trạng thái không gửi gói nào ra server.
 - `FAILED` và `DISCONNECTED` **không tự đăng nhập lại**. Người dùng bấm thì mới thử lại.
+- Khi chuyển `FAILED` mà slot còn mở, manager gọi `ManagerHook.cancel()`: game bỏ lệnh còn trong hàng đợi, kể cả lệnh đăng nhập đã chọn server và đang chờ kết nối. Không có bước này, hết 45 s hoặc gặp hộp thoại lỗi trước khi kết nối xong thì game vẫn có thể bấm "Chơi TK" sau đó.
 
 ## 4. Dữ liệu
 
