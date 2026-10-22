@@ -1,12 +1,12 @@
 # Audit bảo mật: Dragonboy250 v3.5 (mod "Hùng Hero") và HERO Emulator
 
-Ngày: 2026-10-21. Phạm vi: `src/dragonboy250/java`, `src/hero-emulator/java`, resource, loader gốc
+Ngày: 2026-10-21. Phạm vi: `src/dragonboy250/java`, `src/taipt-emulator/java`, resource, loader gốc
 (`decompiled/hero-emulator/sources/loader`). Phân tích tĩnh: không chạy game, không kết nối tới endpoint nào.
 
 Phương pháp: skill `malware-audit` (scanner theo mẫu + truy vết thủ công từng hướng dữ liệu), Semgrep 1.181.0 (10 bộ
 luật, chế độ important-only: 729 cảnh báo, 88% là cảnh báo "obfuscation" do code decompile, đã sàng lọc), so sánh với
 MicroEmulator 2.0.4 gốc bằng `javap`, giải mã offline ảnh `icon.png`. Đường dẫn dưới đây tương đối với
-`src/dragonboy250/java/nro/` (game) hoặc `src/hero-emulator/java/` (emulator).
+`src/dragonboy250/java/nro/` (game) hoặc `src/taipt-emulator/java/` (emulator).
 
 ## Đã xử lý (2026-10-21)
 
@@ -15,7 +15,7 @@ Chỉ xử lý những gì có thể dùng làm trojan, theo dõi hoặc lấy c
 
 | Mục | Thay đổi |
 |---|---|
-| G1 | Xoá `ModNotice` cùng các lời gọi trong `AutoThread` và `HeroMod`; xoá `SplashScr.decodeTextFromImageLsb`; xoá bit ẩn trong `resources/icon.png` (giải mã lại ra chuỗi rỗng). Không còn `hunghero.id.vn` / `xtgem.com`. |
+| G1 | Xoá `ModNotice` cùng các lời gọi trong `AutoThread` và `TaiptMod`; xoá `SplashScr.decodeTextFromImageLsb`; xoá bit ẩn trong `resources/icon.png` (giải mã lại ra chuỗi rỗng). Không còn `hunghero.id.vn` / `xtgem.com`. |
 | G2 | Bỏ URL Firebase mặc định của tác giả (`RemoteControlSetupForm`); `FirebaseRemoteControl` chỉ kết nối khi người dùng tự nhập URL `https://` và UserID. Tính năng vẫn giữ (opt-in). |
 | I3 | Xoá `XorCipher` và `StringDecoder` (helper làm rối không được dùng). |
 | E3 | Thêm `org.microemu.app.util.ProxyAuthenticator`: chỉ trả credential cho đúng host/port của proxy. |
@@ -65,7 +65,7 @@ Liên kết còn lại trong source đều là chính thức hoặc vô hại: s
 - **Bằng chứng:**
   - `RemoteControlSetupForm.java:34-37`: mặc định `remoteControlMode = 1` (tắt), URL mặc định `https://nro-controller-default-rtdb.firebaseio.com`, `firebaseUserId` rỗng.
   - `FirebaseRemoteControl.java:21-66,94-99,112-171`.
-  - Kết quả được đưa thẳng vào `HeroMod.handleChatCommand` (`:50`).
+  - Kết quả được đưa thẳng vào `TaiptMod.handleChatCommand` (`:50`).
 - **Hành vi khi bật:**
   - Cứ 5 giây PATCH chỉ số nhân vật (sức mạnh, tiềm năng, HP, MP, sát thương, map, khu) lên `<url>/users/<userId>/chars/<tên>.json`.
   - Đọc `chat_cmd.json` về và chạy như một lệnh chat của mod.
@@ -80,11 +80,11 @@ Liên kết còn lại trong source đều là chính thức hoặc vô hại: s
 
 ### G3. Tăng tốc nhân vật bật sẵn, dịch chuyển và gửi gói tin kiểu bot (medium, anti-cheat, đã xác nhận trong code)
 - **Bằng chứng:**
-  - `HeroMod.java:9` đặt `charSpeed = 8`, trong khi bản gốc là 4 (`Char.java:110`).
+  - `TaiptMod.java:9` đặt `charSpeed = 8`, trong khi bản gốc là 4 (`Char.java:110`).
   - `AutoThread.java:28` ghi đè `cspeed` mỗi 100 ms, đè luôn giá trị server gửi.
-  - `HeroMod.teleportTo` (`:976-986`) dịch chuyển bằng chuỗi `charMove`, được XMap, AutoPick, AutoTanSat và nhiều tính năng khác dùng.
-  - Gói leo tường ở `HeroMod.java:871-889`.
-  - Các request định kỳ không có tuỳ chọn tắt: `openUIZone`, `pickItem(-1)`, `petInfo` (`HeroMod.java:919-929`).
+  - `TaiptMod.teleportTo` (`:976-986`) dịch chuyển bằng chuỗi `charMove`, được XMap, AutoPick, AutoTanSat và nhiều tính năng khác dùng.
+  - Gói leo tường ở `TaiptMod.java:871-889`.
+  - Các request định kỳ không có tuỳ chọn tắt: `openUIZone`, `pickItem(-1)`, `petInfo` (`TaiptMod.java:919-929`).
   - `CHECK_MOVE` không bị làm giả.
 - **Tác động:** server dễ phát hiện, có nguy cơ khoá tài khoản. Không gây hại trên máy.
 - **Khuyến nghị:** công bố rõ giá trị mặc định. Gõ `s4` để trả về tốc độ gốc.
@@ -152,7 +152,7 @@ Liên kết còn lại trong source đều là chính thức hoặc vô hại: s
 - **E9.** Path traversal qua `MIDlet-Name` (thư mục RMS) và đường dẫn JSR-75. Đây là hành vi của bản gốc, JSR-75 tắt mặc định.
 
 ### Emulator: info
-- TLS chấp nhận mọi chứng chỉ (`emu/SslConnectionTrustAllManager.java`), giống bản gốc. Semgrep báo mức error.
+- TLS chấp nhận mọi chứng chỉ (`org/microemu/cldc/ssl/SslConnectionTrustAllManager.java`), giống bản gốc. Semgrep báo mức error.
 - Tải jar qua HTTP thường (`MultiScreenPanel.java:289-338`), có thể bị đánh tráo.
 - Nút "Test" proxy gửi `GET http://www.google.com`, chỉ khi người dùng bấm.
 - Log ra console có host, port và username proxy, không có mật khẩu.

@@ -1,6 +1,6 @@
 # Cơ chế gameplay Ngọc Rồng Online theo client J2ME (Dragonboy250)
 
-Phạm vi: những gì client mô hình hoá, đọc từ source decompile `src/dragonboy250/java/nro/` (commit `04dd61c`). Mọi trích dẫn `File.java:dòng` tính tương đối từ thư mục này. Không chạy game, không kết nối mạng. Class mod (HeroMod, HeroMenu, Auto*, *SetupForm, XMap*, ModInfoOverlay, …) chỉ được nhắc khi cần chỉ ra điểm hook hoặc phân biệt với code gốc.
+Phạm vi: những gì client mô hình hoá, đọc từ source decompile `src/dragonboy250/java/nro/` (commit `04dd61c`). Mọi trích dẫn `File.java:dòng` tính tương đối từ thư mục này. Không chạy game, không kết nối mạng. Class mod (TaiptMod, TaiptMenu, Auto*, *SetupForm, XMap*, ModInfoOverlay, …) chỉ được nhắc khi cần chỉ ra điểm hook hoặc phân biệt với code gốc.
 
 Lưu ý chung trước khi đọc:
 
@@ -305,7 +305,7 @@ Nguồn hàm: SkillTemplate.java.
    - Dùng HP khi HP hoặc KI ≤ 20%.
    - Dịch chuyển tới mob sống đầu tiên rồi `charMove`.
    - Chọn skill có cooldown dài nhất mà đủ KI và không bị khoá. Loại trừ các template 10, 11, 14, 23, 7 và type 4. Rồi `doSelectSkill` cộng `doDoubleClickToObj`.
-   - Ghi chú: dòng `HeroMod.getInstance().update()` đầu hàm `GameScr.update` (GameScr.java:4646) là hook của mod.
+   - Ghi chú: dòng `TaiptMod.getInstance().update()` đầu hàm `GameScr.update` (GameScr.java:4646) là hook của mod.
 
 ### 2.6 Skill đặc biệt (theo template id)
 
@@ -530,7 +530,7 @@ Lưu ý: hàm mod `Item.getStarCount` đọc option **107** (số lỗ tối đa
 | -1 | -1 | `isBag30Usable` | GameScr.java:2852 |
 
 Luồng xác nhận: server trả `USE_ITEM(-43)` với `byte action, byte where, byte index, UTF info`. Client gọi `Panel.itemRequest` hiện YES/NO (Panel.java:4736-4746; Controller.java:3993-3998). Bấm YES thì gửi `useItem(action==0 ? 3 : 2, where, index)` (Panel.java:5387-5391).
-- Mod chen vào đây: `HeroMod.filterItemEnabled && filterItemAction == 1` thì tự xác nhận, không hỏi (Panel.java:4742).
+- Mod chen vào đây: `TaiptMod.filterItemEnabled && filterItemAction == 1` thì tự xác nhận, không hỏi (Panel.java:4742).
 
 `Service.getItem(type, index)` gửi `GET_ITEM(-40)` (Service.java:1296-1300). `type` lấy từ hằng `Panel` (Panel.java:39-45):
 
@@ -597,7 +597,7 @@ Các dòng gán nằm ở Panel.java:510, 893, 5815, 7764, 6855, 4968, 4884, 758
   - Không còn đậu thì cứ 150 tick gửi `Service.requestPean()` (`REQUEST_PEAN(-114)`, không payload) (GameScr.java:4675-4685; Service.java:236-240).
 - Thu hoạch: `MagicTree.perform(1)` gửi `magicTree(1)` (`MAGIC_TREE(-34)`) (MagicTree.java:74-77; Service.java:174-177). Phần cây do người khác viết.
 - Capsule: 193 (thường) và 194 (đặc biệt) bật cờ `hasCapsule*`. Nút trên HUD dùng ô 194 trước, sau đó 193 (GameScr.java:2854-2891). Dùng capsule thì đóng panel (Panel.java:5352-5354, 5370-5372).
-- Phím `c`/`b` (capsule 193/194, bông tai 454/921) là của mod, chỉ chạy khi `HeroMod.hotkeyEnabled` (GameScr.java:3110-3140).
+- Phím `c`/`b` (capsule 193/194, bông tai 454/921) là của mod, chỉ chạy khi `TaiptMod.hotkeyEnabled` (GameScr.java:3110-3140).
 
 **Cơ hội cho mod**
 - Cooldown đậu 10 s chỉ là chặn phía client. Server có cooldown riêng hay không thì client không biết (suy luận).
@@ -666,7 +666,7 @@ Lệnh xoá: `ITEMMAP_REMOVE(-21)` (`short id`, Controller.java:4388-4396). `ITE
 
 ### 3.8 Shop: mua / bán / ký gửi
 
-**Mở shop** `SHOP(-44)` (Controller.java:3880-3991). Payload: `byte typeShop`, `ubyte nTab`, rồi mỗi tab: `UTF "tên\nphụ"` [+ `ubyte maxPage` nếu type 2], `ubyte n`, rồi mỗi item: `short tmpl`, các field riêng theo typeShop (bảng dưới), `ubyte nOpt` + options, `byte newItem`, `byte hasPart` → 4 × short part, [+ `UTF nameNguoiKyGui` nếu type 2 và `hero69.VERSION ≥ 237`].
+**Mở shop** `SHOP(-44)` (Controller.java:3880-3991). Payload: `byte typeShop`, `ubyte nTab`, rồi mỗi tab: `UTF "tên\nphụ"` [+ `ubyte maxPage` nếu type 2], `ubyte n`, rồi mỗi item: `short tmpl`, các field riêng theo typeShop (bảng dưới), `ubyte nOpt` + options, `byte newItem`, `byte hasPart` → 4 × short part, [+ `UTF nameNguoiKyGui` nếu type 2 và `TaiptMidlet.VERSION ≥ 237`].
 
 | typeShop | Field riêng | Lệnh khi bấm (Panel.java:3285-3430) |
 |---|---|---|
@@ -1667,7 +1667,7 @@ Client **không có** công thức quy đổi tiền: server quyết định.
 
 ### 9.1 Khởi động và các thread
 
-- `hero69.startApp()` (hero69.java:26-39): tạo `GameCanvas`, chạy `new Thread(gamecanvas)` (thread game), gán `Controller.gI()` làm handler cho cả `Session_ME.gI()` và `gI2()`, đặt `gI2().isMainSession = false`, màn đầu là `new SplashScr()`.
+- `TaiptMidlet.startApp()` (TaiptMidlet.java:26-39): tạo `GameCanvas`, chạy `new Thread(gamecanvas)` (thread game), gán `Controller.gI()` làm handler cho cả `Session_ME.gI()` và `gI2()`, đặt `gI2().isMainSession = false`, màn đầu là `new SplashScr()`.
 - Danh sách thread:
   - **Thread game**: chạy `TCanvas.run()` (TCanvas.java:15-40).
   - **Thread vẽ**: là thread sự kiện của LCDUI, do `repaint()`/`serviceRepaints()` gọi tới `paint`.
@@ -1681,16 +1681,16 @@ Client **không có** công thức quy đổi tiền: server quyết định.
 |---|---|
 | Ngủ 100 ms rồi bật `bRun = true` | TCanvas.java:17-21 |
 | Mỗi vòng: `update()`, rồi `repaint()` + `serviceRepaints()` (paint đồng bộ) | TCanvas.java:24-27 |
-| Ngủ `HeroMod.gameSpeedDelay - thời gian frame`, tối thiểu 2 ms | TCanvas.java:31-36 |
-| Mặc định `gameSpeedDelay = 40L`, tức ~25 FPS (suy luận) | HeroMod.java:10 |
+| Ngủ `TaiptMod.gameSpeedDelay - thời gian frame`, tối thiểu 2 ms | TCanvas.java:31-36 |
+| Mặc định `gameSpeedDelay = 40L`, tức ~25 FPS (suy luận) | TaiptMod.java:10 |
 
-**Điểm hook mod:** nhịp frame do mod điều khiển qua `HeroMod.gameSpeedDelay` (TCanvas.java:31). `BlackScreenCanvas` đổi giá trị này thành 100 (BlackScreenCanvas.java:37).
+**Điểm hook mod:** nhịp frame do mod điều khiển qua `TaiptMod.gameSpeedDelay` (TCanvas.java:31). `BlackScreenCanvas` đổi giá trị này thành 100 (BlackScreenCanvas.java:37).
 
 **`GameCanvas.update()`** (GameCanvas.java:2236-2699), làm theo thứ tự:
 1. Timeout load map: nếu `loadMapStep == 1` thì gọi `mSystem.onConnectionFail(true)` (2237-2244). Nếu `loadMapStep == 2`, mỗi 2 tick gửi `requestIcon` cho một ảnh trong hàng đợi `SmallImage.vt_images_watingDowload` (2246-2264).
 2. `updateCounter` reset mỗi 1 s (2266-2271). `timeNow = currentTimeMillis()` được cập nhật mỗi 5 tick (2279-2281).
 3. Cờ hiệu ứng nhịp: `isEff1` mỗi 780 ms, `isEff2` mỗi 7800 ms (2295-2307).
-4. `++gameTick`: khi vượt 10000 thì về 0. Nếu đang ở `loginScr` và không bấm phím quá 20 s thì `hero69.exit()` (2313-2319).
+4. `++gameTick`: khi vượt 10000 thì về 0. Nếu đang ở `loginScr` và không bấm phím quá 20 s thì `TaiptMidlet.exit()` (2313-2319).
 5. Ưu tiên input/update theo chuỗi `if/else` (2322-2371): `ChatPopup.serverChatPopUp`, rồi `currChatPopup`, rồi `currentDialog.update()`, rồi `menu`, rồi `panel`/`panel2`.
 6. `currentScreen.update()` chạy khi `!isLoading` (2373-2375). `currentScreen.updateKey()` chạy khi không mở panel và không có serverChatPopUp (2377-2379).
 7. Hint hướng dẫn nhiệm vụ cho `taskId` 0..3 và 9 (2381-2665). Sau đó `InfoDlg.update()` (2671).
@@ -1746,7 +1746,7 @@ Client **không có** công thức quy đổi tiền: server quyết định.
 ### 9.4 GameScr.update / paint
 
 **`GameScr.update()`** (GameScr.java:4646-5156), theo thứ tự:
-1. **Điểm hook mod:** `HeroMod.getInstance().update()` là dòng đầu tiên (4647).
+1. **Điểm hook mod:** `TaiptMod.getInstance().update()` là dòng đầu tiên (4647).
 2. Autoplay gốc: chạy khi `isAutoPlay && gameTick % 20 == 0`. Hàm tự xin đậu, tự dùng HP/MP khi ≤20%, chọn mob, rồi chọn skill có `coolDown` lớn nhất mà đủ mana và gọi `doDoubleClickToObj` (4652-4788).
 3. Vòng quay may mắn (4791-4843). Sau đó `SmallImage.update()` (4845).
 4. Báo nhịp di chuyển: khi `tickMove == 100` thì gửi `checkMMove(số giây cho 100 lần gửi move)` (4856-4864). `tickMove` tăng trong `Service.charMove` (Service.java:775).
@@ -1778,7 +1778,7 @@ Client **không có** công thức quy đổi tiền: server quyết định.
 
 **`GameScr.updateKey()`** (2751-3734):
 - Không chạy khi `Controller.isStopReadMessage`, đang teleport hoặc đang dùng skill đặc biệt (2752).
-- **Điểm hook mod:** `HeroMenu.gI().update()` (2753), phím tắt mod (3110-3193).
+- **Điểm hook mod:** `TaiptMenu.gI().update()` (2753), phím tắt mod (3110-3193).
 
 ### 9.5 Tự focus mục tiêu (`Char.searchFocus`)
 
@@ -1903,7 +1903,7 @@ Ghi chú: tên hằng trong `messageSubCommand` có thể sai ngữ cảnh vì n
 | Gọi connect | khoảng cách tối thiểu 50 ms | Session_ME.java:35-36 |
 | Đếm ngược login server ép (`LOGIN_DE`) | `timeLogin` giây, giảm mỗi 1000 ms rồi gọi `doLogin()` | LoginScr.java:110-119; Controller2.java:982-986 |
 
-**Điểm hook mod:** `Service.chat` gọi `HeroMod.getInstance().handleChatCommand(text)` trước khi gửi (Service.java:633). `onChatFromMe` gọi `ModSettingInput.handleInput` (GameScr.java:1201).
+**Điểm hook mod:** `Service.chat` gọi `TaiptMod.getInstance().handleChatCommand(text)` trước khi gửi (Service.java:633). `onChatFromMe` gọi `ModSettingInput.handleInput` (GameScr.java:1201).
 
 ### 9.10 Ping, mất kết nối và tự kết nối lại
 
@@ -1928,7 +1928,7 @@ Ghi chú: tên hằng trong `messageSubCommand` có thể sai ngữ cảnh vì n
 
 ### 9.11 Thứ tự màn hình
 
-1. `SplashScr` (hero69.java:35):
+1. `SplashScr` (TaiptMidlet.java:35):
    - Tick 30: `ServerListScreen.loadIP()`, rồi `connectSelectedServer()`, rồi `GameCanvas.connect()` (SplashScr.java:58-75, 20-29; ServerListScreen.java:354-360).
    - Từ tick 150 trở đi: chuyển sang `serverScreen` (SplashScr.java:77-88).
 2. `onConnectOK`: phiên chính đặt `flagServer = 2` và gọi `setClientType()` (Controller.java:224-231). Gói `CLIENT_INFO` chứa `clientType`, `zoomLevel`, `w`, `h`, cờ qwerty/touch (Service.java:601-614). Phiên phụ gửi gói tương tự qua `gI2()`, kèm `platform|2.5.0` (Controller.java:234-262).
@@ -1947,7 +1947,7 @@ Ghi chú: tên hằng trong `messageSubCommand` có thể sai ngữ cảnh vì n
   - `Controller.onMessage` chạy trên thread `MessageCollector`, song song với `GameScr.update` trên thread game và `AutoThread` ~100 ms của mod.
   - Các `Vector` (`vCharInMap`, `vMob`, `vItemMap`) bị sửa và duyệt cùng lúc mà không có khoá. Hệ quả có thể là `ArrayIndexOutOfBounds` hoặc focus vào đối tượng đã bị xoá.
   - `Service.session` bị đổi qua lại giữa `gI()` và `gI2()` mà không khoá (Service.java:203-211).
-  - Logic auto nên chạy trên thread game, trong hook `HeroMod.update()` ở GameScr.java:4647, hoặc chép snapshot trước khi duyệt.
+  - Logic auto nên chạy trên thread game, trong hook `TaiptMod.update()` ở GameScr.java:4647, hoặc chép snapshot trước khi duyệt.
   - Tránh gọi `isStopReadMessage = true` từ mod: cờ này làm thread đọc ngủ 1 s mỗi vòng.
 - **Dữ liệu có mà UI không hiển thị:**
   - RTT `Service.logController` / `logMap`. Cần kích hoạt vòng ping-pong, vì `updateCheckLog` bị lỗi.

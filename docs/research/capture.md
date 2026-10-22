@@ -76,7 +76,7 @@ Tổng cộng 5 281 message.
 ## Phát hiện từ bản ghi
 
 1. **Polling nền của mod là chữ ký rõ nhất của phiên.**
-   - Nguồn: `HeroMod.update` (`HeroMod.java:917–927`).
+   - Nguồn: `TaiptMod.update` (`TaiptMod.java:917–927`).
    - Cứ 20 tick (khoảng 0,87 s) client gửi `OPEN_UI_ZONE` vô điều kiện, và gửi `PET_INFO` nếu có đệ tử.
    - Kết quả: 506 trên tổng 909 message C>S sau đăng nhập (56 %), khi người chơi gần như không làm gì. Client gốc chỉ gửi hai lệnh này khi mở bảng khu vực hoặc tab đệ tử.
    - Ở map nhà, `pickItem(-1)` còn chạy mỗi 10 tick. Phiên này không ở map nhà nên chưa thấy.

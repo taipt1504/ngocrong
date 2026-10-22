@@ -8,7 +8,7 @@ Mục lục: 1. Tầng vận chuyển và khung message · 2. Cmd client bỏ qu
 
 ### Tầng vận chuyển
 
-- TCP thường, không TLS. Client mở socket tới `hero69.IP:hero69.PORT` (`Session_ME.connect`, `Session_ME.java:33`; luồng `NetworkInit`). Có session phụ `Session_ME.instance2` nối tới `IP2:PORT2` nếu server bật cờ trong `-27`; trong lần chạy thật cờ này là `false`.
+- TCP thường, không TLS. Client mở socket tới `TaiptMidlet.IP:TaiptMidlet.PORT` (`Session_ME.connect`, `Session_ME.java:33`; luồng `NetworkInit`). Có session phụ `Session_ME.instance2` nối tới `IP2:PORT2` nếu server bật cờ trong `-27`; trong lần chạy thật cờ này là `false`.
 - Một luồng gửi (`Sender.run`, `Sender.java:26`): lấy message từ hàng đợi mỗi 10 ms, chỉ gửi khi đã có khoá. Một luồng nhận (`MessageCollector.run`, `MessageCollector.java:9`): gọi `Controller.onMessage` ngay trên luồng nhận (không qua game loop).
 
 ### Khung message
@@ -47,7 +47,7 @@ Các tên còn lại không có mục riêng (`SEND_SMS`, `ME_LOAD_HP`, `PLAYER_
 # 3. Server→client, phần 1
 
 
-Phạm vi: `src/dragonboy250/java/nro/Controller.java`, `onMessage(Message msg)` bắt đầu ở dòng 1993, `switch (msg.command)` ở dòng 2002 (nhãn `label4972`). Bao phủ các case từ dòng 2003 tới hết `case Cmd.SHOP` (dòng 3880–3992). Case kế tiếp `Cmd.USE_ITEM` (dòng 3993) thuộc agent khác.
+Phạm vi: `src/dragonboy250/java/nro/net/Controller.java`, `onMessage(Message msg)` bắt đầu ở dòng 1993, `switch (msg.command)` ở dòng 2002 (nhãn `label4972`). Bao phủ các case từ dòng 2003 tới hết `case Cmd.SHOP` (dòng 3880–3992). Case kế tiếp `Cmd.USE_ITEM` (dòng 3993) thuộc agent khác.
 
 Quy ước chung:
 - Mọi field đọc bằng `DataInputStream` của `msg.reader()` (big-endian). `byte` = `readByte()` (có dấu), `ubyte` = `readUnsignedByte()`, `ushort` = `readUnsignedShort()`, `UTF` = `readUTF()` (2 byte độ dài + modified UTF-8).
@@ -806,7 +806,7 @@ Quy ước chung:
 | 24 | byte | isNew | != 0 → `newItem` |
 | 25 | byte | hasPart | 1 thì đọc 26 |
 | 26 | short×4 | head, body, leg, bag | chỉ khi hasPart==1; `setPartTemp` |
-| 27 | UTF | nameNguoiKyGui | chỉ khi shopType==2 và `hero69.VERSION >= 237` (hiện là 248 → luôn đọc) |
+| 27 | UTF | nameNguoiKyGui | chỉ khi shopType==2 và `TaiptMidlet.VERSION >= 237` (hiện là 248 → luôn đọc) |
 
 - Client làm gì: dựng `Char.myCharz().arrItemShop[tab][]` và `GameCanvas.panel.shopTabName`, `setTypeShop(shopType)`, mở panel (màn rộng thì thêm `panel2` hiển thị thân, trừ ký gửi).
 - Liên quan gameplay/mod: giá/tồn kho cửa hàng và ký gửi → auto mua, lọc đồ ký gửi giá rẻ.
@@ -881,14 +881,14 @@ Tổng: 46 command (không tính nhóm fall-through ở dòng 2012–2126).
 11. **`-65 TELEPORT`**: `type == 0` bị `break` ở dòng 3183, nên các nhánh `b18 == 0` phía sau là dead code. Nhánh người khác với `type == 2` không kiểm tra null (`c37.hide()`).
 12. **`-81 COMBINNE`**: 3 short cuối (`npcTemplateId`, x, y) là tuỳ chọn và nằm trong try/catch. Server cũ có thể không gửi; khi đó mặc định NPC 21.
 13. **`-45 SKILL_NOT_FOCUS` type 20/21**: nhiều field cuối là tuỳ chọn (try/catch). Ở type 0, khoảng skillId 42–48 được coi là skill đóng băng; tên skill chưa xác minh.
-14. **`-44 SHOP`**: `nameNguoiKyGui` phụ thuộc `hero69.VERSION >= 237` (`hero69.java:9` = 248). Server cho client cũ hơn sẽ không gửi field này.
+14. **`-44 SHOP`**: `nameNguoiKyGui` phụ thuộc `TaiptMidlet.VERSION >= 237` (`TaiptMidlet.java:9` = 248). Server cho client cũ hơn sẽ không gửi field này.
 15. **`-87 UPDATE_DATA`**: sau `createData`, client `reset` stream rồi đọc lại toàn bộ vào `abyte`, nhưng mảng này không được dùng.
 
 
 # 4. Server→client, phần 2
 
 
-Phạm vi: `src/dragonboy250/java/nro/Controller.java`
+Phạm vi: `src/dragonboy250/java/nro/net/Controller.java`
 - `onMessage(Message)`: các case từ dòng 3993 (`USE_ITEM`) tới hết switch thứ nhất (5225), toàn bộ switch thứ hai (5227–5760).
 - `onMessage(DataInputStream)` (5855–5909): dữ liệu skill/nClass.
 - Các multiplexer: `messageNotMap` (270–522), `messageNotLogin` (823–844), `messageSubCommand` (1241–1839).
@@ -2070,7 +2070,7 @@ Tham chiếu ngoài phạm vi dòng (Controller2): `-102 LOGINFAIL` (Controller2
 # 5. Client→server và Controller2
 
 
-Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 2.5.0, `hero69.VERSION = 248`, đã decompile và đặt tên). Mọi số dòng dưới đây tính trong thư mục đó. Tài liệu chỉ dựa trên đọc code. Không chạy game, không bắt gói.
+Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 2.5.0, `TaiptMidlet.VERSION = 248`, đã decompile và đặt tên). Mọi số dòng dưới đây tính trong thư mục đó. Tài liệu chỉ dựa trên đọc code. Không chạy game, không bắt gói.
 
 ### Quy ước
 
@@ -2088,13 +2088,13 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 - Trong bảng payload, sub-command byte được liệt kê là dòng #0 khi nó do helper ghi.
 - **Phân loại nguồn kích hoạt** (đối chiếu tên file Java với cây C# `Assembly-CSharp`; file không có bản C# được coi là mod):
   - **UI**: code game gốc (Panel, GameScr, GameCanvas.perform, Char, …).
-  - **mod**: tính năng HERO mod (HeroMod, HeroMenu, Auto*, XMap/XmapStep, PetHelper, LockPlayer, GoBack, AvoidBoss, BossZoneScanner, …).
+  - **mod**: tính năng HERO mod (TaiptMod, TaiptMenu, Auto*, XMap/XmapStep, PetHelper, LockPlayer, GoBack, AvoidBoss, BossZoneScanner, …).
   - **server**: gửi để đáp lại một gói server (handshake, echo, tải dữ liệu), gọi từ `Controller`/`Controller2`.
 - `GameCanvas.perform(int idAction, Object p)` (`GameCanvas.java:139`) là bộ xử lý `Command` của dialog/menu gốc. Các mục ghi `GameCanvas:<dòng> (action <id>)` đều đi qua nó.
 
 ### Cơ chế chung
 
-- Mọi method của `Service` gửi qua `this.session.sendMessage(message)`. `session` mặc định là `Session_ME.gI()` (`Service.java:13`). `sendMessage` đếm `hero69.sendMessageCount` rồi xếp hàng cho `Sender` (`Session_ME.java:130`).
+- Mọi method của `Service` gửi qua `this.session.sendMessage(message)`. `session` mặc định là `Session_ME.gI()` (`Service.java:13`). `sendMessage` đếm `TaiptMidlet.sendMessageCount` rồi xếp hàng cho `Sender` (`Session_ME.java:130`).
 - Một số method **tạm chuyển sang phiên phụ** `Session_ME.gI2()` nếu phiên đó đang kết nối, rồi trả lại `gI()`. Đó là `updateMap`, `updateSkill`, `updateItem`, `updateData`, `requestIcon`, `imageSource`, `getBgTemplate` và `getResource`. Các mục này ghi chú **Phiên: gI2 nếu có**.
 - Helper (`static`, không tự gửi):
   - `Service.messageNotLogin(byte subCmd)` (`Service.java:392`) = `new Message(-29)` + `byte subCmd` → nhóm `NOT_LOGIN` (-29).
@@ -2547,7 +2547,7 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 - Ý nghĩa gameplay: khai báo thông tin thiết bị/màn hình trước khi đăng nhập.
 
 #### `Service.chat(String text)` → `44` `CHAT_MAP`
-- Nguồn: `Service.java:632`. **Mod hook:** nếu `HeroMod.getInstance().handleChatCommand(text)` trả `true`, gói **không** được gửi (lệnh chat của mod bị nuốt).
+- Nguồn: `Service.java:632`. **Mod hook:** nếu `TaiptMod.getInstance().handleChatCommand(text)` trả `true`, gói **không** được gửi (lệnh chat của mod bị nuốt).
 - Payload:
 
 | # | kiểu | field | ghi chú |
@@ -2574,7 +2574,7 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 #### `Service.petInfo()` → `-107` `PET_INFO`
 - Nguồn: `Service.java:665`
 - Payload: rỗng.
-- Gọi từ: `Panel.java:1034` (UI). `HeroMod.java:926` (mod, **poll mỗi 20 tick** khi có đệ tử).
+- Gọi từ: `Panel.java:1034` (UI). `TaiptMod.java:926` (mod, **poll mỗi 20 tick** khi có đệ tử).
 - Ý nghĩa gameplay: xin thông tin đệ tử.
 
 #### `Service.enemy(byte b, int charID)` → `-99` `ENEMY_LIST`
@@ -2606,7 +2606,7 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 - Gọi từ:
   - `GameScr.java:446`, `:1770`: UI. `GameScr:4082`/`:4431` gọi `this.pickItem()` rồi gián tiếp tới đây.
   - `AutoPick.java:98`: mod.
-  - `HeroMod.java:922`: mod, gửi `-1` **mỗi 10 tick** khi ở map nhà (`cgender + 21`).
+  - `TaiptMod.java:922`: mod, gửi `-1` **mỗi 10 tick** khi ở map nhà (`cgender + 21`).
 - Ý nghĩa gameplay: nhặt vật phẩm rơi trên map.
 
 #### `Service.finishUpdate()` → `-38` `FINISH_UPDATE`
@@ -2628,7 +2628,7 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 
 - Gọi từ:
   - UI: `GameScr.java:1702`, `:3415`, …, `:4264` (11 chỗ); `Char.java` (15 chỗ); `Waypoint.java:24`, `:29`, `:35`; `Controller.java:682` (`loadCurrMap`, server).
-  - Mod: `HeroMod.java:887` (rơi/bay), `HeroMod.java:977`, `:980`, `:983` (`teleportTo`, 3 gói liên tiếp); `AutoMove.java:52`; `AutoKaioken.java:25`, `:30`; `PetHelper.java:34`, `:100`.
+  - Mod: `TaiptMod.java:887` (rơi/bay), `TaiptMod.java:977`, `:980`, `:983` (`teleportTo`, 3 gói liên tiếp); `AutoMove.java:52`; `AutoKaioken.java:25`, `:30`; `PetHelper.java:34`, `:100`.
 - Ý nghĩa gameplay: cập nhật vị trí nhân vật lên server.
 
 #### `Service.requestBagImage(int bagId)` → `-63` `GET_BAG`
@@ -2672,7 +2672,7 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 #### `Service.wakeUpFromDead()` → `-16` `ME_LIVE`
 - Nguồn: `Service.java:833`
 - Payload: rỗng.
-- Gọi từ: `GameScr.java:1902` (UI). `HeroMod.java:946` (mod, tự hồi sinh mỗi 20 tick khi chết và còn ngọc).
+- Gọi từ: `GameScr.java:1902` (UI). `TaiptMod.java:946` (mod, tự hồi sinh mỗi 20 tick khi chết và còn ngọc).
 - Ý nghĩa gameplay: hồi sinh tại chỗ, mất ngọc.
 
 #### `Service.cancelInviteTrade()` → `50` `TRADE_INVITE_CANCEL`
@@ -2706,9 +2706,9 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 - Gọi từ:
   - UI: `GameScr.java:2852` (`-1,-1,-1`), `:2869`, `:2888`, `:3115`, …; `Panel.java:5349`, `:5351`, `:5369`, `:5385`, `:5391`; `Char.java:4644`.
   - Mod:
-    - `Panel.java:4743`: hook `HeroMod.filterItemEnabled`, tự xác nhận trong `itemRequest`.
+    - `Panel.java:4743`: hook `TaiptMod.filterItemEnabled`, tự xác nhận trong `itemRequest`.
     - `AutoUseBuffItems.java:94`, `:132`, `:151`, `:162`.
-    - `HeroMenu.java:153`–`:166`.
+    - `TaiptMenu.java:153`–`:166`.
     - `XMap.java:107`: dùng capsule theo template.
     - `AutoDropFilteredItems.java:9`: type 1 = vứt.
 - Ý nghĩa gameplay: dùng, vứt hoặc xác nhận item trong túi/người.
@@ -2757,7 +2757,7 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 
 - Gọi từ:
   - `GameScr.java:1908` (5), `Panel.java:3555` (selected): UI.
-  - `HeroMod.java:953`, `:958`, `:963`, `:968` (0..3): mod, ép trạng thái đệ tử.
+  - `TaiptMod.java:953`, `:958`, `:963`, `:968` (0..3): mod, ép trạng thái đệ tử.
   - `AutoKaioken.java:17` (1): mod.
 - Ý nghĩa gameplay: ra lệnh trạng thái cho đệ tử.
 
@@ -3325,8 +3325,8 @@ Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 
 - Payload: rỗng.
 - Gọi từ:
   - `GameScr.java:3148`, `GameCanvas.java:381`, `Panel.java:977`, `:1048`: UI.
-  - `HeroMenu.java:172`: mod.
-  - `HeroMod.java:918`: mod, **poll mỗi 20 tick vô điều kiện**.
+  - `TaiptMenu.java:172`: mod.
+  - `TaiptMod.java:918`: mod, **poll mỗi 20 tick vô điều kiện**.
 - Ý nghĩa gameplay: xin danh sách khu và số người mỗi khu.
 
 #### `Service.textBoxId(short menuId, String str)` → `88` `OPEN_TEXT_BOX_ID`
@@ -3610,7 +3610,7 @@ Kết luận: `Controller2` là handler duy nhất cho 40 cmd dưới đây. `It
 | 2 | byte | maxPage | |
 | 3 | byte | currPage | |
 | 4 | ubyte | n | |
-| 5 | lặp ×n | item | `short templateId`; nếu ≠ -1 thì: `short itemId`, `int buyCoin`, `int buyGold`, `byte buyType`, `int quantity`, `byte isMe`, `byte nOpt` (≠ -1 → nOpt × ItemOption), `byte hasPart` (= 1 → 4 × `short` part), và `UTF nameNguoiKyGui` **chỉ khi `hero69.VERSION >= 237`** (bản này là 248, nên luôn đọc) |
+| 5 | lặp ×n | item | `short templateId`; nếu ≠ -1 thì: `short itemId`, `int buyCoin`, `int buyGold`, `byte buyType`, `int quantity`, `byte isMe`, `byte nOpt` (≠ -1 → nOpt × ItemOption), `byte hasPart` (= 1 → 4 × `short` part), và `UTF nameNguoiKyGui` **chỉ khi `TaiptMidlet.VERSION >= 237`** (bản này là 248, nên luôn đọc) |
 
 - Client làm gì: nạp một trang shop ký gửi vào `Char.myCharz().arrItemShop[tab]`, mở tab ký gửi. Case này rơi xuống `default: return`.
 
@@ -3843,7 +3843,7 @@ Cột "sub" là byte đầu payload khi nó đóng vai sub-command. Trong cột 
 |---|---|---|---|
 | -43 | — | `useItem` | type, where, index, [short template nếu index = -1] [mod: buff, porata, capsule, drop] |
 | -40 | — | `getItem` | chuyển item: 0 BOX_BAG, 1 BAG_BOX, 3 BODY_BOX, 4 BAG_BODY, 5 BODY_BAG, 6 BAG_PET, 7 PET_BAG [mod LockPlayer] |
-| -20 | — | `pickItem` | short itemMapId [mod AutoPick, HeroMod -1] |
+| -20 | — | `pickItem` | short itemMapId [mod AutoPick, TaiptMod -1] |
 | 6 | — | `buyItem` | byte type 0..3, short id [mod AutoTDLT] |
 | 7 | — | `saleItem` | action 0 hỏi / 1 bán, type, short id [mod AutoSellItems] |
 | -81 | — | `combine` | byte 1, byte n, n × indexUI |
@@ -3895,7 +3895,7 @@ Cột "sub" là byte đầu payload khi nó đóng vai sub-command. Trong cột 
 | cmd | sub | method | mô tả |
 |---|---|---|---|
 | -107 | — | `petInfo` | thông tin đệ [mod: poll 20 tick] |
-| -108 | — | `petStatus` | 0 theo, 1 bảo vệ, 2 tấn công, 3 về nhà, 4 hợp thể, 5 hợp thể vĩnh viễn [mod HeroMod, AutoKaioken] |
+| -108 | — | `petStatus` | 0 theo, 1 bảo vệ, 2 tấn công, 3 về nhà, 4 hợp thể, 5 hợp thể vĩnh viễn [mod TaiptMod, AutoKaioken] |
 
 ### Chat / xã hội / nhóm
 
@@ -3957,12 +3957,12 @@ Cột "sub" là byte đầu payload khi nó đóng vai sub-command. Trong cột 
 8. **`SERVER_DATA` (-110):** server đọc/ghi tùy ý record RMS có tên là số nguyên (`Controller2.java:433-452`). Đây là kênh lưu trữ phía client do server điều khiển. Cần lưu ý về quyền riêng tư/an ninh.
 9. **`LOGINFAIL` sub 1** tự đăng nhập lại bằng mật khẩu lưu trong RMS (`Controller2.java:549-551`), không hỏi người dùng.
 10. **Mod tạo lưu lượng nền:**
-    - `HeroMod.update` gửi `openUIZone` mỗi 20 tick vô điều kiện, `petInfo` mỗi 20 tick, và `pickItem(-1)` mỗi 10 tick ở map nhà (`HeroMod.java:918-926`).
-    - `teleportTo` gửi 3 gói `-7` liên tiếp (`HeroMod.java:977-983`). Server có thể dùng `-78 CHECK_MOVE` để phát hiện.
+    - `TaiptMod.update` gửi `openUIZone` mỗi 20 tick vô điều kiện, `petInfo` mỗi 20 tick, và `pickItem(-1)` mỗi 10 tick ở map nhà (`TaiptMod.java:918-926`).
+    - `teleportTo` gửi 3 gói `-7` liên tiếp (`TaiptMod.java:977-983`). Server có thể dùng `-78 CHECK_MOVE` để phát hiện.
 11. **Mod thay đổi hành vi protocol gốc:**
-    - `HeroMod.handleChatCommand` nuốt gói chat (`Service.java:633`).
+    - `TaiptMod.handleChatCommand` nuốt gói chat (`Service.java:633`).
     - `HideObjects.hideFusion` chặn echo `FUSION` (`Char.java:2097`).
-    - `HeroMod.filterItemEnabled` tự trả lời yêu cầu xác nhận item (`Panel.java:4742-4743`).
+    - `TaiptMod.filterItemEnabled` tự trả lời yêu cầu xác nhận item (`Panel.java:4742-4743`).
 12. **`crystalCollectLock` (13), `-60` và `54` không có count**, nên phải parse theo độ dài gói. `54` có phần tử dài biến đổi (xem `oldmain/PACKETS.md`).
 13. **Ý nghĩa một số giá trị là suy luận từ caller/caption**, chưa có bằng chứng server:
     - `giaodich` action 3/4/5/7.

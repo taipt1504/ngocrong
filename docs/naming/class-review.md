@@ -7,7 +7,7 @@
 - AutoUseHP -> AutoMasterBean: it eats a bean (`GameScr.useHP`) for the master by HP/KI threshold or by timer (`masterBeanMode`). "UseHP" suggests an HP potion. The new name pairs with AutoPetBean.
 - AutoExitPetPower -> AutoExitOnPetPower: it exits the game when the pet's power reaches `petPowerExitLimit` (UI "Thoát Khi Đủ SM"). The old name read as "exit pet power".
 - CrackBallAnimTask -> AutoCrackBallTask: it is not an animation. It runs the auto-crack loop while `CrackBallScr.isAutoCrack`: select 7 balls, crack, repeat.
-- AutoPlaySettingForm -> AutoTanSatSetupForm: it holds the AutoTanSat settings (mob kill mode, avoid super mob, zone change on lag or no mobs). The HeroMod field is `tanSatSettings`. This also fixes the suffix style.
+- AutoPlaySettingForm -> AutoTanSatSetupForm: it holds the AutoTanSat settings (mob kill mode, avoid super mob, zone change on lag or no mobs). The TaiptMod field is `tanSatSettings`. This also fixes the suffix style.
 - AutoKaiokenSettingForm -> AutoKaiokenSetupForm: suffix style. The family has 10 `*SetupForm` classes, 5 `*SettingForm` and 1 `*SettingsForm`; all are `Form("Thiết Lập")` + RMS `Setup_*` + Lưu/Hủy.
 - AutoPorataSettingForm -> AutoPorataSetupForm: suffix style.
 - BackgroundSettingForm -> BackgroundSetupForm: suffix style.
@@ -17,7 +17,7 @@
 
 ## Checked and kept, game
 
-- Mod core: HeroMod, HeroMenu, AutoThread (main 100 ms mod loop), ModInfoOverlay, FarmStats, ModNotice (fetches a notice from a URL hidden in icon.png), FirebaseRemoteControl, ModSettingInput, ChatCommandMenu, ChatCommandItem.
+- Mod core: TaiptMod, TaiptMenu, AutoThread (main 100 ms mod loop), ModInfoOverlay, FarmStats, ModNotice (fetches a notice from a URL hidden in icon.png), FirebaseRemoteControl, ModSettingInput, ChatCommandMenu, ChatCommandItem.
 - Auto features: AutoAttack, AutoMove, AutoKaioken (the mod's own feature name, RMS `Setup_AutoKaioken`), AutoSwitchTarget, KeepTarget, AutoHealNamek, AutoUpPotential, AvoidBoss, AutoPick, AutoSkillExecutor, AutoTanSat, AutoTDLT, AutoChat, AutoFlag, AutoJoinZone, AutoReconnect, AutoOnOff, AutoSellItems, AutoPetBean.
 - AutoPean: kept. It harvests the magic tree and requests or donates peas in the clan. The reference client uses the same community name for the same feature.
 - Other mod classes: LockPlayer, LagChecker ("Check lag" in the UI; it relogs when potential stalls for 60 s), GoBack (the reference uses Goback), PetHelper, HideObjects, ReduceGraphics, CustomBackground, BlackScreenCanvas, BossNotify, BossInfo, BossZoneScanner.

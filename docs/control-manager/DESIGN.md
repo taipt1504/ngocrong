@@ -15,7 +15,7 @@ Các tính năng sau (bật mod cho nhiều slot, cảnh báo, lịch boss…) c
 
 ## 2. Những gì emulator đã có sẵn
 
-Đọc từ source `src/hero-emulator`:
+Đọc từ source `src/taipt-emulator`:
 
 | Có sẵn | Ở đâu | Dùng cho manager |
 |---|---|---|

@@ -20,12 +20,12 @@ Ngoài phạm vi bản này: lệnh một lần (Xmap tới map X, cộng tiềm
 
 1. **Mỗi lần đăng nhập là một bản game mới.** `SlotController.doLogin` luôn `loadGame` vào slot trống, `loadGame` tạo `MIDletClassLoader` mới (`EmulatorSlotPanel.java:927`), nên mọi biến static của mod về mặc định. Thứ duy nhất đi theo slot là **RMS của slot**. Vì vậy không cần "reset trạng thái khi đổi tài khoản"; chỉ cần quản lý RMS.
 2. **Hầu hết công tắc là toggle và không lưu.** `ts`, `ats`, `cskb`, `amd`, ... mỗi lần gọi là đảo trạng thái; tắt game là mất. Muốn đặt giá trị chắc chắn phải *đọc rồi mới đổi*, và phải áp lại sau mỗi lần đăng nhập.
-3. **Toggle có điều kiện không tắt được khi thiếu điều kiện.** `cskb` cần item 380 trong túi, `amd` cần 379, `ahs` cần ngọc...: handler kiểm tra cả khi tắt (`HeroMod.java:428-445`). Bật thì đi qua handler (giữ nguyên kiểm tra); tắt thì ghi thẳng field.
+3. **Toggle có điều kiện không tắt được khi thiếu điều kiện.** `cskb` cần item 380 trong túi, `amd` cần 379, `ahs` cần ngọc...: handler kiểm tra cả khi tắt (`TaiptMod.java:428-445`). Bật thì đi qua handler (giữ nguyên kiểm tra); tắt thì ghi thẳng field.
 4. **Một số tính năng tự tắt** theo thiết kế: `ts`/`ats` khi danh sách skill rỗng, `akn` khi danh sách mục tiêu rỗng, `cskb`/`amd` khi hết item. Manager không tự bật lại.
 5. **Một số tính năng tranh quyền với manager** và phải luôn tắt trên slot do manager mở:
    - `alogin` (F65) tự bấm "Chơi TK";
    - `checklag` (F66) gọi `resetToLogin`;
-   - `out` (F30) gọi `hero69.exit()` → vòng lặp game dừng, hook không chạy nữa;
+   - `out` (F30) gọi `TaiptMidlet.exit()` → vòng lặp game dừng, hook không chạy nữa;
    - Firebase (F64) chạy lệnh chat từ thread khác mỗi 5 s (chỉ chạy khi `remoteControlMode == 0`, `FirebaseRemoteControl.java:99`);
    - Auto On-Off (F67) chỉ có tác dụng khi `alogin` bật.
 6. **Cài đặt được lưu là của slot, không của tài khoản.** Các form lưu vào `Setup_*` và `vj*` trong `slot_N/suite-*/`. Đọc một lần lúc khởi động (`research/f48-f73-infra.md` B1). Tài khoản B vào slot vừa dùng cho A sẽ nhận cài đặt của A (danh sách skill, danh sách nhặt, cấu hình tàn sát...).
@@ -214,7 +214,7 @@ Chỉ các tính năng bật/tắt hoặc số đơn giản, áp từ xa đượ
 
 | Tính năng | Lý do |
 |---|---|
-| F30 `out` (bản của mod) | gọi `hero69.exit()`, hook dừng. Manager sẽ tự làm "thoát khi đệ đủ sức mạnh" bằng cách đóng slot (nghiên cứu ở bước sau) |
+| F30 `out` (bản của mod) | gọi `TaiptMidlet.exit()`, hook dừng. Manager sẽ tự làm "thoát khi đệ đủ sức mạnh" bằng cách đóng slot (nghiên cứu ở bước sau) |
 | F64 Firebase, F65 `alogin`, F66 `checklag`, F67 Auto On-Off | tranh quyền đăng nhập; luôn ép tắt |
 | F03 `g` (dịch chuyển tới mục tiêu đang trỏ) | gửi 3 gói, cần trỏ tay; client gốc chỉ dịch chuyển tới quái khi có TDLT |
 | F60, F62, F09 | chỉ là UI trong game |

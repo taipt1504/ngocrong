@@ -1,6 +1,6 @@
 # Best-practice specs: items and inventory (F23–F27, F33, F41–F43, bag-full policy, option filters)
 
-Paths are relative to `src/dragonboy250/java/nro/` unless stated. "HM" means `HeroMod.java`.
+Paths are relative to `src/dragonboy250/java/nro/` unless stated. "HM" means `TaiptMod.java`.
 
 Evidence tags:
 - **[SRC]**: verified in this client.

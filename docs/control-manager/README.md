@@ -32,18 +32,18 @@ Hành vi cần biết:
 
 ## Code
 
-Hai phần chạy ở hai classloader khác nhau, nên tách gốc package: manager (`hero.manager.*`, classloader của ứng dụng) và hook trong game (`nro.hook.*`, classloader của slot). Mỗi phần chia theo domain; giao diện là một package riêng.
+Hai phần chạy ở hai classloader khác nhau, nên tách gốc package: manager (`dev.taipt.manager.*`, classloader của ứng dụng) và hook trong game (`nro.hook.*`, classloader của slot). Mỗi phần chia theo domain; giao diện là một package riêng.
 
 **Manager — `src/manager/` (`:manager`), test: `./gradlew :manager:test`**
 
 | Package | Lớp | Việc |
 |---|---|---|
-| `hero.manager` | `Launcher`, `ManagerLog`, `Settings` | khởi động emulator rồi gắn manager; nhật ký; cài đặt chung |
-| `hero.manager.account` | `Account` | tài khoản |
-| `hero.manager.slot` | `SlotController`, `SlotInfo`, `GameLink`, `AccountSession`, `LoginTarget`, `LoginOrchestrator` | theo dõi slot, đăng nhập, áp nhóm mod, cảnh báo; reflection tới hook |
-| `hero.manager.mod` | `ModCatalog`, `ModProfile`, `ModStatus` | danh mục tính năng và thẻ, nhóm mod, trạng thái khớp/lệch |
-| `hero.manager.store` | `ManagerStore`, `ModRms` | lưu tài khoản / cài đặt / nhóm (file 0600); chép cài đặt mod giữa slot và tài khoản |
-| `hero.manager.ui` | `ManagerWindow`, `ModGroupsPanel`, `FeatureCards`, `AccountDialog`, `SettingsDialog`, `WrapLayout` | giao diện Swing |
+| `dev.taipt.manager` | `Launcher`, `ManagerLog`, `Settings` | khởi động emulator rồi gắn manager; nhật ký; cài đặt chung |
+| `dev.taipt.manager.account` | `Account` | tài khoản |
+| `dev.taipt.manager.slot` | `SlotController`, `SlotInfo`, `GameLink`, `AccountSession`, `LoginTarget`, `LoginOrchestrator` | theo dõi slot, đăng nhập, áp nhóm mod, cảnh báo; reflection tới hook |
+| `dev.taipt.manager.mod` | `ModCatalog`, `ModProfile`, `ModStatus` | danh mục tính năng và thẻ, nhóm mod, trạng thái khớp/lệch |
+| `dev.taipt.manager.store` | `ManagerStore`, `ModRms` | lưu tài khoản / cài đặt / nhóm (file 0600); chép cài đặt mod giữa slot và tài khoản |
+| `dev.taipt.manager.ui` | `ManagerWindow`, `ModGroupsPanel`, `FeatureCards`, `AccountDialog`, `SettingsDialog`, `WrapLayout` | giao diện Swing |
 
 Phụ thuộc một chiều: `ui` → `slot`, `mod`, `store`, `account`; `slot` → `mod`, `store`, `account`; `store` → `mod`, `account`.
 
@@ -62,4 +62,4 @@ Phụ thuộc một chiều: `ui` → `slot`, `mod`, `store`, `account`; `slot` 
 
 Không đặt hook trong `org.microemu.*`, `emu.*`, `javax.*`: classloader của slot chuyển các package đó lên classloader cha, nơi không có class của game.
 
-**Chỗ sửa code sinh ra** (`tools/manager/apply_hooks.py` chèn lại sau regen, chạy hai lần vẫn an toàn): `GameCanvas.update` → `ManagerHook.tick()`, `GameCanvas.paint` → `ManagerHook.shouldPaint()`, `Char.addInfo` → `ManagerHook.onChat(...)`, `HeroMod.update` → `ManagerHook.periodicRequests()`.
+**Chỗ sửa code sinh ra** (`tools/manager/apply_hooks.py` chèn lại sau regen, chạy hai lần vẫn an toàn): `GameCanvas.update` → `ManagerHook.tick()`, `GameCanvas.paint` → `ManagerHook.shouldPaint()`, `Char.addInfo` → `ManagerHook.onChat(...)`, `TaiptMod.update` → `ManagerHook.periodicRequests()`.

@@ -47,6 +47,6 @@
 - Bắt gói, chụp màn hình, điều khiển client bằng lệnh: `tools/research/capture/apply.sh` (hướng dẫn trong đầu file). Script luôn chạy trên một git worktree riêng, không đụng `src/`.
 - Thống kê bản ghi:
   ```
-  python3 tools/research/capstats.py src/dragonboy250/java/nro/Cmd.java <capture>/msgs.tsv
+  python3 tools/research/capstats.py src/dragonboy250/java/nro/net/Cmd.java <capture>/msgs.tsv
   ```
 - Bản ghi thô (`msgs.tsv`) và ảnh chụp không được commit. Chúng chứa id nhân vật, chat của người chơi khác và cache RMS có mật khẩu.

@@ -1,6 +1,6 @@
 # TDLT, Tàn sát and drops: research for a farming optimiser
 
-Paths are relative to `src/dragonboy250/java/nro/` unless stated. "HM" = `HeroMod.java`.
+Paths are relative to `src/dragonboy250/java/nro/` unless stated. "HM" = `TaiptMod.java`.
 Tags: **[SRC]** verified in this client. **[PRIV-A]** private server https://github.com/duanngohuu/NRO (files `UseItem.java`, `Mob.java`, `ItemMap.java`, read via GitHub; line numbers refer to that repo, default branch, 2026-10). **[PRIV-K]** NroKimKan, as quoted in `docs/research/external.md`. **[GUESS]** inference.
 Private servers are not the official server. Treat their numbers as plausible models only.
 

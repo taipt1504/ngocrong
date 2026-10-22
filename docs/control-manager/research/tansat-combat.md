@@ -10,15 +10,15 @@ Tags:
 - **[OFF]**: signals about the official server.
 - **[GUESS]**: inference, not verified.
 
-Tick time: one frame is `HeroMod.gameSpeedDelay` ms (default 40, so about 25 FPS) (HeroMod.java:10, TCanvas.java:31-36). `BlackScreenCanvas` raises it to 100 (gameplay.md 9.2). The stock client's frame time is unknown, because the mod owns this value [GUESS].
+Tick time: one frame is `TaiptMod.gameSpeedDelay` ms (default 40, so about 25 FPS) (TaiptMod.java:10, TCanvas.java:31-36). `BlackScreenCanvas` raises it to 100 (gameplay.md 9.2). The stock client's frame time is unknown, because the mod owns this value [GUESS].
 
 ---
 
 ## 1. The current AutoTanSat algorithm, end to end
 
 ### Scheduling
-- `HeroMod.update` runs once per frame (GameScr.java:4647).
-- It calls `AutoTanSat.update()` only when `GameCanvas.gameTick % 20 == 0`, and only when Xmap, GoBack and AutoSellItems are all off (HeroMod.java:891-894).
+- `TaiptMod.update` runs once per frame (GameScr.java:4647).
+- It calls `AutoTanSat.update()` only when `GameCanvas.gameTick % 20 == 0`, and only when Xmap, GoBack and AutoSellItems are all off (TaiptMod.java:891-894).
 - So one decision happens every 20 frames: **800 ms** at the default 40 ms, or 2000 ms under BlackScreen.
 - **This is the hard ceiling: at most one attack per 800 ms.** Melee cooldowns are lower: Dragon 500, Demon 400, Galick 500, Liên hoàn 330-350, Kaioken 500 ms [DATA skills.tsv].
 - `AutoSkillExecutor.updateAutoSkill` (AutoThread, every 100 ms) is switched off while ts is on (AutoSkillExecutor.java:82-84). It cannot fill the gaps.
@@ -77,10 +77,10 @@ Tick time: one frame is `HeroMod.gameSpeedDelay` ms (default 40, so about 25 FPS
 - **Ground mob, walk (0):** `currentMovePoint = (xFirst, yFirst)` on every update (:367-368).
   - **It walks to the mob centre even with a ranged skill** (Kamejoko dx 160-220).
   - The stock client stops at `skill.dx - 20` (GameScr.java:4168).
-- **Teleport (1):** `HeroMod.teleportTo(x, groundY)`. This sends **3 `charMove`** packets: y, y+1, y (HeroMod.java:974-985).
-- `findGroundY(x)` scans from y = 74 downward and returns the **first** T_TOP tile (HeroMod.java:632-648). On maps with platforms at several heights this can be the wrong platform.
-- Wall auto-climb (F07) runs while ts walks: it snaps the character over a wall and sends `charMove` (HeroMod.java:869-889).
-- Run speed: `AutoThread` forces `cspeed = HeroMod.charSpeed` (default **8**) every 100 ms (AutoThread.java:28, HeroMod.java:9).
+- **Teleport (1):** `TaiptMod.teleportTo(x, groundY)`. This sends **3 `charMove`** packets: y, y+1, y (TaiptMod.java:974-985).
+- `findGroundY(x)` scans from y = 74 downward and returns the **first** T_TOP tile (TaiptMod.java:632-648). On maps with platforms at several heights this can be the wrong platform.
+- Wall auto-climb (F07) runs while ts walks: it snaps the character over a wall and sends `charMove` (TaiptMod.java:869-889).
+- Run speed: `AutoThread` forces `cspeed = TaiptMod.charSpeed` (default **8**) every 100 ms (AutoThread.java:28, TaiptMod.java:9).
   - The stock default is 4 (Char.java:110).
   - The server sets the real value in ME_LOAD_POINT (Controller.java:4008).
   - So "walk" mode already moves at 2× stock speed.
@@ -295,8 +295,8 @@ Class-to-planet mapping: gameplay.md 1.1.
   - **No ownership timeout field reaches the client.** [GUESS] The server frees items after a timeout.
 - Stock pick: only when `|Δx| <= 40 && |Δy| < 40`, with no time delay (GameScr.java:432-462). [PRIV] the server does not check distance (external.md:229).
 - AutoPick (AutoPick.java):
-  - runs every 10 frames (HeroMod.java:900-902);
-  - collects own or `-1` items within `autoPickDistance` (default 150; HeroMod.java:29), filtered by mode;
+  - runs every 10 frames (TaiptMod.java:900-902);
+  - collects own or `-1` items within `autoPickDistance` (default 150; TaiptMod.java:29), filtered by mode;
   - sorts them, then for the farthest-first tail:
     - if more than 5 px away, moves (walk, teleport or A*);
     - sends `pickItem` **immediately, even while far away**;

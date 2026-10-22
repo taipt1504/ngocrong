@@ -9,18 +9,18 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Tổng:** 73 mục (F01–F73). Tính cả công tắc con: 73 + 6 (F41) + 2 (F47) + 2 (F54) + 3 (F55) = 86 công tắc/hành vi. Auto vòng quay (cuối mục 11) không đánh số vì chưa rõ là mod hay code gốc.
 - **Hai vòng lặp chính:**
   - **AutoThread:** luồng riêng, tick khoảng 100 ms (`AutoThread.java:22-83`). Chỉ chạy khi không ở màn server/login và nhân vật còn sống (`canRun`, `:8-13`). Riêng `LockPlayer.update()` chạy cả khi chết (`:70`).
-  - **HeroMod.update():** gọi mỗi frame từ `GameScr.java:4647` (`HeroMod.java:863-972`). Tính năng dùng `GameCanvas.gameTick % N`, nên chu kỳ phụ thuộc tốc độ frame (`gameSpeedDelay` mặc định 40 ms, `TCanvas.java:31`). Lệnh `td` vì vậy làm đổi chu kỳ của mọi tính năng thuộc vòng này.
-- **Menu:** "MENU HÙNG HERO" mở bằng phím `m` (không cần bật hotkey nhưng cần bàn phím QWERTY, `GameScr.java:3192-3196`) hoặc nút menu nổi (`HeroMenu.java:873-878`).
+  - **TaiptMod.update():** gọi mỗi frame từ `GameScr.java:4647` (`TaiptMod.java:863-972`). Tính năng dùng `GameCanvas.gameTick % N`, nên chu kỳ phụ thuộc tốc độ frame (`gameSpeedDelay` mặc định 40 ms, `TCanvas.java:31`). Lệnh `td` vì vậy làm đổi chu kỳ của mọi tính năng thuộc vòng này.
+- **Menu:** "MENU HÙNG HERO" mở bằng phím `m` (không cần bật hotkey nhưng cần bàn phím QWERTY, `GameScr.java:3192-3196`) hoặc nút menu nổi (`TaiptMenu.java:873-878`).
   - Đường dẫn menu ghi dạng `Menu > Chức năng > ...`.
-  - Mọi lựa chọn đều qua `HeroMenu.perform` (`HeroMenu.java:143-521`). Phần lớn chỉ gọi lại `handleChatCommand`.
-- **Lệnh chat:** `Service.chat` gọi `HeroMod.handleChatCommand` trước (`Service.java:632-634`). Lệnh khớp thì bị "nuốt", không gửi lên server.
-  - Lệnh có tham số số đi qua `handleValueCommand` (`HeroMod.java:651-788`). Hàm này lấy các chữ cái đứng trước chữ số đầu tiên (bỏ khoảng trắng, hạ chữ thường) và số liền sau.
-- **Phím tắt:** chỉ có tác dụng khi bật `hotkey` (RMS `HotKey`, mặc định tắt) và bàn phím QWERTY (`GameScr.java:3110-3190`). Khi bật hotkey thì có thêm nút cảm ứng C/B/Z/J/K/L/G/S/X (`HeroMenu.java:879-932`).
+  - Mọi lựa chọn đều qua `TaiptMenu.perform` (`TaiptMenu.java:143-521`). Phần lớn chỉ gọi lại `handleChatCommand`.
+- **Lệnh chat:** `Service.chat` gọi `TaiptMod.handleChatCommand` trước (`Service.java:632-634`). Lệnh khớp thì bị "nuốt", không gửi lên server.
+  - Lệnh có tham số số đi qua `handleValueCommand` (`TaiptMod.java:651-788`). Hàm này lấy các chữ cái đứng trước chữ số đầu tiên (bỏ khoảng trắng, hạ chữ thường) và số liền sau.
+- **Phím tắt:** chỉ có tác dụng khi bật `hotkey` (RMS `HotKey`, mặc định tắt) và bàn phím QWERTY (`GameScr.java:3110-3190`). Khi bật hotkey thì có thêm nút cảm ứng C/B/Z/J/K/L/G/S/X (`TaiptMenu.java:879-932`).
 - **ChoiceGroup "Bật/Tắt"** trong các form: chỉ số 0 = Bật, 1 = Tắt. Ví dụ `changeZoneLagMode = 1` nghĩa là tắt.
 - **Lưu cấu hình:**
   - Cột RMS ghi "không lưu" nghĩa là chỉ nằm trong bộ nhớ, mất khi khởi động lại.
-  - Các key được lưu: key RMS rời trong `loadSettings` (`HeroMod.java:805-849`), `HideObjects` (`HideObjects.java:4-10`), `ModInfoOverlay` (`ModInfoOverlay.java:8-13`), `HotKey`, `reduceGraphic`, `listSkillsAuto`, và các RecordStore `Setup_*` của form.
-- **Dịch chuyển:** `HeroMod.teleportTo` (`HeroMod.java:974-984`) gửi liên tiếp 3 gói `PLAYER_MOVE` (y, y+1, y), không delay.
+  - Các key được lưu: key RMS rời trong `loadSettings` (`TaiptMod.java:805-849`), `HideObjects` (`HideObjects.java:4-10`), `ModInfoOverlay` (`ModInfoOverlay.java:8-13`), `HotKey`, `reduceGraphic`, `listSkillsAuto`, và các RecordStore `Setup_*` của form.
+- **Dịch chuyển:** `TaiptMod.teleportTo` (`TaiptMod.java:974-984`) gửi liên tiếp 3 gói `PLAYER_MOVE` (y, y+1, y), không delay.
   - Đây là cơ chế "Dịch Chuyển" của mọi tính năng.
   - Lựa chọn "A*" dùng `AutoMove`/`PathFinder`: bước 48 px mỗi 150 ms, mỗi bước gửi một `charMove` (`AutoMove.java:27-60`).
 
@@ -36,12 +36,12 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Có đường riêng cho map Tương lai (`:398-414`).
 - **Kích hoạt:**
   - `Menu > Di chuyển`, lệnh chat `xmap`, phím `x`, nút X.
-  - Dừng bằng nút đỏ "Dừng Xmap" trên màn hình (`HeroMenu.java:41-47,702-712`).
+  - Dừng bằng nút đỏ "Dừng Xmap" trên màn hình (`TaiptMenu.java:41-47,702-712`).
   - Cài đặt ở `Menu > Cài đặt > Xmap` (kiểu đi: Chạy Bộ / Dịch Chuyển / A*; Dùng Capsule Nhanh) và `Menu > Tiện ích > Tùy Chỉnh > Delay Xmap`.
   - Mặc định: tắt. `xmapMoveType = 0` (chạy bộ), capsule nhanh tắt (`quickCapsuleMode = 1`), `xmapDelay = 1000` ms.
 - **RMS:** `Setup_Xmap`, `DelayXmap`.
 - **Cơ chế:**
-  - `HeroMod.update` gọi `XMap.update()` mỗi frame (`HeroMod.java:865`), mỗi bước cách nhau `xmapDelay` (`XMap.java:395-396`).
+  - `TaiptMod.update` gọi `XMap.update()` mỗi frame (`TaiptMod.java:865`), mỗi bước cách nhau `xmapDelay` (`XMap.java:395-396`).
   - Gửi `MAP_CHANGE` / `MAP_OFFLINE`, hoặc `OPEN_UI_MENU` + `OPEN_UI_CONFIRM` (`XmapStep.java:106-138`), `USE_ITEM` (capsule), `MAP_TRASPORT` (`XMap.java:122`).
   - Kiểu "Chạy Bộ" dùng `waypoint.popup.doClick`. Kiểu "Dịch Chuyển" dùng `goThroughWaypoint` (`XmapStep.java:144-173`).
 - **Rủi ro/hạn chế:**
@@ -59,7 +59,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Rủi ro:** dịch chuyển tức thời qua cả map, dễ bị server phát hiện.
 
 **F03. Dịch chuyển tới mục tiêu (`g`)**
-- **Mô tả:** teleport tới NPC/người/quái/item đang trỏ (`HeroMod.java:272-297`).
+- **Mô tả:** teleport tới NPC/người/quái/item đang trỏ (`TaiptMod.java:272-297`).
 - **Kích hoạt:** lệnh chat `g`, phím `g`, nút G.
 - **Cơ chế:** `teleportTo`.
 - **Rủi ro:**
@@ -68,22 +68,22 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **F04. SmartMove A* (`sm x y` / `mv x y`)**
 - **Mô tả:** tìm đường A* trên lưới tile (`PathFinder.java:78-170`) rồi đi từng bước (`AutoMove.java:68-108`).
-- **Kích hoạt:** lệnh `sm x y` hoặc `mv x y` (`HeroMod.java:193-209`). Không có trong `ReadMe.txt`.
-- **Cơ chế:** `AutoMove.update` gọi mỗi frame (`HeroMod.java:864`), gửi `charMove` mỗi 150 ms.
+- **Kích hoạt:** lệnh `sm x y` hoặc `mv x y` (`TaiptMod.java:193-209`). Không có trong `ReadMe.txt`.
+- **Cơ chế:** `AutoMove.update` gọi mỗi frame (`TaiptMod.java:864`), gửi `charMove` mỗi 150 ms.
 - **Rủi ro:**
   - Mọi câu chat bắt đầu bằng "sm"/"mv" (ví dụ "smile") đều bị nuốt và báo "Sai định dạng".
   - A* giới hạn 1500 vòng (`PathFinder.java:123`). Open-list là `Vector` quét tuyến tính.
 
 **F05. Xem toạ độ (`xy`)**
-- **Mô tả:** in `cx`/`cy` (`HeroMod.java:246-249`).
+- **Mô tả:** in `cx`/`cy` (`TaiptMod.java:246-249`).
 - **Kích hoạt:** lệnh `xy`. Không có trong ReadMe.
 
 **F06. Tốc độ chạy (`sX`, Tùy chỉnh > Tốc Chạy)**
 - **Mô tả:** ghi đè `Char.cspeed` mỗi 100 ms (`AutoThread.java:28`).
 - **Kích hoạt:**
-  - Lệnh `sX` (`HeroMod.java:718-723`).
+  - Lệnh `sX` (`TaiptMod.java:718-723`).
   - `Menu > Tiện ích > Tùy Chỉnh > Tốc Chạy` (`ModSettingInput.java:145-152`).
-  - **Mặc định: BẬT, `charSpeed = 8`** (gốc là 4) (`HeroMod.java:9`).
+  - **Mặc định: BẬT, `charSpeed = 8`** (gốc là 4) (`TaiptMod.java:9`).
 - **RMS:** `SpeedChar`.
 - **Rủi ro:**
   - Bật sẵn nên dễ bị khoá tài khoản (AUDIT G3).
@@ -92,7 +92,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **F07. Tự leo tường (luôn bật khi đang tàn sát/Xmap/Kaioken)**
 - **Mô tả:**
-  - Khi đang di chuyển mà phía trước bị tường chặn, mod đặt nhân vật lên mặt đất cột bên cạnh và gửi `charMove` (`HeroMod.java:869-889`).
+  - Khi đang di chuyển mà phía trước bị tường chặn, mod đặt nhân vật lên mặt đất cột bên cạnh và gửi `charMove` (`TaiptMod.java:869-889`).
   - Chỉ chạy khi `ts`, Xmap hoặc `kok` đang bật.
 - **Kích hoạt:** tự động, không có công tắc riêng.
 - **Rủi ro:** dịch chuyển dọc tức thời.
@@ -100,13 +100,13 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 **F08. Auto vào khu (`kX`, nút "Auto" trong bảng khu)**
 - **Mô tả:** cứ 20 tick gửi `ZONE_CHANGE` tới khu X, tối đa 15 giây hoặc tới khi vào được (`AutoJoinZone.java:9-37`).
 - **Kích hoạt:**
-  - Lệnh `kX` (`HeroMod.java:739-742`).
+  - Lệnh `kX` (`TaiptMod.java:739-742`).
   - Bấm vùng "Auto" bên phải danh sách khu (`Panel.java:376-381` để bắt sự kiện, `Panel.java:4821-4826` để vẽ).
-- **Cơ chế:** `HeroMod.update` (`:866`).
+- **Cơ chế:** `TaiptMod.update` (`:866`).
 - **Rủi ro:** gõ `k` không kèm số sẽ vào khu 0.
 
 **F09. Chuyển khu nhanh**
-- **Mô tả:** mở bảng khu (`openUIZone` + `setTypeZone`) (`HeroMenu.java:171-175`).
+- **Mô tả:** mở bảng khu (`openUIZone` + `setTypeZone`) (`TaiptMenu.java:171-175`).
 - **Kích hoạt:** `Menu > Chuyển khu`, phím `z`, nút Z.
 
 **F10. Goback (`gb`)**
@@ -116,13 +116,13 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Phối hợp với bán đồ (F25) và TDLT (F46).
 - **Kích hoạt:** lệnh `gb`, `Menu > Chức năng > Goback`.
 - **Mặc định:** tắt. **RMS:** không lưu.
-- **Cơ chế:** `HeroMod.update` mỗi 30 tick (`HeroMod.java:905-907`). Khi bật Goback thì Tàn sát/Kaioken/Nhặt tạm dừng (`:891`).
+- **Cơ chế:** `TaiptMod.update` mỗi 30 tick (`TaiptMod.java:905-907`). Khi bật Goback thì Tàn sát/Kaioken/Nhặt tạm dừng (`:891`).
 - **Rủi ro:**
   - Dùng `returnTownFromDead` mỗi 5 giây khi chết, không hỏi người dùng.
   - Mọi thao tác chuyển khu thủ công ở map đã lưu đều cập nhật `savedZoneId`.
 
 **F11. Về lại khu cũ (`sz`)**
-- **Mô tả:** khi ở đúng map đã lưu mà khác khu thì gửi `requestChangeZone` (`AutoThread.java:47-49`, `HeroMod.java:453-460`).
+- **Mô tả:** khi ở đúng map đã lưu mà khác khu thì gửi `requestChangeZone` (`AutoThread.java:47-49`, `TaiptMod.java:453-460`).
 - **Kích hoạt:**
   - Lệnh `sz`.
   - `Menu > Chức năng > Auto Login > Vào Lại Khu`.
@@ -134,7 +134,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 **F12. Khoá vị trí (`kvt`)**
 - **Mô tả:** cứ 600 ms kéo nhân vật về toạ độ đã khoá trên map đã khoá (`PetHelper.java:90-104`).
 - **Kích hoạt:**
-  - Lệnh `kvt` (`HeroMod.java:595-608`).
+  - Lệnh `kvt` (`TaiptMod.java:595-608`).
   - `Menu > Chức năng > Chức Năng Đệ Tử > Khoá Vị Trí`.
 - **Cơ chế:** AutoThread (`AutoThread.java:37`) gửi `charMove`.
 - **Rủi ro:** set `cx`/`cy` trực tiếp, kiểu teleport.
@@ -153,7 +153,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Mặc định:** tắt. `tanSatMode = 5` (tất cả), đi bộ, né siêu quái tắt, `mobHpRange = "100-200"` (`AutoTanSatSetupForm.java:119-127`).
 - **RMS:** `Setup_AutoPlay` cho phần cài đặt. Bật/tắt thì không lưu.
 - **Cơ chế:**
-  - `HeroMod.update` mỗi 20 tick (`HeroMod.java:892-894`).
+  - `TaiptMod.update` mỗi 20 tick (`TaiptMod.java:892-894`).
   - Gửi `PLAYER_ATTACK_N_P`, `SKILL_SELECT`, `PLAYER_MOVE`.
   - Hồi chiêu = `coolDown + 65 ms` (`:399`). Đổi skill cách nhau ít nhất 1 giây (`:410`).
 - **Rủi ro:**
@@ -167,12 +167,12 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - `add`: thêm/xoá vị trí (`mobId`) của quái đang trỏ.
   - `addd`: thêm/xoá theo tên quái.
   - `rsvt`: xoá cả hai danh sách.
-  - Code: `AutoTanSat.java:449-457,491-499`, `HeroMod.java:474-496`.
+  - Code: `AutoTanSat.java:449-457,491-499`, `TaiptMod.java:474-496`.
 - **RMS:** không lưu, mất khi thoát game.
 
 **F15. Khoảng cách tàn sát (`ktsX`, Tùy chỉnh > KC Tàn Sát)**
 - **Mô tả:** chỉ đánh quái trong bán kính X quanh vị trí lúc đặt. Có vẽ vòng tròn đỏ (`ModInfoOverlay.java:244-255`).
-- **Kích hoạt:** `kts` không kèm số = không giới hạn (-1) (`HeroMod.java:685-701`).
+- **Kích hoạt:** `kts` không kèm số = không giới hạn (-1) (`TaiptMod.java:685-701`).
 - **RMS:** `RangeTanSat`.
 - **Rủi ro:** tâm vòng tròn không được lưu RMS. Sau khi khởi động lại, tâm là (0,0) nhưng bán kính vẫn giữ.
 
@@ -191,8 +191,8 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Skill buff (`type == 3`) được dùng rồi sau 3 giây chọn lại skill cũ.
   - Skill đánh chỉ dùng khi mục tiêu ở trong tầm `dx + 48`.
 - **Kích hoạt:**
-  - Lệnh `ats` (`HeroMod.java:315-319`).
-  - Đặt slot bằng `skillX Y` / `skillX` (`HeroMod.java:107-191`).
+  - Lệnh `ats` (`TaiptMod.java:315-319`).
+  - Đặt slot bằng `skillX Y` / `skillX` (`TaiptMod.java:107-191`).
   - Hoặc trong bảng Skill: "Thêm vào/Xoá khỏi danh sách auto", rồi nhập thứ tự 1–10 (`Panel.java:2678-2683,5205-5220`, `ModSettingInput.java:70-99`).
 - **RMS:** `listSkillsAuto` cho danh sách. Bật/tắt thì không lưu.
 - **Cơ chế:** AutoThread (`AutoThread.java:41`), gửi `SKILL_SELECT` và `PLAYER_ATTACK_N_P`.
@@ -225,7 +225,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Chọn một người trong map, rồi cứ 10 frame đặt lại `charFocus` (`KeepTarget.java:23-81`).
   - Vẽ đường vàng tới mục tiêu (`ModInfoOverlay.java:214-216`).
   - Tự huỷ khi người đó rời map.
-- **Kích hoạt:** `Menu > Tiện ích > Khoá Mục Tiêu` / `Huỷ Khoá Mục Tiêu` (`HeroMenu.java:107-111,263-274,617-644`).
+- **Kích hoạt:** `Menu > Tiện ích > Khoá Mục Tiêu` / `Huỷ Khoá Mục Tiêu` (`TaiptMenu.java:107-111,263-274,617-644`).
 - **RMS:** không lưu.
 
 **F21. Auto tái tạo năng lượng (`ttnl`)**
@@ -244,10 +244,10 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 **F22. Cộng tiềm năng tự động (Tiện ích > Cộng Tiềm Năng)**
 - **Mô tả:** chọn HP/KI/Sức đánh/Giáp, rồi luồng riêng cứ 500 ms gửi `upPotential` với số lần cộng 1/10/100 tính theo công thức (`AutoUpPotential.java:20-95`).
   - Dừng khi thiếu tiềm năng hoặc server báo "tối đa" / "bạn chỉ có" / "bạn cần thêm" (`:8-18`, hook ở `GameCanvas.java:2725`).
-- **Kích hoạt:** `Menu > Tiện ích > Cộng Tiềm Năng > HP|KI|Sức Đánh|Giáp` (`HeroMenu.java:237-262`).
+- **Kích hoạt:** `Menu > Tiện ích > Cộng Tiềm Năng > HP|KI|Sức Đánh|Giáp` (`TaiptMenu.java:237-262`).
 - **Cơ chế:** `SUB_COMMAND` (upPotential).
 - **Rủi ro:**
-  - Mỗi lần chọn lại tạo thêm một thread mới mà không kiểm tra thread cũ còn chạy (`HeroMenu.java:258-262`).
+  - Mỗi lần chọn lại tạo thêm một thread mới mà không kiểm tra thread cũ còn chạy (`TaiptMenu.java:258-262`).
   - `upCount` có thể giữ giá trị cũ khi không nhánh nào khớp.
 
 ## 3. Nhặt / bán / vứt đồ
@@ -262,13 +262,13 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Lệnh `anhat`, `Menu > Chức năng > Auto Nhặt`.
   - Form `Menu > Cài đặt > Nhặt Đồ` (`AutoPickSetupForm.java:61-66`).
   - Khoảng cách đặt bằng `xX` hoặc `Tùy Chỉnh > KC Nhặt`.
-- **Mặc định:** tắt. Đi bộ, chế độ "Tất Cả", nhặt `76;188;189;190`, không nhặt `342;343;344;345`, khoảng cách 150 (`AutoPickSetupForm.java:30-34`, `HeroMod.java:29`).
+- **Mặc định:** tắt. Đi bộ, chế độ "Tất Cả", nhặt `76;188;189;190`, không nhặt `342;343;344;345`, khoảng cách 150 (`AutoPickSetupForm.java:30-34`, `TaiptMod.java:29`).
 - **RMS:** `Setup_PickItem`, `DistanceAutoPick`. Bật/tắt thì không lưu.
 - **Cơ chế:**
-  - `HeroMod.update` mỗi 10 tick, trừ ở nhà (`HeroMod.java:900-902`).
+  - `TaiptMod.update` mỗi 10 tick, trừ ở nhà (`TaiptMod.java:900-902`).
   - Gửi `ITEMMAP_MYPICK` mỗi lần update, không chờ phản hồi.
 - **Rủi ro:**
-  - Gõ `x` không kèm số đặt khoảng cách -1, nên tắt nhặt mà không báo (`HeroMod.java:702-716`). `x` cũng không có trong ReadMe.
+  - Gõ `x` không kèm số đặt khoảng cách -1, nên tắt nhặt mà không báo (`TaiptMod.java:702-716`). `x` cũng không có trong ReadMe.
   - Mảng được sắp xa trước (`:26-36`), rồi lấy phần tử cuối (`:77`), nên thực tế nhặt món gần nhất trước.
 
 **F24. Danh sách nhặt / không nhặt từ menu item**
@@ -282,10 +282,10 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Kích hoạt:** lệnh `locdo`, `Menu > Chức năng > Lọc Đồ`. Form `Menu > Cài đặt > Lọc Đồ` (`FilterItemSetupForm.java:31-36`).
 - **Mặc định:** tắt. Action Bán, danh sách `"225"`, bán khi đầy, N = 6 (`:48-52`).
 - **RMS:** `Setup_FilterItem`. Bật/tắt thì không lưu.
-- **Cơ chế:** `HeroMod.update` mỗi 40 tick (`HeroMod.java:913-915`). Phần bán chạy trên thread riêng.
+- **Cơ chế:** `TaiptMod.update` mỗi 40 tick (`TaiptMod.java:913-915`). Phần bán chạy trên thread riêng.
 - **Rủi ro:**
   - Điều kiện thiếu ngoặc (`:31-32`), nên ở chế độ "còn N ô" tác vụ khởi động lại liên tục.
-  - `isActive` chỉ được reset trong GoBack (`GoBack.java:57-58`). **Nếu không bật `gb`, sau lần bán đầu tiên thì Tàn sát/Kaioken/Nhặt bị chặn vĩnh viễn** (`HeroMod.java:891`).
+  - `isActive` chỉ được reset trong GoBack (`GoBack.java:57-58`). **Nếu không bật `gb`, sau lần bán đầu tiên thì Tàn sát/Kaioken/Nhặt bị chặn vĩnh viễn** (`TaiptMod.java:891`).
   - Không có delay trước khi mở shop.
 
 **F26. Lọc đồ — Vứt (`locdo`, action "Vứt Đồ") — `AutoDropFilteredItems`**
@@ -302,7 +302,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Kích hoạt:** lệnh `cskb`. Không lưu.
 
 **F28. Tự nhặt ở nhà (luôn bật)**
-- **Mô tả:** ở map nhà (`gender + 21`), cứ 10 tick gửi `pickItem(-1)` (`HeroMod.java:921-923`).
+- **Mô tả:** ở map nhà (`gender + 21`), cứ 10 tick gửi `pickItem(-1)` (`TaiptMod.java:921-923`).
 - **Rủi ro:** không có công tắc tắt (AUDIT G3).
 
 ## 4. Đệ tử
@@ -312,16 +312,16 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Đánh quái gần nhất.
   - Treo cờ 8 rồi đánh chính mình.
   - Treo cờ 8 rồi đánh đệ (`charID = -myID`).
-- **Kích hoạt:** `Menu > Chức năng > Chức Năng Đệ Tử > Đánh Khi Đệ Kêu > ...` (`HeroMenu.java:331-352,550-570`). Chỉ có trong menu.
+- **Kích hoạt:** `Menu > Chức năng > Chức Năng Đệ Tử > Đánh Khi Đệ Kêu > ...` (`TaiptMenu.java:331-352,550-570`). Chỉ có trong menu.
 - **RMS:** không lưu.
 - **Cơ chế:** AutoThread (`:32`), gửi `CHANGE_FLAG` và `PLAYER_ATTACK_N_P`.
 - **Rủi ro:** mode 0 không kiểm tra `findNearestMob()` có null hay không.
 
 **F30. Thoát khi đệ đủ sức mạnh (`out`)**
-- **Mô tả:** sức mạnh đệ ≥ ngưỡng thì gọi `hero69.instance.exit()` (`AutoExitOnPetPower.java:9-21`).
+- **Mô tả:** sức mạnh đệ ≥ ngưỡng thì gọi `TaiptMidlet.instance.exit()` (`AutoExitOnPetPower.java:9-21`).
 - **Kích hoạt:**
   - Lệnh `out`.
-  - `Menu > ... > Chức Năng Đệ Tử > Thoát Khi Đủ SM` (nhập ngưỡng trước, `HeroMenu.java:357-364`, `ModSettingInput.java:186-193`).
+  - `Menu > ... > Chức Năng Đệ Tử > Thoát Khi Đủ SM` (nhập ngưỡng trước, `TaiptMenu.java:357-364`, `ModSettingInput.java:186-193`).
 - **RMS:** `PowerPet`. Bật/tắt thì không lưu.
 - **Rủi ro:**
   - **Gõ `out` khi chưa đặt ngưỡng (0) thì thoát game ngay.**
@@ -334,9 +334,9 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Kích hoạt:**
   - Lệnh `kok`, `Menu > ... > Chức Năng Đệ Tử > Auto Kaioken`.
   - Form `Menu > Cài đặt > Auto Kaioken` (`AutoKaiokenSetupForm.java:92-97`).
-  - `mkX` (0 chạy, 1 dịch chuyển, 2 A*) đổi kiểu đi nhưng không lưu (`HeroMod.java:725-737`).
+  - `mkX` (0 chạy, 1 dịch chuyển, 2 A*) đổi kiểu đi nhưng không lưu (`TaiptMod.java:725-737`).
 - **RMS:** `Setup_AutoKaioken`. Danh sách quái và bật/tắt không lưu.
-- **Cơ chế:** `HeroMod.update` mỗi 20 tick (`:896-898`), gửi `PET_STATUS` và `PLAYER_MOVE`.
+- **Cơ chế:** `TaiptMod.update` mỗi 20 tick (`:896-898`), gửi `PET_STATUS` và `PLAYER_MOVE`.
 - **Rủi ro:**
   - Chỉ có jitter ±5 px (`:38`), đây cũng là chỗ "giống người" duy nhất trong toàn mod.
   - Xung đột với F33: Kaioken ép đệ trạng thái 1, còn Porata ép trạng thái đã cấu hình mỗi 10 tick. Bật cả hai với trạng thái khác nhau thì hai bên giành nhau gửi `PET_STATUS`.
@@ -352,11 +352,11 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 **F33. Auto Porata (`abt`) và trạng thái đệ sau khi tách**
 - **Mô tả:**
   - Dùng bông tai (454/921) khi HP/MP ≤ X%, hoặc định kỳ X ms (`AutoUseBuffItems.java:141-169`).
-  - Cứ 10 tick ép đệ về trạng thái đã chọn: Đi Theo / Bảo Vệ / Tấn Công / Về Nhà (`HeroMod.java:949-971`).
+  - Cứ 10 tick ép đệ về trạng thái đã chọn: Đi Theo / Bảo Vệ / Tấn Công / Về Nhà (`TaiptMod.java:949-971`).
 - **Kích hoạt:** lệnh `abt`. Form `Menu > Cài đặt > Porata` (`AutoPorataSetupForm.java:97-102`).
 - **Mặc định:** theo %HP/MP 50%, delay 15000 ms, đệ "Bảo Vệ".
 - **RMS:** `Setup_AutoPorata`. Bật/tắt thì không lưu.
-- **Cơ chế:** `HeroMod.update` qua `AutoUseBuffItems.update` (`HeroMod.java:868`), gửi `USE_ITEM` (`where = -1`, theo template).
+- **Cơ chế:** `TaiptMod.update` qua `AutoUseBuffItems.update` (`TaiptMod.java:868`), gửi `USE_ITEM` (`where = -1`, theo template).
 - **Rủi ro:**
   - Ở chế độ "theo thời gian", bông tai bị dùng lặp lại kể cả khi đang hợp thể.
   - Xung đột `PET_STATUS` với F31 (xem F31).
@@ -406,7 +406,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 **F38. Focus boss (`fb`) — `KeepTarget.autoTargetByName`**
 - **Mô tả:** giữ `charFocus` vào boss có tên trong danh sách, ưu tiên theo thứ tự tên rồi theo khoảng cách (`KeepTarget.java:23-64`).
 - **Kích hoạt:** lệnh `fb`. Không lưu.
-- **Cơ chế:** `HeroMod.update` (`:867`).
+- **Cơ chế:** `TaiptMod.update` (`:867`).
 
 **F39. Né boss (`nb`) — `AvoidBoss`**
 - **Mô tả:** thấy boss (theo heuristic F37) thì chuyển sang khu `zoneID - 1`, hoặc `zoneID + 5` nếu ở khu 0. Kiểm tra mỗi giây (`AvoidBoss.java:9-29`).
@@ -448,14 +448,14 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   | `amd` | Máy dò | 379 | 2758 |
 
 - **Kích hoạt:**
-  - Lệnh chat như bảng trên (`HeroMod.java:374-436`), chỉ bật được khi có item trong túi.
-  - `Menu > Chức năng > Auto Item > ...` (`HeroMenu.java:523-548`).
+  - Lệnh chat như bảng trên (`TaiptMod.java:374-436`), chỉ bật được khi có item trong túi.
+  - `Menu > Chức năng > Auto Item > ...` (`TaiptMenu.java:523-548`).
 - **RMS:** không lưu.
-- **Cơ chế:** `HeroMod.update`, gửi `USE_ITEM`.
+- **Cơ chế:** `TaiptMod.update`, gửi `USE_ITEM`.
 
 **F42. Danh sách item tuỳ chỉnh (`itemId-effectId;...`)**
 - **Mô tả:** tổng quát hoá F41 cho bất kỳ cặp item/hiệu ứng nào (`AutoUseBuffItems.java:97-118`).
-- **Kích hoạt:** `Menu > Chức năng > Auto Item > List Item` (`HeroMenu.java:481-483`, `ModSettingInput.java:194-198`).
+- **Kích hoạt:** `Menu > Chức năng > Auto Item > List Item` (`TaiptMenu.java:481-483`, `ModSettingInput.java:194-198`).
 - **RMS:** `ItemConfig`.
 - **Rủi ro:** không kiểm tra định dạng, sai thì bị bỏ qua trong im lặng.
 
@@ -464,7 +464,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Kích hoạt:** lệnh `anho`. Không lưu.
 
 **F44. Auto hồi sinh bằng ngọc (`ahs`)**
-- **Mô tả:** chết mà còn ít nhất 1 ngọc thì cứ 20 tick gửi `ME_LIVE` (`HeroMod.java:945-947`).
+- **Mô tả:** chết mà còn ít nhất 1 ngọc thì cứ 20 tick gửi `ME_LIVE` (`TaiptMod.java:945-947`).
 - **Kích hoạt:** lệnh `ahs` (`:263-271`). Không lưu.
 - **Rủi ro:** tốn ngọc. Có thể kích hoạt từ xa (F64).
 
@@ -480,10 +480,10 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
   - Theo dõi thời gian còn lại của item 521 (ItemTime 4387).
   - Khi ≤ X phút: Xmap về map 5, mở NPC 39, mua `min(ngọc, tdltTimes)` lần item 521 bằng `ITEM_BUY`, rồi dùng/tắt-bật lại (`AutoTDLT.java:17-161`).
   - Tự bật `GameScr.isAutoPlay` khi ở map đã lưu.
-- **Kích hoạt:** lệnh `tdlt` (bắt buộc đã bật `gb`, `HeroMod.java:210-221`). Form `Menu > Cài đặt > Tự Động Luyện Tập`.
+- **Kích hoạt:** lệnh `tdlt` (bắt buộc đã bật `gb`, `TaiptMod.java:210-221`). Form `Menu > Cài đặt > Tự Động Luyện Tập`.
 - **Mặc định:** 60 phút, 1 lần.
 - **RMS:** `Setup_AutoTDLT`. Bật/tắt thì không lưu.
-- **Cơ chế:** `HeroMod.update` mỗi 30 tick (`:909-911`), mua hàng trên thread riêng.
+- **Cơ chế:** `TaiptMod.update` mỗi 30 tick (`:909-911`), mua hàng trên thread riêng.
 - **Rủi ro:**
   - Tiêu ngọc tự động.
   - `getOption1Param` là code chết.
@@ -495,9 +495,9 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Thu đậu:** chỉ chạy ở map nhà 21–23 (`:9-70`).
   - Mở rương. Nếu rương có dưới 30 đậu thì cất đậu từ túi vào (`GET_ITEM`).
   - Túi dưới 20 đậu thì thu hoạch cây đậu: `OPEN_UI_MENU`, `MENU`, `OPEN_UI_CONFIRM`.
-- **Kích hoạt:** lệnh chat như trên, `Menu > Chức năng > Auto Đậu > ...` (`HeroMenu.java:993-1013`).
+- **Kích hoạt:** lệnh chat như trên, `Menu > Chức năng > Auto Đậu > ...` (`TaiptMenu.java:993-1013`).
 - **RMS:** không lưu.
-- **Cơ chế:** `HeroMod.update` (`:933-943`).
+- **Cơ chế:** `TaiptMod.update` (`:933-943`).
 
 ## 7. Nhiệm vụ
 
@@ -515,7 +515,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 **F49. Người & boss trong map (`view2`)**
 - **Mô tả:**
   - Liệt kê người chơi: HP, hành tinh, hướng. Người PK (`cTypePk == 5`) và người đang trỏ tô đỏ (`ModInfoOverlay.java:36-88`).
-  - **Bấm vào tên thì teleport tới người đó** (`:94-124`, `HeroMenu.java:694-696`).
+  - **Bấm vào tên thì teleport tới người đó** (`:94-124`, `TaiptMenu.java:694-696`).
 - **Kích hoạt:** lệnh `view2`, `Menu > Tiện ích > Hiển Thị > Người Trong Map`.
 - **RMS:** `PaintChar`.
 
@@ -541,7 +541,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **F54. Ẩn người / quái / item — 3 công tắc: `annguoi`, `anquai`, `anitem`**
 - **Mô tả:**
-  - **Ẩn người:** xoá hẳn người khác khỏi `vCharInMap` mỗi 5 tick (`HideObjects.java:24-31`, `HeroMod.java:929-931`).
+  - **Ẩn người:** xoá hẳn người khác khỏi `vCharInMap` mỗi 5 tick (`HideObjects.java:24-31`, `TaiptMod.java:929-931`).
   - **Ẩn quái / ẩn item:** chỉ bỏ qua bước vẽ (`GameScr.java:674,721`).
 - **Kích hoạt:** lệnh chat như trên, `Menu > Tiện ích > Ẩn/Hiện`.
 - **RMS:** `RemoveChar`, `RemoveMob`, `RemoveItem`.
@@ -552,7 +552,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **F55. Xoá hiệu ứng — 4 công tắc: Hào Quang, Bom & QCKK, Hợp Thể, Thái Dương Hạ San**
 - **Mô tả:** bỏ vẽ các hiệu ứng tương ứng (`Char.java:955,1109,2097,5731`, `GameScr.java:555,604,1120,5175`).
-- **Kích hoạt:** `Menu > Tiện ích > Xóa Hiệu Ứng > ...` (`HeroMenu.java:222-236,429-433`). Chỉ có trong menu.
+- **Kích hoạt:** `Menu > Tiện ích > Xóa Hiệu Ứng > ...` (`TaiptMenu.java:222-236,429-433`). Chỉ có trong menu.
 - **RMS:** `SuperEff`, `BombQCKK`, `Fusion`, `TDHS`.
 
 **F56. Xoá đồ hoạ (`xdh`) — `ReduceGraphics`**
@@ -573,7 +573,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 - **Rủi ro:** đọc được bất kỳ đường dẫn file nào (AUDIT G8). Có in log `System.out`.
 
 **F59. Tốc độ game (`tdX`, Tùy chỉnh > Tốc Game)**
-- **Mô tả:** `gameSpeedDelay = 100 - X` là thời gian ngủ của mỗi frame (`TCanvas.java:31`, `HeroMod.java:776-786`).
+- **Mô tả:** `gameSpeedDelay = 100 - X` là thời gian ngủ của mỗi frame (`TCanvas.java:31`, `TaiptMod.java:776-786`).
 - **Mặc định:** 40 ms (tương đương "60").
 - **RMS:** `SpeedGame`.
 - **Rủi ro:**
@@ -586,17 +586,17 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **F61. Menu mod, nút nổi và bật/tắt phím tắt (`hotkey`)**
 - **Mô tả:**
-  - Menu "MENU HÙNG HERO" và cây menu con (`HeroMenu.java:935-966`).
+  - Menu "MENU HÙNG HERO" và cây menu con (`TaiptMenu.java:935-966`).
   - Nút ảnh nổi, nút phím tắt cảm ứng (`:40-90,872-933`).
-  - Lệnh `hotkey` bật/tắt phím c/b/z/j/k/l/g/s/x (`HeroMod.java:251-255`).
-  - Nút **Capsule** (dùng 193/194) và **Bông tai** (454/921), phím `c`/`b` (`HeroMenu.java:149-170`, `GameScr.java:3111-3145`).
+  - Lệnh `hotkey` bật/tắt phím c/b/z/j/k/l/g/s/x (`TaiptMod.java:251-255`).
+  - Nút **Capsule** (dùng 193/194) và **Bông tai** (454/921), phím `c`/`b` (`TaiptMenu.java:149-170`, `GameScr.java:3111-3145`).
 - **RMS:** `HotKey` (mặc định tắt).
-- **Rủi ro:** `showTitleMenu` (`HeroMenu.java:22-38`) không ai gọi, và các id 810/820 của nó không có handler (code chết).
+- **Rủi ro:** `showTitleMenu` (`TaiptMenu.java:22-38`) không ai gọi, và các id 810/820 của nó không có handler (code chết).
 
 **F62. Bảng lệnh chat (`hd`) và Hướng dẫn**
 - **Mô tả:**
   - Nạp `ReadMe.txt` thành danh sách lệnh. Điều hướng bằng phím 2/8, chọn bằng 5/OK, thoát bằng 0. Lệnh chứa "X" bị từ chối (`ChatCommandMenu.java:145-228`, hook ở `GameCanvas.java:740`).
-  - `Menu > Hướng dẫn` hiện cùng nội dung (`HeroMenu.java:791-831`).
+  - `Menu > Hướng dẫn` hiện cùng nội dung (`TaiptMenu.java:791-831`).
 - **Rủi ro:** ReadMe ghi lệnh `nsq` ("up đệ né siêu quái") nhưng **không có handler**. Gõ `nsq` sẽ gửi thành chat công khai.
 
 **F63. Ẩn thông báo lỗi chuyển khu**
@@ -668,7 +668,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **F69. Request định kỳ ẩn (luôn bật)**
 - **Mô tả:**
-  - `openUIZone` mỗi 20 tick (`HeroMod.java:917-919`).
+  - `openUIZone` mỗi 20 tick (`TaiptMod.java:917-919`).
   - `petInfo` mỗi 20 tick khi có đệ (`:925-927`).
   - `nudgeCharMove` sau mỗi lần load map (`Controller.java:1224`, `PetHelper.java:31-37`).
   - Load map lỗi thì tự `reloadCurrentMap` (`Controller.java:1219`).
@@ -706,7 +706,7 @@ Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong 
 
 **(Không đánh số, chưa xác định nguồn). Auto vòng quay may mắn — `AutoCrackBallTask`**
 - **Mô tả:** nút giữa trong màn `CrackBallScr` bật luồng tự chọn 7 bóng rồi quay lặp lại (`CrackBallScr.java:458-464`, `AutoCrackBallTask.java:14-54`).
-- **Lưu ý:** không xác nhận được đây là code mod hay code gốc, vì không có hook nào trong `HeroMod`/`HeroMenu`.
+- **Lưu ý:** không xác nhận được đây là code mod hay code gốc, vì không có hook nào trong `TaiptMod`/`TaiptMenu`.
 - **Rủi ro:** tiêu vé/ngọc liên tục.
 
 **Không phải tính năng mod:**
@@ -724,19 +724,19 @@ Mặc định chỉ trạng thái lúc khởi động khi chưa có RMS.
 |---|---|---|---|---|
 | Di chuyển/map | F01 Xmap | `XMap`, `XmapStep`, `XmapSetupForm` | Menu > Di chuyển; `xmap`; phím x | tắt |
 | Di chuyển/map | F02 Qua map trái/giữa/phải | `XmapStep` | phím j/k/l | — |
-| Di chuyển/map | F03 Dịch chuyển tới mục tiêu | `HeroMod` | `g`; phím g | — |
+| Di chuyển/map | F03 Dịch chuyển tới mục tiêu | `TaiptMod` | `g`; phím g | — |
 | Di chuyển/map | F04 SmartMove A* | `AutoMove`, `PathFinder` | `sm x y` / `mv x y` | — |
-| Di chuyển/map | F05 Xem toạ độ | `HeroMod` | `xy` | — |
-| Di chuyển/map | F06 Tốc độ chạy | `HeroMod`, `AutoThread` | `sX`; Tùy chỉnh > Tốc Chạy | **BẬT (8)** |
-| Di chuyển/map | F07 Tự leo tường | `HeroMod.update` | tự động khi ts/xmap/kok | bật kèm |
+| Di chuyển/map | F05 Xem toạ độ | `TaiptMod` | `xy` | — |
+| Di chuyển/map | F06 Tốc độ chạy | `TaiptMod`, `AutoThread` | `sX`; Tùy chỉnh > Tốc Chạy | **BẬT (8)** |
+| Di chuyển/map | F07 Tự leo tường | `TaiptMod.update` | tự động khi ts/xmap/kok | bật kèm |
 | Di chuyển/map | F08 Auto vào khu | `AutoJoinZone` | `kX`; nút Auto ở bảng khu | tắt |
-| Di chuyển/map | F09 Chuyển khu nhanh | `HeroMenu` | Menu > Chuyển khu; phím z | — |
+| Di chuyển/map | F09 Chuyển khu nhanh | `TaiptMenu` | Menu > Chuyển khu; phím z | — |
 | Di chuyển/map | F10 Goback | `GoBack` | `gb`; Menu > Chức năng | tắt |
 | Di chuyển/map | F11 Về lại khu cũ | `AutoReconnect`, `AutoThread` | `sz`; Auto Login > Vào Lại Khu | tắt |
 | Di chuyển/map | F12 Khoá vị trí | `PetHelper` | `kvt`; Chức Năng Đệ Tử | tắt |
 | Đánh quái & skill | F13 Tàn sát | `AutoTanSat`, `AutoTanSatSetupForm` | `ts`; Menu > Tàn Sát | tắt |
 | Đánh quái & skill | F14 Danh sách quái tàn sát | `AutoTanSat` | `add`/`addd`/`rsvt` | rỗng |
-| Đánh quái & skill | F15 Khoảng cách tàn sát | `HeroMod` | `ktsX`; Tùy chỉnh | -1 (không giới hạn) |
+| Đánh quái & skill | F15 Khoảng cách tàn sát | `TaiptMod` | `ktsX`; Tùy chỉnh | -1 (không giới hạn) |
 | Đánh quái & skill | F16 Chuyển khu khi lag/hết quái | `AutoTanSat` | form Đánh quái | tắt |
 | Đánh quái & skill | F17 Auto skill | `AutoSkillExecutor` | `ats`; `skillX Y`; bảng Skill | tắt |
 | Đánh quái & skill | F18 Tự đánh | `AutoAttack` | `ak` | tắt |
@@ -749,12 +749,12 @@ Mặc định chỉ trạng thái lúc khởi động khi chưa có RMS.
 | Nhặt/bán/vứt đồ | F25 Lọc đồ – bán | `AutoSellItems` | `locdo`; form Lọc Đồ | tắt |
 | Nhặt/bán/vứt đồ | F26 Lọc đồ – vứt | `AutoDropFilteredItems`, `Panel` | `locdo` + action Vứt | tắt |
 | Nhặt/bán/vứt đồ | F27 Mở capsule kì bí | `AutoThread` | `cskb` | tắt |
-| Nhặt/bán/vứt đồ | F28 Tự nhặt ở nhà | `HeroMod.update` | luôn bật | **BẬT** |
+| Nhặt/bán/vứt đồ | F28 Tự nhặt ở nhà | `TaiptMod.update` | luôn bật | **BẬT** |
 | Đệ tử | F29 Đánh khi đệ kêu | `PetHelper` | Chức Năng Đệ Tử | tắt |
 | Đệ tử | F30 Thoát khi đệ đủ SM | `AutoExitOnPetPower` | `out`; menu | tắt |
 | Đệ tử | F31 Up đệ Kaioken | `AutoKaioken` | `kok`, `move`, `mkX`; form | tắt |
 | Đệ tử | F32 Buff đậu đệ | `AutoPetBean` | form Buff Đậu | tắt |
-| Đệ tử | F33 Auto Porata + trạng thái đệ | `AutoUseBuffItems`, `HeroMod` | `abt`; form Porata | tắt |
+| Đệ tử | F33 Auto Porata + trạng thái đệ | `AutoUseBuffItems`, `TaiptMod` | `abt`; form Porata | tắt |
 | Đệ tử | F34 Bảng đệ hai cột | `PetHelper` | tự động | bật |
 | Boss | F35 Thông báo boss | `BossNotify` | `view1`; form Săn Boss | tắt |
 | Boss | F36 Dò khu tìm boss | `BossZoneScanner` | `sb` | tắt |
@@ -765,7 +765,7 @@ Mặc định chỉ trạng thái lúc khởi động khi chưa có RMS.
 | Buff/đậu thần/hồi phục | F41 Item buff (7 công tắc) | `AutoUseBuffItems` | `acn`/`abh`/`abk`/`agx`/`aad`/`akt`/`amd`; Auto Item | tắt |
 | Buff/đậu thần/hồi phục | F42 List item tuỳ chỉnh | `AutoUseBuffItems` | Auto Item > List Item | rỗng |
 | Buff/đậu thần/hồi phục | F43 Auto nho | `AutoUseBuffItems` | `anho` | tắt |
-| Buff/đậu thần/hồi phục | F44 Hồi sinh bằng ngọc | `HeroMod` | `ahs` | tắt |
+| Buff/đậu thần/hồi phục | F44 Hồi sinh bằng ngọc | `TaiptMod` | `ahs` | tắt |
 | Buff/đậu thần/hồi phục | F45 Hồi sinh Namek | `AutoHealNamek` | `ahsnm`; form Auto Skill | tắt |
 | Buff/đậu thần/hồi phục | F46 Auto TDLT | `AutoTDLT` | `tdlt` (cần `gb`); form | tắt |
 | Buff/đậu thần/hồi phục | F47 Xin/Cho/Thu đậu (3 công tắc) | `AutoPean` | `xindau`/`chodau`/`thudau`; Auto Đậu | tắt |
@@ -781,9 +781,9 @@ Mặc định chỉ trạng thái lúc khởi động khi chưa có RMS.
 | UI/hiển thị | F56 Xoá đồ hoạ | `ReduceGraphics` | `xdh` | tắt (hoặc theo lowGraphic) |
 | UI/hiển thị | F57 Màu nền | `ReduceGraphics` | Tùy chỉnh > Màu Nền | -1 (tắt) |
 | UI/hiển thị | F58 Ảnh nền tuỳ chỉnh | `CustomBackground`, `BackgroundSetupForm` | form Ảnh Nền | tắt |
-| UI/hiển thị | F59 Tốc độ game | `HeroMod`, `TCanvas` | `tdX`; Tùy chỉnh | 40 ms |
+| UI/hiển thị | F59 Tốc độ game | `TaiptMod`, `TCanvas` | `tdX`; Tùy chỉnh | 40 ms |
 | UI/hiển thị | F60 Màn hình đen | `BlackScreenCanvas` | phím s | — |
-| UI/hiển thị | F61 Menu, nút nổi, hotkey, Capsule/Bông tai | `HeroMenu`, `GameScr` | phím m; `hotkey`; c/b | menu bật, hotkey tắt |
+| UI/hiển thị | F61 Menu, nút nổi, hotkey, Capsule/Bông tai | `TaiptMenu`, `GameScr` | phím m; `hotkey`; c/b | menu bật, hotkey tắt |
 | UI/hiển thị | F62 Bảng lệnh chat + Hướng dẫn | `ChatCommandMenu` | `hd`; Menu > Hướng dẫn | — |
 | UI/hiển thị | F63 Ẩn lỗi chuyển khu | `GameCanvas`, `InfoMe` | luôn bật | **BẬT** |
 | UI/hiển thị | F73 Hiện ID item + số sao | `Item`, `Panel` | luôn bật | **BẬT** |
@@ -791,7 +791,7 @@ Mặc định chỉ trạng thái lúc khởi động khi chưa có RMS.
 | Mạng/kết nối | F66 Check lag | `LagChecker` | `checklag` | tắt |
 | Mạng/kết nối | F67 Auto On-Off | `AutoOnOff`, `AutoOnOffSetupForm` | form Auto On-Off | tắt |
 | Mạng/kết nối | F68 Proxy/Server tuỳ chọn (chết) | `ProxySetupForm`, `AddServerForm` | không truy cập được | — |
-| Mạng/kết nối | F69 Request định kỳ ẩn | `HeroMod`, `PetHelper` | luôn bật | **BẬT** |
+| Mạng/kết nối | F69 Request định kỳ ẩn | `TaiptMod`, `PetHelper` | luôn bật | **BẬT** |
 | Điều khiển từ xa | F64 Firebase | `FirebaseRemoteControl`, `RemoteControlSetupForm` | form Điều Khiển Từ Xa | tắt |
 | Khác | F70 Auto chat | `AutoChat` | `atc`; form | tắt |
 | Khác | F71 Treo cờ chống PK | `AutoFlag` | `cflag`; menu | tắt |
@@ -846,7 +846,7 @@ Chỉ liệt kê những gì đã kiểm chứng bằng grep thô (`/usr/bin/gre
 - **Form cài đặt:** `Integer.parseInt` ngoài `try` (Buff Đậu, Săn Boss, Auto On-Off, ...). Nhập sai thì không lưu.
 - **`LagChecker`:** thực chất là "tiềm năng không đổi trong 60 giây thì logout", không đo lag.
 - **Code chết:**
-  - `HeroMenu.showTitleMenu`
+  - `TaiptMenu.showTitleMenu`
   - `XMap.findPathSimple`, `XMap.showAllPlanetMenu`
   - `AutoTanSat.findNearestMobSimple`, `AutoTanSat.toggleAutoSkill`
   - `BossNotify.addBossNotice`
@@ -859,13 +859,13 @@ Chỉ liệt kê những gì đã kiểm chứng bằng grep thô (`/usr/bin/gre
 
 ## Danh sách lệnh chat đầy đủ
 
-Xử lý trong `HeroMod.handleChatCommand` (`HeroMod.java:106-630`) và `handleValueCommand` (`:651-788`).
+Xử lý trong `TaiptMod.handleChatCommand` (`TaiptMod.java:106-630`) và `handleValueCommand` (`:651-788`).
 - Cột "ReadMe" cho biết lệnh có trong `resources/ReadMe.txt` hay không.
 - X, Y là số. Lệnh dạng `chữX` cho phép có khoảng trắng (ví dụ `view 1`).
 
 | Lệnh | Tác dụng | file:line | ReadMe |
 |---|---|---|---|
-| `skillX Y` / `skill X Y` | Đặt skill ở ô X vào slot auto Y (1–10) | `HeroMod.java:107-191` | có |
+| `skillX Y` / `skill X Y` | Đặt skill ở ô X vào slot auto Y (1–10) | `TaiptMod.java:107-191` | có |
 | `skillX` / `skill X` | Xoá skill ô X khỏi danh sách auto | `:164-181` | có |
 | `sm x y` / `mv x y` | SmartMove A* tới (x, y) | `:193-209` | không |
 | `tdlt` | Bật/tắt auto TDLT (cần `gb`) | `:210-221` | có |

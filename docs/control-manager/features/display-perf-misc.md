@@ -2,7 +2,7 @@
 
 Scope: F48–F53 overlays, F54 hide, F55 effects, F56 reduce graphics, F57/F58 backgrounds, F60 black screen, F61 hotkeys, F63 hidden zone errors, F69 + F28 hidden requests, F70 auto chat; plus manager-level (a) multi-slot performance, (b) alerts, (c) CLIENT_INFO.
 
-Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250/manager/nro/ManagerHook.java`, emulator = `src/hero-emulator/java/`. Read from source only; nothing run. **[guess]** = inference, not verified. Policy reference: `docs/control-manager/MODS.md` §2.9 (support fully per game mechanics, flag "outside" as the user's responsibility, never block).
+Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250/manager/nro/ManagerHook.java`, emulator = `src/taipt-emulator/java/`. Read from source only; nothing run. **[guess]** = inference, not verified. Policy reference: `docs/control-manager/MODS.md` §2.9 (support fully per game mechanics, flag "outside" as the user's responsibility, never block).
 
 "Within game mechanics" (WGM) below means: the stock client would produce the same packets, in the same rhythm, from the same state. Client-only display changes that send nothing are WGM by definition (the server cannot see paint).
 
@@ -13,7 +13,7 @@ Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250
 3. **Game state is mutated inside paint.** `MobCapcha.paint` clears `GameScr.mobCapcha` on explode (`MobCapcha.java:55-58`); `GameScr.paint` advances `tFreeze` and resets `isUseFreez` (`GameScr.java:555-565`). Any "skip paint" design must keep painting at some rate, or captcha state never clears.
 4. **Paint cost is paid per slot even when hidden.** The game thread calls `repaint(); serviceRepaints()` each frame (`TCanvas.java:24-26`); the event thread then runs `SwingDisplayComponent.repaintRequest` → `J2SEDeviceDisplay.paintDisplayable` → full MIDlet `paint` into an offscreen image (`SwingDisplayComponent.java:242-289`, `J2SEDeviceDisplay.java:55-85`), whether the tab is visible or not. Only the final Swing blit (`paintComponent`, `:53-72`) is skipped for hidden tabs.
 5. **`EventDispatcher.maxFps` is a JVM-global static** (`EventDispatcher.java:7,84-88`, class in `org.microemu`, shared by all slot classloaders, `MIDletClassLoader.java:238-247` per DESIGN §2). Because `serviceRepaints` blocks until the paint runs, capping it also slows `update()` and every `gameTick % N` timer of every slot. Not a per-slot knob.
-6. **Captcha is ignored by all mod autos.** Stock input checks `mobCapcha == null` in many places (`GameScr.java:2823,2841,2897,3092,3198,...`); `AutoThread.canRun` (`AutoThread.java:8-13`) and `HeroMod.update` (`HeroMod.java:863-955`) never do. Autos keep attacking/moving during a captcha.
+6. **Captcha is ignored by all mod autos.** Stock input checks `mobCapcha == null` in many places (`GameScr.java:2823,2841,2897,3092,3198,...`); `AutoThread.canRun` (`AutoThread.java:8-13`) and `TaiptMod.update` (`TaiptMod.java:863-955`) never do. Autos keep attacking/moving during a captcha.
 7. **CLIENT_INFO sends no INFO blob.** Captured 3 × `-29/2` = 105 B (`docs/research/capture.md` table) = 35 B each = sub(1) + type(1) + zoom(1) + bool(1) + w(4) + h(4) + qwerty(1) + touch(1) + UTF(2+19 "MicroEmulator|2.5.0"). No blob. Resource lookup `getResourceAsStream("res\\info")` (`Service.java:616-622`) resolves relative to package `nro` → null **[guess on resolution, consistent with byte count]**. The jar does ship `info` (RAR, `info_1.txt`) and `info.txt` (RAR, `info_4.txt`) (`src/dragonboy250/resources/`).
 8. **Map-load failure path sets `ServerListScreen.waitToLogin = true`** and calls `XMap.reloadCurrentMap` (`Controller.java:1214-1219`). `waitToLogin` is the auto-login trigger the manager deliberately avoids (DESIGN §3.2). Whether this is stock or mod is unknown **[guess: `resetToLoginScr`+`waitToLogin` stock, `XMap.reloadCurrentMap` mod]**. The manager must treat "returned to server list after map-load error" as `DISCONNECTED`, and the hook should clear `waitToLogin` on manager slots.
 
@@ -31,7 +31,7 @@ Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250
 ## F49 Players & bosses in map (`view2`)
 
 1. **Stock:** no list. Stock client shows names above characters only. Data is pushed by server anyway (`-5` PLAYER_ADD `Controller.java:5514-5555`, `-6` remove).
-2. **WGM:** list = yes (paint only). **Tap-to-teleport is outside:** `updateCharListTouch` → `HeroMod.teleportTo` sends 3 `charMove` with a jump (`ModInfoOverlay.java:111-118`, `HeroMod.java:957-967`); stock never jumps (see TANSAT.md for the TDLT exception).
+2. **WGM:** list = yes (paint only). **Tap-to-teleport is outside:** `updateCharListTouch` → `TaiptMod.teleportTo` sends 3 `charMove` with a jump (`ModInfoOverlay.java:111-118`, `TaiptMod.java:957-967`); stock never jumps (see TANSAT.md for the TDLT exception).
 3. **Defects:** list is wrong when `annguoi` is on (entries deleted, F54); mod list includes other manager accounts as "players".
 4. **Design:** key `view2` bool, default off for unattended slots. Manager-side "people in map" column is the better tool (see alerts §b2): count of strangers, names on hover, siblings marked. In-game tap-teleport: leave as is, flagged "ngoài cơ chế" in catalog notes; manager never triggers it.
 5. **Data/hook:** set = assign `ModInfoOverlay.showCharsInMap` + `Rms.saveRMSInt("PaintChar")` (f48 §F49). Snapshot `players` (see §b2).
@@ -50,7 +50,7 @@ Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250
 
 1. **Stock:** none.
 2. **WGM:** always (local arithmetic).
-3. **Defects:** "gold gained" = `xu` delta incl. spending/selling (`FarmStats.java:19,44-46`); resets when toggled either way (`HeroMod.java:762-766`); pet power needs PET_INFO polling.
+3. **Defects:** "gold gained" = `xu` delta incl. spending/selling (`FarmStats.java:19,44-46`); resets when toggled either way (`TaiptMod.java:762-766`); pet power needs PET_INFO polling.
 4. **Design:** do the stats in the **manager**, not the overlay: per account, sample `power`, `tn`, `gold`, `pet.power` each poll; show /h rates over a sliding 10-min and session window; reset on login. Overlay key `view5` optional, default off.
 5. **Data:** same snapshot fields as F50; no hook command.
 6. Value: high (multi-account income view). Effort: S–M.
@@ -59,7 +59,7 @@ Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250
 
 1. **Stock:** none (no hide option).
 2. **WGM:** hiding by not painting = yes. Deleting from `vCharInMap` = changes client state (auto-flag, target lock, overlay, `findCharInMap` for `-5` re-add) — not seen by server, but it **breaks game logic**: e.g. stock code that looks up chars for attacks/effects finds nothing **[guess on consequences beyond mod features]**.
-3. **Defects:** `clearOtherChars` deletes while iterating, skipping the next element (`HideObjects.java:24-31`), every 5 ticks (`HeroMod.java:929-931`); keeps bosses (`cTypePk==5`). Breaks F49, F71, F72, KeepTarget. `clearItemMap`/`clearMobs` dead. Mobs/items are paint-skip only (`GameScr.java:674,721`).
+3. **Defects:** `clearOtherChars` deletes while iterating, skipping the next element (`HideObjects.java:24-31`), every 5 ticks (`TaiptMod.java:929-931`); keeps bosses (`cTypePk==5`). Breaks F49, F71, F72, KeepTarget. `clearItemMap`/`clearMobs` dead. Mobs/items are paint-skip only (`GameScr.java:674,721`).
 4. **Design:** `anquai`, `anitem` as is (paint skip), bool, default off; for performance prefer F56. `annguoi`: reimplement as **paint skip** — add `!HideObjects.hideChar || c.me || c.cTypePk==5` guard at the char paint loop in `GameScr.paint` (via `apply_hooks.py`, regen-safe) and stop calling `clearOtherChars` on manager slots (hook forces `hideChar=false` until the paint-skip patch exists). Then `annguoi` joins the catalog.
 5. **Data/hook:** assign `HideObjects.hideMob/hideItem` + `saveRMSInt("RemoveMob"/"RemoveItem")`. Snapshot `mod.anquai`, `mod.anitem`.
 6. Value: low–medium (perf). Effort: S (mob/item), M (player paint-skip patch).
@@ -68,7 +68,7 @@ Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250
 
 1. **Stock:** effects drawn; native `lowGraphic` already drops some (`Char.java:1126,1200`, `GameScr.java:1122`).
 2. **WGM:** aura, bomb/QCKK, fusion = yes (paint, `Char.java:955,1109,2097,5731`, `GameScr.java:604,1120`). Bomb/QCKK also removes screen shake (`GameScr.java:604-607`) — paint. **TDHS = outside while frozen** (finding 0.1): it also lifts the input lock.
-3. **Defects:** menu-only (no chat command, `HeroMenu.java:222-236,429-433`); TDHS input side effect.
+3. **Defects:** menu-only (no chat command, `TaiptMenu.java:222-236,429-433`); TDHS input side effect.
 4. **Design:** catalog key `fx` = {aura, bombQckk, fusion} → WGM. Separate key `fxTdhs` with label "Ngoài cơ chế khi bị TDHS: bỏ khoá thao tác". Better: patch `GameScr.java:5175` to keep `isFreez` in `isCharging` and apply `hideTdhs` only to the white flash at `:555` (regen via `apply_hooks.py`); after that `fxTdhs` is WGM. Default all off; on for "low-CPU" profiles.
 5. **Hook:** assign `HideObjects.hideAura/hideBombQckk/hideFusion/hideTdhs` + `saveRMSInt("SuperEff"/"BombQCKK"/"Fusion"/"TDHS")`. Snapshot `mod.fx*`.
 6. Value: medium (perf in crowded maps). Effort: S; TDHS patch S.
@@ -120,12 +120,12 @@ Paths: game = `src/dragonboy250/java/nro/` (no prefix), hook = `src/dragonboy250
 
 ## F69 Hidden periodic requests + F28 home auto-pick
 
-1. **Stock:** `openUIZone` only when the zone panel opens (`Panel.java:977,1048`, `GameScr.java:3148`, `GameCanvas.java:381`); `petInfo` only on pet tab (`Panel.java:1034`); `pickItem` only with a real `itemMapID` or `npc.idItem` (`GameScr.java:446,1770`). Mod: `openUIZone` every 20 ticks, `pickItem(-1)` every 10 ticks at home, `petInfo` every 20 ticks (`HeroMod.java:917-927`), `nudgeCharMove` (1-px `charMove`) after each map load (`Controller.java:1224`, `PetHelper.java:31-37`), `reloadCurrentMap` on load error (`Controller.java:1219`, `XMap.java:368-372`).
+1. **Stock:** `openUIZone` only when the zone panel opens (`Panel.java:977,1048`, `GameScr.java:3148`, `GameCanvas.java:381`); `petInfo` only on pet tab (`Panel.java:1034`); `pickItem` only with a real `itemMapID` or `npc.idItem` (`GameScr.java:446,1770`). Mod: `openUIZone` every 20 ticks, `pickItem(-1)` every 10 ticks at home, `petInfo` every 20 ticks (`TaiptMod.java:917-927`), `nudgeCharMove` (1-px `charMove`) after each map load (`Controller.java:1224`, `PetHelper.java:31-37`), `reloadCurrentMap` on load error (`Controller.java:1219`, `XMap.java:368-372`).
 2. **WGM:** none of the periodic ones. Captured: 506/909 C>S (56 %) of an idle session (`capture.md` "Phát hiện" 1). `pickItem(-1)` is a value the stock client never sends; server effect unknown **[guess]**. `nudgeCharMove` is a 1-px move the stock client does not send.
    - **WGM replacement predicate:** a request is WGM when it follows a user-equivalent action (opening the zone panel / pet tab) at human rate. Proposal: ≤ 1 per 30 s per consumer, and only while the consumer is active **[guess on "human rate"]**.
 3. **Consumers that break if removed:** `rankName2.length` (F36 `BossZoneScanner.java:88`); pet stats (`myPetz()`): F32 `AutoPetBean`, F30 `AutoExitOnPetPower`, F52 `FarmStats`, F51 overlay, F31 `AutoKaioken`.
 4. **Design:**
-   - Patch (`apply_hooks.py`) the three lines in `HeroMod.update` to call `ManagerHook.allowZonePoll()` / `allowPetPoll()` / `allowHomePick()`; on manager slots these return true only when due.
+   - Patch (`apply_hooks.py`) the three lines in `TaiptMod.update` to call `ManagerHook.allowZonePoll()` / `allowPetPoll()` / `allowHomePick()`; on manager slots these return true only when due.
    - `openUIZone`: only when F36 `sb` is on and the scanner is about to choose a zone (once per zone change); or user clicks "Xem khu" in manager (one request, then show zone table from `-29`'s response). Default otherwise: never.
    - `petInfo`: when a pet consumer is enabled, once per `petPollSec` (default 60, min 30, jitter ±20 %); never when none is enabled.
    - `pickItem(-1)`: off (default) on manager slots; flagged "ngoài cơ chế, hiệu ứng server chưa rõ". Home pickup of real items is covered by `anhat` with real ids.
@@ -185,7 +185,7 @@ Value: high (10 slots). Effort: M (hook line + manager visibility tracking).
 | Boss appears (world) | `93 CHAT_VIP` → `GameScr.chatVip` → `BossNotify.onServerChat` (text starts "boss") | `Controller2.java:774-777`, `GameScr.java:536-549`; channel inferred (`gameplay.md` §5.6). `-75 NPC_BOSS` is mob elite level, not a world boss (`Controller.java:5228-5246`) |
 | Low HP | `-30/14` & `ME_LOAD_HP` → `Char.myCharz().cHP/cHPFull` | `Controller.java:1519-1522`, `capture.md` |
 | Stamina 0 | `-68 STAMINA`, `-69 MAXSTAMINA` | `Controller.java:3137-3141`; at 0 server refuses attacks (`external.md` line 86) |
-| Dead | `HeroMod.isMeDead()` / ME_DIE | `Controller.java:5264` |
+| Dead | `TaiptMod.isMeDead()` / ME_DIE | `Controller.java:5264` |
 | Disconnect | `Controller.onDisconnected` → `mSystem.onDisconnected` → dialog + `resetToLoginScrz` | `Controller.java:1227-1238`, `mSystem.java:88-107`; snapshot `connected` (`ManagerHook.java:168`) |
 | Maintenance | info text "bảo trì … phút" | `AutoOnOff.java:55-58` |
 
@@ -195,7 +195,7 @@ Value: high (10 slots). Effort: M (hook line + manager visibility tracking).
 
 **Design:**
 - **Hook latches events** (manager polls 1 s; events are transient): counters `ev.captcha` (+ `captcha=1` while `mobCapcha != null`), `ev.playerAdd` with last names, `ev.boss` with last text, `ev.disc`. Hook lines: one in `-85` handler, one after `vCharInMap.addElement` (`Controller.java:5555`), one in `chatVip`. State fields read each snapshot: `hp%`, `stamina`, `dead`, `connected`, `bossInMap`.
-- **Captcha (critical):** hook immediately sets a global `ManagerHook.paused=true`; pause gate needs `apply_hooks.py` lines: `if (ManagerHook.paused) return;` at the top of `AutoThread` body (inside `canRun`) and `HeroMod.update`. No per-feature flag flipping, so profile state stays intact. Manager: sound + OS notification (`java.awt.SystemTray`/`Toolkit.beep`), raise window, select slot (`MultiScreenPanel.setActiveSlot`), set render `full`. Resume: auto when `mobCapcha == null` and `MobCapcha.explode` passed, plus 3–10 s random wait; option "chờ người dùng bấm Tiếp tục" (default on). Wrong-answer count shown (type 0 again after input).
+- **Captcha (critical):** hook immediately sets a global `ManagerHook.paused=true`; pause gate needs `apply_hooks.py` lines: `if (ManagerHook.paused) return;` at the top of `AutoThread` body (inside `canRun`) and `TaiptMod.update`. No per-feature flag flipping, so profile state stays intact. Manager: sound + OS notification (`java.awt.SystemTray`/`Toolkit.beep`), raise window, select slot (`MultiScreenPanel.setActiveSlot`), set render `full`. Resume: auto when `mobCapcha == null` and `MobCapcha.explode` passed, plus 3–10 s random wait; option "chờ người dùng bấm Tiếp tục" (default on). Wrong-answer count shown (type 0 again after input).
 - **Stranger (high, optional pause):** stranger = not self/pet/mini-pet/boss/NPC-like names (same filter as `ModInfoOverlay.java:41-47`) **and not a character of another manager account** (manager knows all `char` names from snapshots). Per-profile action: notify | pause autos | pause + change zone (zone change sends `requestChangeZone`, WGM at human rate). Debounce 5 s; one alert per name per map.
 - **Low HP (medium):** `hp% ≤ hpAlert` (default 20) for 2 polls; dead → high.
 - **Stamina 0 (medium):** `stamina == 0` → pause attack autos (server refuses anyway; continuing spams futile attacks); resume when > 0.

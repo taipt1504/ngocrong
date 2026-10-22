@@ -39,7 +39,7 @@ Từ `tansat-combat.md` §1, xếp theo mức ảnh hưởng:
 
 | # | Vấn đề | Bằng chứng |
 |---|---|---|
-| 1 | Quyết định mỗi 20 frame (~800 ms), mỗi lần tối đa 1 đòn → trần ~1,25 đòn/s, trong khi skill đấm hồi chiêu 330–500 ms. Client gốc tự đánh thử lại mỗi 5 frame (~200 ms) → nhanh gần gấp đôi. | `HeroMod.java:892`, `GameScr.java:2991-3007` |
+| 1 | Quyết định mỗi 20 frame (~800 ms), mỗi lần tối đa 1 đòn → trần ~1,25 đòn/s, trong khi skill đấm hồi chiêu 330–500 ms. Client gốc tự đánh thử lại mỗi 5 frame (~200 ms) → nhanh gần gấp đôi. | `TaiptMod.java:892`, `GameScr.java:2991-3007` |
 | 2 | Không đánh khi đang đi. | `AutoTanSat.java:294` |
 | 3 | Đi tới tâm quái thay vì dừng ở tầm skill (client gốc dừng ở `dx - 20`). | `AutoTanSat.java:340-372`, `GameScr.java:4159-4177` |
 | 4 | Mỗi lần chọn lại "điểm sinh gần nhất", không nhìn máu, đường đi, cụm quái; hay đổi mục tiêu. | `AutoTanSat.java:127-198` |

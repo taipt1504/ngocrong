@@ -19,10 +19,10 @@ Các mục này sửa hành vi hiện có. Chúng giảm lưu lượng lạ và 
 
 | # | Việc | Bằng chứng | Công sức |
 |---|---|---|---|
-| 0.1 | Bỏ polling vô điều kiện trong `HeroMod.update`:<br>- `openUIZone` mỗi 20 tick<br>- `petInfo` mỗi 20 tick<br>- `pickItem(-1)` mỗi 10 tick ở map nhà<br><br>Thay bằng:<br>- gửi khi người dùng mở bảng khu / tab đệ tử;<br>- hoặc khi overlay cần dữ liệu, với chu kỳ ≥ 5 s. | `capture.md`: 506/909 gói C>S (56 %) trong một phiên đứng yên. Gói gốc chỉ gửi khi mở UI. `HeroMod.java:917–927` (F69, F28). | S |
-| 0.2 | Đưa tốc chạy mặc định về 4 như game gốc. Chỉ bật tốc cao khi người dùng chọn, kèm cảnh báo. | `HeroMod.charSpeed = 8` (`HeroMod.java:9`). Client báo số giây thực cho mỗi 100 gói `-7` qua `CHECK_MOVE -78` (`Service.java:775`, `GameScr.java:4855–4863`). | S |
-| 0.3 | Dịch chuyển (`g`, F03) không gửi 3 gói `-7` liền nhau. Đi theo bước như `AutoMove`, mỗi gói không vượt quãng client gốc đi được trong một nhịp. | `HeroMod.java:977–983`. Server private bỏ qua bước nhảy > 500 px ở NRSD. Server chính thức chưa rõ. | M |
-| 0.4 | Bán đồ không được khoá các auto khác. Thêm ngoặc thiếu trong điều kiện kích hoạt. | `AutoSellItems.isActive` chỉ được trả về `false` ở `GoBack.java:58`, nên không bật `gb` thì `HeroMod.java:891` chặn Tàn sát/Nhặt/… mãi. Điều kiện `AutoSellItems.java:31–32` thiếu ngoặc quanh hai nhánh `\|\|`. | S |
+| 0.1 | Bỏ polling vô điều kiện trong `TaiptMod.update`:<br>- `openUIZone` mỗi 20 tick<br>- `petInfo` mỗi 20 tick<br>- `pickItem(-1)` mỗi 10 tick ở map nhà<br><br>Thay bằng:<br>- gửi khi người dùng mở bảng khu / tab đệ tử;<br>- hoặc khi overlay cần dữ liệu, với chu kỳ ≥ 5 s. | `capture.md`: 506/909 gói C>S (56 %) trong một phiên đứng yên. Gói gốc chỉ gửi khi mở UI. `TaiptMod.java:917–927` (F69, F28). | S |
+| 0.2 | Đưa tốc chạy mặc định về 4 như game gốc. Chỉ bật tốc cao khi người dùng chọn, kèm cảnh báo. | `TaiptMod.charSpeed = 8` (`TaiptMod.java:9`). Client báo số giây thực cho mỗi 100 gói `-7` qua `CHECK_MOVE -78` (`Service.java:775`, `GameScr.java:4855–4863`). | S |
+| 0.3 | Dịch chuyển (`g`, F03) không gửi 3 gói `-7` liền nhau. Đi theo bước như `AutoMove`, mỗi gói không vượt quãng client gốc đi được trong một nhịp. | `TaiptMod.java:977–983`. Server private bỏ qua bước nhảy > 500 px ở NRSD. Server chính thức chưa rõ. | M |
+| 0.4 | Bán đồ không được khoá các auto khác. Thêm ngoặc thiếu trong điều kiện kích hoạt. | `AutoSellItems.isActive` chỉ được trả về `false` ở `GoBack.java:58`, nên không bật `gb` thì `TaiptMod.java:891` chặn Tàn sát/Nhặt/… mãi. Điều kiện `AutoSellItems.java:31–32` thiếu ngoặc quanh hai nhánh `\|\|`. | S |
 | 0.5 | Chế độ vứt đồ không `sleep(500)` trong `AutoThread`. Chuyển sang hàng đợi xử lý mỗi tick một ô. | `AutoDropFilteredItems.java:13`, gọi từ `AutoThread`. | S |
 | 0.6 | *(theo kiểm kê, chưa kiểm lại từng dòng)* Sửa lệnh chat thiếu tham số: `s`, `td`, `k`, `x`, `out`. Không nuốt chat bắt đầu bằng `sm`/`mv`. Lệnh `sz` có giãn cách. | như trên | S |
 | 0.7 | *(theo kiểm kê)* Lưu trạng thái bật/tắt của các auto vào RMS (hiện mất khi khởi động lại). | như trên | M |
@@ -74,7 +74,7 @@ Rủi ro thấp: chỉ đọc gói đến, phản ứng phía client.
 
 ## 5. Việc cần kiểm chứng trước khi build
 
-1. **Bắt một phiên client gốc để làm đường cơ sở.** Repo không có client gốc: `docs/source/Dragonboy250 v3.5.jar` là bản đã mod (ReadMe là hướng dẫn lệnh mod, vòng frame ngủ theo `gameSpeedDelay`; `docs/control-manager/features/movement.md` §0.1). Dùng build hiện tại với `HeroMod.update` tắt, hoặc tìm client gốc. So nhịp gói và CLIENT_INFO với `capture.md`. Đặc biệt kiểm tra: tắt polling (0.1) thì kết nối có giữ được không.
+1. **Bắt một phiên client gốc để làm đường cơ sở.** Repo không có client gốc: `docs/source/Dragonboy250 v3.5.jar` là bản đã mod (ReadMe là hướng dẫn lệnh mod, vòng frame ngủ theo `gameSpeedDelay`; `docs/control-manager/features/movement.md` §0.1). Dùng build hiện tại với `TaiptMod.update` tắt, hoặc tìm client gốc. So nhịp gói và CLIENT_INFO với `capture.md`. Đặc biệt kiểm tra: tắt polling (0.1) thì kết nối có giữ được không.
 2. **Bắt gói lúc boss xuất hiện** để biết thông báo boss đi qua cmd nào (`93`, `-70`, hay chạy chữ `readOpt` 4). Cần cho 2.3.
 3. **Bắt gói lúc nhận captcha `-85`** (treo đánh quái lâu, trên tài khoản test). Cần cho 2.2.
 4. Mỗi lần bắt dùng `tools/research/capture/`. Giữ log trong thư mục tạm, không commit (`msgs.tsv` có id nhân vật và chat của người khác).

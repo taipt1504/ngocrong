@@ -2,7 +2,7 @@
 
 Status: research and design. Not implemented. Builds on `MODS.md` §2.9 (game-mechanics policy) and §5 (catalog), and reuses the Tàn sát v2 engine (`TANSAT.md` §5.7). It does not redo that engine.
 
-Paths are relative to `src/dragonboy250/java/nro/` unless noted. "HM" = `HeroMod.java`.
+Paths are relative to `src/dragonboy250/java/nro/` unless noted. "HM" = `TaiptMod.java`.
 
 Tags:
 - **[SRC]**: read in client source.
@@ -84,7 +84,7 @@ Features in this file become **policies** that feed it. Each tick, the highest-p
 4. **Manual-assist:** ak (F18), keep target (F20), switch target (F19), lock player (F72).
 5. **Skill rotation** (F17) is the skill-choice policy used by levels 2–4. It is not an actor.
 
-When the manager owns a slot, it sets the mod's own flags (`AutoSkillExecutor.isAutoSkill`, `isAutoTtnl`, `AutoAttack.*`, `AutoSwitchTarget.enabled`, `AutoHealNamek.isEnabled`, `AutoFlag.isEnabled`, `AvoidBoss.isEnabled`, `BossZoneScanner.isEnabled`, `LockPlayer.enabled`, `HeroMod.autoRevive`) to false. The managed copy runs instead. Each catalog key maps to a CombatCore policy, not to the mod field.
+When the manager owns a slot, it sets the mod's own flags (`AutoSkillExecutor.isAutoSkill`, `isAutoTtnl`, `AutoAttack.*`, `AutoSwitchTarget.enabled`, `AutoHealNamek.isEnabled`, `AutoFlag.isEnabled`, `AvoidBoss.isEnabled`, `BossZoneScanner.isEnabled`, `LockPlayer.enabled`, `TaiptMod.autoRevive`) to false. The managed copy runs instead. Each catalog key maps to a CombatCore policy, not to the mod field.
 
 Exception: users who want "the mod as is" (`MODS.md` §5 keys `ats`, `ttnl`, `view1`, `sb`, `akb`, `fb`, `nb`) keep the old field setters. Mark those "legacy".
 
@@ -456,7 +456,7 @@ mobBoss(m) = m.isBoss || m.templateId ∈ {70,71,72}     // super mob (levelBoss
 - `updateAttackBoss` (`AutoAttack.java:57-112`, AutoThread):
   - heuristic detection (above);
   - raw `-60`;
-  - **3-packet teleport every ≥ 500 ms** (`HeroMod.teleportTo`, `HM:974-984`);
+  - **3-packet teleport every ≥ 500 ms** (`TaiptMod.teleportTo`, `HM:974-984`);
   - fires only when within 40×40 px (`:98-100`), regardless of skill range;
   - `bossHpLimit` is an int, default 1, so mode 1 never attacks (`f23-f47.md` F37);
   - `KeepTarget.clearMyFocus()` every pass (`:94-95`).
@@ -638,7 +638,7 @@ within(F45) = target = charFocus ≠ me, target present, !CAN_PK-hostile, fired 
 **5. Data / API.**
 - Snapshot: `heal.ready_in`, `heal.last` (target, t), `party[]` (charID, hp%, dead, dist).
 - Set: `heal=on|off`, `heal.party=<ids|group>`, `heal.hp=40`, `heal.self=off|on`.
-- Legacy fields: `AutoHealNamek.isEnabled`, `HeroMod.namekReviveMode`/`Pct` (`Setup_AutoSkill`, shared with TTNL).
+- Legacy fields: `AutoHealNamek.isEnabled`, `TaiptMod.namekReviveMode`/`Pct` (`Setup_AutoSkill`, shared with TTNL).
 
 **6. Value / effort.** High in multi-account groups: free revives and fewer beans. **M** (party coordination).
 

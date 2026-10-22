@@ -15,8 +15,8 @@ Tags:
 
 - `docs/source/Dragonboy250 v3.5.jar` is **the mod, not the stock client**. Its `ReadMe.txt` is the mod's command help (`xmap`, `gb`, `td`, `sz`, `kvt`, ...). Its frame loop (`nro/bs.run`) sleeps on a static `E.N`, which is the mod's `gameSpeedDelay`.
   - `proposals.md` §5.1 calls this jar "jar gốc". That is wrong and should be corrected.
-- So every "stock client" statement below means **game code inside the modded build**: `GameScr`, `Char`, `Service`, `Controller`, `Panel`, `Waypoint`. That code is assumed unmodified where no `HeroMod` call is involved.
-- The stock frame period is unknown. The 40 ms baseline is the mod default (`HeroMod.java:10`) **[guess: equals stock]**.
+- So every "stock client" statement below means **game code inside the modded build**: `GameScr`, `Char`, `Service`, `Controller`, `Panel`, `Waypoint`. That code is assumed unmodified where no `TaiptMod` call is involved.
+- The stock frame period is unknown. The 40 ms baseline is the mod default (`TaiptMod.java:10`) **[guess: equals stock]**.
 
 ### 0.2 Stock movement primitives (what the game itself sends)
 
@@ -61,8 +61,8 @@ Fields the hook needs (new where noted):
 | Field | Source |
 |---|---|
 | `serverSpeed` (**new**) | Copy of `Char.myCharz().cspeed` at `Controller.java:4008` (ME_LOAD_POINT). Needs a one-line capture there, because `AutoThread.java:28` overwrites `cspeed` every 100 ms. |
-| `charSpeed` | `HeroMod.charSpeed` |
-| `frameMs` | `HeroMod.gameSpeedDelay` |
+| `charSpeed` | `TaiptMod.charSpeed` |
+| `frameMs` | `TaiptMod.gameSpeedDelay` |
 | `tdlt` | `GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended` |
 | `lastZoneReqMs` (**new**) | set by ZoneKeeper (0.6) |
 
@@ -99,10 +99,10 @@ The mod has three move types, chosen per feature: `xmapMoveType`, `tanSatMoveTyp
 | Type | Mod implementation | Defects |
 |---|---|---|
 | 0 walk | `currentMovePoint = new MovePoint(x,y)`, or the waypoint popup `doClick(1)` | Stock-identical. Speed = `cspeed` (so F06 decides). Xmap re-clicks every `xmapDelay` (harmless). |
-| 1 teleport | `HeroMod.teleportTo`: **3 `charMove`** (y, y+1, y) in one frame (`HeroMod.java:974-984`) | 3× the packets of stock. Any distance. Used for waypoints, NPCs, items, chars (`AutoSellItems.java:42`, `AutoTDLT.java:24`, `LockPlayer.java:63,151`, `ModInfoOverlay.java:114`). The y+1 jitter has no stock analogue **[guess: forces a server position refresh]**. |
+| 1 teleport | `TaiptMod.teleportTo`: **3 `charMove`** (y, y+1, y) in one frame (`TaiptMod.java:974-984`) | 3× the packets of stock. Any distance. Used for waypoints, NPCs, items, chars (`AutoSellItems.java:42`, `AutoTDLT.java:24`, `LockPlayer.java:63,151`, `ModInfoOverlay.java:114`). The y+1 jitter has no stock analogue **[guess: forces a server position refresh]**. |
 | 2 A* | `PathFinder.findPath` + `AutoMove.update` moves **48 px every 150 ms** and sends a `charMove` each step (`AutoMove.java:34-53`) | ≈320 px/s (3.2× stock at cspeed 4) and ≈6.7 packets/s. 100 moves in 15 s; CHECK_MOVE reports 15 s where stock walking reports ~70 s. Free-space 8-neighbour grid ignores gravity. No closed set; 1500-iteration cap fails on big maps (`PathFinder.java:78-170`). |
 
-Wall-climb F07 (`HeroMod.java:869-889`) runs whenever `XMap.isRunning`, `AutoTanSat.isEnabled` or `kok`, and `!AutoMove.isMoving`. It snaps `cx,cy` vertically with one `charMove`, **even in walk mode**. That is an in-map teleport, outside mechanics.
+Wall-climb F07 (`TaiptMod.java:869-889`) runs whenever `XMap.isRunning`, `AutoTanSat.isEnabled` or `kok`, and `!AutoMove.isMoving`. It snaps `cx,cy` vertically with one `charMove`, **even in walk mode**. That is an in-map teleport, outside mechanics.
 
 **Design: `nro.MoveExec`** (manager dir, game thread). It has three modes.
 
@@ -120,7 +120,7 @@ Wall-climb F07 (`HeroMod.java:869-889`) runs whenever `XMap.isRunning`, `AutoTan
 
 Shared rules:
 - **Stuck:** no progress > 8 px in 2 s → replan once → after 3 replans report `stuck` and stop.
-- **Suppress F07** wall-climb whenever MoveExec owns movement. Add `&& !MoveExec.active` to `HeroMod.java:869`, or set a flag the guard reads.
+- **Suppress F07** wall-climb whenever MoveExec owns movement. Add `&& !MoveExec.active` to `TaiptMod.java:869`, or set a flag the guard reads.
 - **Single owner (move arbiter).** Priority: captcha/death pause > Goback > Xmap (manager command) > Tàn sát v2 / pick / Kaioken > kvt. Each feature requests MoveExec with its id; lower priority is refused while a higher one is active.
 - **Snapshot:** `move.owner`, `move.mode`, `move.target`, `move.state` (`walking|waiting|stuck|done`), `move.pxps` (measured), `move.checkMoveSec` (last CHECK_MOVE value, read at `GameScr.java:4862`), `mech.move` (`in|out:<reason>`).
 
@@ -148,8 +148,8 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 
 | Need | Patch | Regen-safe fallback |
 |---|---|---|
-| `serverSpeed` | `Controller.java:4008`: after the `cspeed` read, add `ManagerHook.onServerSpeed(cspeed)` (anchor insert) | In the hook tick, treat `cspeed != HeroMod.charSpeed` as a fresh server write and record it. **Racy**: AutoThread rewrites it about every 100 ms. Prefer the patch. |
-| Suppress F07 wall-climb | `HeroMod.java:869`: add `&& !MoveExec.active` | While MoveExec owns movement, set `AutoMove.isMoving = true` with an empty path. `HeroMod.java:869` is the only other reader of `isMoving` (grep). `AutoMove.update` does nothing with empty `vMovePoints`, and `clearPath` runs only when `startPath` is non-empty (`AutoMove.java:30-34`). |
+| `serverSpeed` | `Controller.java:4008`: after the `cspeed` read, add `ManagerHook.onServerSpeed(cspeed)` (anchor insert) | In the hook tick, treat `cspeed != TaiptMod.charSpeed` as a fresh server write and record it. **Racy**: AutoThread rewrites it about every 100 ms. Prefer the patch. |
+| Suppress F07 wall-climb | `TaiptMod.java:869`: add `&& !MoveExec.active` | While MoveExec owns movement, set `AutoMove.isMoving = true` with an empty path. `TaiptMod.java:869` is the only other reader of `isMoving` (grep). `AutoMove.update` does nothing with empty `vMovePoints`, and `clearPath` runs only when `startPath` is non-empty (`AutoMove.java:30-34`). |
 | Mod zone/position spammers (F08, F11, kvt, GoBack zone retry) | none | Keep their own flags off (`AutoJoinZone.isActive`, `AutoReconnect.isReturnZone`, `PetHelper.isLockPosition`, `GoBack.isEnabled`). ZoneKeeper and MoveExec do the work. |
 | Rejection texts | a hook in `InfoMe.addInfo` before the `"Chưa thể chuyển"` filter (`InfoMe.java:59`) | Not needed: ZoneKeeper and Xmap use "no MAP_INFO / no map change before the timeout" as the main failure signal. Text only refines the retry delay. |
 | CHECK_MOVE metric | none | Read `GameScr.tickMove` and `Service`'s start time each tick. |
@@ -171,7 +171,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
   - Exhaustive DFS without memo, recomputed every step (`XMap.java:94, 300-353`).
   - Shortest by hop count, not time. Cold maps are excluded by task (`:344`).
   - The graph is hand data (`:42-82, 438-473`). Link 84 is injected per call (`:85-93`).
-- **Unreachable target:** the info line is printed, but `isRunning` stays true and keeps the `HeroMod.java:891` lock (ts/kok/pick) forever (`f01-f22.md` F01).
+- **Unreachable target:** the info line is printed, but `isRunning` stays true and keeps the `TaiptMod.java:891` lock (ts/kok/pick) forever (`f01-f22.md` F01).
 - **Teleport mode** (`goThroughWaypoint`, `XmapStep.java:144-173`): 3+3 `charMove`, then `requestChangeMap`. Outside mechanics.
 - **A* mode:** see 0.5. It teleports through the waypoint at <60 px (`XmapStep.java:118-119`).
 - **NPC hop** (`XmapStep.java:123-137`):
@@ -188,7 +188,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
   - Only one capsule per trip (`usedCapsule` until finish). The capsule panel stays open if nothing matched.
 - **Stop:** any info line containing "khu vực này" calls `XMap.finish()` (`InfoMe.java:60-62`). That is a blunt catch-all. It would also match "Khu vực này đã đầy" from zone changes, if that text is delivered via `addInfo`. [priv] sends it with `NpcService.createTutorial` **[guess: a popup, not addInfo]**.
 - **Future special case:** when Ca Lích (NPC 38) is absent from 27/28/29, the mod shuttles between those maps (`XMap.java:398-414`). It can loop indefinitely.
-- **Timing:** `xmapDelay` 1000 ms (`HeroMod.java:11`) is measured in wall time but steps only when `!Char.ischangingMap` (`:139`). There is no post-load pause.
+- **Timing:** `xmapDelay` 1000 ms (`TaiptMod.java:11`) is measured in wall time but steps only when `!Char.ischangingMap` (`:139`). There is no post-load pause.
 
 **4. Best-practice design**
 - **Route planner** (`XmapRoute`, pure logic, unit-testable):
@@ -226,7 +226,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 - **Zone on arrival:** optional `zone` param handed to ZoneKeeper.
 - **Interactions:**
   - Goback pauses while a manager Xmap runs. The manager either updates the Goback anchor to the destination or restores Goback after arrival (option, default: anchor = destination).
-  - Tàn sát/pick/kok stay locked during travel (existing `HeroMod.java:891` lock, now always released by `finish`).
+  - Tàn sát/pick/kok stay locked during travel (existing `TaiptMod.java:891` lock, now always released by `finish`).
   - AutoSellItems/AutoTDLT trips go through the same API.
 - **Death mid-trip:** pause. If Goback is on, Goback handles it; else wait for revive, then replan.
 - **Captcha (-85):** pause all.
@@ -264,7 +264,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
   1. TDLT autoplay teleport to a live mob (P_TELE_MOB, `GameScr.java:4691-4700`), 1 `charMove`.
   2. Teleport skill (Yardrat-type, sp 128–134): server-moved, the client sends no move (`Char.java:1530-1547`).
   3. Friend "Dịch chuyển tới" → cmd 18 `REQUEST_PLAYERS` (`Panel.java:5320`). Server-validated and cross-map **[guess: needs Yardrat skill/set]**.
-- **Mod `g`** (`HeroMod.java:272-297`): 3-packet teleport to each non-null focus (npc x-only, char, mob, item).
+- **Mod `g`** (`TaiptMod.java:272-297`): 3-packet teleport to each non-null focus (npc x-only, char, mob, item).
   - In mechanics only when the focus is a live mob and P_TELE_MOB holds, and only if it sent one packet. As implemented (3 packets, any target) it is always `out`.
 - **Manager:** stays excluded (needs a pointed target, `MODS.md` §5).
 - **Possible later stock-legal relative:** "go to own account" via the friend teleport between the manager's accounts. Server-side conditions must be confirmed first.
@@ -299,14 +299,14 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 **2. Predicate:** P_SPEED (`charSpeed <= serverSpeed && frameMs >= 40`). TDLT does **not** make higher speed legal: the stock autoplay teleports, it does not run faster.
 
 **3. Mod:**
-- Default 8 (`HeroMod.java:9`). Forced every 100 ms over the server value (`AutoThread.java:28`), so the server value is lost.
+- Default 8 (`TaiptMod.java:9`). Forced every 100 ms over the server value (`AutoThread.java:28`), so the server value is lost.
 - RMS `SpeedChar` follows the slot.
-- Bare `s` sets 0 (`HeroMod.java:718-723`).
+- Bare `s` sets 0 (`TaiptMod.java:718-723`).
 
 **4. Design:**
 - Capture `serverSpeed` at ME_LOAD_POINT.
 - Manager value `speed` = `"server"` (default) or a number 1–8.
-- Hook: when `"server"`, set `HeroMod.charSpeed = serverSpeed` on every ME_LOAD_POINT, so AutoThread writes the right value.
+- Hook: when `"server"`, set `TaiptMod.charSpeed = serverSpeed` on every ME_LOAD_POINT, so AutoThread writes the right value.
 - Persist via RMS only through the account-synced store (`MODS.md` §4.3).
 - Show `move.pxps` and `mech.speed`.
 
@@ -322,7 +322,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 
 **3. Mod:** `AutoJoinZone` (`AutoJoinZone.java:22-37`):
 - Sends `requestChangeZone` every 20 frames (~0.8 s) for 15 s → ~19 requests, most rejected by the cooldown (and the rejection text is hidden, `InfoMe.java:59`).
-- No `openUIZone` first (the mod polls it every 20 ticks elsewhere, `HeroMod.java:917-919`, `proposals.md` 0.1).
+- No `openUIZone` first (the mod polls it every 20 ticks elsewhere, `TaiptMod.java:917-919`, `proposals.md` 0.1).
 - Gives up at 15 s, which is less than 2 cooldown windows on 10 s servers.
 - Bare `k` = zone 0.
 
@@ -351,7 +351,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 - `XMap.start(savedMapId)` whenever off the saved map, every 5 s (`:28-37`). This fights any other travel.
 - Zone retry every 1 s (`:52-54`), against a 5–10 s cooldown.
 - The saved zone follows the current zone while on the saved map (`:45-47`), so a forced zone dodge becomes the new anchor.
-- Disable does not clear `isGoingBack`, so the `HeroMod.java:891` lock leaks.
+- Disable does not clear `isGoingBack`, so the `TaiptMod.java:891` lock leaks.
 - `AutoSellItems.isActive` is released only here (`proposals.md` 0.4).
 - No return to the saved x,y.
 
@@ -376,7 +376,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 
 **2. Predicate:** P_ZONE.
 
-**3. Mod** (`AutoThread.java:47-49`, `AutoReconnect.java:27-35`, `HeroMod.java:453-460`):
+**3. Mod** (`AutoThread.java:47-49`, `AutoReconnect.java:27-35`, `TaiptMod.java:453-460`):
 - `requestChangeZone` every ~100 ms while on the same map in a different zone. With a 5–10 s server cooldown that is 50–100 rejected requests per success. The worst cadence in this group.
 - Fights F08, F16 and the stock zone dodge.
 
@@ -424,7 +424,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
 **2. Predicate:** `frameMs >= 40` → in. `< 40` → out. It is measurable by `CHECK_MOVE` (seconds per 100 moves) and by the server's view of attack and move rates.
 
 **3. Mod:**
-- `td N` → `gameSpeedDelay = 100 - N` (`HeroMod.java:776-786`), RMS `SpeedGame` (per slot).
+- `td N` → `gameSpeedDelay = 100 - N` (`TaiptMod.java:776-786`), RMS `SpeedGame` (per slot).
 - Bare `td` = 100 ms.
 - F60 black screen overrides and restores it (`BlackScreenCanvas.java:14, 34-39`).
 - All mod periods are counted in ticks, so they scale with it (`f48-f73-infra.md` §0.4).
@@ -450,7 +450,7 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
   - It also returns to the start spot (`returnX/Y`) by walking.
 - **Kaioken pet training** (`AutoKaioken.java:37-42`): walk or path to the mob.
   - Teleport is `in` only under P_TELE_MOB, because the target is a mob.
-- **Replace every `HeroMod.teleportTo`** (3 packets) with a MoveExec call. Callers: `AutoSellItems.java:42`, `AutoTDLT.java:24` (walk to the NPC like stock, `|dx|<60`), `LockPlayer.java:63,151`, `ModInfoOverlay.java:114`.
+- **Replace every `TaiptMod.teleportTo`** (3 packets) with a MoveExec call. Callers: `AutoSellItems.java:42`, `AutoTDLT.java:24` (walk to the NPC like stock, `|dx|<60`), `LockPlayer.java:63,151`, `ModInfoOverlay.java:114`.
 
 ## Summary
 

@@ -2,7 +2,7 @@
 
 Scope: Control Manager group "pet & beans & TDLT". Policy from `docs/control-manager/MODS.md` §2.9: support each feature as fully as the game's own mechanics allow, and label it at runtime as **within** or **outside** game mechanics. Outside is allowed, but the user takes responsibility for it.
 
-Paths without a directory are in `src/dragonboy250/java/nro/`. HM = `HeroMod.java`.
+Paths without a directory are in `src/dragonboy250/java/nro/`. HM = `TaiptMod.java`.
 
 Evidence tags:
 - **[SRC]**: this client.
@@ -98,7 +98,7 @@ No official server source exists. Private-server behaviour is a plausible model 
 
 **4. Best practice.**
 - Key `petmode`, choice: `unmanaged | follow | defend | attack | home`.
-- **Single owner:** if `kok` is managed and on, it owns the status (forces `defend`), and `petmode` is greyed out. F33 is outside this group. If both are present, the manager warns and lets `petmode` win by writing `HeroMod.petStatusAfterFusion` to the same value.
+- **Single owner:** if `kok` is managed and on, it owns the status (forces `defend`), and `petmode` is greyed out. F33 is outside this group. If both are present, the manager warns and lets `petmode` win by writing `TaiptMod.petStatusAfterFusion` to the same value.
 - **Algorithm (hook):**
   - Wait for the first `PET_INFO` after login (§0.1).
   - If `!havePet`, report `need:no pet`.
@@ -147,7 +147,7 @@ No official server source exists. Private-server behaviour is a plausible model 
 - The trigger matches any speaker (§0.5).
 - Mode 0 calls `findNearestMob()` without a null check; the exception is swallowed (PetHelper.java:45-47, 66).
 - `sendPlayerAttack` bypasses `setSkillPaint`, so the client does no MP or stamina bookkeeping.
-- The menu-only setter re-opens a menu (HeroMenu.java:334-352).
+- The menu-only setter re-opens a menu (TaiptMenu.java:334-352).
 - Runs on AutoThread, not the game thread.
 - Modes 1/2 never restore the flag.
 
@@ -188,10 +188,10 @@ No official server source exists. Private-server behaviour is a plausible model 
 **2. Predicate.** Always **within**: it reads data the panel shows and then logs out. The only outside part is the mod's 0.8 s poll (§0.1), which this design replaces.
 
 **3. Current mod.**
-- `AutoExitOnPetPower.update` (AutoExitOnPetPower.java:9-21) calls `hero69.instance.exit()` once `myPetz().cPower >= petPowerExitLimit`.
+- `AutoExitOnPetPower.update` (AutoExitOnPetPower.java:9-21) calls `TaiptMidlet.instance.exit()` once `myPetz().cPower >= petPowerExitLimit`.
 - **Defects:**
   - A limit of 0, the default with no initializer (HM:32, load HM:830-832), exits at once. So does no pet, because `myPetz()` is a dummy with `cPower=0` (Char.java:6574-6580).
-  - `exit()` stops the game loop (`hero69.java:41-45`), so the manager hook dies (MODS §2.5).
+  - `exit()` stops the game loop (`TaiptMidlet.java:41-45`), so the manager hook dies (MODS §2.5).
   - The limit lives in slot RMS `PowerPet`, so the next account in the slot inherits it.
   - There is no freshness check: a stale `cPower` from the previous account in the same JVM is possible only within the same MIDlet, and each login is a fresh classloader (MODS §2.1), so this risk is low.
 

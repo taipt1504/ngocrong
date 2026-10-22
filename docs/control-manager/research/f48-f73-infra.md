@@ -1,10 +1,10 @@
 # Mod control: F48–F73 and infrastructure
 
-Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM" means `HeroMod`. "hcc(x)" means `HeroMod.getInstance().handleChatCommand(x)`. Everything was read from source; nothing was run. Items marked **[unverified]** are inferences.
+Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM" means `TaiptMod`. "hcc(x)" means `TaiptMod.getInstance().handleChatCommand(x)`. Everything was read from source; nothing was run. Items marked **[unverified]** are inferences.
 
 ## 0. Design-critical findings (read first)
 
-1. **`exit()` kills the hook.** `AutoExitOnPetPower.update` calls `hero69.instance.exit()` (`AutoExitOnPetPower.java:16`). That sets `TCanvas.bRun=false` (`hero69.java:41`), which ends the game loop (`TCanvas.java:23`), so `ManagerHook.tick` never runs again.
+1. **`exit()` kills the hook.** `AutoExitOnPetPower.update` calls `TaiptMidlet.instance.exit()` (`AutoExitOnPetPower.java:16`). That sets `TCanvas.bRun=false` (`TaiptMidlet.java:41`), which ends the game loop (`TCanvas.java:23`), so `ManagerHook.tick` never runs again.
    - `out` with `petPowerExitLimit=0` (the default when RMS `PowerPet` is absent) exits on the next AutoThread pass.
    - The manager must force `AutoExitOnPetPower.isEnabled=false`.
 2. **`resetToLogin` collides with manager login.** `AutoReconnect.resetToLogin()` (`AutoReconnect.java:11-25`) closes the session and sets `ServerListScreen.waitToLogin=false`, `LoginScr.isContinueToLogin=false` and `LoginScr.timeLogin=0`. Three features call it:
@@ -40,10 +40,10 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **State:** `ModInfoOverlay.showCharsInMap` (static boolean). Initialized as `loadRmsBool("PaintChar")` (`ModInfoOverlay.java:11`), so default false.
 - **Read:** `ModInfoOverlay.showCharsInMap`.
 - **Set:**
-  - chat `view2`: `handleValueCommand` → `Rms.saveRMSInt("PaintChar", (showCharsInMap = !showCharsInMap) ? 1 : 0)` plus info (`HeroMod.java:750-753`);
-  - menu `perform(12)` → hcc("view2") followed by `showDisplayMenu()`, which opens a panel (`HeroMenu.java:192-195`).
+  - chat `view2`: `handleValueCommand` → `Rms.saveRMSInt("PaintChar", (showCharsInMap = !showCharsInMap) ? 1 : 0)` plus info (`TaiptMod.java:750-753`);
+  - menu `perform(12)` → hcc("view2") followed by `showDisplayMenu()`, which opens a panel (`TaiptMenu.java:192-195`).
 - **Side effects:**
-  - while on, `HeroMenu.update` calls `updateCharListTouch` (`HeroMenu.java:694-696`);
+  - while on, `TaiptMenu.update` calls `updateCharListTouch` (`TaiptMenu.java:694-696`);
   - a tap on a name teleports there (`ModInfoOverlay.java:111-118`).
 - **Idempotent:** `showCharsInMap = v; Rms.saveRMSInt("PaintChar", v ? 1 : 0)`.
 - **Persisted:** yes, `vjPaintChar`, 1 byte, loaded at `ModInfoOverlay` class init (lazy, first touch).
@@ -51,33 +51,33 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 
 ### F50 Master info (`view3`)
 - **State:** `ModInfoOverlay.showMasterInfo`, RMS `InfoChar` (`ModInfoOverlay.java:8`).
-- **Set:** chat `view3` (`HeroMod.java:754-757`); menu `perform(13)` (`HeroMenu.java:196-199`).
+- **Set:** chat `view3` (`TaiptMod.java:754-757`); menu `perform(13)` (`TaiptMenu.java:196-199`).
 - **Idempotent:** assign the field and `saveRMSInt("InfoChar")`.
 - **Persisted:** yes (lazy class init). **Remote fit:** yes.
 
 ### F51 Pet info (`view4`)
 - **State:** `ModInfoOverlay.showPetInfo`, RMS `InfoPet` (`:9`).
-- **Set:** chat `view4` (`HeroMod.java:758-761`); menu `perform(14)`.
+- **Set:** chat `view4` (`TaiptMod.java:758-761`); menu `perform(14)`.
 - **Idempotent:** assign the field and `saveRMSInt("InfoPet")`. **Remote fit:** yes.
 
 ### F52 Farm stats (`view5`, FarmStats)
 - **State:** `ModInfoOverlay.showUpInfo`, RMS `InfoUp` (`:13`). Counters `FarmStats.startPower/startPetPower/startGold/startTime` (static long, -1, `FarmStats.java:4-7`).
-- **Set:** chat `view5` toggles the flag, saves, and calls `FarmStats.reset()` in **both** directions (`HeroMod.java:762-766`). Menu `perform(78)` (`HeroMenu.java:461-464`).
+- **Set:** chat `view5` toggles the flag, saves, and calls `FarmStats.reset()` in **both** directions (`TaiptMod.java:762-766`). Menu `perform(78)` (`TaiptMenu.java:461-464`).
 - **Side effect:** `reset()` is a no-op unless `Char.myCharz().cPower > 0` (`FarmStats.java:17`), so in game only. `paint` re-resets if power drops (`:39-40`).
 - **Idempotent:** assign the field, `saveRMSInt("InfoUp")`, then `FarmStats.reset()` if a counter reset is wanted.
 - **Remote fit:** yes. The manager can read the counters for its own stats.
 
 ### F53 Check info (`view6`)
 - **State:** `ModInfoOverlay.showCheckInfo`, RMS `CheckInfo` (`:12`).
-- **Set:** chat `view6` (`HeroMod.java:767-769`); menu `perform(80)`.
+- **Set:** chat `view6` (`TaiptMod.java:767-769`); menu `perform(80)`.
 - **Idempotent:** assign the field and `saveRMSInt("CheckInfo")`. **Remote fit:** yes (display).
 
 ### F54 Hide players, mobs, items (`annguoi`, `anquai`, `anitem`)
 - **State:** `HideObjects.hideChar/hideMob/hideItem`, RMS `RemoveChar/RemoveMob/RemoveItem` (`HideObjects.java:4-6`).
 - **Set:**
-  - chat (`HeroMod.java:516-532`), for example `Rms.saveRMSInt("RemoveChar", (HideObjects.hideChar = !HideObjects.hideChar) ? 1 : 0)`;
-  - menu `perform(16/17/18)`, which also opens a panel (`HeroMenu.java:207-218`).
-- **Side effect:** with `hideChar` on, `HeroMod.update` calls `clearOtherChars` every 5 ticks (`HeroMod.java:929-931`). That deletes entries from `GameScr.vCharInMap` and breaks F49, F71, F72 and target lock.
+  - chat (`TaiptMod.java:516-532`), for example `Rms.saveRMSInt("RemoveChar", (HideObjects.hideChar = !HideObjects.hideChar) ? 1 : 0)`;
+  - menu `perform(16/17/18)`, which also opens a panel (`TaiptMenu.java:207-218`).
+- **Side effect:** with `hideChar` on, `TaiptMod.update` calls `clearOtherChars` every 5 ticks (`TaiptMod.java:929-931`). That deletes entries from `GameScr.vCharInMap` and breaks F49, F71, F72 and target lock.
 - **Idempotent:** assign the field and save the RMS key.
 - **Persisted:** yes. Loaded at HideObjects class init (lazy).
 - **Remote fit:**
@@ -86,13 +86,13 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 
 ### F55 Remove effects: aura, bomb/QCKK, fusion, TDHS
 - **State:** `HideObjects.hideAura/hideBombQckk/hideFusion/hideTdhs`, RMS `SuperEff/BombQCKK/Fusion/TDHS` (`HideObjects.java:7-10`).
-- **Set:** menu only, `HeroMenu.perform(20/21/22/68)` (`HeroMenu.java:222-236,429-433`). Each one toggles, saves, adds info and calls `showEffectMenu()` (panel). There is no chat command.
+- **Set:** menu only, `TaiptMenu.perform(20/21/22/68)` (`TaiptMenu.java:222-236,429-433`). Each one toggles, saves, adds info and calls `showEffectMenu()` (panel). There is no chat command.
 - **Idempotent:** replicate the menu without the panel: `HideObjects.hideAura = v; Rms.saveRMSInt("SuperEff", v ? 1 : 0)`, and the same for the other three.
 - **Persisted:** yes (lazy). **Remote fit:** yes.
 
 ### F56 Remove graphics (`xdh`)
 - **State:** `ReduceGraphics.enabled`, initialized as `loadRmsBool("reduceGraphic") || loadRmsBool("lowGraphic")` (`ReduceGraphics.java:4`).
-- **Set:** chat `xdh`: `Rms.saveRMSInt("reduceGraphic", (ReduceGraphics.enabled = !ReduceGraphics.enabled) ? 1 : 0)` (`HeroMod.java:462-466`).
+- **Set:** chat `xdh`: `Rms.saveRMSInt("reduceGraphic", (ReduceGraphics.enabled = !ReduceGraphics.enabled) ? 1 : 0)` (`TaiptMod.java:462-466`).
 - **Idempotent:** assign the field and save `reduceGraphic`.
 - **Caveat:** if game-native RMS `lowGraphic==1`, "off" does not survive a restart.
   - `lowGraphic` is written by `SoundMn.java:156-159` and `LoginScr.java:541-545`.
@@ -100,16 +100,16 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **Remote fit:** yes. Useful for CPU with many slots.
 
 ### F57 Background color
-- **State:** `HM.backgroundColor` (int, -1 means off, `HeroMod.java:8`). RMS `ColorBG` (string).
-- **Set:** UI only. Menu `perform(70)` → `ModSettingInput.openInput(strColorBg, ...)` (`HeroMenu.java:437-438`). Text submit → `ModSettingInput.handleInput` sets the value when it is in -1..16777215 and calls `saveRMSString("ColorBG")` (`ModSettingInput.java:174-185`).
+- **State:** `HM.backgroundColor` (int, -1 means off, `TaiptMod.java:8`). RMS `ColorBG` (string).
+- **Set:** UI only. Menu `perform(70)` → `ModSettingInput.openInput(strColorBg, ...)` (`TaiptMenu.java:437-438`). Text submit → `ModSettingInput.handleInput` sets the value when it is in -1..16777215 and calls `saveRMSString("ColorBG")` (`ModSettingInput.java:174-185`).
   - `handleInput` depends on `ChatTextField.gI().strChat` and resets the chat field (`:50,202`), so do not call it.
 - **Idempotent:** `HM.backgroundColor = v; Rms.saveRMSString("ColorBG", String.valueOf(v))`.
 - **Precedence** (`GameCanvas.java:464-469`): custom image (F58) wins, then `ReduceGraphics.enabled`, then color.
-- **Persisted:** yes. Loaded in `HM.loadSettings` (`HeroMod.java:826-828`). **Remote fit:** yes.
+- **Persisted:** yes. Loaded in `HM.loadSettings` (`TaiptMod.java:826-828`). **Remote fit:** yes.
 
 ### F58 Custom background image
 - **State:** `HM.backgroundMode` (byte, 0 = on, 1 = off, default 1) and `HM.backgroundImagePath` (String, ""). The image is `CustomBackground.bgImage`.
-- **Set:** form `HM.backgroundSettings` (BackgroundSetupForm, menu `perform(79)`, `HeroMenu.java:465-466`).
+- **Set:** form `HM.backgroundSettings` (BackgroundSetupForm, menu `perform(79)`, `TaiptMenu.java:465-466`).
   - Save is `commandAction(cmdSave)`: it reads `cgOnOff` and `tfImagePath`, writes record `BG_Image`, calls `Display.setCurrent(GameCanvas.instance)` and `CustomBackground.loadImage()`, and adds info (`BackgroundSetupForm.java:42-70`).
 - **Idempotent:**
   1. Assign both statics.
@@ -117,25 +117,25 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
   3. Call `CustomBackground.loadImage()`.
 - **Side effect:** `loadImage` opens any `file://` path (`CustomBackground.java:20-56`).
   - CustomBackground class init also loads the image. That happens lazily, only when `backgroundMode==0`, because of the short-circuit at `GameCanvas.java:464`.
-- **Persisted:** yes. Loaded in the form static block at HeroMod class init.
+- **Persisted:** yes. Loaded in the form static block at TaiptMod class init.
 - **Remote fit:** partial. It is cosmetic and is an arbitrary local-file read, so keep it off.
 
 ### F59 Game speed (`tdX`)
-- **State:** `HM.gameSpeedDelay` (long, default 40, `HeroMod.java:10`). This is the frame period in ms (`TCanvas.java:31`). The UI value is X = 100 − delay.
+- **State:** `HM.gameSpeedDelay` (long, default 40, `TaiptMod.java:10`). This is the frame period in ms (`TCanvas.java:31`). The UI value is X = 100 − delay.
 - **Set:**
-  - chat `td<N>` or `td <N>`: `handleValueCommand`; when 0 ≤ N ≤ 100, `gameSpeedDelay = 100 - N` and `saveRMSString("SpeedGame", delay)` (`HeroMod.java:776-786`);
+  - chat `td<N>` or `td <N>`: `handleValueCommand`; when 0 ≤ N ≤ 100, `gameSpeedDelay = 100 - N` and `saveRMSString("SpeedGame", delay)` (`TaiptMod.java:776-786`);
   - bare `td` gives N=0, so delay 100 (slowest);
   - menu `perform(72)` → ModSettingInput (`ModSettingInput.java:161-173`).
 - **Idempotent:** the command sets a value, so it is already idempotent. Or assign directly and save `SpeedGame`. RMS stores the **delay**, not X.
 - **Side effects:** every `gameTick % N` period in `HM.update` scales with it, and so does the ManagerHook tick (see §0.4).
   - If F60 is showing, `BlackScreenCanvas.keyPressed` restores `savedDelay` and overwrites the new value (`BlackScreenCanvas.java:14`).
-- **Persisted:** yes, in `loadSettings` (`HeroMod.java:822-824`).
+- **Persisted:** yes, in `loadSettings` (`TaiptMod.java:822-824`).
 - **Remote fit:** partial. The manager should own it.
 
 ### F60 Black screen (key `s`, button S)
-- **State:** `BlackScreenCanvas.isShowing` (static) and `HM.keyPressHint.savedDelay` (instance field on a static singleton, `HeroMod.java:7`).
+- **State:** `BlackScreenCanvas.isShowing` (static) and `HM.keyPressHint.savedDelay` (instance field on a static singleton, `TaiptMod.java:7`).
 - **Set:**
-  - on: `HM.keyPressHint.show()` saves the delay, sets it to 100 and calls `Display.setCurrent(blackCanvas)` (`BlackScreenCanvas.java:34-39`). Reached from the hotkey `s` (needs `hotkeyEnabled` and QWERTY, `GameScr.java:3178-3181`) or `HeroMenu.perform(1004)`;
+  - on: `HM.keyPressHint.show()` saves the delay, sets it to 100 and calls `Display.setCurrent(blackCanvas)` (`BlackScreenCanvas.java:34-39`). Reached from the hotkey `s` (needs `hotkeyEnabled` and QWERTY, `GameScr.java:3178-3181`) or `TaiptMenu.perform(1004)`;
   - off: any keypress, `keyPressed(int)` (`:12-17`).
 - **Idempotent:** `if (!isShowing) show()`; to turn off, `if (isShowing) keyPressHint.keyPressed(0)`.
 - **Assumption [unverified]:** the game thread keeps ticking while another Displayable is current. `TCanvas.run` is its own thread.
@@ -143,15 +143,15 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **Remote fit:** no. It fights F59 ownership; use F56 for CPU instead.
 
 ### F61 Mod menu, floating buttons, hotkeys (`hotkey`)
-- **State:** `HM.hotkeyEnabled`, initialized as `loadRmsBool("HotKey")` at HeroMod class init (`HeroMod.java:6`). Buttons are `HeroMenu` instance fields `cmd*` (`HeroMenu.java:10-20`), built by `initButtons()` (`:872-933`).
-- **Set:** chat `hotkey`: `Rms.saveRMSInt("HotKey", (hotkeyEnabled = !hotkeyEnabled) ? 1 : 0)` (`HeroMod.java:251-255`).
+- **State:** `HM.hotkeyEnabled`, initialized as `loadRmsBool("HotKey")` at TaiptMod class init (`TaiptMod.java:6`). Buttons are `TaiptMenu` instance fields `cmd*` (`TaiptMenu.java:10-20`), built by `initButtons()` (`:872-933`).
+- **Set:** chat `hotkey`: `Rms.saveRMSInt("HotKey", (hotkeyEnabled = !hotkeyEnabled) ? 1 : 0)` (`TaiptMod.java:251-255`).
 - **Idempotent:** assign the field and save `HotKey`. The menu button itself is always on.
 - **Persisted:** yes. **Remote fit:** yes. Irrelevant for unattended slots; default off.
 
 ### F62 Chat command list (`hd`) and guide
 - **State:** `ChatCommandMenu.isShow`, `selectedIndex`, `vCommands` (static, `ChatCommandMenu.java:6-10`).
 - **Set:**
-  - chat `hd`: `resetSelection(); isShow = true` (`HeroMod.java:223-227`);
+  - chat `hd`: `resetSelection(); isShow = true` (`TaiptMod.java:223-227`);
   - guide: menu `perform(1010)` → `showGuide()` (panel).
 - **Persisted:** no. **Remote fit:** no (UI only).
 
@@ -168,7 +168,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **Set:** form `HM.remoteControlSettings`, menu `perform(75)`. Save is `commandAction(cmdSave)`: it writes `Setup_Controller` as `writeByte(mode)`, `writeUTF(url)`, `writeUTF(uid)` (`:65-94`).
 - **Runtime behavior:** an active poll needs mode 0 and an `https://` URL plus a user id (`FirebaseRemoteControl.java:92-94,99`). Once started, the thread never stops (`:96-115`); it only idles.
 - **Idempotent:** `HM.remoteControlMode = 1` and rewrite `Setup_Controller` with mode 1. Clearing the URL also disables it.
-- **Persisted:** yes. Loaded in the form static block at HeroMod class init.
+- **Persisted:** yes. Loaded in the form static block at TaiptMod class init.
 - **Remote fit:** **no.** The manager replaces it. Force it off (§0.3).
 
 ### F65 Auto reconnect (`alogin`) — **flag: conflicts with manager login**
@@ -177,17 +177,17 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
   - `AutoReconnect.delayLogin` (int, 30000, RMS `DelayLogin` string);
   - `AutoReconnect.waitCount`.
 - **Set:**
-  - chat `alogin` toggles (`HeroMod.java:447-451`);
-  - menu `perform(30)` (`HeroMenu.java:281-284`);
+  - chat `alogin` toggles (`TaiptMod.java:447-451`);
+  - menu `perform(30)` (`TaiptMenu.java:281-284`);
   - delay: `perform(74)` → ModSettingInput `DelayLogin` (`ModSettingInput.java:137-144`).
 - **Effect:** in `ServerListScreen.update`, `updateAutoOn` counts frames up to `delayLogin/20`, then calls `serverScreen.perform(3, null)` (`AutoOnOff.java:70-100`). The count is in frames, not ms.
 - **Idempotent:** `AutoReconnect.isAutoReconnect = false`, always. `AutoReconnect.relogin()` is dead code (`AutoReconnect.java:37-44`).
-- **Persisted:** the toggle is not persisted; `DelayLogin` is (`HeroMod.java:838-840`).
+- **Persisted:** the toggle is not persisted; `DelayLogin` is (`TaiptMod.java:838-840`).
 - **Remote fit:** **no.** The manager owns login. Related: `sz` (F11) uses `isReturnZone`, `lastMapId` and `lastZoneId`, which AutoThread reads (`AutoThread.java:46-48`). That is harmless to login, but setting `sz` calls `updateLastZone()`, so it is in-game only.
 
 ### F66 Lag check (`checklag`) — **flag: conflicts**
 - **State:** `LagChecker.enabled`, `lastCheckTime`, `lastTiemNang`, `curTiemNang` (static, `LagChecker.java:4-7`).
-- **Set:** chat `checklag` toggles (`HeroMod.java:257-261`). Not in any menu.
+- **Set:** chat `checklag` toggles (`TaiptMod.java:257-261`). Not in any menu.
 - **Effect:** AutoThread, when `canRun()` (`AutoThread.java:62-64`): if `cTiemNang` is unchanged for 60 s, it calls `resetToLogin()`.
 - **Bug:** re-enabling with a stale `lastCheckTime` and an unchanged TN kicks immediately. If ever enabled, reset `lastCheckTime = now` and `lastTiemNang = cTiemNang` first.
 - **Idempotent:** `LagChecker.enabled = false`.
@@ -218,7 +218,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **Remote fit:** **no** (dead). Proxying is done by the emulator.
 
 ### F69 Hidden periodic requests (always on)
-- `openUIZone` every 20 ticks (`HeroMod.java:917-919`), `petInfo` every 20 ticks (`:925-927`), and `nudgeCharMove`/`reloadCurrentMap` after a map load (`Controller.java:1219,1224`).
+- `openUIZone` every 20 ticks (`TaiptMod.java:917-919`), `petInfo` every 20 ticks (`:925-927`), and `nudgeCharMove`/`reloadCurrentMap` after a map load (`Controller.java:1219,1224`).
 - No state; cannot be switched off. **Remote fit:** n/a.
 
 ### F70 Auto chat (`atc`)
@@ -226,7 +226,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
   - `AutoChat.isEnabled` (static, false), `chatIndex`, `isWaiting`, `lastChatTime`, `chatDelay`;
   - config: `HM.autoChatType` (byte, 0 = public, 1 = "world"), `HM.autoChatContent` (String, "Mod by Hùng Hero"), `HM.autoChatDelay` (int, 6000), loaded at `AutoChatSetupForm.java:80-98`.
 - **Set:**
-  - toggle: chat `atc` (`HeroMod.java:362-366`);
+  - toggle: chat `atc` (`TaiptMod.java:362-366`);
   - config: form `HM.autoChatSettings`, menu `perform(57)`. Save writes `Setup_AutoChat` as `byte type, UTF content, int delay` (`AutoChatSetupForm.java:29-58`).
 - **Effect:**
   - AutoThread (`AutoThread.java:31`) calls `Service.gI().chat(part)` (`AutoChat.java:24,28`). That goes through `handleChatCommand`, so a part equal to a mod command **runs it** instead of chatting.
@@ -240,7 +240,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 
 ### F71 Anti-PK flag (`cflag`)
 - **State:** `AutoFlag.isEnabled` (static, false), plus `isDelaying`, `delayStartTime`, `delayMs` (`AutoFlag.java:4-7`).
-- **Set:** chat `cflag` toggles (`HeroMod.java:564-568`); menu `perform(46)` plus a panel (`HeroMenu.java:353-356`).
+- **Set:** chat `cflag` toggles (`TaiptMod.java:564-568`); menu `perform(46)` plus a panel (`TaiptMenu.java:353-356`).
 - **Effect:** AutoThread (`AutoThread.java:33`), skipped while `PetHelper.isPetCalled`. Sends `getFlag(1, 8)` or `getFlag(1, 0)` (`AutoFlag.java:28-40`).
 - **Idempotent:** `AutoFlag.isEnabled = v`.
 - **Persisted:** no; re-apply after login. **Remote fit:** yes, but it is broken by `annguoi` (F54).
@@ -249,7 +249,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **State:** `LockPlayer.enabled` (static, false), `lockedCharId` (-1), `targetMobId`, `lastMapId`, plus delay fields (`LockPlayer.java:4-10`).
 - **Set:** chat `gsm`:
   - if off, `lockFocusedChar()`: needs `Char.myCharz().charFocus`, sets `lockedCharId = focus.charID` and `enabled = true` (`LockPlayer.java:140-149`);
-  - if on, `enabled = false; lockedCharId = -1` (`HeroMod.java:229-238`).
+  - if on, `enabled = false; lockedCharId = -1` (`TaiptMod.java:229-238`).
 - **Effect:** `LockPlayer.update()` runs every AutoThread pass, **outside** `canRun()`, so also on login screens and while dead (`AutoThread.java:70`).
   - It teleports, auto-equips Yardrat (`GET_ITEM 4`) and sends `gotoPlayer`.
   - It self-disables when there is no Yardrat (`:160-163`).
@@ -266,7 +266,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 
 **Two encodings.**
 - `Rms.*` helpers open store `"vj" + name` (`Rms.java:45,114`).
-  - `saveRMSInt` stores **1 signed byte** (`:17-21`). `loadRMSInt` returns `byte[0]`, or -1 when missing (`:37-40`). `HM.loadRmsBool(k)` is `loadRMSInt(k) == 1` (`HeroMod.java:855-857`).
+  - `saveRMSInt` stores **1 signed byte** (`:17-21`). `loadRMSInt` returns `byte[0]`, or -1 when missing (`:37-40`). `HM.loadRmsBool(k)` is `loadRMSInt(k) == 1` (`TaiptMod.java:855-857`).
   - `saveRMSString` stores raw UTF-8 bytes with no length prefix (`Rms.java:53-59`). `loadRMSString` decodes UTF-8 (`:24-35`).
 - Forms open `RecordStore.openRecordStore("<name>", true)` directly, with **no "vj" prefix**. They use record 1 and `DataOutputStream` (`writeByte`, `writeUTF`, `writeInt`, `writeLong`).
 
@@ -274,21 +274,21 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 
 | Store name (file stem) | Writer | Reader / load time | Payload |
 |---|---|---|---|
-| vjHotKey | `HeroMod.java:252` | `HeroMod.java:6`, HM class init | byte 0/1 |
-| vjreduceGraphic (+ native vjlowGraphic) | `HeroMod.java:463` | `ReduceGraphics.java:4`, lazy class init | byte |
-| vjRemoveChar / vjRemoveMob / vjRemoveItem | `HeroMod.java:517,523,529` | `HideObjects.java:4-6`, lazy | byte |
-| vjSuperEff / vjBombQCKK / vjFusion / vjTDHS | `HeroMenu.java:223,228,233,430` | `HideObjects.java:7-10`, lazy | byte |
-| vjPaintBoss / vjPaintChar / vjInfoChar / vjInfoPet / vjInfoUp / vjCheckInfo | `HeroMod.java:747-768` | `ModInfoOverlay.java:8-13`, lazy | byte |
-| vjRangeTanSat | `HeroMod.java:700`, `ModSettingInput.java:133` | `HeroMod.java:809-812` (loadSettings) | UTF-8 int text |
-| vjDistanceAutoPick | `HeroMod.java:715`, `ModSettingInput.java:112` | `:814-816` | int text |
-| vjSpeedChar | `HeroMod.java:721`, `ModSettingInput.java:149` | `:818-820` | int text |
-| vjSpeedGame | `HeroMod.java:780`, `ModSettingInput.java:167` | `:822-824` | long text (the delay) |
+| vjHotKey | `TaiptMod.java:252` | `TaiptMod.java:6`, HM class init | byte 0/1 |
+| vjreduceGraphic (+ native vjlowGraphic) | `TaiptMod.java:463` | `ReduceGraphics.java:4`, lazy class init | byte |
+| vjRemoveChar / vjRemoveMob / vjRemoveItem | `TaiptMod.java:517,523,529` | `HideObjects.java:4-6`, lazy | byte |
+| vjSuperEff / vjBombQCKK / vjFusion / vjTDHS | `TaiptMenu.java:223,228,233,430` | `HideObjects.java:7-10`, lazy | byte |
+| vjPaintBoss / vjPaintChar / vjInfoChar / vjInfoPet / vjInfoUp / vjCheckInfo | `TaiptMod.java:747-768` | `ModInfoOverlay.java:8-13`, lazy | byte |
+| vjRangeTanSat | `TaiptMod.java:700`, `ModSettingInput.java:133` | `TaiptMod.java:809-812` (loadSettings) | UTF-8 int text |
+| vjDistanceAutoPick | `TaiptMod.java:715`, `ModSettingInput.java:112` | `:814-816` | int text |
+| vjSpeedChar | `TaiptMod.java:721`, `ModSettingInput.java:149` | `:818-820` | int text |
+| vjSpeedGame | `TaiptMod.java:780`, `ModSettingInput.java:167` | `:822-824` | long text (the delay) |
 | vjColorBG | `ModSettingInput.java:179` | `:826-828` | int text |
 | vjPowerPet | `ModSettingInput.java:189` | `:830-832` | long text |
 | vjDelayXmap | `ModSettingInput.java:157` | `:834-836` | long text |
 | vjDelayLogin | `ModSettingInput.java:141` | `:838-840` | int text |
 | vjItemConfig | `ModSettingInput.java:197` | `:842-844` | `"itemId-effectId;..."` |
-| vjlistSkillsAuto | `AutoTanSat.java:521` | `AutoTanSat.java:459-488` via `HeroMod.java:846` | 10 × `"skillTemplateId;"` (-1 = empty) |
+| vjlistSkillsAuto | `AutoTanSat.java:521` | `AutoTanSat.java:459-488` via `TaiptMod.java:846` | 10 × `"skillTemplateId;"` (-1 = empty) |
 | Setup_AutoChat | `AutoChatSetupForm.java:37-50` | static `:80-98` | byte type, UTF content, int delay |
 | Setup_AutoOnOff | `AutoOnOffSetupForm.java:63-79` | `:94-118` | byte mode, byte offMode, int×4 |
 | Setup_Controller | `RemoteControlSetupForm.java:73-86` | `:34-53` | byte mode, UTF url, UTF uid |
@@ -310,14 +310,14 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 **Bug in Setup_AutoTDLT.** The write is 5 bytes; the read needs 8. `readInt` throws EOF after `tdltMinutes` is assigned, so `tdltTimes` always stays at the default 1 after a restart.
 
 **Load timing.** There is no single load-all method, and nothing reloads after startup.
-1. `hero69.startApp` (MIDlet thread) runs `new GameCanvas()` (`hero69.java:28`). The constructor calls `HeroMod.getInstance()` (`GameCanvas.java:1093`).
-2. HeroMod class init runs field initializers in order. `new XxxSetupForm()` (`HeroMod.java:4-28`) triggers each form's static block, which loads all `Setup_*`, `BG_Image` and `List_Server` records, and also `HotKey`.
+1. `TaiptMidlet.startApp` (MIDlet thread) runs `new GameCanvas()` (`TaiptMidlet.java:28`). The constructor calls `TaiptMod.getInstance()` (`GameCanvas.java:1093`).
+2. TaiptMod class init runs field initializers in order. `new XxxSetupForm()` (`TaiptMod.java:4-28`) triggers each form's static block, which loads all `Setup_*`, `BG_Image` and `List_Server` records, and also `HotKey`.
    - Fields with initializers declared after the forms (`tanSatRange`, `backgroundColor`, `charSpeed`, `gameSpeedDelay`, `xmapDelay`, `autoPickDistance`) are re-set to their defaults here. Form-loaded fields have no initializer, so they keep the loaded values.
-3. `getInstance()` then calls `HeroMenu.gI().initButtons()`, `loadSettings()` (vj string keys plus `listSkillsAuto`, `HeroMod.java:805-849`) and `new AutoThread().start()` (`:790-799`).
+3. `getInstance()` then calls `TaiptMenu.gI().initButtons()`, `loadSettings()` (vj string keys plus `listSkillsAuto`, `TaiptMod.java:805-849`) and `new AutoThread().start()` (`:790-799`).
 4. HideObjects, ModInfoOverlay, ReduceGraphics and CustomBackground load lazily on first class access, during the first GameScr update or paint. That is still before any manager in-game command.
 
 **Pre-writing a profile before launch** works for every persisted value, because all of them are read only once at startup.
-- **On-disk location** (emulator): `Config.getConfigPath()/slot_N/suite-<suiteName>/<storeName>.rs` (`src/hero-emulator/java/org/microemu/app/util/FileRecordStoreManager.java:215-231`).
+- **On-disk location** (emulator): `Config.getConfigPath()/slot_N/suite-<suiteName>/<storeName>.rs` (`src/taipt-emulator/java/org/microemu/app/util/FileRecordStoreManager.java:215-231`).
   - The file name escapes ``: * ? = | / \ "`` (`:51-60,99-114`). The mod names use none of those.
 - **File layout** (`org/microemu/util/RecordStoreImpl.java:260-273,331-347`):
   1. `writeUTF(storeName)`;
@@ -331,13 +331,13 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 - **Covered:** F49–F53 (view flags), F54–F57, F58, F59, F61 and the F64/F67 config, plus every `Setup_*` feature outside this range.
 - **Not covered:** every non-persisted toggle: `alogin`, `sz`, `checklag`, `atc` on/off, `cflag`, `gsm`, `out`, and most auto toggles in F01–F47.
 - **Simpler alternative:** call `Rms.saveRMS*` or the form-style `RecordStore` writes from `tick()`.
-  - `Rms` is bound to the slot via `MIDletBridge.threadRms`, an `InheritableThreadLocal` (`src/hero-emulator/java/org/microemu/MIDletBridge.java:21,95,109`).
+  - `Rms` is bound to the slot via `MIDletBridge.threadRms`, an `InheritableThreadLocal` (`src/taipt-emulator/java/org/microemu/MIDletBridge.java:21,95,109`).
   - This also updates the live statics in the same step.
 
 **Thread note.** AutoThread is spawned from the MIDlet thread, so it inherits `threadRms`. RMS writes from AutoThread, Firebase or `SaveServerIpThread` therefore probably hit the right slot **[unverified]**.
 
 ### B2. `handleChatCommand` and `handleValueCommand`
-- **Signatures:** `public boolean handleChatCommand(String text)` (`HeroMod.java:106`) and `public boolean handleValueCommand(String text)` (`:651`). Both are instance methods. Use `HeroMod.getInstance()`, which is already created at GameCanvas construction.
+- **Signatures:** `public boolean handleChatCommand(String text)` (`TaiptMod.java:106`) and `public boolean handleValueCommand(String text)` (`:651`). Both are instance methods. Use `TaiptMod.getInstance()`, which is already created at GameCanvas construction.
 - **Return value:** true when handled. Anything unmatched falls to `return this.handleValueCommand(text)` (`:618`), which returns false when nothing matched (`:774`).
 - **Unhandled text:** only `Service.chat` sends it. `if (!handleChatCommand(text)) { ... new Message(Cmd.CHAT_MAP).writeUTF(text) ... }` (`Service.java:632-646`).
   - `Service.chat` callers: `GameScr.onChatFromMe` (`GameScr.java:1221`, after `ModSettingInput.handleInput`, `:1201`) and AutoChat.
@@ -364,15 +364,15 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
     - Wrap each mod call in its own try, and gate on in-game state (`currentScreen == GameScr`).
   - **Not safe from other threads:** they mutate Vectors and statics used by the game thread. Firebase does exactly this.
 
-### B3. HeroMenu and SetupForms
-- **HeroMenu** is a singleton (`HeroMenu.gI()`, `HeroMenu.java:9,92`). `perform(idAction, p)` (`:143-520`) is a switch.
+### B3. TaiptMenu and SetupForms
+- **TaiptMenu** is a singleton (`TaiptMenu.gI()`, `TaiptMenu.java:9,92`). `perform(idAction, p)` (`:143-520`) is a switch.
   - Toggle ids call hcc(...) **and then** re-open a panel (`showXxxMenu` → `GameCanvas.panel.show()`).
   - Do not call `perform` from the manager. Call hcc or assign the statics.
   - Menu-only toggles: F55 ids 20/21/22/68, and ids 44/45 (pet-call attack: `PetHelper.petCallAttackMode`, `isAttackOnPetCall`).
 - **Number inputs** go through `ModSettingInput.openInput` → chat text field → `handleInput` (`ModSettingInput.java:34-204`). `handleInput` keys off `ChatTextField.gI().strChat`. Replicate the body instead: assign the value plus `Rms.saveRMSString(key, String.valueOf(v))`.
-- **SetupForms** are singletons in HM statics (`HeroMod.java:4-28`).
+- **SetupForms** are singletons in HM statics (`TaiptMod.java:4-28`).
   - Values reach the statics only in `commandAction(cmdSave, d)`, which reads the widgets: ChoiceGroups are **public static**, TextFields and `cmdSave` are **public instance** fields.
-  - Each save then writes its record, calls `Display.getDisplay(hero69.instance).setCurrent(GameCanvas.instance)`, adds the info "Lưu cài đặt thành công", and for BackgroundSetupForm also calls `loadImage`.
+  - Each save then writes its record, calls `Display.getDisplay(TaiptMidlet.instance).setCurrent(GameCanvas.instance)`, adds the info "Lưu cài đặt thành công", and for BackgroundSetupForm also calls `loadImage`.
 - **Calling a save without showing the form** is possible from package `nro`. Example: `f.tfContent.setString(..); AutoChatSetupForm.choiceChatType.setSelectedIndex(0, true); f.commandAction(f.cmdSave, null)`.
   - Side effect: `setCurrent(GameCanvas)` ends F60 black screen without restoring the delay.
   - **Recommended instead:** assign the HM statics and write the record yourself with the exact byte layout from the B1 table.
@@ -380,11 +380,11 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
   - Mitigation: when setting directly, also `setString` the form's TextFields.
 
 ### B4. Scheduling and gates
-- **Game thread:** `TCanvas.run` (thread started in `hero69.java:29`). Each loop runs `update()`, `repaint()` and `serviceRepaints()`, then sleeps `gameSpeedDelay - elapsed` (minimum 2 ms) (`TCanvas.java:15-39`). At the default 40 ms that is about 25 fps.
+- **Game thread:** `TCanvas.run` (thread started in `TaiptMidlet.java:29`). Each loop runs `update()`, `repaint()` and `serviceRepaints()`, then sleeps `gameSpeedDelay - elapsed` (minimum 2 ms) (`TCanvas.java:15-39`). At the default 40 ms that is about 25 fps.
 - **On the game thread:**
   - `GameCanvas.update` runs `ManagerHook.tick()` first (`GameCanvas.java:2236-2237`), then `currentScreen.update()` (`:2375`);
   - `GameScr.update` runs `HM.update()` (`GameScr.java:4646-4647`), but only while GameScr is current;
-  - `HeroMenu.gI().update()` runs at `GameScr.java:2753`.
+  - `TaiptMenu.gI().update()` runs at `GameScr.java:2753`.
   - `HM.update` periods are counted in `gameTick % N`.
 - **AutoThread:** a daemon-less `Thread`, one pass about every 100 ms (`AutoThread.java:23-80`).
   - It is started from `getInstance()` as `new AutoThread()`. That instance is not stored, so `AutoThread.instance` stays null; only the static `running` can stop it.
@@ -392,7 +392,7 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
   - `LockPlayer.update()` is outside that gate (`:70`).
   - Exceptions show the info "Lỗi Auto: ...".
 - **Gates (`isPaused` does not exist):**
-  - `!XMap.isRunning && !GoBack.isGoingBack && !AutoSellItems.isActive` gates TanSat, Kaioken and Pick in `HM.update` (`HeroMod.java:891`);
+  - `!XMap.isRunning && !GoBack.isGoingBack && !AutoSellItems.isActive` gates TanSat, Kaioken and Pick in `HM.update` (`TaiptMod.java:891`);
   - `!AutoMove.isMoving` gates the wall-hop (`:869`);
   - `PetHelper.isPetCalled` gates AutoFlag (`AutoFlag.java:28`);
   - GoBack also checks `AutoSellItems.isActive` and `AutoTDLT.isRefilling` (`GoBack.java:31-40`).
@@ -400,8 +400,8 @@ Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM"
 
 ### B5. Instance versus static state
 All F48–F73 feature state is static and reachable from package `nro`. The exceptions:
-- `HeroMod.instance` has no instance fields; the hcc and handleValueCommand methods are instance methods only.
-- HeroMenu `cmd*` buttons are instance fields of `HeroMenu.instance` (`HeroMenu.java:10-20`), reachable via `gI()`.
+- `TaiptMod.instance` has no instance fields; the hcc and handleValueCommand methods are instance methods only.
+- TaiptMenu `cmd*` buttons are instance fields of `TaiptMenu.instance` (`TaiptMenu.java:10-20`), reachable via `gI()`.
 - `BlackScreenCanvas.message` and `savedDelay` are instance fields of `HM.keyPressHint`.
 - SetupForm `form`, `tf*`, `cmdSave` and `cmdCancel` are instance fields of the `HM.*Settings` singletons.
 - `AutoThread.thread`: the running AutoThread object is unreachable (not stored).

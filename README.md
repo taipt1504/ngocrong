@@ -7,17 +7,17 @@ Rebuildable Java sources for `docs/source/Dragonboy250 v3.5.jar` (J2ME game) and
 
 | Path | Content |
 |---|---|
-| `src/dragonboy250/java` | game sources, package `nro` (MIDlet `nro.hero69`) |
+| `src/dragonboy250/java` | game sources, packages `nro.*` (MIDlet `nro.TaiptMidlet`; layout in `docs/MODDING.md`) |
 | `src/dragonboy250/resources` | game images/data + original `META-INF/MANIFEST.MF` |
-| `src/hero-emulator/java` | emulator sources (`org.microemu.*`, `javax.microedition.*`, `emu.*`) |
-| `src/hero-emulator/resources` | emulator device skins + manifest (`Main-Class: org.microemu.app.Main`) |
-| `src/hero-emulator/stubs` | compile-only stub of `netscape.javascript.JSObject` (not packaged) |
+| `src/taipt-emulator/java` | emulator sources (`org.microemu.*`, `javax.microedition.*`; embedded ASM in `org.microemu.asm`) |
+| `src/taipt-emulator/resources` | emulator device skins + manifest (`Main-Class: org.microemu.app.Main`) |
+| `src/taipt-emulator/stubs` | compile-only stub of `netscape.javascript.JSObject` (not packaged) |
 | `lib/` | MIDP 2.0 / CLDC 1.1 API stubs (org.microemu 2.0.4) the game compiles against |
 | `mappings/` | name mappings (source of truth for class/field/method names) |
 | `tools/decompile/` | scripts that regenerate `src/*/java` from the original jars |
 | `decompiled/` | first raw jadx output, kept for reference only |
 
-Gradle projects: `:emulator` = `src/hero-emulator`, `:game` = `src/dragonboy250`, `:manager` = `src/manager`
+Gradle projects: `:emulator` = `src/taipt-emulator`, `:game` = `src/dragonboy250`, `:manager` = `src/manager`
 (Control Manager, written by hand, see `docs/control-manager/`).
 
 ## Build, run, debug
@@ -64,7 +64,7 @@ Running the game connects to `112.213.94.23:14445`, `hunghero.id.vn` and `nro-co
   with upstream MicroEmulator (`Matcher.java` unique-signature pass).
 - Parameter names (`p` lines in the mappings) come from the C# client (game) and upstream debug info
   (`upstream_params.py`, emulator); MapApply emits them as a local variable table.
-- `cmd_constants.py` writes `nro/Cmd.java` from `mappings/cmd.tsv` and replaces command ids with `Cmd.NAME`:
+- `cmd_constants.py` writes `nro/net/Cmd.java` from `mappings/cmd.tsv` and replaces command ids with `Cmd.NAME`:
   main ids in `new Message((byte)N)` and switches over `<msg>.command`, sub-command ids in
   `messageNotLogin/messageNotMap/messageSubCommand((byte)N)` and the matching handler switches in `Controller`.
 - Local variables are named by Vineflower's `--variable-renaming=jad`; `fixdupvars.py` fixes the few duplicate
@@ -76,8 +76,15 @@ Running the game connects to `112.213.94.23:14445`, `hunghero.id.vn` and `nro-co
 - `widen_locals.py` turns `byte`/`short` locals the decompiler invented back into `int` (a `byte` loop counter wraps
   at 127 and hangs the game), in every method that compiles to more `i2b`/`i2s` than in `mapped.jar`.
 
-Regenerate after editing a mapping. This overwrites `src/*/java`, discarding edits made there, including the security
-fixes listed in `docs/security/AUDIT.md` (they would have to be re-applied):
+- `MapApply` also moves classes: a class value with a package (`c nro/Z nro/model/NpcTemplate`) puts the class there.
+  The game's flat `nro` package and the emulator's flat `emu` package (inner classes the obfuscator had pulled out)
+  are split this way.
+- Hand edits to the generated sources (the security fixes in `docs/security/AUDIT.md`, the TaiPT.DEV labels) are kept
+  in `tools/decompile/patches/*.patch`; regen applies them last. After changing generated code by hand, commit, then
+  run `tools/decompile/save_patches.sh` and commit the patches.
+
+Regenerate after editing a mapping. This rewrites `src/*/java`; with the patches applied the result equals the
+committed sources (`git status` stays clean):
 
 ```bash
 WORK=/tmp/db-work    tools/decompile/regen_dragonboy.sh
