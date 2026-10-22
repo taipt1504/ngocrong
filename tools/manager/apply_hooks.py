@@ -15,6 +15,10 @@ PATCHES = [
     ('GameCanvas.java',
      '   public final void update() {\n',
      '   public final void update() {\n      ManagerHook.tick();\n'),
+    # hidden slots paint about once a second (features/display-perf-misc.md (a))
+    ('GameCanvas.java',
+     '   public final void paint(Graphics gx) {\n',
+     '   public final void paint(Graphics gx) {\n      if (!ManagerHook.shouldPaint()) {\n         return;\n      }\n\n'),
     # chat bubbles, so the hook can tell our own pet's call from anyone else's
     ('Char.java',
      '   public final void addInfo(String info) {\n',

@@ -16,6 +16,7 @@ final class GameLink {
     private Method snapshot;
     private Method post;
     private Method cancel;
+    private Method setVisible;
 
     /** @return the latest snapshot, or null when the game has not ticked yet or has no hook */
     synchronized Map<String, String> snapshot(ClassLoader cl) {
@@ -62,6 +63,19 @@ final class GameLink {
         }
     }
 
+    /** Tells the game whether its slot is on screen (hidden slots paint about once a second). */
+    synchronized boolean setVisible(ClassLoader cl, boolean visible) {
+        if (!bind(cl) || setVisible == null) {
+            return false;
+        }
+        try {
+            setVisible.invoke(null, visible);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
     private boolean bind(ClassLoader cl) {
         if (cl == null) {
             return false;
@@ -71,11 +85,13 @@ final class GameLink {
             snapshot = null;
             post = null;
             cancel = null;
+            setVisible = null;
             try {
                 Class<?> c = cl.loadClass("nro.ManagerHook");
                 snapshot = c.getMethod("snapshot");
                 post = c.getMethod("post", String[].class);
                 cancel = c.getMethod("cancel");
+                setVisible = c.getMethod("setVisible", boolean.class);
             } catch (ReflectiveOperationException | LinkageError e) {
                 ManagerLog.warn("game has no nro.ManagerHook: " + e);
             }

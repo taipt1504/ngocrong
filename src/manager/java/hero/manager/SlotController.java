@@ -57,13 +57,18 @@ public final class SlotController implements LoginTarget {
         final int id;
         final SlotInfo.Emu emu;
         final ClassLoader loader;
+        final boolean showing;
 
-        Raw(int id, SlotInfo.Emu emu, ClassLoader loader) {
+        Raw(int id, SlotInfo.Emu emu, ClassLoader loader, boolean showing) {
             this.id = id;
             this.emu = emu;
             this.loader = loader;
+            this.showing = showing;
         }
     }
+
+    /** Last visibility sent to each slot's game, by class loader (a reload starts visible). */
+    private final Map<Integer, Object[]> renderSent = new HashMap<>();
 
     /** Mutable session, poll thread only. */
     private static final class Session {
@@ -372,7 +377,8 @@ public final class SlotController implements LoginTarget {
         List<Raw> raws = new ArrayList<>();
         SwingUtilities.invokeAndWait(() -> {
             for (EmulatorSlotPanel p : screens.getAllSlots()) {
-                raws.add(new Raw(p.getSlotId(), SlotInfo.Emu.valueOf(p.getCurrentState().name()), p.slotClassLoader));
+                raws.add(new Raw(p.getSlotId(), SlotInfo.Emu.valueOf(p.getCurrentState().name()), p.slotClassLoader,
+                    p.isShowing()));
             }
         });
 
@@ -384,6 +390,13 @@ public final class SlotController implements LoginTarget {
             if (r.emu == SlotInfo.Emu.RUNNING) {
                 snap = link(r.id).snapshot(r.loader);
                 loaders.put(r.id, r.loader);
+                Object[] sent = renderSent.get(r.id);
+                if (snap != null && (sent == null || sent[0] != r.loader || (Boolean) sent[1] != r.showing)) {
+                    // slots not on screen (other tabs) paint about once a second to save CPU
+                    if (link(r.id).setVisible(r.loader, r.showing)) {
+                        renderSent.put(r.id, new Object[] {r.loader, r.showing});
+                    }
+                }
             }
             SlotInfo info = new SlotInfo(r.id, r.emu, snap);
             if (!info.equals(lastLogged.get(r.id))) {

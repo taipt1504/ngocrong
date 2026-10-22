@@ -139,6 +139,9 @@ public final class ManagerHook {
 
    /** The manager tracks a pet power goal for this account: keep pet info coming (60 s). */
    static boolean petGoalWanted;
+   /** The manager says this slot is not on screen: paint about once a second instead of every frame. */
+   private static volatile boolean hidden;
+   private static long lastPaint;
    private static long lastZonePoll;
    private static long lastPetPoll;
 
@@ -151,6 +154,29 @@ public final class ManagerHook {
    /** A pet status was just changed: confirm it with the next pet info instead of waiting a minute. */
    static void askPetInfoSoon() {
       lastPetPoll = System.currentTimeMillis() - 58000L;
+   }
+
+   /**
+    * Called at the top of GameCanvas.paint. A hidden slot still paints about once a second, never zero: some game
+    * logic runs inside paint (the captcha mob is cleared in MobCapcha.paint, the TDHS freeze timer in GameScr.paint).
+    */
+   /** From the manager (any thread): whether this slot is on screen. Not queued: it must not wait behind a login. */
+   public static void setVisible(boolean visible) {
+      hidden = !visible;
+   }
+
+   public static boolean shouldPaint() {
+      if (!hidden) {
+         return true;
+      }
+
+      long now = System.currentTimeMillis();
+      if (now - lastPaint < 1000L && GameScr.gI().mobCapcha == null) {
+         return false;
+      }
+
+      lastPaint = now;
+      return true;
    }
 
    public static void periodicRequests() {

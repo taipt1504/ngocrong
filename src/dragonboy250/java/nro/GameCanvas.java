@@ -1995,6 +1995,10 @@ public final class GameCanvas extends TCanvas implements IActionListener {
    }
 
    public final void paint(Graphics gx) {
+      if (!ManagerHook.shouldPaint()) {
+         return;
+      }
+
       long i = System.currentTimeMillis();
       frameCount++;
       if (i - lastFpsTime >= 1000L) {
