@@ -111,6 +111,7 @@ public final class SlotController implements LoginTarget {
         long strangerLogAt;
         /** Crowded server: connection drops seen while logging in, the last connected flag, last progress line. */
         int drops;
+        int offlinePolls;
         boolean wasConnected;
         long progressLogAt;
         /** WAITING: when the next attempt starts. */
@@ -522,8 +523,8 @@ public final class SlotController implements LoginTarget {
                     && now - s.postedAt > DIALOG_GRACE_MS) {
                     fail(s, "Game báo: " + slot.dialog);
                 } else if (now > s.deadline) {
-                    fail(s, s.drops > 0
-                        ? "Server đông: kết nối lại " + s.drops + " lần trong " + (now - s.postedAt) / 60_000 + " phút vẫn chưa vào được."
+                    fail(s, s.drops > 0 || s.offlinePolls > 5
+                        ? "Server đông: " + (now - s.postedAt) / 60_000 + " phút vẫn chưa vào được."
                         : "Quá " + LOGIN_TIMEOUT_MS / 1000 + " s chưa vào game.");
                 } else {
                     busyServer(s, slot, now);
@@ -742,22 +743,27 @@ public final class SlotController implements LoginTarget {
     }
 
     /**
-     * Crowded server: the game reconnects every ~5 s on the server screen until the server answers the key exchange.
-     * With auto login each drop moves the deadline (up to AutoLogin.BUSY_WAIT_MS after the login command), so the
-     * attempt keeps waiting; a progress line every minute.
+     * Crowded server: the game reconnects every ~5 s on the server screen until the server answers the key exchange;
+     * a dropped connection may last less than one poll. With auto login, every poll that sees the game offline (or a
+     * drop) moves the deadline, up to AutoLogin.BUSY_WAIT_MS after the login command, so the attempt keeps waiting;
+     * the 45 s limit only counts while the connection holds. A progress line every minute.
      */
     private void busyServer(Session s, SlotInfo slot, long now) {
-        if (s.wasConnected && !slot.connected) {
+        boolean dropped = s.wasConnected && !slot.connected;
+        if (dropped) {
             s.drops++;
-            if (s.account.autoLogin) {
-                s.deadline = Math.max(s.deadline, Math.min(now + LOGIN_TIMEOUT_MS, s.postedAt + AutoLogin.BUSY_WAIT_MS));
-            }
+        }
+        if (!slot.connected) {
+            s.offlinePolls++;
+        }
+        if (s.account.autoLogin && (dropped || !slot.connected)) {
+            s.deadline = Math.max(s.deadline, Math.min(now + LOGIN_TIMEOUT_MS, s.postedAt + AutoLogin.BUSY_WAIT_MS));
         }
         s.wasConnected = slot.connected;
-        if (s.drops > 0 && now - s.progressLogAt >= 60_000) {
+        if ((s.drops > 0 || s.offlinePolls > 5) && now - s.progressLogAt >= 60_000) {
             s.progressLogAt = now;
-            ManagerLog.info(s.account.label + ": server đông, đã kết nối lại " + s.drops + " lần ("
-                + (now - s.postedAt) / 1000 + " s)" + (s.account.autoLogin ? ", vẫn chờ." : "."));
+            ManagerLog.info(s.account.label + ": server đông, chưa vào được sau " + (now - s.postedAt) / 1000 + " s"
+                + (s.account.autoLogin ? ", vẫn chờ." : "."));
         }
     }
 
