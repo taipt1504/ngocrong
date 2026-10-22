@@ -9,7 +9,7 @@ package nro;
  */
 public final class ModControl {
    static final String[] KEYS = {
-      "farm", "farmtele", "farmsuper",
+      "farm", "farmtele", "farmsuper", "farmzone",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
       "view1", "sb", "akb", "fb", "nb",
       "anhat", "x",
@@ -49,6 +49,7 @@ public final class ModControl {
       if (key.equals("farm")) return bool(FarmEngine.enabled);
       if (key.equals("farmtele")) return bool(FarmEngine.teleport);
       if (key.equals("farmsuper")) return bool(FarmEngine.attackSuper);
+      if (key.equals("farmzone")) return bool(FarmEngine.pickZone);
       if (key.equals("ts")) return bool(AutoTanSat.isEnabled);
       if (key.equals("kts")) return String.valueOf(HeroMod.tanSatRange);
       if (key.equals("ats")) return bool(AutoSkillExecutor.isAutoSkill);
@@ -104,6 +105,8 @@ public final class ModControl {
          FarmEngine.teleport = on;
       } else if (key.equals("farmsuper")) {
          FarmEngine.attackSuper = on;
+      } else if (key.equals("farmzone")) {
+         FarmEngine.pickZone = on;
       } else if (key.equals("ts")) {
          AutoTanSat.isEnabled = on;
       } else if (key.equals("kts")) {

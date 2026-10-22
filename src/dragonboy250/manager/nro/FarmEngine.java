@@ -30,6 +30,9 @@ public final class FarmEngine {
    /** Teleport to mobs while TDLT is active (in game mechanics); walking otherwise. */
    static boolean teleport = true;
    static boolean attackSuper;
+   /** Move to the least crowded zone when farming starts and after each map change (crowds take the last hits). */
+   static boolean pickZone = true;
+   private static int zoneCheckedMap = -1;
 
    private static final Hashtable tracks = new Hashtable();
    private static long lastDecide;
@@ -83,6 +86,7 @@ public final class FarmEngine {
          dmgCount = 0;
          respawnCount = 0;
          targetId = -1;
+         zoneCheckedMap = -1;
       }
 
       if (!on && enabled) {
@@ -142,6 +146,16 @@ public final class FarmEngine {
       // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown
       if (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull)) {
          GameScr.gI().doUseHP();
+      }
+
+      if (pickZone && zoneCheckedMap != TileMap.mapID) {
+         zoneCheckedMap = TileMap.mapID;
+         ZoneKeeper.leastCrowded();
+      }
+
+      if (ZoneKeeper.busy()) {
+         state = "zone:" + ZoneKeeper.state();
+         return;
       }
 
       if (pickUp(me, now)) {
@@ -437,6 +451,12 @@ public final class FarmEngine {
             bestRate = rate;
             best = s;
          }
+      }
+
+      Skill cur = me.myskill;
+      if (best != null && cur != null && cur != best && cur.template.type == 1 && me.cMP >= 2L * manaCost(me, cur)
+         && Math.max(1, (int)cur.damage) / (double)Math.max(400, cur.coolDown) >= 0.7 * bestRate) {
+         return cur; // close enough: not worth a skill-select packet and a stop of the auto-fire
       }
 
       return best;

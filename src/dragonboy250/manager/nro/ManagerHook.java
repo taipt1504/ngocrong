@@ -91,6 +91,7 @@ public final class ManagerHook {
          }
 
          try {
+            ZoneKeeper.tick();
             FarmEngine.tick();
          } catch (Throwable t) {
             error = "farm: " + t;
@@ -298,6 +299,8 @@ public final class ManagerHook {
 
          h.put("modKeys", keys.toString());
          FarmEngine.report(h);
+         h.put("zone", String.valueOf(TileMap.zoneID));
+         h.put("zone.state", ZoneKeeper.state());
          // for the manager's alerts (features/display-perf-misc.md (b))
          h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");
          h.put("stamina", String.valueOf(Char.myCharz().cStamina));

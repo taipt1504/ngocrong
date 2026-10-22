@@ -104,6 +104,8 @@ public final class ModCatalog {
         l.add(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
             "Chỉ dịch chuyển khi TDLT đang hiệu lực, như vòng tự đánh của game; không có TDLT thì đi bộ"));
         l.add(bool("farmsuper", "Đánh quái", "Tàn sát v2: đánh cả siêu quái", Tier.SAFE, false, ""));
+        l.add(bool("farmzone", "Đánh quái", "Tàn sát v2: sang khu vắng nhất", Tier.SAFE, false,
+            "Khi bắt đầu và mỗi lần sang map; mở danh sách khu rồi gửi 1 yêu cầu, cách nhau ≥ 10 s như người chơi"));
         l.add(bool("farm", "Đánh quái", "Tàn sát v2", Tier.SAFE, false,
             "Chọn quái theo đường đi + thời gian giết, đánh qua đường của client gốc, tự nhặt đồ của mình; "
                 + "tắt Tàn sát cũ, tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật. Bán kính = kts"));
