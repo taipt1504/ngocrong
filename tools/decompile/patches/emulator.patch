@@ -1,0 +1,370 @@
+diff --git b/src/taipt-emulator/java/org/microemu/app/Config.java a/src/taipt-emulator/java/org/microemu/app/Config.java
+index d1e7ca0..ba16105 100644
+--- b/src/taipt-emulator/java/org/microemu/app/Config.java
++++ a/src/taipt-emulator/java/org/microemu/app/Config.java
+@@ -61,7 +61,7 @@ public class Config {
+    }
+ 
+    public static void setAutoSleepEnabled(boolean enabled) {
+-      XMLElement xmlelement = configXml.getChildOrNew("heroAutoSleep");
++      XMLElement xmlelement = configXml.getChildOrNew("autoSleep");
+       if (enabled) {
+          xmlelement.setAttribute("enabled", "true");
+       } else {
+@@ -73,7 +73,7 @@ public class Config {
+ 
+    public static boolean isAutoSleepEnabled() {
+       XMLElement xmlelement;
+-      return (xmlelement = configXml.getChild("heroAutoSleep")) == null
++      return (xmlelement = configXml.getChild("autoSleep")) == null
+          ? Displayable.enableAutoSleep
+          : xmlelement.getBooleanAttribute("enabled", Displayable.enableAutoSleep);
+    }
+@@ -277,7 +277,7 @@ public class Config {
+ 
+    public static void saveConfig() {
+       urlsMRU.save(configXml.getChildOrNew("files").getChildOrNew("recent"));
+-      File file1 = new File(getConfigPath(), "hunghero_config2.xml");
++      File file1 = new File(getConfigPath(), "taiptdev_config.xml");
+       getConfigPath().mkdirs();
+       FileWriter filewriter = null;
+ 
+@@ -303,8 +303,8 @@ public class Config {
+       vector.add(defaultDevice);
+       if (resizableDevice == null) {
+          addDeviceEntry(resizableDevice = new DeviceEntry("Resizable device", (String)null, "org/microemu/device/resizable/device.xml", true, false));
+-         addDeviceEntry(new DeviceEntry("HungHero Gray", (String)null, "org/microemu/device/resizable/gray_device.xml", false, false));
+-         addDeviceEntry(new DeviceEntry("HungHero Black", (String)null, "org/microemu/device/resizable/black_device.xml", false, false));
++         addDeviceEntry(new DeviceEntry("TaiPT.DEV Gray", (String)null, "org/microemu/device/resizable/gray_device.xml", false, false));
++         addDeviceEntry(new DeviceEntry("TaiPT.DEV Black", (String)null, "org/microemu/device/resizable/black_device.xml", false, false));
+       }
+ 
+       XMLElement xmlelement;
+@@ -632,14 +632,39 @@ public class Config {
+       saveConfig();
+    }
+ 
++   /** Config of builds before the TaiPT.DEV rename: rename the built-in skins and the auto-sleep element. */
++   private static void migrateOldConfig() {
++      XMLElement sleep = configXml.getChild("heroAutoSleep");
++      if (sleep != null) {
++         sleep.name = "autoSleep";
++      }
++
++      XMLElement devices = configXml.getChild("devices");
++      if (devices == null) {
++         return;
++      }
++
++      Enumeration enumeration = devices.children.elements();
++      while (enumeration.hasMoreElements()) {
++         XMLElement name = ((XMLElement)enumeration.nextElement()).getChild("name");
++         if (name != null && name.contents != null && name.contents.startsWith("HungHero ")) {
++            name.contents = "TaiPT.DEV " + name.contents.substring("HungHero ".length());
++         }
++      }
++   }
++
+    public static void loadConfig(DeviceEntry device, EmulatorContext context) {
+       defaultDevice = device;
+       emulatorContext = context;
+-      File file1 = new File(getConfigPath(), "hunghero_config2.xml");
++      File file1 = new File(getConfigPath(), "taiptdev_config.xml");
+ 
+       try {
+          if (file1.exists()) {
++            loadConfigFile("taiptdev_config.xml");
++         } else if (new File(getConfigPath(), "hunghero_config2.xml").exists()) {
+             loadConfigFile("hunghero_config2.xml");
++            migrateOldConfig();
++            saveConfig();
+          } else {
+             if (new File(getConfigPath(), "config.xml").exists()) {
+                loadConfigFile("config.xml");
+diff --git b/src/taipt-emulator/java/org/microemu/app/Main.java a/src/taipt-emulator/java/org/microemu/app/Main.java
+index bb648f3..d933794 100644
+--- b/src/taipt-emulator/java/org/microemu/app/Main.java
++++ a/src/taipt-emulator/java/org/microemu/app/Main.java
+@@ -87,8 +87,8 @@ import org.microemu.util.JadMidletEntry;
+ import org.microemu.util.JadProperties;
+ 
+ public class Main extends JFrame {
+-   public static final String TITLE = int2str(new int[]{85, 82, 95, 92, 45, 82, 122, 130, 121, 110, 129, 124, 127, 5});
+-   public static final String ABOUT = int2str(new int[]{94, 128, 117, 122, 119, 122, 118, 117, 49, 115, 138, 75, 49, 89, 86, 99, 96, 2});
++   public static final String TITLE = "TaiPT.DEV Emulator";
++   public static final String ABOUT = "Modified by: TaiPT.DEV";
+    public static Main instance = null;
+    public boolean isSleeping = false;
+    public long lastActivityTime = System.currentTimeMillis();
+@@ -152,19 +152,6 @@ public class Main extends JFrame {
+       return main.scaledDisplayFrame;
+    }
+ 
+-   public static String int2str(int[] codes) {
+-      int i = codes.length - 1;
+-      int j = 0;
+-      StringBuffer stringbuffer = new StringBuffer();
+-
+-      for (int k = 0; k < i; k++) {
+-         j += codes[k];
+-         stringbuffer.append((char)(codes[k] - i));
+-      }
+-
+-      return (j - codes[i]) % i == 0 ? stringbuffer.toString() : null;
+-   }
+-
+    public void updateSyncAllMenu(boolean selected) {
+       if (this.itemSyncAll != null && this.itemSyncAll.isSelected() != selected) {
+          this.itemSyncAll.setSelected(selected);
+@@ -634,7 +621,7 @@ public class Main extends JFrame {
+       (jcheckboxmenuitem = new JCheckBoxMenuItem("Mouse coordinates")).setState(false);
+       jcheckboxmenuitem.addActionListener(new MainShowMouseCoordinatesListener(this));
+       jmenu1.add(jcheckboxmenuitem);
+-      jmenu2 = new JMenu("HERO");
++      jmenu2 = new JMenu("TaiPT.DEV");
+       JMenuItem jmenuitem1;
+       (jmenuitem1 = new JMenuItem("About")).addActionListener(this.menuAboutListener);
+       jmenu2.add(jmenuitem1);
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
+index b8fa471..28ecddf 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
+@@ -16,7 +16,6 @@ import java.io.FileReader;
+ import java.net.Authenticator;
+ import java.net.HttpURLConnection;
+ import java.net.InetSocketAddress;
+-import java.net.PasswordAuthentication;
+ import java.net.Proxy;
+ import java.net.URL;
+ import java.util.Collections;
+@@ -50,6 +49,7 @@ import org.microemu.app.util.ProxyInfo;
+ import org.microemu.app.util.ProxyManager;
+ import org.microemu.util.JadMidletEntry;
+ import org.microemu.util.JadProperties;
++import org.microemu.app.util.ProxyAuthenticator;
+ 
+ public class ProxyDialog extends JDialog {
+    public Main main;
+@@ -526,12 +526,7 @@ public class ProxyDialog extends JDialog {
+                   }
+ 
+                   if (proxyinfo.getUsername() != null && !proxyinfo.getUsername().isEmpty()) {
+-                     Authenticator.setDefault(new Authenticator() {
+-                        @Override
+-                        public PasswordAuthentication getPasswordAuthentication() {
+-                           return new PasswordAuthentication(proxyinfo.getUsername(), proxyinfo.getPassword().toCharArray());
+-                        }
+-                     });
++                     Authenticator.setDefault(new ProxyAuthenticator(proxyinfo));
+                   }
+ 
+                   URL url = new URL("http://www.google.com");
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
+index 26e49aa..4bc859f 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
+@@ -42,6 +42,6 @@ public class SwingAboutDialog extends SwingDialogPanel {
+       gridbagconstraints.gridy = 3;
+       gridbagconstraints.weightx = 0.0;
+       gridbagconstraints.gridwidth = 0;
+-      this.add(new JLabel("Copyright (C) 2026 Hùng Hero"), gridbagconstraints);
++      this.add(new JLabel("Copyright (C) 2026 TaiPT.DEV"), gridbagconstraints);
+    }
+ }
+diff --git b/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java a/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java
+new file mode 100644
+index 0000000..112b445
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java
+@@ -0,0 +1,40 @@
++package org.microemu.app.util;
++
++import java.net.Authenticator;
++import java.net.InetAddress;
++import java.net.PasswordAuthentication;
++
++/**
++ * Gives a proxy's credentials only to that proxy. The JVM-wide default Authenticator is asked for credentials by any
++ * server or proxy that sends an authentication challenge, so it must not hand them out unconditionally.
++ */
++public final class ProxyAuthenticator extends Authenticator {
++   private final ProxyInfo proxy;
++
++   public ProxyAuthenticator(ProxyInfo proxy) {
++      this.proxy = proxy;
++   }
++
++   @Override
++   protected PasswordAuthentication getPasswordAuthentication() {
++      if (this.getRequestingPort() != this.proxy.getPort() || !this.isProxyHost()) {
++         return null;
++      }
++
++      return new PasswordAuthentication(this.proxy.getUsername(), this.proxy.getPassword().toCharArray());
++   }
++
++   private boolean isProxyHost() {
++      String host = this.getRequestingHost();
++      if (host != null && host.equalsIgnoreCase(this.proxy.getHost())) {
++         return true;
++      }
++
++      InetAddress site = this.getRequestingSite();
++      try {
++         return site != null && site.equals(InetAddress.getByName(this.proxy.getHost()));
++      } catch (Exception exception) {
++         return false;
++      }
++   }
++}
+diff --git b/src/taipt-emulator/java/org/microemu/app/util/ProxyManager.java a/src/taipt-emulator/java/org/microemu/app/util/ProxyManager.java
+index 6830e1e..200f1f4 100644
+--- b/src/taipt-emulator/java/org/microemu/app/util/ProxyManager.java
++++ a/src/taipt-emulator/java/org/microemu/app/util/ProxyManager.java
+@@ -1,6 +1,5 @@
+ package org.microemu.app.util;
+ 
+-import java.io.IOException;
+ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.HashMap;
+@@ -12,7 +11,6 @@ import javax.microedition.midlet.MIDlet;
+ import org.microemu.MIDletBridge;
+ import org.microemu.MicroEmulator;
+ import org.microemu.RecordStoreManager;
+-import org.microemu.app.Main;
+ 
+ public class ProxyManager {
+    public static ProxyManager instance;
+@@ -51,20 +49,6 @@ public class ProxyManager {
+       return this.assignments;
+    }
+ 
+-   public void verifyApplication() throws IOException {
+-      int[] aint = new int[]{85, 82, 95, 92, 45, 82, 122, 130, 121, 110, 129, 124, 127, 5};
+-      StringBuffer stringbuffer = new StringBuffer();
+-      int i = aint.length - 1;
+-
+-      for (int j = 0; j < i; j++) {
+-         stringbuffer.append((char)(aint[j] - i));
+-      }
+-
+-      if (Main.TITLE == null || !Main.TITLE.equals(stringbuffer.toString())) {
+-         throw new IOException("Connection reset by peer");
+-      }
+-   }
+-
+    public String findProxyByMIDlet(MIDlet midlet, String suiteKey) {
+       if (midlet != null && suiteKey != null) {
+          String s = midlet.getClass().getName();
+diff --git b/src/taipt-emulator/java/org/microemu/app/util/SlotEmulatorContext.java a/src/taipt-emulator/java/org/microemu/app/util/SlotEmulatorContext.java
+index 502abc1..d3441e3 100644
+--- b/src/taipt-emulator/java/org/microemu/app/util/SlotEmulatorContext.java
++++ a/src/taipt-emulator/java/org/microemu/app/util/SlotEmulatorContext.java
+@@ -4,6 +4,8 @@ import java.awt.Desktop;
+ import java.awt.Desktop.Action;
+ import java.io.InputStream;
+ import java.net.URI;
++import javax.swing.JOptionPane;
++import javax.swing.SwingUtilities;
+ import org.microemu.DisplayComponent;
+ import org.microemu.EmulatorContext;
+ import org.microemu.device.DeviceDisplay;
+@@ -61,16 +63,40 @@ public class SlotEmulatorContext implements EmulatorContext {
+    @Override
+    public boolean platformRequest(String url) {
+       try {
+-         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Action.BROWSE)) {
+-            Desktop.getDesktop().browse(new URI(url));
++         // only web links, and only after the user agrees: a MIDlet must not open files or other URI handlers
++         URI uri = new URI(url);
++         String scheme = uri.getScheme();
++         if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
+             return false;
+          }
++
++         if (confirmOpen(url) && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Action.BROWSE)) {
++            Desktop.getDesktop().browse(uri);
++         }
+       } catch (Throwable throwable) {
+       }
+ 
+       return false;
+    }
+ 
++   private static boolean confirmOpen(String url) throws Exception {
++      final boolean[] ok = new boolean[1];
++      Runnable ask = new Runnable() {
++         @Override
++         public void run() {
++            ok[0] = JOptionPane.showConfirmDialog(null, "Game muốn mở liên kết:\n" + url + "\n\nMở trong trình duyệt?", "Mở liên kết",
++               JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
++         }
++      };
++      if (SwingUtilities.isEventDispatchThread()) {
++         ask.run();
++      } else {
++         SwingUtilities.invokeAndWait(ask);
++      }
++
++      return ok[0];
++   }
++
+    public SlotEmulatorContext(int id, DisplayComponent component, ClassLoader loader) {
+       this.slotId = id;
+       this.displayComponent = component;
+diff --git b/src/taipt-emulator/java/org/microemu/cldc/http/Connection.java a/src/taipt-emulator/java/org/microemu/cldc/http/Connection.java
+index 54bc505..f40179b 100644
+--- b/src/taipt-emulator/java/org/microemu/cldc/http/Connection.java
++++ a/src/taipt-emulator/java/org/microemu/cldc/http/Connection.java
+@@ -284,7 +284,6 @@ public class Connection implements HttpConnection, ConnectionImplementation {
+ 
+    @Override
+    public javax.microedition.io.Connection openConnection(String name, int mode, boolean timeouts) throws IOException {
+-      ProxyManager.getInstance().verifyApplication();
+       if (!isAllowNetworkConnection()) {
+          throw new IOException("No network");
+       }
+diff --git b/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java a/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java
+index 71ce9b4..5b5b700 100644
+--- b/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java
++++ a/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java
+@@ -7,7 +7,6 @@ import java.io.InputStream;
+ import java.io.OutputStream;
+ import java.net.Authenticator;
+ import java.net.InetSocketAddress;
+-import java.net.PasswordAuthentication;
+ import java.net.Proxy;
+ import java.net.Socket;
+ import java.net.Proxy.Type;
+@@ -16,6 +15,7 @@ import org.microemu.MIDletBridge;
+ import org.microemu.app.util.ProxyInfo;
+ import org.microemu.app.util.ProxyManager;
+ import org.microemu.util.Base64Coder;
++import org.microemu.app.util.ProxyAuthenticator;
+ 
+ public class SocketConnection implements javax.microedition.io.SocketConnection {
+    public String midletId;
+@@ -45,7 +45,6 @@ public class SocketConnection implements javax.microedition.io.SocketConnection
+    }
+ 
+    public SocketConnection(String host, int port) throws IOException {
+-      ProxyManager.getInstance().verifyApplication();
+       final ProxyInfo proxyinfo = ProxyManager.getInstance().getProxyForCurrentThread();
+       Integer integer = MIDletBridge.getThreadSlotId();
+       if (integer != null && integer > 0) {
+@@ -76,13 +75,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection
+                   );
+                Proxy proxy = new Proxy(Type.SOCKS, new InetSocketAddress(proxyinfo.getHost(), proxyinfo.getPort()));
+                if (proxyinfo.getUsername() != null && !proxyinfo.getUsername().isEmpty()) {
+-                  Authenticator.setDefault(new Authenticator() {
+-                     @Override
+-                     public PasswordAuthentication getPasswordAuthentication() {
+-                        System.out.println("[Proxy] Authenticating SOCKS5 for user: " + proxyinfo.getUsername());
+-                        return new PasswordAuthentication(proxyinfo.getUsername(), proxyinfo.getPassword().toCharArray());
+-                     }
+-                  });
++                  Authenticator.setDefault(new ProxyAuthenticator(proxyinfo));
+                }
+ 
+                this.socket = new Socket(proxy);

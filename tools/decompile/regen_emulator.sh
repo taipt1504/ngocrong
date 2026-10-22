@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate src/hero-emulator/java from docs/source/HERO-Emulator-V2.jar.
+# Regenerate src/taipt-emulator/java from docs/source/HERO-Emulator-V2.jar.
 # Needs: JDK 17+, python3, openssl, and in $TOOLS (default: tools/decompile/lib):
 #   vineflower-1.12.0.jar, asm-9.11.1.jar, asm-tree-9.11.1.jar, asm-commons-9.11.1.jar  (Maven Central)
 # Names come from mappings/emulator.tsv. Writes $WORK/mapped.jar.names.tsv (input for translate_names.py).
@@ -10,7 +10,7 @@ HERE="$ROOT/tools/decompile"
 TOOLS="${TOOLS:-$HERE/lib}"
 WORK="${WORK:?set WORK to an empty working dir}"
 ASM="$TOOLS/asm-9.11.1.jar:$TOOLS/asm-tree-9.11.1.jar:$TOOLS/asm-commons-9.11.1.jar"
-STUBS="$ROOT/src/hero-emulator/stubs"
+STUBS="$ROOT/src/taipt-emulator/stubs"
 
 mkdir -p "$WORK/bin" "$WORK/src" "$WORK/classes"
 # 1. The shipped jar is a loader (loader.Bootstrap) around data.bin: AES/CBC/PKCS5 with the key/IV hard-coded in
@@ -34,6 +34,8 @@ python3 "$HERE/autocast.py" "$STUBS" "$WORK/files.txt" "$WORK/classes"
 # 4. Widen byte/short locals the decompiler invented (they wrap and hang loops), checked against mapped.jar bytecode.
 python3 "$HERE/widen_locals.py" "$STUBS" "$WORK/files.txt" "$WORK/classes" "$WORK/mapped.jar"
 
-rm -rf "$ROOT/src/hero-emulator/java" && mkdir -p "$ROOT/src/hero-emulator/java"
-cp -R "$WORK/src/." "$ROOT/src/hero-emulator/java/"
-echo "regenerated $ROOT/src/hero-emulator/java"
+rm -rf "$ROOT/src/taipt-emulator/java" && mkdir -p "$ROOT/src/taipt-emulator/java"
+cp -R "$WORK/src/." "$ROOT/src/taipt-emulator/java/"
+# Hand edits kept as a patch (security fixes, TaiPT.DEV labels); PATCHES=0 skips it (tools/decompile/save_patches.sh).
+if [ "${PATCHES:-1}" = 1 ]; then git -C "$ROOT" apply tools/decompile/patches/emulator.patch; fi
+echo "regenerated $ROOT/src/taipt-emulator/java"

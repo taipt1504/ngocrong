@@ -2,7 +2,7 @@
 #
 #   python3 cmd_constants.py <mappings/cmd.tsv> <java-src-root>
 #
-# Writes nro/Cmd.java with every constant of the C# client's Cmd class, then rewrites
+# Writes nro/net/Cmd.java with every constant of the C# client's Cmd class, then rewrites
 #   new Message((byte)N)                      -> new Message(Cmd.NAME)
 #   case N:  inside  switch (<x>.command) {   -> case Cmd.NAME:
 # Main command ids come from the C# Cmd block CLAN_* and LOCK_INVENTORY onward. Sub-command ids are bound per group:
@@ -37,9 +37,9 @@ SUB = {
     'messageSubCommand': group(('ME_LOAD_ALL', 'USE_BOOK_SKILL')),
 }
 
-pkg = os.path.join(root, 'nro')
+pkg = os.path.join(root, 'nro', 'net')
 with open(os.path.join(pkg, 'Cmd.java'), 'w') as f:
-    f.write('package nro;\n\n/** Network command ids, names from the C# NRO client (Cmd.cs). Sub-command ids share values with main ids. */\n')
+    f.write('package nro.net;\n\n/** Network command ids, names from the C# NRO client (Cmd.cs). Sub-command ids share values with main ids. */\n')
     f.write('public final class Cmd {\n')
     for n, v in consts:
         f.write(f'   public static final byte {n} = {v};\n')
@@ -62,11 +62,26 @@ def bind_cases(body, ids):
 
 NEWMSG = re.compile(r'new Message\(\(byte\)(-?\d+)\)')
 SWITCH = re.compile(r'switch \([\w.()]+\.command\) \{')
+def add_import(t, name):
+    """Insert "import <name>;" in sorted place among the imports, unless the file is in the same package."""
+    if re.search(r'^package ' + re.escape(name.rsplit('.', 1)[0]) + ';', t, re.M):
+        return t
+    line = f'import {name};\n'
+    imports = list(re.finditer(r'^import [\w.]+;\n', t, re.M))
+    for m in imports:
+        if m.group(0) > line:
+            return t[:m.start()] + line + t[m.start():]
+    if imports:
+        return t[:imports[-1].end()] + line + t[imports[-1].end():]
+    m = re.search(r'^package [\w.]+;\n', t, re.M)
+    return t[:m.end()] + '\n' + line + t[m.end():]
+
+
 changed = 0
-for fn in os.listdir(pkg):
-    if not fn.endswith('.java') or fn == 'Cmd.java':
+files = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(root, 'nro')) for f in fs if f.endswith('.java')]
+for p in sorted(files):
+    if p == os.path.join(pkg, 'Cmd.java'):
         continue
-    p = os.path.join(pkg, fn)
     s = open(p).read()
     t = NEWMSG.sub(lambda m: f'new Message(Cmd.{unique[int(m.group(1))]})' if int(m.group(1)) in unique else m.group(0), s)
     for helper, ids in SUB.items():
@@ -104,6 +119,7 @@ for fn in os.listdir(pkg):
     out.append(t[i:])
     t = ''.join(out)
     if t != s:
+        t = add_import(t, 'nro.net.Cmd')
         open(p, 'w').write(t)
         changed += 1
 print(f'Cmd.java: {len(consts)} constants; bound {len(unique)} main ids; files changed {changed}', file=sys.stderr)

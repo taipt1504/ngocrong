@@ -1,24 +1,24 @@
 package nro.hook.control;
 
-import nro.AutoKaioken;
-import nro.AutoPick;
-import nro.AutoSkillExecutor;
-import nro.AutoTanSat;
-import nro.AutoUseBuffItems;
-import nro.AutoAttack;
-import nro.AvoidBoss;
-import nro.BossZoneScanner;
-import nro.Char;
-import nro.FarmStats;
-import nro.GoBack;
-import nro.HeroMod;
-import nro.HideObjects;
-import nro.Item;
-import nro.KeepTarget;
-import nro.ModInfoOverlay;
-import nro.ReduceGraphics;
-import nro.Rms;
 import nro.hook.core.Values;
+import nro.mod.FarmStats;
+import nro.mod.ModInfoOverlay;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoAttack;
+import nro.mod.auto.AutoKaioken;
+import nro.mod.auto.AutoPick;
+import nro.mod.auto.AutoSkillExecutor;
+import nro.mod.auto.AutoTanSat;
+import nro.mod.auto.AutoUseBuffItems;
+import nro.mod.auto.AvoidBoss;
+import nro.mod.auto.BossZoneScanner;
+import nro.mod.auto.GoBack;
+import nro.mod.auto.HideObjects;
+import nro.mod.auto.KeepTarget;
+import nro.mod.auto.ReduceGraphics;
+import nro.model.Char;
+import nro.model.Item;
+import nro.util.Rms;
 
 /**
  * The mod's own features, set directly on its static fields with the side effects of its in-game command (RMS save,
@@ -39,7 +39,7 @@ final class ModFlags {
 
    static String get(String key) {
       if (key.equals("ts")) return Values.bool(AutoTanSat.isEnabled);
-      if (key.equals("kts")) return String.valueOf(HeroMod.tanSatRange);
+      if (key.equals("kts")) return String.valueOf(TaiptMod.tanSatRange);
       if (key.equals("ats")) return Values.bool(AutoSkillExecutor.isAutoSkill);
       if (key.equals("ttnl")) return Values.bool(AutoSkillExecutor.isAutoTtnl);
       if (key.equals("kok")) return Values.bool(AutoKaioken.autoKaioken);
@@ -49,12 +49,12 @@ final class ModFlags {
       if (key.equals("fb")) return Values.bool(KeepTarget.autoTargetByName);
       if (key.equals("nb")) return Values.bool(AvoidBoss.isEnabled);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
-      if (key.equals("x")) return String.valueOf(HeroMod.autoPickDistance);
-      if (key.equals("cskb")) return Values.bool(HeroMod.autoOpenMysteryCapsule);
+      if (key.equals("x")) return String.valueOf(TaiptMod.autoPickDistance);
+      if (key.equals("cskb")) return Values.bool(TaiptMod.autoOpenMysteryCapsule);
       if (key.equals("anho")) return Values.bool(AutoUseBuffItems.isAutoNho);
       if (key.equals("gb")) return Values.bool(GoBack.isEnabled);
-      if (key.equals("speed")) return String.valueOf(HeroMod.charSpeed);
-      if (key.equals("td")) return String.valueOf(HeroMod.gameSpeedDelay);
+      if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
+      if (key.equals("td")) return String.valueOf(TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
       if (key.equals("anitem")) return Values.bool(HideObjects.hideItem);
@@ -73,10 +73,10 @@ final class ModFlags {
          AutoTanSat.isEnabled = on;
       } else if (key.equals("kts")) {
          int n = Integer.parseInt(value);
-         HeroMod.tanSatRange = n > 0 ? n : -1;
-         HeroMod.tanSatCenterX = Char.myCharz().cx;
-         HeroMod.tanSatCenterY = Char.myCharz().cy;
-         Rms.saveRMSString("RangeTanSat", String.valueOf(HeroMod.tanSatRange));
+         TaiptMod.tanSatRange = n > 0 ? n : -1;
+         TaiptMod.tanSatCenterX = Char.myCharz().cx;
+         TaiptMod.tanSatCenterY = Char.myCharz().cy;
+         Rms.saveRMSString("RangeTanSat", String.valueOf(TaiptMod.tanSatRange));
       } else if (key.equals("ats")) {
          AutoSkillExecutor.isAutoSkill = on;
       } else if (key.equals("ttnl")) {
@@ -105,15 +105,15 @@ final class ModFlags {
             return "err:khoảng cách phải > 0";
          }
 
-         HeroMod.autoPickDistance = n;
+         TaiptMod.autoPickDistance = n;
          Rms.saveRMSString("DistanceAutoPick", String.valueOf(n));
       } else if (key.equals("cskb")) {
          if (on && Item.findBagItemByTemplateId((short)380) == null) {
-            HeroMod.autoOpenMysteryCapsule = false;
+            TaiptMod.autoOpenMysteryCapsule = false;
             return "need:item 380";
          }
 
-         HeroMod.autoOpenMysteryCapsule = on;
+         TaiptMod.autoOpenMysteryCapsule = on;
       } else if (key.equals("anho")) {
          AutoUseBuffItems.isAutoNho = on;
       } else if (key.equals("gb")) {
@@ -128,7 +128,7 @@ final class ModFlags {
             return "err:tốc chạy phải ≥ 1";
          }
 
-         HeroMod.charSpeed = n;
+         TaiptMod.charSpeed = n;
          Rms.saveRMSString("SpeedChar", String.valueOf(n));
       } else if (key.equals("td")) {
          long ms = Long.parseLong(value);
@@ -136,7 +136,7 @@ final class ModFlags {
             return "err:0..100 ms";
          }
 
-         HeroMod.gameSpeedDelay = ms;
+         TaiptMod.gameSpeedDelay = ms;
          Rms.saveRMSString("SpeedGame", String.valueOf(ms));
       } else if (key.equals("xdh")) {
          ReduceGraphics.enabled = on;

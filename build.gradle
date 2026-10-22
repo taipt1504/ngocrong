@@ -21,6 +21,7 @@ subprojects {
     // Keep the original manifests (MIDlet-1 / Main-Class) verbatim.
     jar {
         manifest.from file('resources/META-INF/MANIFEST.MF')
+        inputs.file('resources/META-INF/MANIFEST.MF')   // manifest.from alone is not an input: edits would not rebuild the jar
         destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
     }
 }

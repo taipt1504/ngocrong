@@ -1,8 +1,8 @@
 package nro.hook.core;
 
-import nro.GameScr;
-import nro.Service;
-import nro.TileMap;
+import nro.map.TileMap;
+import nro.net.Service;
+import nro.screen.GameScr;
 
 /**
  * Zone changes the way a player makes them (docs/control-manager/features/movement.md 0.6): open the zone list,

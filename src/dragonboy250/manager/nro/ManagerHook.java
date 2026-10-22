@@ -16,6 +16,28 @@ import nro.hook.item.SellTrip;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
+import nro.map.TileMap;
+import nro.mod.LagChecker;
+import nro.mod.ModInfoOverlay;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoExitOnPetPower;
+import nro.mod.auto.AutoJoinZone;
+import nro.mod.auto.AutoKaioken;
+import nro.mod.auto.AutoReconnect;
+import nro.mod.auto.AutoUseBuffItems;
+import nro.mod.auto.BossZoneScanner;
+import nro.mod.auto.PetHelper;
+import nro.model.Char;
+import nro.model.Item;
+import nro.model.ItemMap;
+import nro.net.Service;
+import nro.net.Session_ME;
+import nro.screen.GameScr;
+import nro.screen.LoginScr;
+import nro.screen.ServerListScreen;
+import nro.screen.SplashScr;
+import nro.screen.mScreen;
+import nro.util.Rms;
 
 /**
  * Control Manager side of one game instance (one emulator slot).
@@ -157,7 +179,7 @@ public final class ManagerHook {
       AutoReconnect.isAutoReconnect = false;
       LagChecker.enabled = false;
       AutoExitOnPetPower.isEnabled = false;
-      HeroMod.remoteControlMode = 1;
+      TaiptMod.remoteControlMode = 1;
    }
 
    /** The manager says this slot is not on screen: paint about once a second instead of every frame. */
@@ -194,7 +216,7 @@ public final class ManagerHook {
    }
 
    /**
-    * Replaces the mod's unconditional polling in HeroMod.update (zone list and pet info every ~0.8 s, pickItem(-1) at
+    * Replaces the mod's unconditional polling in TaiptMod.update (zone list and pet info every ~0.8 s, pickItem(-1) at
     * home every ~0.4 s: 56 % of client traffic in docs/research/capture.md; features/display-perf-misc.md F69/F28).
     * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
     * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
@@ -207,7 +229,7 @@ public final class ManagerHook {
       }
 
       boolean modPetFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo
-         || AutoUseBuffItems.isAutoPorata || HeroMod.petBeanMode == 0;
+         || AutoUseBuffItems.isAutoPorata || TaiptMod.petBeanMode == 0;
       PetKeeper.pollPetInfo(now, modPetFeature);
    }
 

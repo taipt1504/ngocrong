@@ -1,0 +1,432 @@
+diff --git b/src/dragonboy250/java/nro/mod/AutoThread.java a/src/dragonboy250/java/nro/mod/AutoThread.java
+index 411a252..17730b7 100644
+--- b/src/dragonboy250/java/nro/mod/AutoThread.java
++++ a/src/dragonboy250/java/nro/mod/AutoThread.java
+@@ -68,18 +68,6 @@ public class AutoThread implements Runnable {
+                AutoHealNamek.update();
+                AutoAttack.updateAttackBoss();
+ 
+-               try {
+-                  if (ModNotice.fetchStarted && !ModNotice.noticeLines.isEmpty() && System.currentTimeMillis() - TaiptMod.lastAutoChatTime >= 180000L) {
+-                     if (ModNotice.noticeLines.size() > 2) {
+-                        String s = (String)ModNotice.noticeLines.elementAt(10);
+-                        GameScr.gI().chatVip(s);
+-                     }
+-
+-                     TaiptMod.lastAutoChatTime = System.currentTimeMillis();
+-                  }
+-               } catch (Exception exception) {
+-               }
+-
+                if (AutoReconnect.isReturnZone && AutoReconnect.lastMapId == TileMap.mapID && AutoReconnect.lastZoneId != TileMap.zoneID) {
+                   Service.gI().requestChangeZone(AutoReconnect.lastZoneId);
+                }
+@@ -103,8 +91,6 @@ public class AutoThread implements Runnable {
+                   AutoDropFilteredItems.useListedBagItems();
+                }
+             }
+-
+-            ModNotice.fetchIfDue();
+             LockPlayer.update();
+          } catch (Exception exception1) {
+             GameScr.info1.addInfo("Lỗi Auto: " + exception1.getMessage(), 0);
+diff --git b/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java a/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java
+index e51804f..3265aef 100644
+--- b/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java
++++ a/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java
+@@ -90,10 +90,15 @@ public class FirebaseRemoteControl implements Runnable {
+       }
+    }
+ 
++   /** Only talk to a database the user configured: an https:// URL and a user id. */
++   static boolean isConfigured() {
++      return TaiptMod.firebaseUrl != null && TaiptMod.firebaseUrl.startsWith("https://") && TaiptMod.firebaseUserId != null && TaiptMod.firebaseUserId.length() > 0;
++   }
++
+    public void run() {
+       while (running) {
+          try {
+-            if (TaiptMod.remoteControlMode == 0) {
++            if (TaiptMod.remoteControlMode == 0 && isConfigured()) {
+                uploadCharStatus();
+                pollChatCommand();
+                Thread.sleep(5000L);
+diff --git b/src/dragonboy250/java/nro/mod/ModNotice.java a/src/dragonboy250/java/nro/mod/ModNotice.java
+deleted file mode 100644
+index f573129..0000000
+--- b/src/dragonboy250/java/nro/mod/ModNotice.java
++++ /dev/null
+@@ -1,192 +0,0 @@
+-package nro.mod;
+-
+-import java.io.InputStream;
+-import java.io.InputStreamReader;
+-import java.util.Vector;
+-import javax.microedition.io.Connector;
+-import javax.microedition.io.HttpConnection;
+-import nro.GameCanvas;
+-import nro.model.Npc;
+-import nro.screen.SplashScr;
+-import nro.ui.ChatPopup;
+-import nro.ui.Command;
+-
+-public class ModNotice implements Runnable {
+-   public static final String NOTICE_URL_FROM_ICON = SplashScr.decodeTextFromImageLsb("/icon.png");
+-   public static final String NOTICE_FALLBACK_URL = new String(
+-      new char[]{
+-         'h',
+-         't',
+-         't',
+-         'p',
+-         ':',
+-         '/',
+-         '/',
+-         'h',
+-         'u',
+-         'n',
+-         'g',
+-         '0',
+-         '4',
+-         '1',
+-         '0',
+-         '.',
+-         'x',
+-         't',
+-         'g',
+-         'e',
+-         'm',
+-         '.',
+-         'c',
+-         'o',
+-         'm',
+-         '/',
+-         'N',
+-         'R',
+-         'O',
+-         '/',
+-         'T',
+-         'e',
+-         'a',
+-         'M',
+-         'o',
+-         'b',
+-         'i',
+-         '.',
+-         't',
+-         'x',
+-         't'
+-      }
+-   );
+-   public static Vector noticeLines = new Vector();
+-   public static String modVersion = "3.5";
+-   public static long lastFetchTime = 0L;
+-   public static boolean noticeShown;
+-   public static long unusedTime;
+-   public static boolean fetchStarted;
+-
+-   public static void fetchIfDue() {
+-      long i = System.currentTimeMillis();
+-      if (!fetchStarted && i - lastFetchTime > 60000L) {
+-         fetchStarted = true;
+-         lastFetchTime = i;
+-         new Thread(new ModNotice()).start();
+-      }
+-   }
+-
+-   public boolean fetchLines(String url, boolean splitByNewline) {
+-      HttpConnection httpconnection = null;
+-      InputStream inputstream = null;
+-      InputStreamReader inputstreamreader = null;
+-
+-      try {
+-         httpconnection = (HttpConnection)Connector.open(url, 3, true);
+-         httpconnection.setRequestMethod("GET");
+-         httpconnection.setRequestProperty(
+-            "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+-         );
+-         httpconnection.setRequestProperty("Connection", "close");
+-         if (httpconnection.getResponseCode() == 200) {
+-            inputstream = httpconnection.openInputStream();
+-            inputstreamreader = new InputStreamReader(inputstream, "UTF-8");
+-            StringBuffer stringbuffer = new StringBuffer();
+-
+-            int i;
+-            while ((i = inputstreamreader.read()) != -1) {
+-               stringbuffer.append((char)i);
+-            }
+-
+-            String s = stringbuffer.toString().trim();
+-            if (s.length() > 0) {
+-               noticeLines.removeAllElements();
+-               int j = 0;
+-               int l = splitByNewline ? 10 : 124;
+-
+-               int k;
+-               while ((k = s.indexOf(l, j)) != -1) {
+-                  noticeLines.addElement(s.substring(j, k).trim());
+-                  j = k + 1;
+-               }
+-
+-               noticeLines.addElement(s.substring(j).trim());
+-               return true;
+-            }
+-         }
+-      } catch (Exception exception3) {
+-         System.out.println("Loi: " + exception3.getMessage());
+-      } finally {
+-         try {
+-            if (inputstreamreader != null) {
+-               inputstreamreader.close();
+-            }
+-         } catch (Exception exception2) {
+-         }
+-
+-         try {
+-            if (inputstream != null) {
+-               inputstream.close();
+-            }
+-         } catch (Exception exception1) {
+-         }
+-
+-         try {
+-            if (httpconnection != null) {
+-               httpconnection.close();
+-            }
+-         } catch (Exception exception) {
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   public void run() {
+-      String s = NOTICE_URL_FROM_ICON;
+-      if (s != null) {
+-         s = s.trim();
+-         int i = s.indexOf("http");
+-         if (i > 0) {
+-            s = s.substring(i);
+-         }
+-      }
+-
+-      if (s == null || !s.startsWith("http") || !this.fetchLines(s, false)) {
+-         this.fetchLines(NOTICE_FALLBACK_URL, true);
+-      }
+-   }
+-
+-   public static void showNoticePopup(String content) {
+-      String s = (String)noticeLines.elementAt(8);
+-      GameCanvas.endDlg();
+-      Npc npc = new Npc(-1, 0, 0, 0, 0, 0);
+-      npc.avatar = 1363;
+-      ChatPopup.addBigMessage(content, 100000, npc);
+-      if (s.equals(modVersion)) {
+-         ChatPopup.serverChatPopUp.cmdMsg1 = new Command("OK", ChatPopup.serverChatPopUp, 1001, null);
+-         ChatPopup.serverChatPopUp.cmdMsg1.x = GameCanvas.w / 2 - 35;
+-         ChatPopup.serverChatPopUp.cmdMsg1.y = GameCanvas.h - 35;
+-      } else {
+-         ChatPopup.serverChatPopUp.cmdMsg1 = new Command("Có", ChatPopup.serverChatPopUp, 10000, null);
+-         ChatPopup.serverChatPopUp.cmdMsg1.x = GameCanvas.w / 2 - 75;
+-         ChatPopup.serverChatPopUp.cmdMsg1.y = GameCanvas.h - 35;
+-         ChatPopup.serverChatPopUp.cmdMsg2 = new Command("Không", ChatPopup.serverChatPopUp, 1001, null);
+-         ChatPopup.serverChatPopUp.cmdMsg2.x = GameCanvas.w / 2 + 11;
+-         ChatPopup.serverChatPopUp.cmdMsg2.y = GameCanvas.h - 35;
+-      }
+-   }
+-
+-   public static void checkShowNotice() {
+-      if (!noticeShown && noticeLines.size() > 0 && GameCanvas.gameTick % 300 == 0) {
+-         String s = (String)noticeLines.elementAt(8);
+-         String s1 = (String)noticeLines.elementAt(3);
+-         String s2 = (String)noticeLines.elementAt(4);
+-         if (s.equals(modVersion)) {
+-            showNoticePopup(s1.replace(';', '\n'));
+-         } else {
+-            showNoticePopup(s2);
+-         }
+-
+-         noticeShown = true;
+-      }
+-   }
+-}
+diff --git b/src/dragonboy250/java/nro/mod/TaiptMenu.java a/src/dragonboy250/java/nro/mod/TaiptMenu.java
+index 1d72d83..009fb40 100644
+--- b/src/dragonboy250/java/nro/mod/TaiptMenu.java
++++ a/src/dragonboy250/java/nro/mod/TaiptMenu.java
+@@ -987,7 +987,7 @@ public class TaiptMenu implements IActionListener {
+          GameCanvas.panel.vPlayerMenu.addElement(myvector.elementAt(i));
+       }
+ 
+-      panelTitle = "MENU HÙNG HERO";
++      panelTitle = "MENU TaiPT.DEV";
+       GameCanvas.panel.setTypePlayerMenu((Char)null);
+       GameCanvas.panel.type = 51;
+       GameCanvas.panel.yScroll = 75;
+diff --git b/src/dragonboy250/java/nro/mod/TaiptMod.java a/src/dragonboy250/java/nro/mod/TaiptMod.java
+index 739809e..6c72496 100644
+--- b/src/dragonboy250/java/nro/mod/TaiptMod.java
++++ a/src/dragonboy250/java/nro/mod/TaiptMod.java
+@@ -131,7 +131,6 @@ public class TaiptMod {
+    public static byte tanSatMoveType;
+    public static String bossNames;
+    public static byte ttnlMode;
+-   public static long lastAutoChatTime;
+    public static int proxyPort;
+    public static int offMinute;
+    public static String proxyHost;
+@@ -916,7 +915,6 @@ public class TaiptMod {
+ 
+    public void update() {
+       AutoMove.update();
+-      ModNotice.checkShowNotice();
+       XMap.update();
+       AutoJoinZone.update();
+       KeepTarget.update();
+diff --git b/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java a/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java
+index 6a217a0..f8829fd 100644
+--- b/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java
++++ a/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java
+@@ -84,7 +84,7 @@ public class AutoChatSetupForm implements CommandListener {
+ 
+    static {
+       TaiptMod.autoChatType = 0;
+-      TaiptMod.autoChatContent = "Mod by Hùng Hero";
++      TaiptMod.autoChatContent = "Mod by TaiPT.DEV";
+       TaiptMod.autoChatDelay = 6000;
+ 
+       try {
+diff --git b/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java a/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java
+index 4278431..67d5588 100644
+--- b/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java
++++ a/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java
+@@ -38,7 +38,8 @@ public class RemoteControlSetupForm implements CommandListener {
+ 
+    static {
+       TaiptMod.remoteControlMode = 1;
+-      TaiptMod.firebaseUrl = "https://nro-controller-default-rtdb.firebaseio.com";
++      // no default endpoint: the user must enter their own Firebase database
++      TaiptMod.firebaseUrl = "";
+       TaiptMod.firebaseUserId = "";
+ 
+       try {
+diff --git b/src/dragonboy250/java/nro/screen/SplashScr.java a/src/dragonboy250/java/nro/screen/SplashScr.java
+index 96d7c53..e1740f6 100644
+--- b/src/dragonboy250/java/nro/screen/SplashScr.java
++++ a/src/dragonboy250/java/nro/screen/SplashScr.java
+@@ -1,7 +1,5 @@
+ package nro.screen;
+ 
+-import java.io.ByteArrayOutputStream;
+-import java.io.InputStream;
+ import javax.microedition.lcdui.Image;
+ import nro.GameCanvas;
+ import nro.gfx.SoundMn;
+@@ -41,54 +39,6 @@ public final class SplashScr extends mScreen {
+       ServerListScreen.connectSelectedServer();
+    }
+ 
+-   public static String decodeTextFromImageLsb(String path) {
+-      InputStream inputstream = null;
+-
+-      try {
+-         inputstream = Runtime.getRuntime().getClass().getResourceAsStream(path);
+-         if (inputstream == null) {
+-            return "Error: Image not found!";
+-         }
+-
+-         Image image = Image.createImage(inputstream);
+-         int i = image.getWidth();
+-         int j = image.getHeight();
+-         int[] aint = new int[i * j];
+-         image.getRGB(aint, 0, i, 0, 0, i, j);
+-         ByteArrayOutputStream bytearrayoutputstream = new ByteArrayOutputStream();
+-         int k = 0;
+-         byte b0 = 0;
+-
+-         for (int l = 0; l < aint.length; l++) {
+-            int i1 = aint[l];
+-            int j1 = i1 & 1;
+-            b0 = (byte)(b0 << 1 | j1);
+-            if (++k == 8) {
+-               if (b0 == 0) {
+-                  break;
+-               }
+-
+-               bytearrayoutputstream.write(b0);
+-               k = 0;
+-               b0 = 0;
+-            }
+-         }
+-
+-         bytearrayoutputstream.close();
+-         byte[] abyte = bytearrayoutputstream.toByteArray();
+-         return new String(abyte, 0, abyte.length, "UTF-8");
+-      } catch (Exception exception1) {
+-         return "Error decoding!";
+-      } finally {
+-         try {
+-            if (inputstream != null) {
+-               inputstream.close();
+-            }
+-         } catch (Exception exception) {
+-         }
+-      }
+-   }
+-
+    public SplashScr() {
+       instance = this;
+    }
+diff --git b/src/dragonboy250/java/nro/ui/Panel.java a/src/dragonboy250/java/nro/ui/Panel.java
+index 3a5916c..03ec28e 100644
+--- b/src/dragonboy250/java/nro/ui/Panel.java
++++ a/src/dragonboy250/java/nro/ui/Panel.java
+@@ -8165,7 +8165,7 @@ public final class Panel implements IActionListener, IChatable {
+       }
+ 
+       mFont.tahoma_7b_white.drawString(g, "Dragonboy250 v3.5", 60, 4, 0, mFont.tahoma_7_grey);
+-      mFont.tahoma_7_yellow.drawString(g, "Tác giả: Hùng Hero", 60, 16, 0, mFont.tahoma_7_grey);
++      mFont.tahoma_7_yellow.drawString(g, "Tác giả: TaiPT.DEV", 60, 16, 0, mFont.tahoma_7_grey);
+       mFont.tahoma_7_yellow.drawString(g, "Phiên bản: 2.5.0", 60, 27, 0, mFont.tahoma_7_grey);
+       g.setColor(10066278);
+       g.fillRect(1, 51, this.W - 2, 24);
+diff --git b/src/dragonboy250/java/nro/util/StringDecoder.java a/src/dragonboy250/java/nro/util/StringDecoder.java
+deleted file mode 100644
+index 033ff1e..0000000
+--- b/src/dragonboy250/java/nro/util/StringDecoder.java
++++ /dev/null
+@@ -1,15 +0,0 @@
+-package nro.util;
+-
+-public class StringDecoder {
+-   public static String decode(String encoded) {
+-      StringBuffer stringbuffer = new StringBuffer();
+-
+-      for (int i = 0; i < encoded.length(); i++) {
+-         int j = (i + i % 7) % 9;
+-         char c0 = (char)(encoded.charAt(i) - j);
+-         stringbuffer.append(c0);
+-      }
+-
+-      return stringbuffer.toString();
+-   }
+-}
+diff --git b/src/dragonboy250/java/nro/util/XorCipher.java a/src/dragonboy250/java/nro/util/XorCipher.java
+deleted file mode 100644
+index bdc5dde..0000000
+--- b/src/dragonboy250/java/nro/util/XorCipher.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package nro.util;
+-
+-public class XorCipher {
+-   public static String xorHunghero(String text) {
+-      char[] achar = new char[]{'h', 'u', 'n', 'g', 'h', 'e', 'r', 'o'};
+-      char[] achar1 = new char[text.length()];
+-
+-      for (int i = 0; i < text.length(); i++) {
+-         achar1[i] = (char)(text.charAt(i) ^ achar[i % achar.length]);
+-      }
+-
+-      return new String(achar1);
+-   }
+-}

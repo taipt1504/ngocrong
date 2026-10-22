@@ -2,7 +2,7 @@ package nro.hook.core;
 
 import java.util.Vector;
 
-import nro.NinjaUtil;
+import nro.util.NinjaUtil;
 
 /** Text forms of setting values, as the manager sends and reads them: "1"/"0", numbers, "225,226", "A,B". */
 public final class Values {

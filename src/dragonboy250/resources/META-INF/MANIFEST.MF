@@ -1,8 +1,8 @@
 Manifest-Version: 1.0
 Ant-Version: Apache Ant 1.9.7
 Created-By: 1.8.0_291-b10 (Oracle Corporation)
-MIDlet-1: Dragonboy250 v3.5,/icon.png,nro.hero69
-MIDlet-Vendor: Hùng Hero
+MIDlet-1: Dragonboy250 v3.5,/icon.png,nro.TaiptMidlet
+MIDlet-Vendor: TaiPT.DEV
 MIDlet-Version: 2.5.0
 MIDlet-Name: Dragonboy250 v3.5
 MicroEdition-Configuration: CLDC-1.1

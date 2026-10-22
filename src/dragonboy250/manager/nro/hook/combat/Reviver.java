@@ -1,12 +1,12 @@
 package nro.hook.combat;
 
+import java.util.Hashtable;
 import java.util.Random;
 
-import nro.Char;
-import nro.HeroMod;
-import nro.Service;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.mod.TaiptMod;
+import nro.model.Char;
+import nro.net.Service;
 
 /**
  * Revive with gems for the Control Manager (features/combat-boss.md F44), replacing the mod's loop that sends a
@@ -29,7 +29,7 @@ public final class Reviver {
 
    private static void setEnabled(boolean on) {
       enabled = on;
-      HeroMod.autoRevive = false; // only one reviver
+      TaiptMod.autoRevive = false; // only one reviver
       if (on) {
          state = "";
       }
@@ -45,7 +45,7 @@ public final class Reviver {
       }
 
       long now = System.currentTimeMillis();
-      if (!HeroMod.isMeDead()) {
+      if (!TaiptMod.isMeDead()) {
          deadSince = -1L;
          sentAt = -1L;
          if (!state.startsWith("need:")) {

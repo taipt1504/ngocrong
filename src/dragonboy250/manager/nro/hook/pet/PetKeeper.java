@@ -1,19 +1,19 @@
 package nro.hook.pet;
 
+import java.util.Hashtable;
 import java.util.Random;
 
-import nro.AutoUseBuffItems;
-import nro.Char;
-import nro.GameScr;
-import nro.HeroMod;
-import nro.Item;
-import nro.Mob;
-import nro.PetHelper;
-import nro.Service;
-import nro.Skill;
-import nro.hook.farm.FarmEngine;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.hook.farm.FarmEngine;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoUseBuffItems;
+import nro.mod.auto.PetHelper;
+import nro.model.Char;
+import nro.model.Item;
+import nro.model.Mob;
+import nro.model.Skill;
+import nro.net.Service;
+import nro.screen.GameScr;
 
 /**
  * Pet features for the Control Manager (features/pet-beans-tdlt.md 1, 2, 3; items.md F33). Game thread only.
@@ -79,7 +79,7 @@ public final class PetKeeper {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       trackMasterAttack(me, now);
-      if (!me.havePet || HeroMod.isMeDead() || Char.isLoadingMap) {
+      if (!me.havePet || TaiptMod.isMeDead() || Char.isLoadingMap) {
          return;
       }
 

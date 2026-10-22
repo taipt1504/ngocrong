@@ -3,22 +3,22 @@ package nro.hook.farm;
 import java.util.Hashtable;
 import java.util.Vector;
 
-import nro.AutoAttack;
-import nro.AutoPick;
-import nro.AutoTanSat;
-import nro.Char;
-import nro.GameScr;
-import nro.HeroMod;
-import nro.ItemMap;
-import nro.Mob;
-import nro.MovePoint;
-import nro.Service;
-import nro.Skill;
-import nro.TileMap;
 import nro.hook.core.TripLock;
+import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.hook.supply.BeanKeeper;
-import nro.hook.core.Values;
+import nro.map.MovePoint;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoAttack;
+import nro.mod.auto.AutoPick;
+import nro.mod.auto.AutoTanSat;
+import nro.model.Char;
+import nro.model.ItemMap;
+import nro.model.Mob;
+import nro.model.Skill;
+import nro.net.Service;
+import nro.screen.GameScr;
 
 /**
  * Tàn sát v2 (docs/control-manager/TANSAT.md): chooses which mob to kill next and lets the stock client do the
@@ -264,7 +264,7 @@ public final class FarmEngine {
    }
 
    private static String pauseReason(Char me) {
-      if (HeroMod.isMeDead()) return "chết";
+      if (TaiptMod.isMeDead()) return "chết";
       if (Char.isLoadingMap) return "đang tải map";
       if (GameScr.gI().mobCapcha != null) return "captcha";
       if (me.cStamina <= 0) return "hết thể lực";
@@ -281,12 +281,12 @@ public final class FarmEngine {
          p.cadenceMs = Math.max(200L, s.coolDown);
       }
 
-      p.speed = Math.max(1, me.cspeed) / (double)Math.max(1L, HeroMod.gameSpeedDelay);
+      p.speed = Math.max(1, me.cspeed) / (double)Math.max(1L, TaiptMod.gameSpeedDelay);
       p.dmgPerHit = median(dmgSamples, dmgCount);
       p.skipSuper = !attackSuper;
-      p.radius = HeroMod.tanSatRange;
-      p.centerX = HeroMod.tanSatCenterX;
-      p.centerY = HeroMod.tanSatCenterY;
+      p.radius = TaiptMod.tanSatRange;
+      p.centerX = TaiptMod.tanSatCenterX;
+      p.centerY = TaiptMod.tanSatCenterY;
       return p;
    }
 

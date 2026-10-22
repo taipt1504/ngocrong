@@ -3,6 +3,61 @@ package nro;
 import java.util.Random;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import nro.effect.BackgroudEffect;
+import nro.effect.EffecMn;
+import nro.effect.Effect;
+import nro.effect.Effect2;
+import nro.effect.FireWorkEff;
+import nro.gfx.Small;
+import nro.gfx.SmallImage;
+import nro.gfx.SoundMn;
+import nro.gfx.mFont;
+import nro.gfx.mGraphics;
+import nro.map.Position;
+import nro.map.TileMap;
+import nro.map.Waypoint;
+import nro.mod.ChatCommandMenu;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoUpPotential;
+import nro.mod.auto.CustomBackground;
+import nro.mod.auto.ReduceGraphics;
+import nro.model.Char;
+import nro.model.ClanMessage;
+import nro.model.Item;
+import nro.model.ItemMap;
+import nro.net.Controller;
+import nro.net.Service;
+import nro.net.Session_ME;
+import nro.screen.CrackBallScr;
+import nro.screen.CreateCharScr;
+import nro.screen.GameScr;
+import nro.screen.LoginScr;
+import nro.screen.RegisterScreen;
+import nro.screen.SelectCharScr;
+import nro.screen.ServerListScreen;
+import nro.screen.ServerScr;
+import nro.screen.SplashScr;
+import nro.screen.mScreen;
+import nro.ui.ChatPopup;
+import nro.ui.ChatTextField;
+import nro.ui.Command;
+import nro.ui.Dialog;
+import nro.ui.Hint;
+import nro.ui.IActionListener;
+import nro.ui.InfoDlg;
+import nro.ui.InputDlg;
+import nro.ui.Menu;
+import nro.ui.MsgDlg;
+import nro.ui.Paint;
+import nro.ui.Panel;
+import nro.ui.PopUp;
+import nro.util.MyHashTable;
+import nro.util.MyVector;
+import nro.util.Res;
+import nro.util.Rms;
+import nro.util.StaticObj;
+import nro.util.mResources;
+import nro.util.mSystem;
 
 public final class GameCanvas extends TCanvas implements IActionListener {
    public static boolean lowGraphic = false;
@@ -146,7 +201,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
             String s = (String)p;
 
             try {
-               hero69.instance.platformRequest(s);
+               TaiptMidlet.instance.platformRequest(s);
             } catch (Exception exception3) {
                exception3.printStackTrace();
             }
@@ -168,7 +223,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
             serverScr.switchToMe();
             return;
          case 8885:
-            hero69.instance.exit();
+            TaiptMidlet.instance.exit();
             return;
          case 8886:
             currentDialog = null;
@@ -224,7 +279,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
             InfoDlg.hide();
             return;
          case 20000:
-            hero69.instance.exit();
+            TaiptMidlet.instance.exit();
             return;
          case 88810:
             idAction = (Integer)p;
@@ -461,7 +516,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
    }
 
    public static void paintBGGameScr(mGraphics graphics) {
-      if (HeroMod.backgroundMode == 0 && CustomBackground.bgImage != null) {
+      if (TaiptMod.backgroundMode == 0 && CustomBackground.bgImage != null) {
          CustomBackground.paint(graphics);
       } else if (ReduceGraphics.enabled) {
          graphics.setColor(6316128);
@@ -1090,7 +1145,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
       serverScr = new ServerScr();
       loginScr = new LoginScr();
       selectCharScr = new SelectCharScr();
-      HeroMod.getInstance();
+      TaiptMod.getInstance();
    }
 
    public static void getYBackground(int bgType) {
@@ -1807,8 +1862,8 @@ public final class GameCanvas extends TCanvas implements IActionListener {
 
    public static void connect2() {
       if (!Session_ME.gI2().isConnected()) {
-         Res.outz("IP2= " + hero69.IP2 + " PORT 2= " + hero69.PORT2);
-         Session_ME.gI2().connect(hero69.IP2, hero69.PORT2);
+         Res.outz("IP2= " + TaiptMidlet.IP2 + " PORT 2= " + TaiptMidlet.PORT2);
+         Session_ME.gI2().connect(TaiptMidlet.IP2, TaiptMidlet.PORT2);
       }
    }
 
@@ -1840,7 +1895,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
 
    public static void connect() {
       if (!Session_ME.gI().isConnected()) {
-         Session_ME.gI().connect(hero69.IP, hero69.PORT);
+         Session_ME.gI().connect(TaiptMidlet.IP, TaiptMidlet.PORT);
       }
    }
 
@@ -2317,7 +2372,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
 
       if (++gameTick > 10000) {
          if (System.currentTimeMillis() - lastTimePress > 20000L && currentScreen == loginScr) {
-            hero69.instance.exit();
+            TaiptMidlet.instance.exit();
          }
 
          gameTick = 0;

@@ -2,6 +2,8 @@ package nro;
 
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
+import nro.gfx.mGraphics;
+import nro.mod.TaiptMod;
 
 public abstract class TCanvas extends Canvas implements Runnable {
    public static boolean bRun;
@@ -28,7 +30,7 @@ public abstract class TCanvas extends Canvas implements Runnable {
          long j = System.currentTimeMillis() - i;
 
          try {
-            long k = HeroMod.gameSpeedDelay - j;
+            long k = TaiptMod.gameSpeedDelay - j;
             if (k > 0L) {
                Thread.sleep(k);
             } else {
@@ -71,7 +73,7 @@ public abstract class TCanvas extends Canvas implements Runnable {
       return super.getWidth();
    }
 
-   public static void setCurrentScreen(hero69 midlet) {
+   public static void setCurrentScreen(TaiptMidlet midlet) {
       Display.getDisplay(midlet).setCurrent(GameCanvas.instance);
    }
 

@@ -1,15 +1,15 @@
 package nro.hook.item;
 
+import java.util.Hashtable;
 import java.util.Random;
 
-import nro.AutoUseBuffItems;
-import nro.Char;
-import nro.HeroMod;
-import nro.Item;
-import nro.ItemTime;
-import nro.TileMap;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoUseBuffItems;
+import nro.model.Char;
+import nro.model.Item;
+import nro.model.ItemTime;
 
 /**
  * Uses timed buff items for the Control Manager (MODS.md 4.4), replacing the mod's AutoUseBuffItems flags for the
@@ -94,7 +94,7 @@ public final class BuffScheduler {
    }
 
    private static String blocked(int i) {
-      if (HeroMod.isMeDead()) {
+      if (TaiptMod.isMeDead()) {
          return "chết";
       }
 

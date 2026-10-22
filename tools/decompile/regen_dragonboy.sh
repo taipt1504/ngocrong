@@ -36,4 +36,6 @@ rm -rf "$ROOT/src/dragonboy250/java" && mkdir -p "$ROOT/src/dragonboy250/java"
 cp -R "$WORK/src/nro" "$ROOT/src/dragonboy250/java/"
 # Control Manager hook call (ManagerHook.java itself is in src/dragonboy250/manager/).
 python3 "$ROOT/tools/manager/apply_hooks.py"
+# Hand edits kept as a patch (security fixes, TaiPT.DEV labels); PATCHES=0 skips it (tools/decompile/save_patches.sh).
+if [ "${PATCHES:-1}" = 1 ]; then git -C "$ROOT" apply tools/decompile/patches/game.patch; fi
 echo "regenerated $ROOT/src/dragonboy250/java"

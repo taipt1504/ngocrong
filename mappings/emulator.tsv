@@ -1,46 +1,46 @@
 # Name mapping for HERO Emulator (see tools/decompile/MapApply.java for the format).
 # Keys are names after Deobf; bootstrap: Matcher vs upstream MicroEmulator 2.0.4 (+ bundled ASM, nanoxml).
-c	emu/AnnotationVisitor	AnnotationVisitor
-c	emu/LZWEncoder	LZWEncoder
-c	emu/LoadClassByParentException	MIDletClassLoader_LoadClassByParentException
-c	emu/MethodVisitor	MethodVisitor
-c	emu/MidiAudioPlayer	MidiAudioPlayer
-c	emu/Opcodes	Opcodes
-c	emu/SampledAudioPlayer	SampledAudioPlayer
-c	emu/XMLElement	XMLElement
-c	emu/XMLParseException	XMLParseException
-c	emu/as	ChangeCallsMethodVisitor_CatchInformation
-c	emu/bi	CookieRecordStoreManager_CookieContent
-c	emu/bk	MainStartAppThread
-c	emu/ce	RecordEnumerationImpl_EnumerationRecord
-c	emu/cg	AnnotationWriter
-c	emu/ch	Attribute
-c	emu/ci	ByteVector
-c	emu/ck	ClassReader
-c	emu/cl	ClassVisitor
-c	emu/class_aE	ResizeDeviceDisplayDialog_IntegerField
-c	emu/class_aU	SwingSelectDevicePanelAddListener
-c	emu/class_bO	J2SEButtonDefaultKeyCodes_KeyInformation
-c	emu/class_bQ	J2SEDeviceButtonsHelper_DeviceInformation
-c	emu/class_d	Device
-c	emu/class_g	ChoiceGroup_ChoiceItem
-c	emu/class_i	DateCanvas
-c	emu/class_t	Display_RunnableWrapper
-c	emu/class_v	ImageStringItem
-c	emu/class_w	StringComponent
-c	emu/classz	TimeCanvas
-c	emu/cless_S	MainExitListener
-c	emu/cm	ClassWriter
-c	emu/cn	Edge
-c	emu/commonExtendedRecordListener	RecordStoreManagerDialogRecordListener
-c	emu/cp	FieldWriter
-c	emu/cq	Frame
-c	emu/cr	Handler
-c	emu/cs	Item
-c	emu/ct	Label
-c	emu/cw	MethodWriter
-c	emu/cy	Type
-c	emu/recordStoreTypeChangeListener	RecordStoreManagerDialogChangeStoreListener
+c	emu/AnnotationVisitor	org/microemu/asm/AnnotationVisitor
+c	emu/LZWEncoder	org/microemu/app/capture/LZWEncoder
+c	emu/LoadClassByParentException	org/microemu/app/classloader/MIDletClassLoader_LoadClassByParentException
+c	emu/MethodVisitor	org/microemu/asm/MethodVisitor
+c	emu/MidiAudioPlayer	org/microemu/midp/media/audio/MidiAudioPlayer
+c	emu/Opcodes	org/microemu/asm/Opcodes
+c	emu/SampledAudioPlayer	org/microemu/midp/media/audio/SampledAudioPlayer
+c	emu/XMLElement	org/microemu/app/util/XMLElement
+c	emu/XMLParseException	org/microemu/app/util/XMLParseException
+c	emu/as	org/microemu/app/classloader/ChangeCallsMethodVisitor_CatchInformation
+c	emu/bi	org/microemu/applet/CookieRecordStoreManager_CookieContent
+c	emu/bk	org/microemu/applet/MainStartAppThread
+c	emu/ce	org/microemu/util/RecordEnumerationImpl_EnumerationRecord
+c	emu/cg	org/microemu/asm/AnnotationWriter
+c	emu/ch	org/microemu/asm/Attribute
+c	emu/ci	org/microemu/asm/ByteVector
+c	emu/ck	org/microemu/asm/ClassReader
+c	emu/cl	org/microemu/asm/ClassVisitor
+c	emu/class_aE	org/microemu/app/ui/swing/ResizeDeviceDisplayDialog_IntegerField
+c	emu/class_aU	org/microemu/app/ui/swing/SwingSelectDevicePanelAddListener
+c	emu/class_bO	org/microemu/device/j2se/J2SEButtonDefaultKeyCodes_KeyInformation
+c	emu/class_bQ	org/microemu/device/j2se/J2SEDeviceButtonsHelper_DeviceInformation
+c	emu/class_d	org/microemu/app/util/DeviceEntryDevice
+c	emu/class_g	javax/microedition/lcdui/ChoiceGroup_ChoiceItem
+c	emu/class_i	javax/microedition/lcdui/DateCanvas
+c	emu/class_t	javax/microedition/lcdui/Display_RunnableWrapper
+c	emu/class_v	javax/microedition/lcdui/ImageStringItem
+c	emu/class_w	javax/microedition/lcdui/StringComponent
+c	emu/classz	javax/microedition/lcdui/TimeCanvas
+c	emu/cless_S	org/microemu/app/MainExitListener
+c	emu/cm	org/microemu/asm/ClassWriter
+c	emu/cn	org/microemu/asm/Edge
+c	emu/commonExtendedRecordListener	org/microemu/app/ui/swing/RecordStoreManagerDialogRecordListener
+c	emu/cp	org/microemu/asm/FieldWriter
+c	emu/cq	org/microemu/asm/Frame
+c	emu/cr	org/microemu/asm/Handler
+c	emu/cs	org/microemu/asm/Item
+c	emu/ct	org/microemu/asm/Label
+c	emu/cw	org/microemu/asm/MethodWriter
+c	emu/cy	org/microemu/asm/Type
+c	emu/recordStoreTypeChangeListener	org/microemu/app/ui/swing/RecordStoreManagerDialogChangeStoreListener
 f	emu/MidiAudioPlayer	c	Ljavax/sound/midi/Sequencer;	sequencer
 f	emu/MidiAudioPlayer	d	Ljava/util/Vector;	vListeners
 f	emu/MidiAudioPlayer	e	I	iLoopCount
@@ -754,155 +754,155 @@ m	org/microemu/microedition/ImplFactory	b	(Ljava/lang/Class;)Ljava/lang/Object;	
 m	org/microemu/midp/media/audio/PCTonePlayer	a	()B	getNext
 m	org/microemu/util/RecordStoreImpl	a	(II)V	fireRecordListener
 m	org/microemu/util/ThreadUtils	a	(Ljava/lang/String;)Ljava/lang/Class;	class$
-c	emu/bg	MIDletSystemPropertiesGetPropertyAction
+c	emu/bg	org/microemu/app/util/MIDletSystemPropertiesGetPropertyAction
 f	emu/bg	a	Ljava/lang/String;	key
-c	emu/au	MIDletClassLoaderGetResourceAction
+c	emu/au	org/microemu/app/classloader/MIDletClassLoaderGetResourceAction
 f	emu/au	b	Lorg/microemu/app/classloader/MIDletClassLoader;	classLoader
 f	emu/au	a	Ljava/lang/String;	name
-c	emu/cc	RecordEnumerationImplRecordListener
+c	emu/cc	org/microemu/util/RecordEnumerationImplRecordListener
 f	emu/cc	a	Lorg/microemu/util/RecordEnumerationImpl;	enumeration
-c	emu/bs	FileSystemFileConnectionOpenInputStreamAction
+c	emu/bs	org/microemu/cldc/file/FileSystemFileConnectionOpenInputStreamAction
 f	emu/bs	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 m	emu/bs	a	(Lemu/bs;)Lorg/microemu/cldc/file/FileSystemFileConnection;	getConnection
-c	emu/be	FileRecordStoreManagerSaveToDiskAction
+c	emu/be	org/microemu/app/util/FileRecordStoreManagerSaveToDiskAction
 f	emu/be	c	Lorg/microemu/app/util/FileRecordStoreManager;	manager
 f	emu/be	a	Ljava/io/File;	file
 f	emu/be	b	Lorg/microemu/util/RecordStoreImpl;	recordStore
-c	emu/aw	MIDletClassLoaderFindClassStreamAction
+c	emu/aw	org/microemu/app/classloader/MIDletClassLoaderFindClassStreamAction
 f	emu/aw	b	Lorg/microemu/app/classloader/MIDletClassLoader;	classLoader
 f	emu/aw	a	Ljava/lang/String;	className
-c	emu/co	FieldVisitor
+c	emu/co	org/microemu/asm/FieldVisitor
 m	emu/co	a	(Lemu/ch;)V	visitAttribute
 m	emu/co	a	(Ljava/lang/String;Z)Lemu/AnnotationVisitor;	visitAnnotation
 m	emu/cp	a	(Lemu/ch;)V	visitAttribute
 m	emu/cp	a	(Ljava/lang/String;Z)Lemu/AnnotationVisitor;	visitAnnotation
-c	emu/ax	MIDletClassLoaderFindClassInParentPathAction
+c	emu/ax	org/microemu/app/classloader/MIDletClassLoaderFindClassInParentPathAction
 f	emu/ax	b	Lorg/microemu/app/classloader/MIDletClassLoader;	classLoader
 f	emu/ax	a	Ljava/lang/String;	className
-c	emu/ak	MainExitMIDletListener
+c	emu/ak	org/microemu/app/MainExitMIDletListener
 f	emu/ak	a	Lorg/microemu/app/Main;	main
-c	emu/bd	FileRecordStoreManagerLoadFromDiskAction
+c	emu/bd	org/microemu/app/util/FileRecordStoreManagerLoadFromDiskAction
 f	emu/bd	b	Lorg/microemu/app/util/FileRecordStoreManager;	manager
 f	emu/bd	a	Ljava/io/File;	file
-c	emu/ag	MainRecentMIDletListener
+c	emu/ag	org/microemu/app/MainRecentMIDletListener
 f	emu/ag	a	Lorg/microemu/app/Main;	main
-c	emu/bu	FileSystemFileConnectionOpenOutputStreamAction
+c	emu/bu	org/microemu/cldc/file/FileSystemFileConnectionOpenOutputStreamAction
 f	emu/bu	b	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/bu	a	Z	append
 m	emu/bu	a	(Lemu/bu;)Lorg/microemu/cldc/file/FileSystemFileConnection;	getConnection
-c	emu/cj	ClassAdapter
+c	emu/cj	org/microemu/asm/ClassAdapter
 f	emu/cj	cv	Lemu/cl;	cv
-c	emu/ab	MainResponseInterfaceListener
+c	emu/ab	org/microemu/app/MainResponseInterfaceListener
 f	emu/ab	a	Lorg/microemu/app/Main;	main
-c	emu/ah	MainShowMouseCoordinatesListener
+c	emu/ah	org/microemu/app/MainShowMouseCoordinatesListener
 f	emu/ah	a	Lorg/microemu/app/Main;	main
-c	emu/aa	MainStatusBarListener
+c	emu/aa	org/microemu/app/MainStatusBarListener
 f	emu/aa	a	Lorg/microemu/app/Main;	main
-c	emu/bv	FileSystemFileConnectionOutputStream
+c	emu/bv	org/microemu/cldc/file/FileSystemFileConnectionOutputStream
 f	emu/bv	a	Lemu/bu;	openAction
-c	emu/bc	FileRecordStoreManagerListStoresAction
+c	emu/bc	org/microemu/app/util/FileRecordStoreManagerListStoresAction
 f	emu/bc	a	Lorg/microemu/app/util/FileRecordStoreManager;	manager
-c	emu/ac	MainComponentResizeListener
+c	emu/ac	org/microemu/app/MainComponentResizeListener
 f	emu/ac	c	Lorg/microemu/app/Main;	main
 f	emu/ac	b	I	resizeCount
 f	emu/ac	a	Ljava/util/Timer;	timer
-c	emu/bz	FileSystemFileConnectionSetReadOnlyAction
+c	emu/bz	org/microemu/cldc/file/FileSystemFileConnectionSetReadOnlyAction
 f	emu/bz	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/ae	MainWindowListener
+c	emu/ae	org/microemu/app/MainWindowListener
 f	emu/ae	a	Lorg/microemu/app/Main;	main
-c	emu/by	FileSystemFileConnectionInvokeGetterAction
+c	emu/by	org/microemu/cldc/file/FileSystemFileConnectionInvokeGetterAction
 f	emu/by	b	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/by	a	Ljava/lang/reflect/Method;	method
-c	emu/cd	RecordEnumerationImplRecordComparator
+c	emu/cd	org/microemu/util/RecordEnumerationImplRecordComparator
 f	emu/cd	a	Lorg/microemu/util/RecordEnumerationImpl;	enumeration
-c	emu/bx	FileSystemFileConnectionInvokeSetterAction
+c	emu/bx	org/microemu/cldc/file/FileSystemFileConnectionInvokeSetterAction
 f	emu/bx	c	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/bx	a	Ljava/lang/reflect/Method;	method
 f	emu/bx	b	Ljava/lang/Boolean;	value
-c	emu/aj	MainOpenMIDletUrlListener
+c	emu/aj	org/microemu/app/MainOpenMIDletUrlListener
 f	emu/aj	a	Lorg/microemu/app/Main;	main
-c	emu/ba	FileRecordStoreManagerRecordStoreFilter
-c	emu/br	FileSystemFileConnectionListAction
+c	emu/ba	org/microemu/app/util/FileRecordStoreManagerRecordStoreFilter
+c	emu/br	org/microemu/cldc/file/FileSystemFileConnectionListAction
 f	emu/br	c	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/br	a	Ljava/lang/String;	filter
 f	emu/br	b	Z	includeHidden
-c	emu/bw	FileSystemFileConnectionRenameAction
+c	emu/bw	org/microemu/cldc/file/FileSystemFileConnectionRenameAction
 f	emu/bw	b	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/bw	a	Ljava/lang/String;	newName
-c	emu/ao	MainStopCaptureListener
+c	emu/ao	org/microemu/app/MainStopCaptureListener
 f	emu/ao	a	Lorg/microemu/app/Main;	main
-c	emu/bt	FileSystemFileConnectionInputStream
+c	emu/bt	org/microemu/cldc/file/FileSystemFileConnectionInputStream
 f	emu/bt	a	Lemu/bs;	openAction
-c	emu/bh	MIDletThreadTerminatorThread
+c	emu/bh	org/microemu/app/util/MIDletThreadTerminatorThread
 f	emu/bh	a	Ljava/util/Map;	threads
-c	emu/av	MIDletClassLoaderOpenStreamAction
+c	emu/av	org/microemu/app/classloader/MIDletClassLoaderOpenStreamAction
 f	emu/av	a	Ljava/net/URL;	url
-c	emu/cb	SampledAudioRunnable
+c	emu/cb	org/microemu/midp/media/audio/SampledAudioRunnable
 f	emu/cb	b	Z	running
-c	emu/al	MainSaveForWebListener
+c	emu/al	org/microemu/app/MainSaveForWebListener
 f	emu/al	a	Lorg/microemu/app/Main;	main
 m	emu/al	a	(Ljava/io/File;)Z	allowOverride
-c	emu/ap	MainNetworkConnectionListener
+c	emu/ap	org/microemu/app/MainNetworkConnectionListener
 f	emu/ap	a	Lorg/microemu/app/Main;	main
-c	emu/ca	SystemTimeBase
+c	emu/ca	org/microemu/midp/media/audio/SystemTimeBase
 f	emu/ca	a	J	startTime
-c	emu/bf	MIDletOutputStreamRedirectorOutputStream2Log
+c	emu/bf	org/microemu/app/util/MIDletOutputStreamRedirectorOutputStream2Log
 f	emu/bf	b	Ljava/lang/StringBuffer;	buffer
 f	emu/bf	a	Z	isErrorStream
-c	emu/bj	AppletMainEmulatorContext
+c	emu/bj	org/microemu/applet/AppletMainEmulatorContext
 f	emu/bj	d	Lorg/microemu/applet/Main;	main
 f	emu/bj	a	Lorg/microemu/device/InputMethod;	inputMethod
 f	emu/bj	b	Lorg/microemu/device/DeviceDisplay;	deviceDisplay
 f	emu/bj	c	Lorg/microemu/device/FontManager;	fontManager
-c	emu/am	MainStartCaptureListener
+c	emu/am	org/microemu/app/MainStartCaptureListener
 f	emu/am	a	Lorg/microemu/app/Main;	main
-c	emu/bo	FileSystemFileConnectionInitAction
+c	emu/bo	org/microemu/cldc/file/FileSystemFileConnectionInitAction
 f	emu/bo	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/bp	FileSystemFileConnectionLastModifiedAction
+c	emu/bp	org/microemu/cldc/file/FileSystemFileConnectionLastModifiedAction
 f	emu/bp	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/bn	FileSystemConnectorOpenAction
+c	emu/bn	org/microemu/cldc/file/FileSystemConnectorOpenAction
 f	emu/bn	b	Lorg/microemu/cldc/file/FileSystemConnectorImpl;	connector
 f	emu/bn	a	Ljava/lang/String;	url
-c	emu/aq	MainAutoSleepListener
+c	emu/aq	org/microemu/app/MainAutoSleepListener
 f	emu/aq	a	Lorg/microemu/app/Main;	main
-c	emu/at	ExtensionsClassLoaderFindResourceAction
+c	emu/at	org/microemu/app/classloader/ExtensionsClassLoaderFindResourceAction
 f	emu/at	b	Lorg/microemu/app/classloader/ExtensionsClassLoader;	classLoader
 f	emu/at	a	Ljava/lang/String;	name
-c	emu/bl	AppletMainRequestFocusListener
+c	emu/bl	org/microemu/applet/AppletMainRequestFocusListener
 f	emu/bl	a	Lorg/microemu/applet/Main;	main
-c	emu/az	JMRUMenuItemAction
+c	emu/az	org/microemu/app/ui/swing/JMRUMenuItemAction
 f	emu/az	c	Lorg/microemu/app/ui/swing/JMRUMenu;	menu
 f	emu/az	b	Ljava/lang/Object;	sourceItem
 f	emu/az	a	Ljava/lang/Object;	item
-c	emu/bm	DatagramImplBufferOutputStream
+c	emu/bm	org/microemu/cldc/datagram/DatagramImplBufferOutputStream
 f	emu/bm	c	Lorg/microemu/cldc/datagram/DatagramImpl;	datagram
 f	emu/bm	a	I	originalOffset
 f	emu/bm	b	I	offset
-c	emu/ar	MainCountTimerTask
+c	emu/ar	org/microemu/app/MainCountTimerTask
 f	emu/ar	a	I	counter
-c	emu/ai	MainResizeDisplayListener
+c	emu/ai	org/microemu/app/MainResizeDisplayListener
 f	emu/ai	a	Lorg/microemu/app/Main;	main
-c	emu/bb	FileRecordStoreManagerDeleteAction
+c	emu/bb	org/microemu/app/util/FileRecordStoreManagerDeleteAction
 f	emu/bb	c	Lorg/microemu/app/util/FileRecordStoreManager;	manager
 f	emu/bb	a	Ljava/io/File;	file
 f	emu/bb	b	Ljava/lang/String;	recordStoreName
-c	emu/an	MainCaptureRepaintListener
+c	emu/an	org/microemu/app/MainCaptureRepaintListener
 f	emu/an	b	Lemu/am;	startCaptureListener
 f	emu/an	a	J	lastFrameTime
-c	emu/bq	FileSystemFileConnectionMkdirAction
+c	emu/bq	org/microemu/cldc/file/FileSystemFileConnectionMkdirAction
 f	emu/bq	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_a	AutoSleepCanvas
+c	emu/class_a	org/microemu/app/AutoSleepCanvas
 f	emu/class_a	a	Ljavax/microedition/lcdui/Displayable;	previousDisplayable
 m	emu/class_a	a	()V	show
-c	emu/class_aD	ResizeDeviceDisplayDialogSwapSizeListener
+c	emu/class_aD	org/microemu/app/ui/swing/ResizeDeviceDisplayDialogSwapSizeListener
 f	emu/class_aD	a	Lorg/microemu/app/ui/swing/ResizeDeviceDisplayDialog;	dialog
-c	emu/class_aF	ResizeDeviceDisplayDialogIntegerFieldIntegerDocument
+c	emu/class_aF	org/microemu/app/ui/swing/ResizeDeviceDisplayDialogIntegerFieldIntegerDocument
 f	emu/class_aF	a	Lemu/class_aE;	integerField
-c	emu/class_aG	SwingDeviceComponentMouseListener
+c	emu/class_aG	org/microemu/app/ui/swing/SwingDeviceComponentMouseListener
 f	emu/class_aG	a	Lorg/microemu/app/ui/swing/SwingDeviceComponent;	deviceComponent
-c	emu/class_aH	SwingDeviceComponentMouseMotionListener
+c	emu/class_aH	org/microemu/app/ui/swing/SwingDeviceComponentMouseMotionListener
 f	emu/class_aH	a	Lorg/microemu/app/ui/swing/SwingDeviceComponent;	deviceComponent
-c	emu/class_aI	SwingDeviceComponentMouseRepeatedTimerTask
+c	emu/class_aI	org/microemu/app/ui/swing/SwingDeviceComponentMouseRepeatedTimerTask
 f	emu/class_aI	d	Lemu/class_aI;	task
 f	emu/class_aI	a	Ljava/util/Timer;	timer
 f	emu/class_aI	c	Lorg/microemu/device/j2se/J2SEInputMethod;	inputMethod
@@ -910,68 +910,68 @@ f	emu/class_aI	b	Lorg/microemu/device/j2se/J2SEButton;	button
 m	emu/class_aI	a	()V	stop
 m	emu/class_aI	a	(Ljava/awt/Component;Lorg/microemu/device/j2se/J2SEButton;Lorg/microemu/device/j2se/J2SEInputMethod;)V	schedule
 m	emu/class_aI	b	()V	mouseReleased
-c	emu/class_aJ	SwingDialogWindowButtonListener
+c	emu/class_aJ	org/microemu/app/ui/swing/SwingDialogWindowButtonListener
 f	emu/class_aJ	a	Lorg/microemu/app/ui/swing/SwingDialogPanel;	panel
 f	emu/class_aJ	b	Ljavax/swing/JButton;	extraButton
 f	emu/class_aJ	c	Ljavax/swing/JDialog;	dialog
-c	emu/class_aK	SwingDialogWindowCloseListener
+c	emu/class_aK	org/microemu/app/ui/swing/SwingDialogWindowCloseListener
 f	emu/class_aK	a	Lorg/microemu/app/ui/swing/SwingDialogPanel;	panel
-c	emu/class_aL	SwingDisplayComponentMouseListener
+c	emu/class_aL	org/microemu/app/ui/swing/SwingDisplayComponentMouseListener
 f	emu/class_aL	a	Lorg/microemu/app/ui/swing/SwingDisplayComponent;	displayComponent
-c	emu/class_aM	SwingDisplayComponentMouseMotionListener
+c	emu/class_aM	org/microemu/app/ui/swing/SwingDisplayComponentMouseMotionListener
 f	emu/class_aM	a	Lorg/microemu/app/ui/swing/SwingDisplayComponent;	displayComponent
-c	emu/class_aQ	SwingLogConsoleDialogStdOutListener
+c	emu/class_aQ	org/microemu/app/ui/swing/SwingLogConsoleDialogStdOutListener
 f	emu/class_aQ	a	Ljavax/swing/JCheckBoxMenuItem;	menuStdOut
-c	emu/class_aR	SwingLogConsoleDialogThreadDumpToConsoleListener
-c	emu/class_aS	SwingLogConsoleDialogThreadDumpToFileListener
-c	emu/class_aT	SwingLogConsoleDialogSwingLogUpdater
+c	emu/class_aR	org/microemu/app/ui/swing/SwingLogConsoleDialogThreadDumpToConsoleListener
+c	emu/class_aS	org/microemu/app/ui/swing/SwingLogConsoleDialogThreadDumpToFileListener
+c	emu/class_aT	org/microemu/app/ui/swing/SwingLogConsoleDialogSwingLogUpdater
 f	emu/class_aT	a	Lorg/microemu/app/ui/swing/SwingLogConsoleDialog;	dialog
 m	emu/class_aT	a	()Ljava/lang/String;	getNextLine
-c	emu/class_aV	SwingSelectDevicePanelRemoveListener
+c	emu/class_aV	org/microemu/app/ui/swing/SwingSelectDevicePanelRemoveListener
 f	emu/class_aV	a	Lorg/microemu/app/ui/swing/SwingSelectDevicePanel;	panel
-c	emu/class_aW	SwingSelectDevicePanelSetDefaultListener
+c	emu/class_aW	org/microemu/app/ui/swing/SwingSelectDevicePanelSetDefaultListener
 f	emu/class_aW	a	Lorg/microemu/app/ui/swing/SwingSelectDevicePanel;	panel
-c	emu/class_aX	SwingSelectDevicePanelSelectionListener
+c	emu/class_aX	org/microemu/app/ui/swing/SwingSelectDevicePanelSelectionListener
 f	emu/class_aX	a	Lorg/microemu/app/ui/swing/SwingSelectDevicePanel;	panel
-c	emu/class_aY	AppletProducerEmulatorContext
+c	emu/class_aY	org/microemu/app/util/AppletProducerEmulatorContext
 f	emu/class_aY	a	Lorg/microemu/DisplayComponent;	displayComponent
 f	emu/class_aY	b	Lorg/microemu/device/InputMethod;	inputMethod
 f	emu/class_aY	c	Lorg/microemu/device/DeviceDisplay;	deviceDisplay
 f	emu/class_aY	d	Lorg/microemu/device/FontManager;	fontManager
-c	emu/class_aZ	AppletProducerPlatformRequestRunnable
+c	emu/class_aZ	org/microemu/app/util/AppletProducerPlatformRequestRunnable
 f	emu/class_aZ	a	Ljava/lang/String;	url
-c	emu/class_adD	MainResizeSaveTimerTask
+c	emu/class_adD	org/microemu/app/MainResizeSaveTimerTask
 f	emu/class_adD	b	Lemu/ac;	resizeListener
-c	emu/class_b	DeviceEntryEmulatorContext
+c	emu/class_b	org/microemu/app/util/DeviceEntryEmulatorContext
 f	emu/class_b	a	Lorg/microemu/EmulatorContext;	emulatorContext
-c	emu/class_bA	FileSystemFileConnectionTruncateAction
+c	emu/class_bA	org/microemu/cldc/file/FileSystemFileConnectionTruncateAction
 f	emu/class_bA	b	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/class_bA	a	J	length
-c	emu/class_bB	FileSystemFileConnectionCanReadAction
+c	emu/class_bB	org/microemu/cldc/file/FileSystemFileConnectionCanReadAction
 f	emu/class_bB	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bC	FileSystemFileConnectionCanWriteAction
+c	emu/class_bC	org/microemu/cldc/file/FileSystemFileConnectionCanWriteAction
 f	emu/class_bC	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bD	FileSystemFileConnectionCreateAction
+c	emu/class_bD	org/microemu/cldc/file/FileSystemFileConnectionCreateAction
 f	emu/class_bD	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bE	FileSystemFileConnectionDeleteAction
+c	emu/class_bE	org/microemu/cldc/file/FileSystemFileConnectionDeleteAction
 f	emu/class_bE	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bF	FileSystemFileConnectionDirectorySizeAction
+c	emu/class_bF	org/microemu/cldc/file/FileSystemFileConnectionDirectorySizeAction
 f	emu/class_bF	b	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
 f	emu/class_bF	a	Z	includeSubDirs
-c	emu/class_bG	FileSystemFileConnectionExistsAction
+c	emu/class_bG	org/microemu/cldc/file/FileSystemFileConnectionExistsAction
 f	emu/class_bG	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bH	FileSystemFileConnectionFileSizeAction
+c	emu/class_bH	org/microemu/cldc/file/FileSystemFileConnectionFileSizeAction
 f	emu/class_bH	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bI	FileSystemFileConnectionIsHiddenAction
+c	emu/class_bI	org/microemu/cldc/file/FileSystemFileConnectionIsHiddenAction
 f	emu/class_bI	a	Lorg/microemu/cldc/file/FileSystemFileConnection;	connection
-c	emu/class_bJ	FileSystemFileConnectionBooleanAction
+c	emu/class_bJ	org/microemu/cldc/file/FileSystemFileConnectionBooleanAction
 m	emu/class_bJ	a	()Z	getBoolean
-c	emu/class_bK	FileSystemRegistryListRootsAction
+c	emu/class_bK	javax/microedition/io/file/FileSystemRegistryListRootsAction
 f	emu/class_bK	a	Lorg/microemu/cldc/file/FileSystemRegistryImpl;	registry
-c	emu/class_bL	SslConnectionTrustAllManager
-c	emu/class_bM	CommandManagerMenuCommandListener
+c	emu/class_bL	org/microemu/cldc/ssl/SslConnectionTrustAllManager
+c	emu/class_bM	org/microemu/device/impl/ui/CommandManagerMenuCommandListener
 f	emu/class_bM	a	Lorg/microemu/device/impl/ui/CommandManager;	commandManager
-c	emu/class_bN	SampledAudioPlayback
+c	emu/class_bN	org/microemu/midp/media/audio/SampledAudioPlayback
 f	emu/class_bN	a	[B	buffer
 f	emu/class_bN	c	Ljavax/sound/sampled/AudioInputStream;	audioInputStream
 f	emu/class_bN	b	Ljavax/sound/sampled/SourceDataLine;	sourceDataLine
@@ -982,79 +982,79 @@ m	emu/class_bN	a	(Ljavax/sound/sampled/AudioInputStream;)V	setAudioInputStream
 m	emu/class_bN	a	(Ljavax/sound/sampled/SourceDataLine;)V	setSourceDataLine
 m	emu/class_bN	b	()Ljavax/sound/sampled/AudioInputStream;	getAudioInputStream
 m	emu/class_bN	c	()Ljavax/sound/sampled/AudioFormat;	getAudioFormat
-c	emu/class_bP	J2SEDeviceUIFactory
-c	emu/class_bR	J2SEImmutableImageHeightObserver
+c	emu/class_bP	org/microemu/device/j2se/J2SEDeviceUIFactory
+c	emu/class_bR	org/microemu/device/j2se/J2SEImmutableImageHeightObserver
 f	emu/class_bR	a	Lorg/microemu/device/j2se/J2SEImmutableImage;	image
-c	emu/class_bS	J2SEImmutableImageWidthObserver
+c	emu/class_bS	org/microemu/device/j2se/J2SEImmutableImageWidthObserver
 f	emu/class_bS	a	Lorg/microemu/device/j2se/J2SEImmutableImage;	image
-c	emu/class_bT	J2SEInputMethodKeyReleasedDelayTask
+c	emu/class_bT	org/microemu/device/j2se/J2SEInputMethodKeyReleasedDelayTask
 f	emu/class_bT	b	Lorg/microemu/device/j2se/J2SEInputMethod;	inputMethod
 f	emu/class_bT	a	I	repeatModeKeyCode
-c	emu/class_bU	EventDispatcherRunnableEvent
+c	emu/class_bU	org/microemu/device/ui/EventDispatcherRunnableEvent
 f	emu/class_bU	b	Ljava/lang/Runnable;	runnable
-c	emu/class_bV	ImplFactoryLoadClassAction
+c	emu/class_bV	org/microemu/microedition/ImplFactoryLoadClassAction
 f	emu/class_bV	a	Ljava/lang/String;	className
-c	emu/class_bW	ImplFactoryNewInstanceAction
+c	emu/class_bW	org/microemu/microedition/ImplFactoryNewInstanceAction
 f	emu/class_bW	a	Ljava/lang/Class;	clazz
-c	emu/class_bX	ImplFactorySingletonHolder
+c	emu/class_bX	org/microemu/microedition/ImplFactorySingletonHolder
 f	emu/class_bX	a	Lorg/microemu/microedition/ImplFactory;	instance
 m	emu/class_bX	a	()Lorg/microemu/microedition/ImplFactory;	getInstance
-c	emu/class_bY	ConnectionInvocationHandlerInvokeAction
+c	emu/class_bY	org/microemu/microedition/io/ConnectionInvocationHandlerInvokeAction
 f	emu/class_bY	c	Lorg/microemu/microedition/io/ConnectionInvocationHandler;	handler
 f	emu/class_bY	a	Ljava/lang/reflect/Method;	method
 f	emu/class_bY	b	[Ljava/lang/Object;	args
-c	emu/class_bZ	ConnectorImplOpenAction
+c	emu/class_bZ	org/microemu/microedition/io/ConnectorImplOpenAction
 f	emu/class_bZ	d	Lorg/microemu/microedition/io/ConnectorImpl;	connector
 f	emu/class_bZ	a	Ljava/lang/String;	name
 f	emu/class_bZ	b	I	mode
 f	emu/class_bZ	c	Z	timeouts
-c	emu/class_c	DeviceEntryPlatformRequestRunnable
+c	emu/class_c	org/microemu/app/util/DeviceEntryPlatformRequestRunnable
 f	emu/class_c	a	Ljava/lang/String;	url
-c	emu/class_e	ProtocolConnectionFactory
+c	emu/class_e	org/microemu/microedition/io/ProtocolConnectionFactory
 m	emu/class_e	a	()Ljavax/microedition/io/Connection;	openConnection
-c	emu/class_f	AlertDefaultCommandListener
-c	emu/class_h	ChoiceGroupPopupListListener
+c	emu/class_f	javax/microedition/lcdui/AlertDefaultCommandListener
+c	emu/class_h	javax/microedition/lcdui/ChoiceGroupPopupListListener
 f	emu/class_h	a	Ljavax/microedition/lcdui/ChoiceGroup;	choiceGroup
-c	emu/class_j	DateFieldDateTimeListener
+c	emu/class_j	javax/microedition/lcdui/DateFieldDateTimeListener
 f	emu/class_j	a	Ljavax/microedition/lcdui/DateField;	dateField
-c	emu/class_k	DisplayShowNotifyRunnable
+c	emu/class_k	javax/microedition/lcdui/DisplayShowNotifyRunnable
 f	emu/class_k	a	Ljavax/microedition/lcdui/Display;	display
 f	emu/class_k	b	Ljavax/microedition/lcdui/Displayable;	nextDisplayable
-c	emu/class_l	DisplayHideNotifyRunnable
+c	emu/class_l	javax/microedition/lcdui/DisplayHideNotifyRunnable
 f	emu/class_l	b	Lemu/class_k;	showNotifyRunnable
 f	emu/class_l	a	Ljavax/microedition/lcdui/Displayable;	displayable
-c	emu/class_m	DisplayAlertTimeout
+c	emu/class_m	javax/microedition/lcdui/DisplayAlertTimeout
 f	emu/class_m	b	Ljavax/microedition/lcdui/Display;	display
 f	emu/class_m	a	I	time
-c	emu/class_n	DisplayDisplayAccessor
+c	emu/class_n	javax/microedition/lcdui/DisplayDisplayAccessor
 f	emu/class_n	a	Ljavax/microedition/lcdui/Display;	outerDisplay
 f	emu/class_n	b	Ljavax/microedition/lcdui/Display;	display
 m	emu/class_n	a	(Ljavax/microedition/lcdui/game/GameCanvas;IZ)V	processGameCanvasKeyEvent
-c	emu/class_o	DisplayAccessorPointerPressedRunnable
+c	emu/class_o	org/microemu/DisplayAccessorPointerPressedRunnable
 f	emu/class_o	c	Lemu/class_n;	accessor
 f	emu/class_o	a	I	x
 f	emu/class_o	b	I	y
-c	emu/class_p	DisplayAccessorPointerReleasedRunnable
+c	emu/class_p	org/microemu/DisplayAccessorPointerReleasedRunnable
 f	emu/class_p	c	Lemu/class_n;	accessor
 f	emu/class_p	a	I	x
 f	emu/class_p	b	I	y
-c	emu/class_q	DisplayAccessorPointerDraggedRunnable
+c	emu/class_q	org/microemu/DisplayAccessorPointerDraggedRunnable
 f	emu/class_q	c	Lemu/class_n;	accessor
 f	emu/class_q	a	I	x
 f	emu/class_q	b	I	y
-c	emu/class_r	DisplayGaugePaintTask
+c	emu/class_r	javax/microedition/lcdui/DisplayGaugePaintTask
 f	emu/class_r	a	Ljavax/microedition/lcdui/Display;	display
-c	emu/class_s	DisplayKeyEvent
+c	emu/class_s	javax/microedition/lcdui/DisplayKeyEvent
 f	emu/class_s	d	Ljavax/microedition/lcdui/Display;	display
 f	emu/class_s	b	S	type
 f	emu/class_s	c	I	keyCode
-c	emu/class_u	DisplayTickerPaintTask
+c	emu/class_u	javax/microedition/lcdui/DisplayTickerPaintTask
 f	emu/class_u	a	Ljavax/microedition/lcdui/Display;	display
-c	emu/class_x	TextBoxInputMethodListener
+c	emu/class_x	javax/microedition/lcdui/TextBoxInputMethodListener
 f	emu/class_x	a	Ljavax/microedition/lcdui/TextBox;	textBox
-c	emu/class_y	TextFieldInputMethodListener
+c	emu/class_y	javax/microedition/lcdui/TextFieldInputMethodListener
 f	emu/class_y	a	Ljavax/microedition/lcdui/TextField;	textField
-c	emu/class_Beeee	GameCanvasKeyAccessImpl
+c	emu/class_Beeee	org/microemu/GameCanvasKeyAccessImpl
 f	emu/class_Beeee	a	Ljavax/microedition/lcdui/game/GameCanvas;	gameCanvas
 m	emu/class_bB	a	()Z	getBoolean
 m	emu/class_bC	a	()Z	getBoolean
@@ -1083,33 +1083,33 @@ f	emu/scaledDisplayFrame2	a	Ljava/awt/event/MouseMotionListener;	targetListener
 f	emu/scaledDisplayFrame3	c	Lemu/menuScaledDisplayListener;	scaledDisplayListener
 f	emu/scaledDisplayFrame3	b	I	scale
 f	emu/scaledDisplayFrame3	a	Ljava/awt/event/MouseWheelListener;	targetListener
-c	emu/cless_J	HeadlessEmulatorContext
+c	emu/cless_J	org/microemu/app/HeadlessEmulatorContext
 f	emu/cless_J	a	Lorg/microemu/DisplayComponent;	displayComponent
 f	emu/cless_J	b	Lorg/microemu/device/InputMethod;	inputMethod
 f	emu/cless_J	c	Lorg/microemu/device/DeviceDisplay;	deviceDisplay
 f	emu/cless_J	d	Lorg/microemu/device/FontManager;	fontManager
-c	emu/cless_K	HeadlessPlatformRequestRunnable
+c	emu/cless_K	org/microemu/app/HeadlessPlatformRequestRunnable
 f	emu/cless_K	a	Ljava/lang/String;	url
-c	emu/cless_L	CommonAutoTestsThread
+c	emu/cless_L	org/microemu/app/CommonAutoTestsThread
 f	emu/cless_L	d	Lorg/microemu/app/Common;	outerCommon
 f	emu/cless_L	a	Lorg/microemu/app/Common;	common
 f	emu/cless_L	b	Ljava/lang/String;	urlString
 f	emu/cless_L	c	Z	exitAtTheEnd
-c	emu/cless_Loser	MainEmulatorContext
+c	emu/cless_Loser	org/microemu/app/MainEmulatorContext
 f	emu/cless_Loser	d	Lorg/microemu/app/Main;	main
 f	emu/cless_Loser	a	Lorg/microemu/device/InputMethod;	inputMethod
 f	emu/cless_Loser	b	Lorg/microemu/device/DeviceDisplay;	deviceDisplay
 f	emu/cless_Loser	c	Lorg/microemu/device/FontManager;	fontManager
-c	emu/cless_M	MainPlatformRequestRunnable
+c	emu/cless_M	org/microemu/app/MainPlatformRequestRunnable
 f	emu/cless_M	a	Ljava/lang/String;	url
-c	emu/cless_O	MainRecordStoreManagerCloseListener
+c	emu/cless_O	org/microemu/app/MainRecordStoreManagerCloseListener
 f	emu/cless_O	a	Lemu/menuRecordStoreManagerListener;	menuListener
-c	emu/cless_Q	MainLogConsoleCloseListener
+c	emu/cless_Q	org/microemu/app/MainLogConsoleCloseListener
 f	emu/cless_Q	a	Lemu/menuLogConsoleListener;	menuListener
-c	emu/cless_V	MainScaledDisplayRepaintListener
+c	emu/cless_V	org/microemu/app/MainScaledDisplayRepaintListener
 f	emu/cless_V	b	Lemu/menuScaledDisplayListener;	scaledDisplayListener
 f	emu/cless_V	a	I	scale
-c	emu/cless_W	MainScaledDisplayCloseListener
+c	emu/cless_W	org/microemu/app/MainScaledDisplayCloseListener
 f	emu/cless_W	a	Ljavax/swing/JCheckBoxMenuItem;	menuItem
 f	emu/logTable	a	Ljava/awt/Color;	alternateRowColor
 f	emu/mouseWheelListener	a	Lorg/microemu/app/ui/swing/SwingDisplayComponent;	displayComponent
@@ -1360,22 +1360,22 @@ m	emu/ck	b	(I[C)Ljava/lang/String;	readClass
 m	emu/ck	c	(I)I	readInt
 m	emu/ck	d	(I)J	readLong
 f	emu/cK968	K	[I	unusedIntTable
-c	emu/cK968	ObfConstants
-c	emu/logTable	LogTableCellRenderer
-c	emu/menuAboutListener	MenuAboutListener
-c	emu/menuClear	MenuClearListener
-c	emu/menuLogConsoleListener	MenuLogConsoleListener
-c	emu/menuMemoryManagerListener	MenuMemoryManagerListener
-c	emu/menuOpenMIDletFileListener	MenuOpenMIDletFileListener
-c	emu/menuProxyListener	MenuProxyListener
-c	emu/menuRecordLocation	MenuRecordLocationListener
-c	emu/menuRecordStoreManagerListener	MenuRecordStoreManagerListener
-c	emu/menuScaledDisplayListener	MenuScaledDisplayListener
-c	emu/menuSelectDeviceListener	MenuSelectDeviceListener
-c	emu/mouseWheelListener	SlotMouseWheelListener
-c	emu/scaledDisplayFrame	ScaledDisplayMouseListener
-c	emu/scaledDisplayFrame2	ScaledDisplayMouseMotionListener
-c	emu/scaledDisplayFrame3	ScaledDisplayMouseWheelListener
+c	emu/cK968	org/microemu/util/ObfConstants
+c	emu/logTable	org/microemu/app/ui/swing/LogTableCellRenderer
+c	emu/menuAboutListener	org/microemu/app/MenuAboutListener
+c	emu/menuClear	org/microemu/app/ui/swing/MenuClearListener
+c	emu/menuLogConsoleListener	org/microemu/app/MenuLogConsoleListener
+c	emu/menuMemoryManagerListener	org/microemu/app/MenuMemoryManagerListener
+c	emu/menuOpenMIDletFileListener	org/microemu/app/MenuOpenMIDletFileListener
+c	emu/menuProxyListener	org/microemu/app/MenuProxyListener
+c	emu/menuRecordLocation	org/microemu/app/ui/swing/MenuRecordLocationListener
+c	emu/menuRecordStoreManagerListener	org/microemu/app/MenuRecordStoreManagerListener
+c	emu/menuScaledDisplayListener	org/microemu/app/MenuScaledDisplayListener
+c	emu/menuSelectDeviceListener	org/microemu/app/MenuSelectDeviceListener
+c	emu/mouseWheelListener	org/microemu/app/ui/swing/SlotMouseWheelListener
+c	emu/scaledDisplayFrame	org/microemu/app/ScaledDisplayMouseListener
+c	emu/scaledDisplayFrame2	org/microemu/app/ScaledDisplayMouseMotionListener
+c	emu/scaledDisplayFrame3	org/microemu/app/ScaledDisplayMouseWheelListener
 f	org/microemu/app/Main	a	Lorg/microemu/app/ui/swing/MIDletUrlPanel;	midletUrlPanel
 f	org/microemu/app/Main	o	Ljavax/swing/JFrame;	scaledDisplayFrame
 f	org/microemu/app/Main	r	Lorg/microemu/app/ui/swing/SwingLogConsoleDialog;	logConsoleDialog
@@ -4795,3 +4795,6 @@ c	org/microemu/device/ui/EventDispatcher$PaintEvent	PaintEvent
 c	org/microemu/device/ui/EventDispatcher$PointerEvent	PointerEvent
 c	org/microemu/device/ui/EventDispatcher$Event	DispatchEvent
 c	org/microemu/device/ui/EventDispatcher$HideNotifyEvent	HideNotifyEvent
+c	emu/J2SEVolumeControl	org/microemu/midp/media/audio/J2SEVolumeControl
+c	emu/MIDletAccessor	org/microemu/MIDletAccessor
+c	emu/MethodAdapter	org/microemu/asm/MethodAdapter

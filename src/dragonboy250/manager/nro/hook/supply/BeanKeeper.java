@@ -1,24 +1,24 @@
 package nro.hook.supply;
 
+import java.util.Hashtable;
 import java.util.Random;
 import java.util.Vector;
 
-import nro.AutoPean;
-import nro.Char;
-import nro.ClanMessage;
-import nro.Command;
 import nro.GameCanvas;
-import nro.GameScr;
-import nro.HeroMod;
-import nro.Item;
-import nro.MagicTree;
-import nro.Menu;
-import nro.MovePoint;
-import nro.Service;
-import nro.TileMap;
 import nro.hook.core.TripLock;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.map.MovePoint;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoPean;
+import nro.model.Char;
+import nro.model.ClanMessage;
+import nro.model.Item;
+import nro.model.MagicTree;
+import nro.net.Service;
+import nro.screen.GameScr;
+import nro.ui.Command;
+import nro.ui.Menu;
 
 /**
  * Beans for the Control Manager (features/pet-beans-tdlt.md 5 and 7). Game thread only.
@@ -71,8 +71,8 @@ public final class BeanKeeper {
    }
 
    private static void configure() {
-      HeroMod.masterBeanMode = 0;
-      HeroMod.petBeanMode = 1; // the mod's flag is inverted: 1 = off
+      TaiptMod.masterBeanMode = 0;
+      TaiptMod.petBeanMode = 1; // the mod's flag is inverted: 1 = off
       AutoPean.isAutoRequest = false;
       AutoPean.isAutoDonate = false;
       AutoPean.isAutoHarvest = false;
@@ -117,7 +117,7 @@ public final class BeanKeeper {
    private static long lastEatSent;
 
    private static void eatStep(Char me, int bag, long now) {
-      if (HeroMod.isMeDead()) {
+      if (TaiptMod.isMeDead()) {
          return;
       }
 

@@ -2,16 +2,16 @@ package nro.hook.combat;
 
 import java.util.Vector;
 
-import nro.AutoAttack;
-import nro.Char;
-import nro.GameScr;
-import nro.HeroMod;
-import nro.IMapObject;
-import nro.KeepTarget;
-import nro.Mob;
 import nro.hook.core.TripLock;
-import nro.hook.farm.FarmEngine;
 import nro.hook.core.Values;
+import nro.hook.farm.FarmEngine;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoAttack;
+import nro.mod.auto.KeepTarget;
+import nro.model.Char;
+import nro.model.IMapObject;
+import nro.model.Mob;
+import nro.screen.GameScr;
 
 /**
  * Attack what the account is told to (features/combat-boss.md F18-F20), through the stock sticky auto-fire
@@ -57,7 +57,7 @@ public final class TargetKeeper {
          return;
       }
 
-      if (FarmEngine.running() || TripLock.busy() || HeroMod.isMeDead() || Char.isLoadingMap
+      if (FarmEngine.running() || TripLock.busy() || TaiptMod.isMeDead() || Char.isLoadingMap
          || GameScr.gI().mobCapcha != null) {
          return; // the farm engine or a trip owns the attack
       }

@@ -1,143 +1,143 @@
 # Name mapping for Dragonboy250 (see tools/decompile/MapApply.java for the format).
 # Keys are names after Deobf (original ProGuard names); bootstrap: Matcher vs community NRO 2.3.0/2.3.7 clients.
-# nro/hero69 keeps its name: it is the MIDlet-1 class in the manifest.
-c	nro/Z	NpcTemplate
-c	nro/aA	mGraphics
-c	nro/aB	mScreen
-c	nro/aC	MoneyCharge
-c	nro/aD	FireWorkMn
-c	nro/aE	ChatPopup
-c	nro/aF	TextInfo
-c	nro/aG	MonsterDart
-c	nro/aH	Controller2
-c	nro/aI	ClanImage
-c	nro/aJ	Mabu
-c	nro/aK	BachTuoc
-c	nro/aL	Archivement
-c	nro/aM	mResources
-c	nro/aO	mSocket
-c	nro/aP	GameInfo
-c	nro/aQ	MsgDlg
-c	nro/aR	Position
-c	nro/aS	PlayerData
-c	nro/aU	RegisterScreen
-c	nro/aV	PlayerDart
-c	nro/aW	MainImage
-c	nro/aY	SoundMn
-c	nro/aa	Paint
-c	nro/ab	Panel
-c	nro/ad	Point
-c	nro/ae	PopUp
-c	nro/af	RadarScr
-c	nro/ag	Res
-c	nro/ah	Rms
-c	nro/ai	Scroll
-c	nro/aj	CreateCharScr
-c	nro/ak	ServerEffect
-c	nro/al	ServerListScreen
-c	nro/an	Service
-c	nro/ao	Session_ME
-c	nro/ap	Skill
-c	nro/aq	SkillInfoPaint
-c	nro/ar	SkillPaint
-c	nro/as	SkillTemplate
-c	nro/at	SmallImage
-c	nro/au	SplashScr
-c	nro/av	TField
-c	nro/aw	TileMap
-c	nro/ax	TransportScr
-c	nro/ay	Waypoint
-c	nro/az	mFont
-c	nro/bC	Sender
-c	nro/bD	SmallDart
-c	nro/bE	PopUpYesNo
-c	nro/bF	Member
-c	nro/bG	EffectChar
-c	nro/bH	Info_RadaScr
-c	nro/bI	Small
-c	nro/bJ	Clan
-c	nro/bK	SkillOptionTemplate
-c	nro/bL	PKFlag
-c	nro/bM	EffectInfoPaint
-c	nro/bN	ClientInput
-c	nro/bO	ClanObject
-c	nro/bP	InputDlg
-c	nro/bQ	mSystem
-c	nro/bS	Dialog
-c	nro/bT	Skills
-c	nro/bU	TopInfo
-c	nro/bW	ImageSource
-c	nro/bX	Hint
-c	nro/bY	PartImage
-c	nro/bZ	ImageInfo
-c	nro/ba	NapTien
-c	nro/bb	ScrollResult
-c	nro/bc	BigBoss
-c	nro/be	InfoPhuBan
-c	nro/bf	StaticObj
-c	nro/bg	NewBoss
-c	nro/bh	Line
-c	nro/bi	Teleport
-c	nro/bj	ItemObject
-c	nro/bk	EffectCharPaint
-c	nro/bm	Frame
-c	nro/bo	EffectPaint
-c	nro/bp	BigBoss2
-c	nro/bq	ISession
-c	nro/br	Effect2
-c	nro/bs	TCanvas
-c	nro/bt	EffectManager
-c	nro/bv	PetFollow
-c	nro/bw	MapTemplate
-c	nro/bx	ItemTemplates
-c	nro/by	Arrow
-c	nro/bz	TabClanIcon
-c	nro/cA	Info
-c	nro/cB	InfoDlg
-c	nro/cC	InfoItem
-c	nro/cD	InfoMe
-c	nro/cE	Item
-c	nro/cF	ItemMap
-c	nro/cG	ItemOption
-c	nro/cH	ItemOptionTemplate
-c	nro/cI	ItemTemplate
-c	nro/cJ	ItemTime
-c	nro/cK	LoginScr
-c	nro/cL	MagicTree
-c	nro/cM	Menu
-c	nro/cN	Message
-c	nro/cO	Mob
-c	nro/cQ	MobTemplate
-c	nro/cR	MovePoint
-c	nro/cS	MyHashTable
-c	nro/cT	MyVector
-c	nro/cU	NClass
-c	nro/cV	NinjaUtil
-c	nro/cW	Npc
-c	nro/ca	Arrowpaint
-c	nro/cb	BackgroudEffect
-c	nro/cc	BallInfo
-c	nro/cd	BgItem
-c	nro/ce	Char
-c	nro/cf	ChatTextField
-c	nro/cg	ChooseCharScr
-c	nro/ch	ClanMessage
-c	nro/ci	Command
-c	nro/cj	Controller
-c	nro/ck	CrackBallScr
-c	nro/cm	DartInfo
-c	nro/cn	EffecMn
-c	nro/co	Effect
-c	nro/cp	EffectData
-c	nro/cq	Effect_End
-c	nro/cr	FrameImage
-c	nro/cs	GameCanvas
-c	nro/ct	GamePad
-c	nro/cu	GameScr
-c	nro/cv	IActionListener
-c	nro/cw	IChatable
-c	nro/cx	IMapObject
-c	nro/cz	ImgByName
+# Class values may carry a package (nro/net/Service). nro/hero69 becomes nro/TaiptMidlet, the MIDlet-1 class in the manifest.
+c	nro/Z	nro/model/NpcTemplate
+c	nro/aA	nro/gfx/mGraphics
+c	nro/aB	nro/screen/mScreen
+c	nro/aC	nro/screen/MoneyCharge
+c	nro/aD	nro/effect/FireWorkMn
+c	nro/aE	nro/ui/ChatPopup
+c	nro/aF	nro/ui/TextInfo
+c	nro/aG	nro/effect/MonsterDart
+c	nro/aH	nro/net/Controller2
+c	nro/aI	nro/gfx/ClanImage
+c	nro/aJ	nro/model/Mabu
+c	nro/aK	nro/model/BachTuoc
+c	nro/aL	nro/model/Archivement
+c	nro/aM	nro/util/mResources
+c	nro/aO	nro/net/mSocket
+c	nro/aP	nro/model/GameInfo
+c	nro/aQ	nro/ui/MsgDlg
+c	nro/aR	nro/map/Position
+c	nro/aS	nro/model/PlayerData
+c	nro/aU	nro/screen/RegisterScreen
+c	nro/aV	nro/effect/PlayerDart
+c	nro/aW	nro/gfx/MainImage
+c	nro/aY	nro/gfx/SoundMn
+c	nro/aa	nro/ui/Paint
+c	nro/ab	nro/ui/Panel
+c	nro/ad	nro/gfx/Point
+c	nro/ae	nro/ui/PopUp
+c	nro/af	nro/screen/RadarScr
+c	nro/ag	nro/util/Res
+c	nro/ah	nro/util/Rms
+c	nro/ai	nro/ui/Scroll
+c	nro/aj	nro/screen/CreateCharScr
+c	nro/ak	nro/effect/ServerEffect
+c	nro/al	nro/screen/ServerListScreen
+c	nro/an	nro/net/Service
+c	nro/ao	nro/net/Session_ME
+c	nro/ap	nro/model/Skill
+c	nro/aq	nro/effect/SkillInfoPaint
+c	nro/ar	nro/effect/SkillPaint
+c	nro/as	nro/model/SkillTemplate
+c	nro/at	nro/gfx/SmallImage
+c	nro/au	nro/screen/SplashScr
+c	nro/av	nro/ui/TField
+c	nro/aw	nro/map/TileMap
+c	nro/ax	nro/screen/TransportScr
+c	nro/ay	nro/map/Waypoint
+c	nro/az	nro/gfx/mFont
+c	nro/bC	nro/net/Sender
+c	nro/bD	nro/effect/SmallDart
+c	nro/bE	nro/ui/PopUpYesNo
+c	nro/bF	nro/model/Member
+c	nro/bG	nro/effect/EffectChar
+c	nro/bH	nro/screen/Info_RadaScr
+c	nro/bI	nro/gfx/Small
+c	nro/bJ	nro/model/Clan
+c	nro/bK	nro/model/SkillOptionTemplate
+c	nro/bL	nro/model/PKFlag
+c	nro/bM	nro/effect/EffectInfoPaint
+c	nro/bN	nro/screen/ClientInput
+c	nro/bO	nro/model/ClanObject
+c	nro/bP	nro/ui/InputDlg
+c	nro/bQ	nro/util/mSystem
+c	nro/bS	nro/ui/Dialog
+c	nro/bT	nro/model/Skills
+c	nro/bU	nro/model/TopInfo
+c	nro/bW	nro/gfx/ImageSource
+c	nro/bX	nro/ui/Hint
+c	nro/bY	nro/gfx/PartImage
+c	nro/bZ	nro/gfx/ImageInfo
+c	nro/ba	nro/model/NapTien
+c	nro/bb	nro/ui/ScrollResult
+c	nro/bc	nro/model/BigBoss
+c	nro/be	nro/model/InfoPhuBan
+c	nro/bf	nro/util/StaticObj
+c	nro/bg	nro/model/NewBoss
+c	nro/bh	nro/gfx/Line
+c	nro/bi	nro/map/Teleport
+c	nro/bj	nro/model/ItemObject
+c	nro/bk	nro/effect/EffectCharPaint
+c	nro/bm	nro/effect/Frame
+c	nro/bo	nro/effect/EffectPaint
+c	nro/bp	nro/model/BigBoss2
+c	nro/bq	nro/net/ISession
+c	nro/br	nro/effect/Effect2
+c	nro/bs	nro/TCanvas
+c	nro/bt	nro/effect/EffectManager
+c	nro/bv	nro/mod/auto/PetFollow
+c	nro/bw	nro/map/MapTemplate
+c	nro/bx	nro/model/ItemTemplates
+c	nro/by	nro/effect/Arrow
+c	nro/bz	nro/ui/TabClanIcon
+c	nro/cA	nro/ui/Info
+c	nro/cB	nro/ui/InfoDlg
+c	nro/cC	nro/model/InfoItem
+c	nro/cD	nro/ui/InfoMe
+c	nro/cE	nro/model/Item
+c	nro/cF	nro/model/ItemMap
+c	nro/cG	nro/model/ItemOption
+c	nro/cH	nro/model/ItemOptionTemplate
+c	nro/cI	nro/model/ItemTemplate
+c	nro/cJ	nro/model/ItemTime
+c	nro/cK	nro/screen/LoginScr
+c	nro/cL	nro/model/MagicTree
+c	nro/cM	nro/ui/Menu
+c	nro/cN	nro/net/Message
+c	nro/cO	nro/model/Mob
+c	nro/cQ	nro/model/MobTemplate
+c	nro/cR	nro/map/MovePoint
+c	nro/cS	nro/util/MyHashTable
+c	nro/cT	nro/util/MyVector
+c	nro/cU	nro/model/NClass
+c	nro/cV	nro/util/NinjaUtil
+c	nro/cW	nro/model/Npc
+c	nro/ca	nro/effect/Arrowpaint
+c	nro/cb	nro/effect/BackgroudEffect
+c	nro/cc	nro/model/BallInfo
+c	nro/cd	nro/map/BgItem
+c	nro/ce	nro/model/Char
+c	nro/cf	nro/ui/ChatTextField
+c	nro/cg	nro/screen/ChooseCharScr
+c	nro/ch	nro/model/ClanMessage
+c	nro/ci	nro/ui/Command
+c	nro/cj	nro/net/Controller
+c	nro/ck	nro/screen/CrackBallScr
+c	nro/cm	nro/effect/DartInfo
+c	nro/cn	nro/effect/EffecMn
+c	nro/co	nro/effect/Effect
+c	nro/cp	nro/effect/EffectData
+c	nro/cq	nro/effect/Effect_End
+c	nro/cr	nro/gfx/FrameImage
+c	nro/cs	nro/GameCanvas
+c	nro/ct	nro/ui/GamePad
+c	nro/cu	nro/screen/GameScr
+c	nro/cv	nro/ui/IActionListener
+c	nro/cw	nro/ui/IChatable
+c	nro/cx	nro/model/IMapObject
+c	nro/cz	nro/gfx/ImgByName
 f	nro/Z	a	Ljava/lang/String;	name
 f	nro/Z	a	[[Ljava/lang/String;	menu
 f	nro/Z	bB	I	headId
@@ -1571,9 +1571,9 @@ f	nro/ah	P	Ljava/lang/String;	rmsCheck
 m	nro/ah	Z	()V	clearAll
 m	nro/ah	e	(Ljava/lang/String;)Ljava/lang/String;	loadResourceText
 m	nro/ah	a	(Ljava/lang/String;)Ljava/io/InputStream;	getResourceStream
-c	nro/Y	XorCipher
+c	nro/Y	nro/util/XorCipher
 m	nro/Y	b	(Ljava/lang/String;)Ljava/lang/String;	xorHunghero
-c	nro/T	AutoChat
+c	nro/T	nro/mod/auto/AutoChat
 f	nro/T	bu	I	chatIndex
 f	nro/T	n	J	lastChatTime
 f	nro/T	u	Z	isWaiting
@@ -1582,7 +1582,7 @@ f	nro/T	ao	Z	isEnabled
 m	nro/T	e	(I)V	startDelay
 m	nro/T	bE	()V	update
 m	nro/T	c	()Z	isDelayRunning
-c	nro/di	BuffDauSetupForm
+c	nro/di	nro/mod/form/BuffDauSetupForm
 f	nro/di	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/di	b	Ljava/io/ByteArrayInputStream;	byteIn
 f	nro/di	c	Ljava/io/DataInputStream;	dataIn
@@ -1600,7 +1600,7 @@ f	nro/di	v	Ljavax/microedition/lcdui/TextField;	tfPetStamina
 f	nro/di	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/di	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/di	iJ	()V	show
-c	nro/g	PetHelper
+c	nro/g	nro/mod/auto/PetHelper
 f	nro/g	i	Z	isPetCalled
 f	nro/g	l	I	petCallAttackMode
 f	nro/g	m	I	lockX
@@ -1615,7 +1615,7 @@ m	nro/g	x	()V	updateAttackOnPetCall
 m	nro/g	y	()V	openPetPanel
 m	nro/g	a	()Lnro/cT;	getMyCharVector
 m	nro/g	z	()V	updateLockPosition
-c	nro/dc	AutoOnOffSetupForm
+c	nro/dc	nro/mod/form/AutoOnOffSetupForm
 f	nro/dc	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/dc	b	Ljava/io/ByteArrayInputStream;	byteIn
 f	nro/dc	c	Ljava/io/DataInputStream;	dataIn
@@ -1631,7 +1631,7 @@ f	nro/dc	g	Ljavax/microedition/lcdui/TextField;	tfOnMinute
 f	nro/dc	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/dc	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dc	ix	()V	show
-c	nro/t	ChatCommandMenu
+c	nro/t	nro/mod/ChatCommandMenu
 f	nro/t	E	Z	isShow
 f	nro/t	X	I	scrollTop
 f	nro/t	U	I	maxVisibleLines
@@ -1647,7 +1647,7 @@ m	nro/t	ak	()V	resetSelection
 m	nro/t	b	(I)Z	keyPress
 m	nro/t	d	(Ljava/lang/String;)V	executeCommand
 m	nro/t	b	(Ljava/lang/String;)Z	hasPlaceholderX
-c	nro/l	AutoSkillExecutor
+c	nro/l	nro/mod/auto/AutoSkillExecutor
 f	nro/l	G	I	restoreSkillDelay
 f	nro/l	H	I	restoreAfterTtnlDelay
 f	nro/l	n	J	delayStartTime
@@ -1670,7 +1670,7 @@ m	nro/l	c	()Z	isDelayRunning
 m	nro/l	P	()V	restoreSkillAfterTtnlIfDue
 m	nro/l	Q	()V	updateAutoSkill
 m	nro/l	R	()V	updateAutoTtnl
-c	nro/da	AutoChatSetupForm
+c	nro/da	nro/mod/form/AutoChatSetupForm
 f	nro/da	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/da	b	Ljava/io/ByteArrayInputStream;	byteIn
 f	nro/da	c	Ljava/io/DataInputStream;	dataIn
@@ -1683,13 +1683,13 @@ f	nro/da	d	Ljavax/microedition/lcdui/TextField;	tfDelay
 f	nro/da	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/da	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/da	it	()V	show
-c	nro/q	BossInfo
+c	nro/q	nro/mod/auto/BossInfo
 f	nro/q	b	Ljava/lang/String;	bossName
 f	nro/q	c	Ljava/lang/String;	mapName
 f	nro/q	v	J	time
 m	nro/q	a	(Lnro/ce;)Z	isBossChar
 m	nro/q	a	(Ljava/lang/String;)Z	isWatchedBoss
-c	nro/V	AutoFlag
+c	nro/V	nro/mod/auto/AutoFlag
 f	nro/V	n	J	delayStartTime
 f	nro/V	u	Z	isDelaying
 f	nro/V	aq	Z	isEnabled
@@ -1698,21 +1698,21 @@ m	nro/V	e	()Z	hasFlaggedPlayerInMap
 m	nro/V	e	(I)V	startDelay
 m	nro/V	bI	()V	update
 m	nro/V	c	()Z	isDelayRunning
-c	nro/j	AutoUpPotential
+c	nro/j	nro/mod/auto/AutoUpPotential
 f	nro/j	p	Z	isRunning
 f	nro/j	D	I	statType
 f	nro/j	E	I	upCount
 m	nro/j	b	(Ljava/lang/String;)V	checkStopMessage
-c	nro/s	AutoPetBean
+c	nro/s	nro/mod/auto/AutoPetBean
 f	nro/s	I	I	delayMs
 f	nro/s	u	Z	isDelaying
 f	nro/s	n	J	delayStartTime
 m	nro/s	e	(I)V	startDelay
 m	nro/s	c	()Z	isDelayRunning
 m	nro/s	ah	()V	update
-c	nro/ac	Part
+c	nro/ac	nro/gfx/Part
 f	nro/ac	a	[Lnro/bY;	pi
-c	nro/X	AutoUseBuffItems
+c	nro/X	nro/mod/auto/AutoUseBuffItems
 f	nro/X	H	Ljava/lang/String;	itemConfigList
 f	nro/X	as	Z	isUnused
 f	nro/X	at	Z	isAutoGiapXen
@@ -1735,7 +1735,7 @@ m	nro/X	bN	()V	updateItemConfigList
 m	nro/X	e	(I)V	startDelay
 m	nro/X	bO	()V	updateAutoNho
 m	nro/X	bP	()V	updateAutoPorata
-c	nro/dk	FilterItemSetupForm
+c	nro/dk	nro/mod/form/FilterItemSetupForm
 f	nro/dk	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/dk	b	Ljava/io/ByteArrayInputStream;	byteIn
 f	nro/dk	c	Ljava/io/DataInputStream;	dataIn
@@ -1749,7 +1749,7 @@ f	nro/dk	B	Ljavax/microedition/lcdui/TextField;	tfFreeSlots
 f	nro/dk	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/dk	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dk	iN	()V	show
-c	nro/cY	AttackBossSetupForm
+c	nro/cY	nro/mod/form/AttackBossSetupForm
 f	nro/cY	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/cY	b	Ljava/io/ByteArrayInputStream;	byteIn
 f	nro/cY	c	Ljava/io/DataInputStream;	dataIn
@@ -1764,11 +1764,11 @@ f	nro/cY	a	Ljavax/microedition/lcdui/TextField;	tfBossHp
 f	nro/cY	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/cY	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/cY	ip	()V	show
-c	nro/C	CustomBackground
+c	nro/C	nro/mod/auto/CustomBackground
 f	nro/C	a	Ljavax/microedition/lcdui/Image;	bgImage
 m	nro/C	b	(Lnro/aA;)V	paint
 m	nro/C	az	()V	loadImage
-c	nro/aN	ServerEffect2
+c	nro/aN	nro/effect/ServerEffect2
 f	nro/aN	n	S	loopCount
 f	nro/aN	ak	J	endTime
 f	nro/aN	a	Lnro/bk;	eff
@@ -2349,7 +2349,7 @@ m	nro/cj	n	(Lnro/cN;)V	readOpt
 m	nro/cj	a	(Z)V	onConnectOK
 m	nro/cj	b	(Z)V	onConnectionFail
 m	nro/cj	d	(Z)V	onDisconnected
-c	nro/cy	IMessageHandler
+c	nro/cy	nro/net/IMessageHandler
 m	nro/cy	a	(Z)V	onConnectOK
 m	nro/cy	b	(Z)V	onConnectionFail
 m	nro/cy	d	(Z)V	onDisconnected
@@ -2457,22 +2457,22 @@ m	nro/bz	X	(Lnro/aA;)V	paint
 m	nro/bz	Z	()V	hide
 m	nro/bz	c	(Z)V	show
 f	nro/bz	dq	I	selectIndex
-c	nro/bn	ConnectTimeoutTask
+c	nro/bn	nro/net/ConnectTimeoutTask
 f	nro/bn	a	Lnro/bd;	connector
-c	nro/y	AutoDropFilteredItems
+c	nro/y	nro/mod/auto/AutoDropFilteredItems
 m	nro/y	as	()V	useListedBagItems
-c	nro/p	AutoJoinZone
+c	nro/p	nro/mod/auto/AutoJoinZone
 f	nro/p	u	J	startTime
 f	nro/p	O	I	targetZoneId
 f	nro/p	D	Z	isActive
 f	nro/p	P	I	mapId
 m	nro/p	ab	()V	update
 m	nro/p	f	(I)V	toggle
-c	nro/bu	AutoCrackBallTask
+c	nro/bu	nro/mod/auto/AutoCrackBallTask
 f	nro/bu	a	Lnro/ck;	crackBallScr
 f	nro/bu	bC	I	step
 f	nro/bu	bj	Z	isFinished
-c	nro/u	ModSettingInput
+c	nro/u	nro/mod/ModSettingInput
 f	nro/u	j	Ljava/lang/String;	strSpeedChar
 f	nro/u	m	Ljava/lang/String;	strSpeedGame
 f	nro/u	l	Ljava/lang/String;	strColorBg
@@ -2487,7 +2487,7 @@ m	nro/u	Z	()V	closeIfModInput
 m	nro/u	a	(Ljava/lang/String;Ljava/lang/String;I)V	openInput
 m	nro/u	am	()V	resetChatField
 m	nro/u	c	(Ljava/lang/String;)Z	handleInput
-c	nro/P	BossNotify
+c	nro/P	nro/mod/auto/BossNotify
 f	nro/P	c	Lnro/cT;	listBoss
 m	nro/P	a	(Ljava/lang/String;)[Ljava/lang/String;	parseBossMessage
 m	nro/P	b	(J)Ljava/lang/String;	formatElapsed
@@ -2498,7 +2498,7 @@ m	nro/P	f	(Ljava/lang/String;)V	onServerChat
 m	nro/P	g	(Ljava/lang/String;)V	addBossFromMessage
 m	nro/P	g	(Lnro/aA;)V	paint
 m	nro/P	h	(Ljava/lang/String;)V	addBossNotice
-c	nro/cZ	AutoSwitchTargetSetupForm
+c	nro/cZ	nro/mod/form/AutoSwitchTargetSetupForm
 f	nro/cZ	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/cZ	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/cZ	c	Ljava/io/DataInputStream;	dis
@@ -2513,7 +2513,7 @@ f	nro/cZ	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/cZ	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/cZ	ir	()V	show
 m	nro/cZ	is	()V	initObfKeys
-c	nro/df	AutoSkillSetupForm
+c	nro/df	nro/mod/form/AutoSkillSetupForm
 f	nro/df	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/df	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/df	c	Ljava/io/DataInputStream;	dis
@@ -2530,7 +2530,7 @@ f	nro/df	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/df	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/df	iD	()V	show
 m	nro/df	iE	()V	initObfKeys
-c	nro/k	AutoPean
+c	nro/k	nro/mod/auto/AutoPean
 f	nro/k	q	Z	isAutoHarvest
 f	nro/k	m	J	lastRequestTime
 f	nro/k	r	Z	isAutoDonate
@@ -2538,7 +2538,7 @@ f	nro/k	s	Z	isAutoRequest
 m	nro/k	J	()V	autoHarvest
 m	nro/k	L	()V	autoRequest
 m	nro/k	M	()V	autoDonate
-c	nro/z	GoBack
+c	nro/z	nro/mod/auto/GoBack
 f	nro/z	af	I	savedMapId
 f	nro/z	ah	I	savedZoneId
 f	nro/z	B	J	lastActionTime
@@ -2546,7 +2546,7 @@ f	nro/z	I	Z	isGoingBack
 f	nro/z	E	J	lastXmapTime
 f	nro/z	J	Z	isEnabled
 m	nro/z	ab	()V	update
-c	nro/N	HideObjects
+c	nro/N	nro/mod/auto/HideObjects
 f	nro/N	ag	Z	hideChar
 f	nro/N	ai	Z	hideMob
 f	nro/N	af	Z	hideItem
@@ -2557,7 +2557,7 @@ f	nro/N	ae	Z	hideTdhs
 m	nro/N	br	()V	clearItemMap
 m	nro/N	bs	()V	clearMobs
 m	nro/N	bt	()V	clearOtherChars
-c	nro/J	XmapStep
+c	nro/J	nro/mod/xmap/XmapStep
 f	nro/J	o	[I	rightWaypointPos
 f	nro/J	i	[I	leftWaypointPos
 f	nro/J	r	[I	centerWaypointPos
@@ -2729,7 +2729,7 @@ m	nro/bs	dj	()V	update
 m	nro/bs	h	(II)V	onRelease
 m	nro/bs	w	()I	getHeightz
 m	nro/bs	x	()I	getWidthz
-c	nro/a	PathFinder
+c	nro/a	nro/mod/xmap/PathFinder
 f	nro/a	a	I	OBF_KEY
 f	nro/a	a	[I	obfKeys
 m	nro/a	a	()V	initObfKeys
@@ -2739,7 +2739,7 @@ m	nro/a	a	(IIII)Z	hasLineOfSight
 m	nro/a	a	(IIII)D	distance
 m	nro/a	a	(IIII)Lnro/cT;	findPath
 m	nro/a	b	(II)Z	isSolidAt
-c	nro/K	PathNode
+c	nro/K	nro/mod/xmap/PathNode
 f	nro/K	bh	I	OBF_KEY
 f	nro/K	Z	[I	obfKeys
 m	nro/K	bl	()V	initObfKeys
@@ -2749,7 +2749,7 @@ f	nro/K	a	D	hCost
 f	nro/K	a	Lnro/K;	parent
 f	nro/K	b	D	gCost
 m	nro/K	a	()D	fCost
-c	nro/U	AutoExitOnPetPower
+c	nro/U	nro/mod/auto/AutoExitOnPetPower
 f	nro/U	bv	I	OBF_KEY
 f	nro/U	aj	[I	obfKeys
 m	nro/U	bG	()V	initObfKeys
@@ -2760,14 +2760,14 @@ f	nro/U	ap	Z	isEnabled
 m	nro/U	bF	()V	update
 m	nro/U	c	()Z	isDelaying
 m	nro/U	e	(I)V	startDelay
-c	nro/aX	XorImageLoader
+c	nro/aX	nro/gfx/XorImageLoader
 f	nro/aX	eZ	I	OBF_KEY
 f	nro/aX	cf	[I	obfKeys
 m	nro/aX	eT	()V	initObfKeys
 f	nro/aX	j	[B	xorKey
 f	nro/aX	bH	I	keyIndex
 m	nro/aX	a	(Ljava/lang/String;)Ljavax/microedition/lcdui/Image;	loadImage
-c	nro/o	AutoTDLT
+c	nro/o	nro/mod/auto/AutoTDLT
 f	nro/o	N	I	OBF_KEY
 f	nro/o	C	[I	obfKeys
 m	nro/o	ac	()V	initObfKeys
@@ -2782,7 +2782,7 @@ m	nro/o	b	()I	getTdltMinutesLeft
 m	nro/o	aa	()V	startBuyThread
 m	nro/o	ab	()V	update
 m	nro/o	a	(Lnro/cE;)I	getOption1Param
-c	nro/dh	BackgroundSetupForm
+c	nro/dh	nro/mod/form/BackgroundSetupForm
 f	nro/dh	kf	I	OBF_KEY
 f	nro/dh	fL	[I	obfKeys
 m	nro/dh	iI	()V	initObfKeys
@@ -2797,7 +2797,7 @@ f	nro/dh	r	Ljavax/microedition/lcdui/TextField;	tfImagePath
 f	nro/dh	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/dh	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dh	iH	()V	show
-c	nro/de	AutoPorataSetupForm
+c	nro/de	nro/mod/form/AutoPorataSetupForm
 f	nro/de	kc	I	OBF_KEY
 f	nro/de	fI	[I	obfKeys
 m	nro/de	iB	()V	initObfKeys
@@ -2814,7 +2814,7 @@ f	nro/de	m	Ljavax/microedition/lcdui/TextField;	tfDelayMillis
 f	nro/de	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/de	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/de	iC	()V	show
-c	nro/G	AvoidBoss
+c	nro/G	nro/mod/auto/AvoidBoss
 f	nro/G	aY	I	OBF_KEY
 f	nro/G	U	[I	obfKeys
 m	nro/G	aY	()V	initObfKeys
@@ -2826,7 +2826,7 @@ m	nro/G	a	()Lnro/ce;	findBossNearby
 m	nro/G	aX	()V	update
 m	nro/G	c	()Z	isDelaying
 m	nro/G	e	(I)V	startDelay
-c	nro/dj	RemoteControlSetupForm
+c	nro/dj	nro/mod/form/RemoteControlSetupForm
 f	nro/dj	kh	I	OBF_KEY
 f	nro/dj	fN	[I	obfKeys
 m	nro/dj	iL	()V	initObfKeys
@@ -2842,7 +2842,7 @@ f	nro/dj	y	Ljavax/microedition/lcdui/TextField;	tfUserId
 f	nro/dj	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/dj	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dj	iM	()V	show
-c	nro/B	BossZoneScanner
+c	nro/B	nro/mod/auto/BossZoneScanner
 f	nro/B	al	I	OBF_KEY
 f	nro/B	P	[I	obfKeys
 m	nro/B	ay	()V	initObfKeys
@@ -2861,7 +2861,7 @@ m	nro/B	a	()Lnro/ce;	findTargetBoss
 m	nro/B	ax	()V	update
 m	nro/B	c	()Z	isDelaying
 m	nro/B	e	(I)V	startDelay
-c	nro/cl	SelectCharScr
+c	nro/cl	nro/screen/SelectCharScr
 f	nro/cl	aJ	Z	isDisconnected
 f	nro/cl	cu	I	charYOffset
 f	nro/cl	dz	[I	tileIdByGender
@@ -3548,7 +3548,7 @@ f	nro/aY	b	F	volume
 m	nro/aY	a	()Lnro/aY;	gI
 m	nro/aY	dg	()V	backToRegister
 m	nro/aY	eX	()V	CaseSizeScr
-c	nro/do	XmapSetupForm
+c	nro/do	nro/mod/form/XmapSetupForm
 f	nro/do	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/do	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/do	c	Ljava/io/DataInputStream;	dis
@@ -3560,7 +3560,7 @@ f	nro/do	a	Ljavax/microedition/lcdui/Form;	form
 f	nro/do	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/do	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/do	iW	()V	show
-c	nro/cP	MobCapcha
+c	nro/cP	nro/model/MobCapcha
 f	nro/cP	be	Ljavax/microedition/lcdui/Image;	imgMob
 f	nro/cP	bV	I	delay
 f	nro/cP	di	I	cmvy
@@ -3577,7 +3577,7 @@ f	nro/cP	dO	I	dir
 f	nro/cP	cJ	I	cmtoX
 f	nro/cP	dn	I	cmvx
 m	nro/cP	b	(Lnro/aA;II)V	paint
-c	nro/M	FarmStats
+c	nro/M	nro/mod/FarmStats
 f	nro/M	T	J	startPower
 f	nro/M	R	J	startPetPower
 f	nro/M	U	J	startGold
@@ -3585,7 +3585,7 @@ f	nro/M	S	J	startTime
 m	nro/M	a	(J)Ljava/lang/String;	formatDuration
 m	nro/M	bo	()V	reset
 m	nro/M	a	(Lnro/aA;II)I	paint
-c	nro/h	AutoPick
+c	nro/h	nro/mod/auto/AutoPick
 f	nro/h	a	[Lnro/cF;	items
 f	nro/h	u	[I	pickAttempts
 f	nro/h	l	Z	isAutoPick
@@ -3597,7 +3597,7 @@ m	nro/h	a	(S)I	countItemInBag
 m	nro/h	A	()V	sortItemsByDistance
 m	nro/h	B	()V	update
 m	nro/h	a	(Lnro/cF;)I	distanceTo
-c	nro/dg	AutoTDLTSetupForm
+c	nro/dg	nro/mod/form/AutoTDLTSetupForm
 f	nro/dg	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/dg	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/dg	c	Ljava/io/DataInputStream;	dis
@@ -3609,7 +3609,7 @@ f	nro/dg	q	Ljavax/microedition/lcdui/TextField;	tfTimes
 f	nro/dg	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/dg	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dg	iG	()V	show
-c	nro/bB	FireWorkEff
+c	nro/bB	nro/effect/FireWorkEff
 f	nro/bB	b	Ljava/util/Random;	rd
 f	nro/bB	g	Ljava/util/Vector;	fireWorks
 f	nro/bB	bb	[I	trailX
@@ -3626,10 +3626,10 @@ f	nro/bB	bF	I	y
 f	nro/bB	bD	I	angle
 m	nro/bB	C	(Lnro/aA;)V	paint
 m	nro/bB	Z	()V	launch
-c	nro/bV	MessageCollector
+c	nro/bV	nro/net/MessageCollector
 f	nro/bV	c	Lnro/ao;	session
 m	nro/bV	b	(Lnro/cN;)V	getKey
-c	nro/dm	ProxySetupForm
+c	nro/dm	nro/mod/form/ProxySetupForm
 f	nro/dm	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/dm	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/dm	c	Ljava/io/DataInputStream;	dis
@@ -3644,19 +3644,19 @@ f	nro/dm	F	Ljavax/microedition/lcdui/TextField;	tfPassword
 f	nro/dm	a	Ljavax/microedition/lcdui/Command;	cmdSave
 f	nro/dm	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dm	iT	()V	show
-c	nro/bd	NetworkInit
+c	nro/bd	nro/net/NetworkInit
 f	nro/bd	c	Lnro/ao;	session
 f	nro/bd	gt	Ljava/lang/String;	host
 f	nro/bd	bB	I	port
-c	nro/bR	TextBoxListener
+c	nro/bR	nro/ui/TextBoxListener
 f	nro/bR	i	Lnro/av;	tField
 f	nro/bR	a	Ljavax/microedition/lcdui/TextBox;	textBox
-c	nro/n	BlackScreenCanvas
+c	nro/n	nro/mod/BlackScreenCanvas
 f	nro/n	y	Z	isShowing
 f	nro/n	a	Ljava/lang/String;	message
 f	nro/n	r	J	savedDelay
 m	nro/n	Z	()V	show
-c	nro/A	AutoHealNamek
+c	nro/A	nro/mod/auto/AutoHealNamek
 f	nro/A	n	J	delayStart
 f	nro/A	I	I	delayTime
 f	nro/A	u	Z	isDelaying
@@ -3665,10 +3665,10 @@ m	nro/A	c	()Z	checkDelay
 m	nro/A	e	(I)V	setDelay
 m	nro/A	aw	()V	update
 m	nro/A	b	(Lnro/ce;)V	healChar
-c	nro/w	ChatCommandItem
+c	nro/w	nro/mod/ChatCommandItem
 f	nro/w	n	Ljava/lang/String;	text
 f	nro/w	a	[Ljava/lang/String;	lines
-c	nro/d	AutoReconnect
+c	nro/d	nro/mod/auto/AutoReconnect
 f	nro/d	g	I	delayLogin
 f	nro/d	d	I	waitCount
 f	nro/d	f	I	lastZoneId
@@ -3678,7 +3678,7 @@ f	nro/d	h	I	lastMapId
 m	nro/d	g	()V	resetToLogin
 m	nro/d	b	()Z	updateLastZone
 m	nro/d	h	()V	relogin
-c	nro/dn	AddServerForm
+c	nro/dn	nro/mod/form/AddServerForm
 f	nro/dn	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/dn	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/dn	c	Ljava/io/DataInputStream;	dis
@@ -3853,7 +3853,7 @@ m	nro/al	cE	()V	loadIP
 m	nro/al	dz	()V	initIntTable
 m	nro/al	cC	()V	loginSelectedServer
 m	nro/al	co	()V	initCommand
-c	nro/i	AutoTanSat
+c	nro/i	nro/mod/auto/AutoTanSat
 f	nro/i	b	Ljava/util/Vector;	pendingSkillIds
 f	nro/i	n	Z	skillsLoaded
 f	nro/i	z	I	lastSkillTemplateId
@@ -3884,7 +3884,7 @@ m	nro/i	G	()V	loadAutoSkills
 m	nro/i	b	(Lnro/cO;)V	toggleMobName
 m	nro/i	H	()V	saveAutoSkills
 m	nro/i	a	(Lnro/ap;)V	markSkillUsed
-c	nro/e	XMap
+c	nro/e	nro/mod/xmap/XMap
 f	nro/e	b	Ljava/util/Hashtable;	mapLinks
 f	nro/e	a	Ljava/util/Hashtable;	planetMaps
 f	nro/e	e	[I	mapsNamek
@@ -3929,7 +3929,7 @@ m	nro/e	a	(I)[I	findPathFromCurrentMap
 m	nro/e	r	()V	finish
 m	nro/e	c	(I)V	start
 m	nro/e	c	([I)Z	isInvalidPath
-c	nro/F	HeroMenu
+c	nro/F	nro/mod/TaiptMenu
 f	nro/F	D	Ljava/lang/String;	panelTitle
 f	nro/F	aV	I	stopXmapW
 f	nro/F	aW	I	stopXmapH
@@ -3968,7 +3968,7 @@ m	nro/F	aT	()V	showMainMenu
 m	nro/F	aU	()V	showDisplayMenu
 m	nro/F	aV	()V	showAutoBeanMenu
 m	nro/F	aW	()V	showCustomizeMenu
-c	nro/E	HeroMod
+c	nro/E	nro/mod/TaiptMod
 f	nro/E	a	Lnro/dg;	tdltSettings
 f	nro/E	aM	I	tanSatRange
 f	nro/E	R	Z	hotkeyEnabled
@@ -4119,7 +4119,7 @@ m	nro/bC	fI	()V	initObfMarkerSender
 f	nro/bA	fF	I	OBF_MARKER_EFFECT_TEMPLATE
 f	nro/bA	cT	[I	obfMarkerEffectTemplate
 m	nro/bA	fG	()V	initObfMarkerEffectTemplate
-c	nro/bA	EffectTemplate
+c	nro/bA	nro/effect/EffectTemplate
 f	nro/aI	bC	I	ID
 f	nro/aI	bF	I	xu
 f	nro/bO	bC	I	clanID
@@ -4191,7 +4191,7 @@ f	nro/bE	G	Lnro/ci;	cmdYes
 f	nro/bE	bD	I	Y
 f	nro/bE	cJ	I	dem
 m	nro/bE	fK	()V	update
-c	nro/L	ModInfoOverlay
+c	nro/L	nro/mod/ModInfoOverlay
 f	nro/L	Z	Z	showMasterInfo
 f	nro/L	ac	Z	showPetInfo
 f	nro/L	aa	Z	showBossNotice
@@ -4213,7 +4213,7 @@ m	nro/L	f	(Lnro/aA;)V	paintModInfo
 f	nro/L	bj	I	OBF_MARKER_MOD_INFO_OVERLAY
 f	nro/L	aa	[I	obfMarkerModInfoOverlay
 m	nro/L	bm	()V	initObfMarkerModInfoOverlay
-c	nro/H	ModNotice
+c	nro/H	nro/mod/ModNotice
 f	nro/H	G	Ljava/lang/String;	NOTICE_URL_FROM_ICON
 f	nro/H	E	Ljava/lang/String;	NOTICE_FALLBACK_URL
 f	nro/H	e	Ljava/util/Vector;	noticeLines
@@ -4228,7 +4228,7 @@ m	nro/H	e	(Ljava/lang/String;)V	showNoticePopup
 f	nro/H	aZ	I	OBF_MARKER_MOD_NOTICE
 f	nro/H	V	[I	obfMarkerModNotice
 m	nro/H	ba	()V	initObfMarkerModNotice
-c	nro/S	FirebaseRemoteControl
+c	nro/S	nro/mod/FirebaseRemoteControl
 f	nro/S	P	J	lastStartTime
 f	nro/S	a	Z	running
 m	nro/S	a	(Ljava/io/InputStream;Ljava/io/OutputStream;Ljavax/microedition/io/HttpConnection;)V	closeQuietly
@@ -4619,11 +4619,11 @@ f	nro/aM	gp	Ljava/lang/String;	fusion
 f	nro/aM	gq	Ljava/lang/String;	lowConfig
 m	nro/aM	a	(B)V	loadLanguague
 m	nro/aM	eC	()V	initObfMarkerMResources
-c	nro/aZ	T3
+c	nro/aZ	nro/util/T3
 f	nro/aZ	fb	I	OBF_MARKER_T3
 f	nro/aZ	ch	[I	obfMarkerT3
 m	nro/aZ	eZ	()V	initObfMarkerT3
-c	nro/m	AutoAttack
+c	nro/m	nro/mod/auto/AutoAttack
 f	nro/m	a	[J	lastSkillUseTimes
 f	nro/m	q	J	lastBossTeleportTime
 f	nro/m	w	Z	autoAttackBoss
@@ -4644,7 +4644,7 @@ m	nro/aT	eO	()V	initObfMarkerListScroller
 f	nro/r	S	I	OBF_MARKER_AUTO_USE_HP
 f	nro/r	F	[I	obfMarkerAutoUseHP
 m	nro/r	af	()V	initObfMarkerAutoUseHP
-c	nro/aT	ListScroller
+c	nro/aT	nro/ui/ListScroller
 f	nro/aT	bb	[I	pointerDownLastY
 f	nro/aT	cu	I	xPos
 f	nro/aT	di	I	yPos
@@ -4663,14 +4663,14 @@ f	nro/aT	dO	I	cmvy
 f	nro/aT	bw	Z	pointerIsDowning
 m	nro/aT	eM	()V	updateKey
 m	nro/aT	eN	()V	updateCamera
-c	nro/r	AutoMasterBean
+c	nro/r	nro/mod/auto/AutoMasterBean
 f	nro/r	I	I	delayMs
 f	nro/r	n	J	lastUseTime
 f	nro/r	u	Z	isDelaying
 m	nro/r	ag	()V	update
 m	nro/r	c	()Z	checkDelaying
 m	nro/r	e	(I)V	startDelay
-c	nro/f	AutoOnOff
+c	nro/f	nro/mod/auto/AutoOnOff
 m	nro/f	a	(Ljava/lang/String;)I	extractNumber
 m	nro/f	a	(Ljava/lang/String;)V	checkMaintenanceNotice
 m	nro/f	s	()V	updateAutoOff
@@ -4681,7 +4681,7 @@ m	nro/f	u	()V	initObfMarkerAutoOnOff
 f	nro/Q	bq	I	OBF_MARKER_AUTO_MOVE
 f	nro/Q	af	[I	obfMarkerAutoMove
 m	nro/Q	by	()V	initObfMarkerAutoMove
-c	nro/Q	AutoMove
+c	nro/Q	nro/mod/xmap/AutoMove
 f	nro/Q	e	Lnro/cT;	drawPath
 f	nro/Q	d	Lnro/cT;	startPath
 f	nro/Q	an	Z	isMoving
@@ -4693,7 +4693,7 @@ m	nro/Q	b	(Lnro/ay;)V	moveToWaypoint
 m	nro/Q	bo	()V	clearPath
 m	nro/Q	c	(II)V	moveTo
 m	nro/Q	c	(Lnro/cO;)V	moveToMob
-c	nro/c	AutoKaioken
+c	nro/c	nro/mod/auto/AutoKaioken
 f	nro/c	a	Lnro/cT;	targetMobIds
 f	nro/c	b	Z	autoKaioken
 f	nro/c	a	J	lastJumpTime
@@ -4703,7 +4703,7 @@ m	nro/c	f	()V	update
 f	nro/c	c	I	OBF_MARKER_AUTO_KAIOKEN
 f	nro/c	c	[I	obfMarkerAutoKaioken
 m	nro/c	e	()V	initObfMarkerAutoKaioken
-c	nro/dl	AutoPickSetupForm
+c	nro/dl	nro/mod/form/AutoPickSetupForm
 f	nro/dl	a	Ljavax/microedition/rms/RecordStore;	recordStore
 f	nro/dl	b	Ljava/io/ByteArrayInputStream;	byteIn
 f	nro/dl	c	Ljava/io/DataInputStream;	dataIn
@@ -4721,7 +4721,7 @@ f	nro/dl	b	Ljavax/microedition/lcdui/Command;	cmdCancel
 m	nro/dl	iP	()V	initObfMarkerAutoPickSettingsForm
 m	nro/dl	iQ	()V	show
 m	nro/dl	iR	()V	save
-c	nro/cX	SaveServerIpThread
+c	nro/cX	nro/mod/form/SaveServerIpThread
 f	nro/cX	b	Ljava/lang/String;	serverName
 f	nro/cX	gx	Ljava/lang/String;	host
 f	nro/cX	gy	Ljava/lang/String;	port
@@ -5078,12 +5078,12 @@ m	nro/bP	Z	()V	update
 m	nro/bP	l	(I)V	keyPress
 m	nro/bP	C	(Lnro/aA;)V	paint
 m	nro/bP	a	(Ljava/lang/String;Lnro/ci;I)V	show
-c	nro/R	StringDecoder
+c	nro/R	nro/util/StringDecoder
 f	nro/R	br	I	OBF_MARKER
 f	nro/R	ag	[I	obfConsts
 m	nro/R	bz	()V	initObfConsts
 m	nro/R	a	(Ljava/lang/String;)Ljava/lang/String;	decode
-c	nro/bl	TaskOrder
+c	nro/bl	nro/model/TaskOrder
 f	nro/bl	fr	I	OBF_MARKER
 f	nro/bl	cD	[I	obfConsts
 m	nro/bl	fq	()V	initObfConsts
@@ -5093,7 +5093,7 @@ f	nro/bl	bC	I	taskId
 f	nro/bl	O	Ljava/lang/String;	name
 f	nro/bl	S	Ljava/lang/String;	description
 f	nro/bl	cu	I	killId
-c	nro/v	LagChecker
+c	nro/v	nro/mod/LagChecker
 f	nro/v	Z	I	OBF_MARKER
 f	nro/v	F	Z	enabled
 f	nro/v	w	J	lastCheckTime
@@ -5116,13 +5116,13 @@ f	nro/cT	jR	I	OBF_MARKER
 f	nro/cT	fw	[I	obfConsts
 m	nro/cT	ik	()V	initObfConsts
 f	nro/cT	Q	Ljava/lang/String;	name
-c	nro/D	ReduceGraphics
+c	nro/D	nro/mod/auto/ReduceGraphics
 f	nro/D	N	Z	enabled
 f	nro/D	R	[I	obfConsts
 m	nro/D	aB	()V	initObfConsts
 m	nro/D	c	(Lnro/aA;)V	paintTopTileOutlines
 m	nro/D	a	(Lnro/aA;)Z	paintCustomBackground
-c	nro/O	AutoSellItems
+c	nro/O	nro/mod/auto/AutoSellItems
 f	nro/O	a	Z	isSelling
 f	nro/O	ak	Z	isDone
 f	nro/O	al	Z	isActive
@@ -5130,7 +5130,7 @@ f	nro/O	V	J	timeReachNpc
 f	nro/O	ad	[I	obfConsts
 m	nro/O	bu	()V	initObfConsts
 m	nro/O	bv	()V	update
-c	nro/x	AutoSwitchTarget
+c	nro/x	nro/mod/auto/AutoSwitchTarget
 f	nro/x	d	Ljava/util/Vector;	targets
 f	nro/x	ad	I	targetCount
 f	nro/x	z	J	attackDelay
@@ -5141,7 +5141,7 @@ f	nro/x	A	J	lastAttackTime
 m	nro/x	ar	()V	initObfConsts
 m	nro/x	a	(Lnro/ce;)V	toggleTarget
 m	nro/x	aq	()V	update
-c	nro/I	KeepTarget
+c	nro/I	nro/mod/auto/KeepTarget
 f	nro/I	ba	I	OBF_MARKER
 f	nro/I	W	[I	obfConsts
 m	nro/I	bb	()V	initObfConsts
@@ -5151,7 +5151,7 @@ m	nro/I	a	(Lnro/aA;Lnro/ce;)V	paintTargetLine
 m	nro/I	a	(Lnro/ce;)Lnro/ce;	findLiveCharInMap
 m	nro/I	bc	()V	update
 m	nro/I	bd	()V	clearMyFocus
-c	nro/db	AutoKaiokenSetupForm
+c	nro/db	nro/mod/form/AutoKaiokenSetupForm
 f	nro/db	a	Ljavax/microedition/rms/RecordStore;	rms
 f	nro/db	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/db	c	Ljava/io/DataInputStream;	dis
@@ -5174,7 +5174,7 @@ f	nro/aO	a	Ljavax/microedition/io/SocketConnection;	sc
 m	nro/aO	a	()Ljava/io/DataInputStream;	getInputStream
 m	nro/aO	a	()Ljava/io/DataOutputStream;	getOutputStream
 m	nro/aO	eE	()V	close
-c	nro/W	LockPlayer
+c	nro/W	nro/mod/auto/LockPlayer
 f	nro/W	bx	I	lockedCharId
 f	nro/W	bz	I	targetMobId
 f	nro/W	ak	I	lastMapId
@@ -5194,7 +5194,7 @@ m	nro/W	c	()Z	isDelaying
 m	nro/W	a	(I)Lnro/cO;	findMobById
 m	nro/W	bK	()V	lockFocusedChar
 m	nro/W	j	(I)V	teleportToChar
-c	nro/b	AutoThread
+c	nro/b	nro/mod/AutoThread
 f	nro/b	b	I	OBF_MARKER
 f	nro/b	a	Z	running
 f	nro/b	b	[I	obfConsts
@@ -5219,7 +5219,7 @@ f	nro/ci	Y	[Ljava/lang/String;	subCaption
 f	nro/ci	bT	Z	isNew
 m	nro/ci	d	(II)Z	isPointerPressInsideCamera
 m	nro/ci	gV	()V	setType
-c	nro/dd	AutoTanSatSetupForm
+c	nro/dd	nro/mod/form/AutoTanSatSetupForm
 f	nro/dd	a	Ljavax/microedition/rms/RecordStore;	rms
 f	nro/dd	b	Ljava/io/ByteArrayInputStream;	bais
 f	nro/dd	a	Ljavax/microedition/lcdui/ChoiceGroup;	cgMoveType
@@ -5541,7 +5541,8 @@ f	nro/aj	dO	I	cf
 f	nro/aj	o	Lnro/ci;	cmdChangeServer
 m	nro/aj	a	([B)V	loadMapFromResource
 m	nro/aj	a	()Lnro/aj;	gI
-c	nro/am	ServerScr
+c	nro/am	nro/screen/ServerScr
+c	nro/hero69	nro/TaiptMidlet
 f	nro/am	ae	Ljava/lang/String;	rmsAreaSelect
 f	nro/am	c	[Ljavax/microedition/lcdui/Image;	imgServerIcons
 f	nro/am	bj	Z	onlyShowPlayedServers

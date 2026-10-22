@@ -1,7 +1,7 @@
 package nro.hook.item;
 
-import nro.Item;
-import nro.ItemOption;
+import nro.model.Item;
+import nro.model.ItemOption;
 
 /**
  * Items the manager must never sell, drop or consume by itself (features/items.md 0.4). Hard-coded; the manager

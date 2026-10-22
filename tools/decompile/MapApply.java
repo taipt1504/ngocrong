@@ -13,6 +13,7 @@ import org.objectweb.asm.tree.*;
  *
  * mapping.tsv (tab-separated, names as in <in.jar>; '#' comments):
  *   c  <class>  <NewSimpleName>              class keeps its package
+ *   c  <class>  <new/pkg/NewName>            class moves to that package
  *   f  <class>  <field>  <desc>  <newName>
  *   m  <class>  <method> <desc>  <newName>   applied to the whole override family
  *   p  <class>  <method> <desc>  <index>  <name>   name of parameter <index> (0-based), emitted as a local variable table
@@ -100,7 +101,7 @@ public class MapApply {
             taken.add(cn.name.toLowerCase());
         for (var e : new TreeMap<>(want).entrySet()) {
             if (!classes.containsKey(e.getKey())) { System.err.println("skip class (absent): " + e.getKey()); continue; }
-            String n = pkg(e.getKey()) + e.getValue();
+            String n = e.getValue().contains("/") ? e.getValue() : pkg(e.getKey()) + e.getValue();
             if (!taken.add(n.toLowerCase())) { System.err.println("skip class (name taken): " + e.getKey() + " -> " + n); continue; }
             clsMap.put(e.getKey(), n);
         }

@@ -1,4 +1,4 @@
-// Control Manager: account manager and multi-slot login on top of the HERO emulator (docs/control-manager/DESIGN.md).
+// Control Manager: account manager and multi-slot login on top of the TaiPT.DEV emulator (docs/control-manager/DESIGN.md).
 // Written by hand, not decompiled: regen never touches this directory.
 repositories { mavenCentral() }
 
@@ -18,7 +18,7 @@ tasks.register('runManager', JavaExec) {
     def gameJar = project(':game').tasks.named('jar')
     dependsOn gameJar
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'hero.manager.Launcher'
+    mainClass = 'dev.taipt.manager.Launcher'
     workingDir = rootProject.projectDir
     def jarPath = providers.gradleProperty('gameJar')
         .orElse(gameJar.flatMap { it.archiveFile }.map { it.asFile.absolutePath })

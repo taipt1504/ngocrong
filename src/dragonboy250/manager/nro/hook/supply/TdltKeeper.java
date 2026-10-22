@@ -1,21 +1,21 @@
 package nro.hook.supply;
 
+import java.util.Hashtable;
 import java.util.Random;
 
-import nro.AutoTDLT;
-import nro.Char;
-import nro.GameScr;
-import nro.HeroMod;
-import nro.Item;
-import nro.ItemTime;
-import nro.Service;
-import nro.TileMap;
 import nro.hook.core.ShopVisit;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
-import nro.hook.core.ZoneKeeper;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.hook.core.ZoneKeeper;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoTDLT;
+import nro.model.Char;
+import nro.model.Item;
+import nro.model.ItemTime;
+import nro.net.Service;
+import nro.screen.GameScr;
 
 /**
  * TDLT (item 521, "Tự động luyện tập") for the Control Manager (features/pet-beans-tdlt.md F46): "use from stock,
@@ -95,7 +95,7 @@ public final class TdltKeeper {
          return;
       }
 
-      if (TripLock.busy() || HeroMod.isMeDead() || Char.isLoadingMap) {
+      if (TripLock.busy() || TaiptMod.isMeDead() || Char.isLoadingMap) {
          return;
       }
 
@@ -140,7 +140,7 @@ public final class TdltKeeper {
 
    private static void buyStep(long now) {
       Char me = Char.myCharz();
-      if (HeroMod.isMeDead() || GameScr.gI().mobCapcha != null) {
+      if (TaiptMod.isMeDead() || GameScr.gI().mobCapcha != null) {
          abort("chết hoặc captcha");
          return;
       }

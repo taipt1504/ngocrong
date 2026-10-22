@@ -1,22 +1,22 @@
 package nro.hook.item;
 
+import java.util.Hashtable;
 import java.util.Random;
 
-import nro.Char;
-import nro.Dialog;
 import nro.GameCanvas;
-import nro.GameScr;
-import nro.HeroMod;
-import nro.Item;
-import nro.ItemObject;
-import nro.Service;
-import nro.TileMap;
 import nro.hook.core.ShopVisit;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
-import nro.hook.core.ZoneKeeper;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.hook.core.ZoneKeeper;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.model.Char;
+import nro.model.Item;
+import nro.model.ItemObject;
+import nro.net.Service;
+import nro.screen.GameScr;
+import nro.ui.Dialog;
 
 /**
  * Sells listed items at the home-village shop when the bag runs full (features/items.md F25), the way a player
@@ -59,7 +59,7 @@ public final class SellTrip {
       }
 
       enabled = on;
-      HeroMod.filterItemEnabled = false; // the mod's shop-less sell / unscoped auto-confirm stays off
+      TaiptMod.filterItemEnabled = false; // the mod's shop-less sell / unscoped auto-confirm stays off
    }
 
    private static String state() {
@@ -74,7 +74,7 @@ public final class SellTrip {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       if (step.equals("IDLE")) {
-         if (TripLock.busy() || HeroMod.isMeDead() || GameScr.gI().mobCapcha != null || sold >= maxPerSession
+         if (TripLock.busy() || TaiptMod.isMeDead() || GameScr.gI().mobCapcha != null || sold >= maxPerSession
             || now - lastTripEnd < TRIP_GAP_MS || Item.getEmptyBagSlotCount() > freeTrigger || nextIndex(me) < 0) {
             if (sold >= maxPerSession) state = "need:đã bán " + sold + " món (giới hạn phiên)";
             return;
@@ -88,7 +88,7 @@ public final class SellTrip {
          go("SHOP", now);
       }
 
-      if (HeroMod.isMeDead() || GameScr.gI().mobCapcha != null) {
+      if (TaiptMod.isMeDead() || GameScr.gI().mobCapcha != null) {
          abort("chết hoặc captcha");
          return;
       }

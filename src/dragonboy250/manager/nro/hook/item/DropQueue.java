@@ -1,18 +1,18 @@
 package nro.hook.item;
 
+import java.util.Hashtable;
 import java.util.Random;
 
-import nro.Char;
-import nro.Dialog;
 import nro.GameCanvas;
-import nro.HeroMod;
-import nro.Item;
-import nro.ItemObject;
-import nro.Service;
-import nro.TileMap;
 import nro.hook.core.TripLock;
-import java.util.Hashtable;
 import nro.hook.core.Values;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.model.Char;
+import nro.model.Item;
+import nro.model.ItemObject;
+import nro.net.Service;
+import nro.ui.Dialog;
 
 /**
  * Drops listed junk when the bag is full (features/items.md F26 + bag-full policy), one item at a time with the
@@ -42,7 +42,7 @@ public final class DropQueue {
 
    private static void setEnabled(boolean on) {
       enabled = on;
-      HeroMod.filterItemEnabled = false;
+      TaiptMod.filterItemEnabled = false;
       pendingIndex = -1;
    }
 
@@ -83,7 +83,7 @@ public final class DropQueue {
       }
 
       int map = TileMap.mapID;
-      if (now < nextAt || TripLock.busy() || HeroMod.isMeDead() || map >= 21 && map <= 23
+      if (now < nextAt || TripLock.busy() || TaiptMod.isMeDead() || map >= 21 && map <= 23
          || Item.getEmptyBagSlotCount() > freeTrigger) {
          return;
       }

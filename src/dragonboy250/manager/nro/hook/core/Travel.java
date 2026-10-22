@@ -1,9 +1,9 @@
 package nro.hook.core;
 
-import nro.Char;
-import nro.HeroMod;
-import nro.TileMap;
-import nro.XMap;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.mod.xmap.XMap;
+import nro.model.Char;
 
 /**
  * Map travel for trips (sell, TDLT refill, return). Uses the mod's Xmap path finder and stepper in walking mode, with
@@ -36,7 +36,7 @@ public final class Travel {
 
          target = mapId;
          startedAt = now;
-         HeroMod.xmapMoveType = 0; // walk: waypoints and NPC menus like a player
+         TaiptMod.xmapMoveType = 0; // walk: waypoints and NPC menus like a player
          XMap.start(mapId);
       } else if (!XMap.isRunning && !Char.isLoadingMap) {
          XMap.start(mapId); // the stepper stopped short (menu closed, blocked): go on

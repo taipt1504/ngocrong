@@ -1,13 +1,13 @@
 package nro.hook.core;
 
-import nro.Char;
-import nro.Command;
 import nro.GameCanvas;
-import nro.GameScr;
-import nro.Menu;
-import nro.MovePoint;
-import nro.Npc;
-import nro.Service;
+import nro.map.MovePoint;
+import nro.model.Char;
+import nro.model.Npc;
+import nro.net.Service;
+import nro.screen.GameScr;
+import nro.ui.Command;
+import nro.ui.Menu;
 
 /**
  * Getting into an NPC's shop the way a player does: travel to the map, walk up to the NPC, open its menu, tap the

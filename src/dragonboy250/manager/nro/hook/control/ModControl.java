@@ -2,6 +2,7 @@ package nro.hook.control;
 
 import nro.hook.combat.Reviver;
 import nro.hook.combat.TargetKeeper;
+import nro.hook.core.Values;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
 import nro.hook.item.DropQueue;
@@ -9,7 +10,6 @@ import nro.hook.item.SellTrip;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
-import nro.hook.core.Values;
 
 /**
  * Reads and sets features for the Control Manager by key (catalog: docs/control-manager/MODS.md section 5): routes
