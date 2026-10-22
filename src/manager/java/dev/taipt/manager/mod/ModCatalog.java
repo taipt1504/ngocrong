@@ -47,6 +47,8 @@ public final class ModCatalog {
         public final String note;
         /** ENUM only: "value|label" pairs. */
         public String[] options = new String[0];
+        /** BOOL option (not a card's main switch) that the game has on until told otherwise. */
+        public boolean onByDefault;
 
         Feature(String key, String section, String label, Type type, int min, int max, String def, Tier tier,
                 boolean selfOff, boolean timed, String mechanics, String note) {
@@ -169,8 +171,8 @@ public final class ModCatalog {
             false, "", "Đi bộ tới shop làng nhà, mở \"Cửa hàng\", bán từng món, rồi quay lại chỗ cũ"));
         l.add(new Feature("ahs", "Hồi sinh", "Hồi sinh bằng ngọc", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,
             "", "Một lần mỗi lần chết, sau 1,5–2,5 s, cần ≥ 2 ngọc; dừng khi đủ số lần tối đa"));
-        l.add(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
-            "Chỉ dịch chuyển khi TDLT đang hiệu lực, như vòng tự đánh của game; không có TDLT thì đi bộ"));
+        l.add(on(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
+            "Chỉ dịch chuyển khi TDLT đang hiệu lực, như vòng tự đánh của game; không có TDLT thì đi bộ")));
         l.add(bool("farmsuper", "Đánh quái", "Tàn sát v2: đánh cả siêu quái", Tier.SAFE, false, ""));
         l.add(bool("farmcontest", "Đánh quái", "Tàn sát v2: đánh cả quái người khác đang đánh", Tier.SAFE, false,
             "Khu đông: tranh đòn kết liễu thay vì bỏ sang con khác (rơi đồ thuộc người đánh đòn cuối)"));
@@ -182,8 +184,8 @@ public final class ModCatalog {
                 "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
                     + "skill không có trên thanh thì bỏ qua"));
         }
-        l.add(bool("farmzone", "Đánh quái", "Tàn sát v2: sang khu vắng nhất", Tier.SAFE, false,
-            "Khi bắt đầu và mỗi lần sang map; mở danh sách khu rồi gửi 1 yêu cầu, cách nhau ≥ 10 s như người chơi"));
+        l.add(on(bool("farmzone", "Đánh quái", "Tàn sát v2: sang khu vắng nhất", Tier.SAFE, false,
+            "Khi bắt đầu và mỗi lần sang map; mở danh sách khu rồi gửi 1 yêu cầu, cách nhau ≥ 10 s như người chơi")));
         l.add(bool("farm", "Đánh quái", "Tàn sát v2", Tier.SAFE, false,
             "Chọn quái theo đường đi + thời gian giết, đánh qua đường của client gốc, tự nhặt đồ của mình; "
                 + "tắt Tàn sát cũ, tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật. Bán kính = kts"));
@@ -340,6 +342,11 @@ public final class ModCatalog {
         } catch (NumberFormatException e) {
             return String.valueOf(DEFAULT_BUFFER_SEC);
         }
+    }
+
+    private static Feature on(Feature f) {
+        f.onByDefault = true;
+        return f;
     }
 
     private static Feature bool(String key, String section, String label, Tier tier, boolean selfOff, String note) {

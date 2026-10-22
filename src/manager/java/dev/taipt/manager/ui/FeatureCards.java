@@ -188,7 +188,7 @@ final class FeatureCards extends JPanel implements Scrollable {
 
     private int row(JPanel body, int y, ModCatalog.Feature f, boolean on, ModCatalog.Component c) {
         boolean can = editable && on;
-        String v = values.getOrDefault(f.key, f.type == ModCatalog.Type.BOOL ? "0" : f.def);
+        String v = values.getOrDefault(f.key, f.type == ModCatalog.Type.BOOL ? (f.onByDefault ? "1" : "0") : f.def);
         JComponent control;
         switch (f.type) {
             case BOOL: {
@@ -232,7 +232,7 @@ final class FeatureCards extends JPanel implements Scrollable {
                     String err = f.check(tf.getText().trim());
                     tf.setBorder(err == null ? new JTextField().getBorder() : BorderFactory.createLineBorder(SPEND));
                     tf.setToolTipText(err);
-                    if (err == null && !tf.getText().trim().equals(values.get(f.key))) set(f.key, tf.getText().trim());
+                    if (err == null && !tf.getText().trim().equals(values.getOrDefault(f.key, ""))) set(f.key, tf.getText().trim());
                 };
                 tf.addActionListener(e -> commit.run());
                 tf.addFocusListener(new FocusAdapter() {
@@ -241,6 +241,7 @@ final class FeatureCards extends JPanel implements Scrollable {
                         commit.run();
                     }
                 });
+                tf.setMinimumSize(tf.getPreferredSize()); // the hint row below must not squeeze it
                 control = tf;
             }
         }
@@ -278,9 +279,9 @@ final class FeatureCards extends JPanel implements Scrollable {
             body.add(badgeFor(f), cell(2, y));
             String hint = SkillNames.hint(f.key);
             if (hint != null) {
-                GridBagConstraints g = cell(1, y + 1);
-                g.gridwidth = 2;
-                body.add(muted("<html><div style='width:380px'>" + hint + "</div></html>"), g);
+                GridBagConstraints g = cell(0, y + 1);
+                g.gridwidth = 3;
+                body.add(muted("<html><div style='width:450px'>" + hint + "</div></html>"), g);
                 return y + 2;
             }
         }
@@ -290,7 +291,8 @@ final class FeatureCards extends JPanel implements Scrollable {
     private void setManaged(ModCatalog.Component c, boolean on) {
         for (ModCatalog.Feature f : c.features()) {
             if (on) {
-                values.putIfAbsent(f.key, f.type == ModCatalog.Type.BOOL ? (f.key.equals(c.mainKey) ? "1" : "0") : f.def);
+                values.putIfAbsent(f.key, f.type == ModCatalog.Type.BOOL
+                    ? (f.key.equals(c.mainKey) || f.onByDefault ? "1" : "0") : f.def);
                 if (f.timed) values.putIfAbsent(f.key + ".buf", String.valueOf(ModCatalog.DEFAULT_BUFFER_SEC));
             } else {
                 values.remove(f.key);
