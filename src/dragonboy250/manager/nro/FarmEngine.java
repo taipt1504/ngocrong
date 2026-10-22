@@ -148,6 +148,11 @@ public final class FarmEngine {
          GameScr.gI().doUseHP();
       }
 
+      if (TripLock.busy()) {
+         state = "trip:" + TripLock.owner(); // a sell/drop/refill trip owns the character
+         return;
+      }
+
       if (pickZone && zoneCheckedMap != TileMap.mapID) {
          zoneCheckedMap = TileMap.mapID;
          ZoneKeeper.leastCrowded();

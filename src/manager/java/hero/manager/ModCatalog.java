@@ -14,7 +14,7 @@ import java.util.Map;
  * The list order is the apply order: parameters before the switches that use them, ats before ts.
  */
 public final class ModCatalog {
-    public enum Type { BOOL, INT }
+    public enum Type { BOOL, INT, TEXT }
 
     public enum Tier {
         SAFE(""),
@@ -67,6 +67,9 @@ public final class ModCatalog {
             if (type == Type.BOOL) {
                 return "0".equals(value) || "1".equals(value) ? null : "phải là 0 hoặc 1";
             }
+            if (type == Type.TEXT) {
+                return value.matches("\\s*(\\d+\\s*(,\\s*\\d+\\s*)*)?") ? null : "dạng 225, 226, 227";
+            }
             try {
                 int n = Integer.parseInt(value);
                 return n < min || n > max ? "phải trong " + min + ".." + max : null;
@@ -104,7 +107,19 @@ public final class ModCatalog {
         l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
         l.add(num("ahsmax", "Hồi sinh", "Hồi sinh bằng ngọc: tối đa mỗi phiên", 0, 50, "3", "",
             "Đăng nhập lại mới đếm lại"));
+        l.add(new Feature("sellids", "Bán / vứt đồ", "Bán đồ: id item cần bán", Type.TEXT, 0, 0, "", Tier.SAFE, false,
+            false, "", "Bắt buộc nhập; không bao giờ bán đồ có sao, +N, set, \"không giao dịch\""));
+        l.add(num("sellfree", "Bán / vứt đồ", "Bán đồ: đi bán khi còn ≤ N ô trống", 0, 20, "0", "", ""));
+        l.add(num("sellmax", "Bán / vứt đồ", "Bán đồ: tối đa mỗi phiên", 0, 1000, "200", "", ""));
+        l.add(new Feature("dropids", "Bán / vứt đồ", "Vứt đồ: id item cần vứt", Type.TEXT, 0, 0, "", Tier.SAFE, false,
+            false, "", "Chỉ khi túi đầy; không vứt ở map 21–23"));
+        l.add(num("dropfree", "Bán / vứt đồ", "Vứt đồ: vứt khi còn ≤ N ô trống", 0, 20, "0", "", ""));
+        l.add(num("dropmax", "Bán / vứt đồ", "Vứt đồ: tối đa mỗi phiên", 0, 500, "50", "", ""));
         // switches; farm options before farm itself
+        l.add(new Feature("drop", "Bán / vứt đồ", "Vứt đồ rác khi túi đầy", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
+            false, "", "Từng món, xác nhận đúng ô đã yêu cầu"));
+        l.add(new Feature("sell", "Bán / vứt đồ", "Đi bán đồ khi túi đầy", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
+            false, "", "Đi bộ tới shop làng nhà, mở \"Cửa hàng\", bán từng món, rồi quay lại chỗ cũ"));
         l.add(new Feature("ahs", "Hồi sinh", "Hồi sinh bằng ngọc", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,
             "", "Một lần mỗi lần chết, sau 1,5–2,5 s, cần ≥ 2 ngọc; dừng khi đủ số lần tối đa"));
         l.add(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
@@ -184,7 +199,7 @@ public final class ModCatalog {
                 out.addAll(Arrays.asList(f.key + ".buf", validBuffer(buf)));
             }
             out.add(f.key);
-            out.add(v);
+            out.add(f.type == Type.TEXT ? v.replaceAll("\\s", "") : v); // the game reports "225,226"
         }
         return out;
     }

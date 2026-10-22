@@ -321,7 +321,7 @@ final class ModGroupsPanel extends JPanel {
             if (current == null) return false;
             if (c == 0) return true;
             if (c == 3) return managed && f.type == ModCatalog.Type.BOOL;
-            if (c == 4) return managed && f.type == ModCatalog.Type.INT;
+            if (c == 4) return managed && f.type != ModCatalog.Type.BOOL;
             if (c == 5) return managed && f.timed;
             return false;
         }
@@ -334,7 +334,7 @@ final class ModGroupsPanel extends JPanel {
                 case 1: return f.section;
                 case 2: return f.label;
                 case 3: return f.type == ModCatalog.Type.BOOL ? (Object) "1".equals(v != null ? v : "0") : null;
-                case 4: return f.type == ModCatalog.Type.INT ? (v != null ? v : f.def) : "";
+                case 4: return f.type != ModCatalog.Type.BOOL ? (v != null ? v : f.def) : "";
                 case 5: return f.timed ? values.getOrDefault(f.key + ".buf", String.valueOf(ModCatalog.DEFAULT_BUFFER_SEC)) : "";
                 default:
                     String note = f.note;

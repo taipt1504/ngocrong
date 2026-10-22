@@ -97,6 +97,13 @@ public final class ManagerHook {
          }
 
          try {
+            DropQueue.tick();
+            SellTrip.tick();
+         } catch (Throwable t) {
+            error = "items: " + t;
+         }
+
+         try {
             ZoneKeeper.tick();
             FarmEngine.tick();
          } catch (Throwable t) {
@@ -307,6 +314,18 @@ public final class ManagerHook {
          FarmEngine.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
+         h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
+         if (SellTrip.enabled) {
+            h.put("spend.sell", String.valueOf(SellTrip.sold));
+            h.put("spend.sellgold", String.valueOf(SellTrip.goldGained));
+            h.put("buff.sell", SellTrip.state());
+         }
+
+         if (DropQueue.enabled) {
+            h.put("spend.drop", String.valueOf(DropQueue.dropped));
+            h.put("buff.drop", DropQueue.state());
+         }
+
          if (Reviver.enabled) {
             h.put("spend.ahs", String.valueOf(Reviver.used));
             h.put("buff.ahs", Reviver.state());

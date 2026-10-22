@@ -11,6 +11,7 @@ public final class ModControl {
    static final String[] KEYS = {
       "farm", "farmtele", "farmsuper", "farmzone",
       "ahsmax", "ahs",
+      "sellids", "sellfree", "sellmax", "sell", "dropids", "dropfree", "dropmax", "drop",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
       "view1", "sb", "akb", "fb", "nb",
       "anhat", "x",
@@ -47,6 +48,14 @@ public final class ModControl {
          return i >= 0 ? String.valueOf(BuffScheduler.bufferSec(i)) : "";
       }
 
+      if (key.equals("sell")) return bool(SellTrip.enabled);
+      if (key.equals("sellids")) return ids(SellTrip.ids);
+      if (key.equals("sellfree")) return String.valueOf(SellTrip.freeTrigger);
+      if (key.equals("sellmax")) return String.valueOf(SellTrip.maxPerSession);
+      if (key.equals("drop")) return bool(DropQueue.enabled);
+      if (key.equals("dropids")) return ids(DropQueue.ids);
+      if (key.equals("dropfree")) return String.valueOf(DropQueue.freeTrigger);
+      if (key.equals("dropmax")) return String.valueOf(DropQueue.maxPerSession);
       if (key.equals("ahs")) return bool(Reviver.enabled);
       if (key.equals("ahsmax")) return String.valueOf(Reviver.max);
       if (key.equals("farm")) return bool(FarmEngine.enabled);
@@ -102,7 +111,23 @@ public final class ModControl {
          return "ok";
       }
 
-      if (key.equals("ahs")) {
+      if (key.equals("sell")) {
+         SellTrip.setEnabled(on);
+      } else if (key.equals("sellids")) {
+         SellTrip.ids = SellTrip.parseIds(value);
+      } else if (key.equals("sellfree")) {
+         SellTrip.freeTrigger = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("sellmax")) {
+         SellTrip.maxPerSession = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("drop")) {
+         DropQueue.setEnabled(on);
+      } else if (key.equals("dropids")) {
+         DropQueue.ids = SellTrip.parseIds(value);
+      } else if (key.equals("dropfree")) {
+         DropQueue.freeTrigger = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("dropmax")) {
+         DropQueue.maxPerSession = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("ahs")) {
          Reviver.setEnabled(on);
       } else if (key.equals("ahsmax")) {
          Reviver.max = Math.max(0, Integer.parseInt(value));
@@ -228,6 +253,15 @@ public final class ModControl {
       }
 
       return "ok";
+   }
+
+   private static String ids(int[] a) {
+      StringBuffer sb = new StringBuffer();
+      for (int i = 0; i < a.length; i++) {
+         sb.append(i > 0 ? "," : "").append(a[i]);
+      }
+
+      return sb.toString();
    }
 
    private static String bool(boolean b) {
