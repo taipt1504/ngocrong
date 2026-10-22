@@ -61,7 +61,7 @@ public final class FarmPlanner {
       return new int[] {m.x + (myX < m.x ? -off : off), m.y};
    }
 
-   public static long travelMs(int x0, int y0, int x1, int y1, double speed) {
+   private static long travelMs(int x0, int y0, int x1, int y1, double speed) {
       double d = Math.sqrt((double)(x1 - x0) * (x1 - x0) + (double)(y1 - y0) * (y1 - y0));
       return (long)(d / Math.max(0.01, speed));
    }

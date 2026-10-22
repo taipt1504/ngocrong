@@ -8,6 +8,8 @@ import nro.HeroMod;
 import nro.Item;
 import nro.ItemTime;
 import nro.TileMap;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * Uses timed buff items for the Control Manager (MODS.md 4.4), replacing the mod's AutoUseBuffItems flags for the
@@ -38,7 +40,7 @@ public final class BuffScheduler {
    private BuffScheduler() {
    }
 
-   public static int index(String key) {
+   private static int index(String key) {
       for (int i = 0; i < KEYS.length; i++) {
          if (KEYS[i].equals(key)) {
             return i;
@@ -48,7 +50,7 @@ public final class BuffScheduler {
       return -1;
    }
 
-   public static void setEnabled(int i, boolean on) {
+   private static void setEnabled(int i, boolean on) {
       if (ENABLED[i] != on) {
          TIMERS[i].reset();
       }
@@ -57,19 +59,19 @@ public final class BuffScheduler {
       modFlag(i, false); // the scheduler is the only user of this item while the manager manages it
    }
 
-   public static boolean isEnabled(int i) {
+   private static boolean isEnabled(int i) {
       return ENABLED[i];
    }
 
-   public static void setBufferSec(int i, int sec) {
+   private static void setBufferSec(int i, int sec) {
       TIMERS[i].bufferMs = Math.max(0, sec) * 1000L;
    }
 
-   public static int bufferSec(int i) {
+   private static int bufferSec(int i) {
       return (int)(TIMERS[i].bufferMs / 1000L);
    }
 
-   public static String status(int i) {
+   private static String status(int i) {
       return ENABLED[i] ? TIMERS[i].status() : "";
    }
 
@@ -126,6 +128,34 @@ public final class BuffScheduler {
          case 4: AutoUseBuffItems.isAutoAnDanh = v; break;
          case 5: AutoUseBuffItems.isAutoKhauTrang = v; break;
          default: AutoUseBuffItems.isAutoMayDo = v; break;
+      }
+   }
+
+   /** A buff key, or a buff key + ".buf" (its buffer in seconds). */
+   public static String get(String key) {
+      if (key.endsWith(".buf")) {
+         return String.valueOf(bufferSec(index(key.substring(0, key.length() - 4))));
+      }
+
+      return Values.bool(isEnabled(index(key)));
+   }
+
+   public static String set(String key, String value) {
+      if (key.endsWith(".buf")) {
+         setBufferSec(index(key.substring(0, key.length() - 4)), Integer.parseInt(value));
+      } else {
+         setEnabled(index(key), Values.on(value));
+      }
+
+      return "ok";
+   }
+
+   public static void report(Hashtable h) {
+      for (int i = 0; i < KEYS.length; i++) {
+         String st = status(i);
+         if (st.length() > 0) {
+            h.put("buff." + KEYS[i], st);
+         }
       }
    }
 }

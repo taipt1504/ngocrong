@@ -7,12 +7,13 @@ import nro.Char;
 import nro.GameScr;
 import nro.HeroMod;
 import nro.Item;
-import nro.ManagerHook;
 import nro.Mob;
 import nro.PetHelper;
 import nro.Service;
 import nro.Skill;
 import nro.hook.farm.FarmEngine;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * Pet features for the Control Manager (features/pet-beans-tdlt.md 1, 2, 3; items.md F33). Game thread only.
@@ -27,9 +28,9 @@ public final class PetKeeper {
    private static final Random RANDOM = new Random();
 
    /** -1 unmanaged, else 0 follow, 1 defend, 2 attack, 3 home. */
-   public static int mode = -1;
-   public static boolean answerCall;
-   public static boolean keepFused;
+   private static int mode = -1;
+   private static boolean answerCall;
+   private static boolean keepFused;
 
    private static long calledAt = -1L;
    private static long answeredCall = -1L;
@@ -47,7 +48,7 @@ public final class PetKeeper {
    private PetKeeper() {
    }
 
-   public static void configure() {
+   private static void configure() {
       if (answerCall) {
          PetHelper.isAttackOnPetCall = false; // the mod's path answers any speaker
       }
@@ -65,7 +66,7 @@ public final class PetKeeper {
       }
    }
 
-   public static String state() {
+   private static String state() {
       return state;
    }
 
@@ -112,7 +113,7 @@ public final class PetKeeper {
          pet.petStatus = (byte)mode; // the panel does the same; the next PET_INFO confirms
          modeSentAt = now;
          modeTries++;
-         ManagerHook.askPetInfoSoon();
+         lastPetPoll = now - PET_INFO_MS + 2000L; // confirm with the next pet info, in 2 s
       }
    }
 
@@ -144,7 +145,7 @@ public final class PetKeeper {
 
       answeredCall = calledAt;
       nextKeepAlive = now + 900000L + RANDOM.nextInt(600000);
-      if (now - lastMasterAttack < 10000L || FarmEngine.enabled || GameScr.canAutoPlay && GameScr.isAutoPlay) {
+      if (now - lastMasterAttack < 10000L || FarmEngine.running() || GameScr.canAutoPlay && GameScr.isAutoPlay) {
          state = "đệ gọi: đang đánh rồi";
          return; // the master is attacking anyway, which is what the pet waits for
       }
@@ -229,5 +230,62 @@ public final class PetKeeper {
       }
 
       return best;
+   }
+
+   public static final String[] KEYS = {"petmode", "petcall", "porata", "petgoalm"};
+   /** Pet info is asked for at most this often (the mod asked every ~0.8 s; the stock client only on the panel). */
+   private static final long PET_INFO_MS = 60000L;
+   /** Pet power goal in millions; the manager acts on it (features/pet-beans-tdlt.md 3). */
+   private static int goalMillions;
+   private static long lastPetPoll;
+
+   public static String get(String key) {
+      if (key.equals("petmode")) return String.valueOf(mode);
+      if (key.equals("petcall")) return Values.bool(answerCall);
+      if (key.equals("porata")) return Values.bool(keepFused);
+      return String.valueOf(goalMillions);
+   }
+
+   public static String set(String key, String value) {
+      if (key.equals("petmode")) {
+         mode = Values.clamp(value, -1, 3);
+      } else if (key.equals("petcall")) {
+         answerCall = Values.on(value);
+      } else if (key.equals("porata")) {
+         keepFused = Values.on(value);
+      } else {
+         goalMillions = Values.clamp(value, 0, 2000000);
+      }
+
+      if (key.equals("petcall") || key.equals("porata")) {
+         configure();
+      }
+
+      return "ok";
+   }
+
+   /**
+    * Asks for pet info when someone uses it: one of our pet features or the power goal, or a mod pet feature
+    * (modFeature), at most every PET_INFO_MS.
+    */
+   public static void pollPetInfo(long now, boolean modFeature) {
+      boolean wanted = modFeature || mode >= 0 || goalMillions > 0;
+      if (Char.myCharz().havePet && wanted && now - lastPetPoll >= PET_INFO_MS) {
+         lastPetPoll = now;
+         Service.gI().petInfo();
+      }
+   }
+
+   public static void report(Hashtable h) {
+      Char pet = Char.myPetz();
+      h.put("pet.has", Char.myCharz().havePet ? "1" : "0");
+      if (Char.myCharz().havePet) {
+         h.put("pet.power", String.valueOf(pet.cPower));
+         h.put("pet.status", String.valueOf(pet.petStatus));
+      }
+
+      if (mode >= 0 || answerCall || keepFused) {
+         h.put("buff.petmode", state());
+      }
    }
 }

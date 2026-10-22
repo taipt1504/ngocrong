@@ -14,6 +14,8 @@ import nro.hook.core.ShopVisit;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
 import nro.hook.core.ZoneKeeper;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * TDLT (item 521, "Tự động luyện tập") for the Control Manager (features/pet-beans-tdlt.md F46): "use from stock,
@@ -35,15 +37,15 @@ public final class TdltKeeper {
    private static final long USE_WAIT_MS = 10000L;
    private static final Random RANDOM = new Random();
 
-   public static boolean use;
-   public static boolean buy;
-   public static int minStock = 1;
-   public static int refillAtMin = 30;
-   public static int maxBuys = 2;
-   public static int bought;
-   public static int gemsSpent;
+   private static boolean use;
+   private static boolean buy;
+   private static int minStock = 1;
+   private static int refillAtMin = 30;
+   private static int maxBuys = 2;
+   private static int bought;
+   private static int gemsSpent;
    /** Gem price of one 521, learned from the shop; -1 until seen. */
-   public static int price = -1;
+   private static int price = -1;
 
    private static long usedAt = -1L;
    private static int useMisses;
@@ -60,15 +62,15 @@ public final class TdltKeeper {
    private TdltKeeper() {
    }
 
-   public static void configure() {
+   private static void configure() {
       AutoTDLT.isEnabled = false; // one TDLT keeper
    }
 
-   public static String state() {
+   private static String state() {
       return use || buy ? state : "";
    }
 
-   public static boolean active() {
+   private static boolean active() {
       return ItemTime.getItemById(ICON) != null;
    }
 
@@ -274,5 +276,48 @@ public final class TdltKeeper {
       step = "IDLE";
       state = result;
       TripLock.release(LOCK);
+   }
+
+   public static final String[] KEYS = {"tdltmin", "tdltrefill", "tdltmax", "tdlt", "tdltbuy"};
+
+   public static String get(String key) {
+      if (key.equals("tdlt")) return Values.bool(use);
+      if (key.equals("tdltbuy")) return Values.bool(buy);
+      if (key.equals("tdltmin")) return String.valueOf(minStock);
+      if (key.equals("tdltrefill")) return String.valueOf(refillAtMin);
+      return String.valueOf(maxBuys);
+   }
+
+   public static String set(String key, String value) {
+      if (key.equals("tdlt")) {
+         use = Values.on(value);
+      } else if (key.equals("tdltbuy")) {
+         buy = Values.on(value);
+      } else if (key.equals("tdltmin")) {
+         minStock = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("tdltrefill")) {
+         refillAtMin = Math.max(1, Math.min(500, Integer.parseInt(value)));
+      } else {
+         maxBuys = Math.max(0, Integer.parseInt(value));
+      }
+
+      if (key.equals("tdlt") || key.equals("tdltbuy")) {
+         configure();
+      }
+
+      return "ok";
+   }
+
+   public static void report(Hashtable h) {
+      h.put("tdlt.on", active() ? "1" : "0");
+      if (use || buy) {
+         h.put("buff.tdlt", state());
+         h.put("tdlt.price", String.valueOf(price));
+      }
+
+      if (buy) {
+         h.put("spend.tdltbuy", String.valueOf(bought));
+         h.put("spend.tdltgems", String.valueOf(gemsSpent));
+      }
    }
 }

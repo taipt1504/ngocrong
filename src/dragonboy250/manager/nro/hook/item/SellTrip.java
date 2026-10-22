@@ -9,13 +9,14 @@ import nro.GameScr;
 import nro.HeroMod;
 import nro.Item;
 import nro.ItemObject;
-import nro.NinjaUtil;
 import nro.Service;
 import nro.TileMap;
 import nro.hook.core.ShopVisit;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
 import nro.hook.core.ZoneKeeper;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * Sells listed items at the home-village shop when the bag runs full (features/items.md F25), the way a player
@@ -28,13 +29,13 @@ public final class SellTrip {
    private static final long TRIP_GAP_MS = 60000L;
    private static final Random RANDOM = new Random();
 
-   public static boolean enabled;
-   public static int[] ids = new int[0];
+   private static boolean enabled;
+   private static int[] ids = new int[0];
    /** Start a trip when the bag has this many free slots or fewer. */
-   public static int freeTrigger;
-   public static int maxPerSession = 200;
-   public static int sold;
-   public static long goldGained;
+   private static int freeTrigger;
+   private static int maxPerSession = 200;
+   private static int sold;
+   private static long goldGained;
 
    private static String step = "IDLE";
    private static String state = "";
@@ -52,7 +53,7 @@ public final class SellTrip {
    private SellTrip() {
    }
 
-   public static void setEnabled(boolean on) {
+   private static void setEnabled(boolean on) {
       if (!on && enabled) {
          abort("tắt");
       }
@@ -61,7 +62,7 @@ public final class SellTrip {
       HeroMod.filterItemEnabled = false; // the mod's shop-less sell / unscoped auto-confirm stays off
    }
 
-   public static String state() {
+   private static String state() {
       return enabled ? state : "";
    }
 
@@ -225,21 +226,34 @@ public final class SellTrip {
       TripLock.release(LOCK);
    }
 
-   public static int[] parseIds(String text) {
-      String[] parts = NinjaUtil.split(text, ",");
-      int n = 0;
-      int[] tmp = new int[parts.length];
-      for (int i = 0; i < parts.length; i++) {
-         try {
-            tmp[n] = Integer.parseInt(parts[i].trim());
-            n++;
-         } catch (NumberFormatException e) {
-            // skip
-         }
+   public static final String[] KEYS = {"sellids", "sellfree", "sellmax", "sell"};
+
+   public static String get(String key) {
+      if (key.equals("sell")) return Values.bool(enabled);
+      if (key.equals("sellids")) return Values.ids(ids);
+      if (key.equals("sellfree")) return String.valueOf(freeTrigger);
+      return String.valueOf(maxPerSession);
+   }
+
+   public static String set(String key, String value) {
+      if (key.equals("sell")) {
+         setEnabled(Values.on(value));
+      } else if (key.equals("sellids")) {
+         ids = Values.parseIds(value);
+      } else if (key.equals("sellfree")) {
+         freeTrigger = Math.max(0, Integer.parseInt(value));
+      } else {
+         maxPerSession = Math.max(0, Integer.parseInt(value));
       }
 
-      int[] out = new int[n];
-      System.arraycopy(tmp, 0, out, 0, n);
-      return out;
+      return "ok";
+   }
+
+   public static void report(Hashtable h) {
+      if (enabled) {
+         h.put("spend.sell", String.valueOf(sold));
+         h.put("spend.sellgold", String.valueOf(goldGained));
+         h.put("buff.sell", state());
+      }
    }
 }

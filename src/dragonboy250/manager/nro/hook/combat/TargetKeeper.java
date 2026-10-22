@@ -9,9 +9,9 @@ import nro.HeroMod;
 import nro.IMapObject;
 import nro.KeepTarget;
 import nro.Mob;
-import nro.NinjaUtil;
 import nro.hook.core.TripLock;
 import nro.hook.farm.FarmEngine;
+import nro.hook.core.Values;
 
 /**
  * Attack what the account is told to (features/combat-boss.md F18-F20), through the stock sticky auto-fire
@@ -25,10 +25,10 @@ import nro.hook.farm.FarmEngine;
 public final class TargetKeeper {
    private static final long REARM_MS = 1000L;
 
-   public static boolean autoFire;
-   public static boolean keep;
-   public static boolean rotate;
-   public static Vector names = new Vector();
+   private static boolean autoFire;
+   private static boolean keep;
+   private static boolean rotate;
+   private static Vector names = new Vector();
 
    private static long lastArm;
    private static int index;
@@ -38,24 +38,17 @@ public final class TargetKeeper {
    private TargetKeeper() {
    }
 
-   public static void configure() {
+   private static void configure() {
       AutoAttack.autoAttack = false; // raw packets
       KeepTarget.target = null;
    }
 
-   static String state() {
+   private static String state() {
       return state;
    }
 
-   public static void setNames(String csv) {
-      Vector v = new Vector();
-      String[] parts = NinjaUtil.split(csv, ",");
-      for (int i = 0; i < parts.length; i++) {
-         String n = parts[i].trim();
-         if (n.length() > 0) v.addElement(n);
-      }
-
-      names = v;
+   private static void setNames(String csv) {
+      names = Values.parseNames(csv);
       index = 0;
    }
 
@@ -64,7 +57,7 @@ public final class TargetKeeper {
          return;
       }
 
-      if (FarmEngine.enabled || TripLock.busy() || HeroMod.isMeDead() || Char.isLoadingMap
+      if (FarmEngine.running() || TripLock.busy() || HeroMod.isMeDead() || Char.isLoadingMap
          || GameScr.gI().mobCapcha != null) {
          return; // the farm engine or a trip owns the attack
       }
@@ -135,5 +128,32 @@ public final class TargetKeeper {
       }
 
       return null;
+   }
+
+   public static final String[] KEYS = {"keepnames", "keep", "switch", "ak"};
+
+   public static String get(String key) {
+      if (key.equals("ak")) return Values.bool(autoFire);
+      if (key.equals("keep")) return Values.bool(keep);
+      if (key.equals("switch")) return Values.bool(rotate);
+      return Values.names(names);
+   }
+
+   public static String set(String key, String value) {
+      if (key.equals("ak")) {
+         autoFire = Values.on(value);
+      } else if (key.equals("keep")) {
+         keep = Values.on(value);
+      } else if (key.equals("switch")) {
+         rotate = Values.on(value);
+      } else {
+         setNames(value);
+      }
+
+      if (key.equals("ak") || key.equals("keep")) {
+         configure();
+      }
+
+      return "ok";
    }
 }

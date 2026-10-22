@@ -11,6 +11,8 @@ import nro.ItemObject;
 import nro.Service;
 import nro.TileMap;
 import nro.hook.core.TripLock;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * Drops listed junk when the bag is full (features/items.md F26 + bag-full policy), one item at a time with the
@@ -21,11 +23,11 @@ import nro.hook.core.TripLock;
 public final class DropQueue {
    private static final Random RANDOM = new Random();
 
-   public static boolean enabled;
-   public static int[] ids = new int[0];
-   public static int freeTrigger;
-   public static int maxPerSession = 50;
-   public static int dropped;
+   private static boolean enabled;
+   private static int[] ids = new int[0];
+   private static int freeTrigger;
+   private static int maxPerSession = 50;
+   private static int dropped;
 
    private static int pendingIndex = -1;
    private static int pendingTemplate = -1;
@@ -38,13 +40,13 @@ public final class DropQueue {
    private DropQueue() {
    }
 
-   public static void setEnabled(boolean on) {
+   private static void setEnabled(boolean on) {
       enabled = on;
       HeroMod.filterItemEnabled = false;
       pendingIndex = -1;
    }
 
-   public static String state() {
+   private static String state() {
       return enabled ? state : "";
    }
 
@@ -114,5 +116,35 @@ public final class DropQueue {
       }
 
       return false;
+   }
+
+   public static final String[] KEYS = {"dropids", "dropfree", "dropmax", "drop"};
+
+   public static String get(String key) {
+      if (key.equals("drop")) return Values.bool(enabled);
+      if (key.equals("dropids")) return Values.ids(ids);
+      if (key.equals("dropfree")) return String.valueOf(freeTrigger);
+      return String.valueOf(maxPerSession);
+   }
+
+   public static String set(String key, String value) {
+      if (key.equals("drop")) {
+         setEnabled(Values.on(value));
+      } else if (key.equals("dropids")) {
+         ids = Values.parseIds(value);
+      } else if (key.equals("dropfree")) {
+         freeTrigger = Math.max(0, Integer.parseInt(value));
+      } else {
+         maxPerSession = Math.max(0, Integer.parseInt(value));
+      }
+
+      return "ok";
+   }
+
+   public static void report(Hashtable h) {
+      if (enabled) {
+         h.put("spend.drop", String.valueOf(dropped));
+         h.put("buff.drop", state());
+      }
    }
 }

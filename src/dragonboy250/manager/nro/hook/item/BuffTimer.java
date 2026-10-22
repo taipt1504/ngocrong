@@ -8,9 +8,9 @@ package nro.hook.item;
  * MAX_MISSES uses in a row without an icon stop this item.
  */
 public final class BuffTimer {
-   public static final long RANDOM_MS = 3000L;
+   private static final long RANDOM_MS = 3000L;
    public static final long CONFIRM_MS = 15000L;
-   public static final int MAX_MISSES = 3;
+   private static final int MAX_MISSES = 3;
 
    public final int itemId;
    public long bufferMs = 5000L;

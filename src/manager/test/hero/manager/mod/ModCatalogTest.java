@@ -23,16 +23,20 @@ public class ModCatalogTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
-    /** The game side (nro.ModControl.KEYS) and the catalog must list the same keys. */
+    /** The game side (every "KEYS = {...}" in the hook's domain classes) and the catalog must list the same keys. */
     @Test
     public void catalogMatchesTheHookKeys() throws Exception {
-        String src = new String(java.nio.file.Files.readAllBytes(
-            java.nio.file.Paths.get("../dragonboy250/manager/nro/hook/control/ModControl.java")), "UTF-8");
-        String block = src.substring(src.indexOf("KEYS = {"), src.indexOf("};", src.indexOf("KEYS = {")));
         java.util.Set<String> hook = new java.util.TreeSet<>();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"([a-z0-9]+)\"").matcher(block);
-        while (m.find()) {
-            hook.add(m.group(1));
+        java.util.regex.Pattern key = java.util.regex.Pattern.compile("\"([a-z0-9]+)\"");
+        try (java.util.stream.Stream<java.nio.file.Path> files =
+                 java.nio.file.Files.walk(java.nio.file.Paths.get("../dragonboy250/manager/nro/hook"))) {
+            for (java.nio.file.Path f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
+                String src = new String(java.nio.file.Files.readAllBytes(f), "UTF-8");
+                int at = src.indexOf("KEYS = {");
+                if (at < 0) continue;
+                java.util.regex.Matcher m = key.matcher(src.substring(at, src.indexOf("};", at)));
+                while (m.find()) hook.add(m.group(1));
+            }
         }
         assertEquals(hook, new java.util.TreeSet<>(ModCatalog.keys()));
     }

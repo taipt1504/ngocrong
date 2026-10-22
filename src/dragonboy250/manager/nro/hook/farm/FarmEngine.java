@@ -18,6 +18,7 @@ import nro.TileMap;
 import nro.hook.core.TripLock;
 import nro.hook.core.ZoneKeeper;
 import nro.hook.supply.BeanKeeper;
+import nro.hook.core.Values;
 
 /**
  * Tàn sát v2 (docs/control-manager/TANSAT.md): chooses which mob to kill next and lets the stock client do the
@@ -41,13 +42,14 @@ public final class FarmEngine {
    private static final long PICK_RETRY_MS = 1000L;
    private static final int UNREACHABLE_CLICKS = 4;
    private static final long UNREACHABLE_MS = 30000L;
+   private static final int NO_DAMAGE_FIRES = 8;
 
-   public static boolean enabled;
+   private static boolean enabled;
    /** Teleport to mobs while TDLT is active (in game mechanics); walking otherwise. */
-   public static boolean teleport = true;
-   public static boolean attackSuper;
+   private static boolean teleport = true;
+   private static boolean attackSuper;
    /** Move to the least crowded zone when farming starts and after each map change (crowds take the last hits). */
-   public static boolean pickZone = true;
+   private static boolean pickZone = true;
    private static int zoneCheckedMap = -1;
 
    private static final Hashtable tracks = new Hashtable();
@@ -85,13 +87,16 @@ public final class FarmEngine {
       boolean hitByUs;
       /** Re-arms of the stock auto-fire on it without a cast in between, and how long it is skipped after too many. */
       int clicksNoFire;
+      /** Own casts on it since its HP last dropped, and its HP at the first of them. */
+      int firesNoDamage;
+      long hpAtFirstFire;
       long blockedUntil = -1L;
    }
 
    private FarmEngine() {
    }
 
-   public static void setEnabled(boolean on) {
+   private static void setEnabled(boolean on) {
       if (on && !enabled) {
          enabledAt = System.currentTimeMillis();
          kills = 0;
@@ -160,7 +165,7 @@ public final class FarmEngine {
       me.charFocus = null;
 
       // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown
-      if (!BeanKeeper.eat && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull))) {
+      if (!BeanKeeper.eats() && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull))) {
          GameScr.gI().doUseHP();
       }
 
@@ -296,6 +301,17 @@ public final class FarmEngine {
          Track ft = (Track)tracks.get(new Integer(lastFireTarget));
          if (ft != null) {
             ft.clicksNoFire = 0;
+            Mob fm = findMob(lastFireTarget);
+            if (fm != null && ++ft.firesNoDamage > NO_DAMAGE_FIRES && fm.hp >= ft.hpAtFirstFire) {
+               // we keep hitting it and its HP never moves (out of the server's reach, immune): leave it
+               ft.blockedUntil = now + UNREACHABLE_MS;
+               ft.firesNoDamage = 0;
+               if (lastFireTarget == targetId) {
+                  targetId = -1;
+               }
+            } else if (fm != null && ft.firesNoDamage == 1) {
+               ft.hpAtFirstFire = fm.hp;
+            }
          }
       }
 
@@ -330,6 +346,7 @@ public final class FarmEngine {
 
          if (nowAlive && t.lastHp > 0L && m.hp < t.lastHp) {
             long d = t.lastHp - m.hp;
+            t.firesNoDamage = 0;
             if (m.mobId == lastFireTarget && now - lastFireAt < 1500L) {
                add(dmgSamples, dmgCount++, d); // the first drop after our own cast is our hit
                t.hitByUs = true;
@@ -535,5 +552,34 @@ public final class FarmEngine {
       System.arraycopy(ring, 0, c, 0, n);
       java.util.Arrays.sort(c);
       return c[n / 2];
+   }
+
+   public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone"};
+
+   public static String get(String key) {
+      if (key.equals("farm")) return Values.bool(enabled);
+      if (key.equals("farmtele")) return Values.bool(teleport);
+      if (key.equals("farmsuper")) return Values.bool(attackSuper);
+      return Values.bool(pickZone);
+   }
+
+   public static String set(String key, String value) {
+      boolean on = Values.on(value);
+      if (key.equals("farm")) {
+         setEnabled(on);
+      } else if (key.equals("farmtele")) {
+         teleport = on;
+      } else if (key.equals("farmsuper")) {
+         attackSuper = on;
+      } else {
+         pickZone = on;
+      }
+
+      return "ok";
+   }
+
+   /** Whether the farm engine runs: the other attack features stand back while it does. */
+   public static boolean running() {
+      return enabled;
    }
 }

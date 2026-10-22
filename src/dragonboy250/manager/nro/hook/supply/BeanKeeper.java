@@ -17,6 +17,8 @@ import nro.MovePoint;
 import nro.Service;
 import nro.TileMap;
 import nro.hook.core.TripLock;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * Beans for the Control Manager (features/pet-beans-tdlt.md 5 and 7). Game thread only.
@@ -37,21 +39,21 @@ public final class BeanKeeper {
    private static final long CLAN_ASK_MS = 300000L;
    private static final Random RANDOM = new Random();
 
-   public static boolean eat;
-   public static int masterPct = 20;
-   public static int petPct;
-   public static int reserve = 5;
-   public static int maxPerHour = 60;
-   public static boolean harvest;
-   public static boolean ask;
-   public static boolean donate;
-   public static int donateReserve = 10;
-   public static int maxDonate = 20;
+   private static boolean eat;
+   private static int masterPct = 20;
+   private static int petPct;
+   private static int reserve = 5;
+   private static int maxPerHour = 60;
+   private static boolean harvest;
+   private static boolean ask;
+   private static boolean donate;
+   private static int donateReserve = 10;
+   private static int maxDonate = 20;
    /** Character names of the accounts this manager runs (posted by the manager), for donating. */
-   public static Vector owners = new Vector();
+   private static Vector owners = new Vector();
 
-   public static int eaten;
-   public static int donated;
+   private static int eaten;
+   private static int donated;
    private static final long[] eatTimes = new long[256];
    private static int eatCount;
    private static int beansBefore = -1;
@@ -68,7 +70,7 @@ public final class BeanKeeper {
    private BeanKeeper() {
    }
 
-   public static void configure() {
+   private static void configure() {
       HeroMod.masterBeanMode = 0;
       HeroMod.petBeanMode = 1; // the mod's flag is inverted: 1 = off
       AutoPean.isAutoRequest = false;
@@ -76,7 +78,7 @@ public final class BeanKeeper {
       AutoPean.isAutoHarvest = false;
    }
 
-   public static String state() {
+   private static String state() {
       return state;
    }
 
@@ -319,5 +321,72 @@ public final class BeanKeeper {
 
    private static boolean low(long v, long full, int pct) {
       return pct > 0 && full > 0L && v * 100L / full <= pct;
+   }
+
+   public static final String[] KEYS = {"eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau",
+      "chodau", "donatereserve", "donatemax"};
+
+   public static String get(String key) {
+      if (key.equals("eatbean")) return Values.bool(eat);
+      if (key.equals("eatpct")) return String.valueOf(masterPct);
+      if (key.equals("petpct")) return String.valueOf(petPct);
+      if (key.equals("beanreserve")) return String.valueOf(reserve);
+      if (key.equals("beanmax")) return String.valueOf(maxPerHour);
+      if (key.equals("thudau")) return Values.bool(harvest);
+      if (key.equals("xindau")) return Values.bool(ask);
+      if (key.equals("chodau")) return Values.bool(donate);
+      if (key.equals("donatereserve")) return String.valueOf(donateReserve);
+      return String.valueOf(maxDonate);
+   }
+
+   public static String set(String key, String value) {
+      boolean on = Values.on(value);
+      if (key.equals("eatbean")) {
+         eat = on;
+      } else if (key.equals("eatpct")) {
+         masterPct = Values.clamp(value, 0, 90);
+      } else if (key.equals("petpct")) {
+         petPct = Values.clamp(value, 0, 90);
+      } else if (key.equals("beanreserve")) {
+         reserve = Values.clamp(value, 0, 999);
+      } else if (key.equals("beanmax")) {
+         maxPerHour = Values.clamp(value, 0, 360);
+      } else if (key.equals("thudau")) {
+         harvest = on;
+      } else if (key.equals("xindau")) {
+         ask = on;
+      } else if (key.equals("chodau")) {
+         donate = on;
+      } else if (key.equals("donatereserve")) {
+         donateReserve = Values.clamp(value, 0, 999);
+      } else {
+         maxDonate = Values.clamp(value, 0, 500);
+      }
+
+      if (key.equals("eatbean") || key.equals("thudau") || key.equals("xindau") || key.equals("chodau")) {
+         configure();
+      }
+
+      return "ok";
+   }
+
+   /** Whether this keeper eats beans: the farm engine then leaves eating to it. */
+   public static boolean eats() {
+      return eat;
+   }
+
+   public static void setOwners(Vector names) {
+      owners = names;
+   }
+
+   public static void report(Hashtable h) {
+      if (eat || harvest || ask || donate) {
+         h.put("buff.eatbean", state());
+         h.put("spend.bean", String.valueOf(eaten));
+      }
+
+      if (donate) {
+         h.put("spend.chodau", String.valueOf(donated));
+      }
    }
 }

@@ -160,39 +160,25 @@ public final class ManagerHook {
       HeroMod.remoteControlMode = 1;
    }
 
-   /** The manager tracks a pet power goal for this account: keep pet info coming (60 s). */
-   public static boolean petGoalWanted;
    /** The manager says this slot is not on screen: paint about once a second instead of every frame. */
    private static volatile boolean hidden;
    private static long lastPaint;
    private static long lastZonePoll;
-   private static long lastPetPoll;
 
-   /**
-    * Replaces the mod's unconditional polling in HeroMod.update (zone list and pet info every ~0.8 s, pickItem(-1) at
-    * home every ~0.4 s: 56 % of client traffic in docs/research/capture.md; features/display-perf-misc.md F69/F28).
-    * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
-    * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
-    */
    /** From Char.addInfo (patched by tools/manager/apply_hooks.py): chat bubbles of every char in the map. */
    public static void onChat(Char c, String text) {
       PetKeeper.onChat(c, text);
    }
 
-   /** A pet status was just changed: confirm it with the next pet info instead of waiting a minute. */
-   public static void askPetInfoSoon() {
-      lastPetPoll = System.currentTimeMillis() - 58000L;
+   /** From the manager (any thread): whether this slot is on screen. Not queued: it must not wait behind a login. */
+   public static void setVisible(boolean visible) {
+      hidden = !visible;
    }
 
    /**
     * Called at the top of GameCanvas.paint. A hidden slot still paints about once a second, never zero: some game
     * logic runs inside paint (the captcha mob is cleared in MobCapcha.paint, the TDHS freeze timer in GameScr.paint).
     */
-   /** From the manager (any thread): whether this slot is on screen. Not queued: it must not wait behind a login. */
-   public static void setVisible(boolean visible) {
-      hidden = !visible;
-   }
-
    public static boolean shouldPaint() {
       if (!hidden) {
          return true;
@@ -207,6 +193,12 @@ public final class ManagerHook {
       return true;
    }
 
+   /**
+    * Replaces the mod's unconditional polling in HeroMod.update (zone list and pet info every ~0.8 s, pickItem(-1) at
+    * home every ~0.4 s: 56 % of client traffic in docs/research/capture.md; features/display-perf-misc.md F69/F28).
+    * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
+    * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
+    */
    public static void periodicRequests() {
       long now = System.currentTimeMillis();
       if ((BossZoneScanner.isEnabled || AutoJoinZone.isActive) && now - lastZonePoll >= 30000L) {
@@ -214,12 +206,9 @@ public final class ManagerHook {
          Service.gI().openUIZone();
       }
 
-      boolean petFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo
-         || AutoUseBuffItems.isAutoPorata || HeroMod.petBeanMode == 0 || PetKeeper.mode >= 0 || petGoalWanted;
-      if (Char.myCharz().havePet && petFeature && now - lastPetPoll >= 60000L) {
-         lastPetPoll = now;
-         Service.gI().petInfo();
-      }
+      boolean modPetFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo
+         || AutoUseBuffItems.isAutoPorata || HeroMod.petBeanMode == 0;
+      PetKeeper.pollPetInfo(now, modPetFeature);
    }
 
    /** "Đi tới map" from the manager: walk there with the Xmap stepper (Travel); -1 when idle. */
@@ -296,7 +285,7 @@ public final class ManagerHook {
             v.addElement(cmd[i]);
          }
 
-         BeanKeeper.owners = v;
+         BeanKeeper.setOwners(v);
          return true;
       }
 
@@ -431,70 +420,23 @@ public final class ManagerHook {
             keys.append(i > 0 ? "," : "").append(k);
          }
 
-         for (int i = 0; i < BuffScheduler.KEYS.length; i++) {
-            String st = BuffScheduler.status(i);
-            if (st.length() > 0) {
-               h.put("buff." + BuffScheduler.KEYS[i], st);
-            }
-         }
-
          h.put("modKeys", keys.toString());
          FarmEngine.report(h);
+         BuffScheduler.report(h);
+         PetKeeper.report(h);
+         BeanKeeper.report(h);
+         TdltKeeper.report(h);
+         SellTrip.report(h);
+         DropQueue.report(h);
+         Reviver.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
          h.put("stat.mydrops", String.valueOf(myDrops));
          h.put("goto", gotoState);
          h.put("mapId", String.valueOf(TileMap.mapID));
-         h.put("tdlt.on", TdltKeeper.active() ? "1" : "0");
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
          h.put("gems", String.valueOf(Char.myCharz().luong));
-         Char pet = Char.myPetz();
-         h.put("pet.has", Char.myCharz().havePet ? "1" : "0");
-         if (Char.myCharz().havePet) {
-            h.put("pet.power", String.valueOf(pet.cPower));
-            h.put("pet.status", String.valueOf(pet.petStatus));
-         }
-
-         if (PetKeeper.mode >= 0 || PetKeeper.answerCall || PetKeeper.keepFused) {
-            h.put("buff.petmode", PetKeeper.state());
-         }
-
-         if (BeanKeeper.eat || BeanKeeper.harvest || BeanKeeper.ask || BeanKeeper.donate) {
-            h.put("buff.eatbean", BeanKeeper.state());
-            h.put("spend.bean", String.valueOf(BeanKeeper.eaten));
-         }
-
-         if (BeanKeeper.donate) {
-            h.put("spend.chodau", String.valueOf(BeanKeeper.donated));
-         }
-
-         if (TdltKeeper.use || TdltKeeper.buy) {
-            h.put("buff.tdlt", TdltKeeper.state());
-            h.put("tdlt.price", String.valueOf(TdltKeeper.price));
-         }
-
-         if (TdltKeeper.buy) {
-            h.put("spend.tdltbuy", String.valueOf(TdltKeeper.bought));
-            h.put("spend.tdltgems", String.valueOf(TdltKeeper.gemsSpent));
-         }
-
-         if (SellTrip.enabled) {
-            h.put("spend.sell", String.valueOf(SellTrip.sold));
-            h.put("spend.sellgold", String.valueOf(SellTrip.goldGained));
-            h.put("buff.sell", SellTrip.state());
-         }
-
-         if (DropQueue.enabled) {
-            h.put("spend.drop", String.valueOf(DropQueue.dropped));
-            h.put("buff.drop", DropQueue.state());
-         }
-
-         if (Reviver.enabled) {
-            h.put("spend.ahs", String.valueOf(Reviver.used));
-            h.put("buff.ahs", Reviver.state());
-         }
-         // for the manager's alerts (features/display-perf-misc.md (b))
          h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");
          h.put("stamina", String.valueOf(Char.myCharz().cStamina));
          StringBuffer players = new StringBuffer();

@@ -5,6 +5,8 @@ import java.util.Random;
 import nro.Char;
 import nro.HeroMod;
 import nro.Service;
+import java.util.Hashtable;
+import nro.hook.core.Values;
 
 /**
  * Revive with gems for the Control Manager (features/combat-boss.md F44), replacing the mod's loop that sends a
@@ -15,9 +17,9 @@ public final class Reviver {
    private static final long WAIT_ALIVE_MS = 10000L;
    private static final Random RANDOM = new Random();
 
-   public static boolean enabled;
-   public static int max = 3;
-   public static int used;
+   private static boolean enabled;
+   private static int max = 3;
+   private static int used;
    private static long deadSince = -1L;
    private static long sentAt = -1L;
    private static String state = "";
@@ -25,7 +27,7 @@ public final class Reviver {
    private Reviver() {
    }
 
-   public static void setEnabled(boolean on) {
+   private static void setEnabled(boolean on) {
       enabled = on;
       HeroMod.autoRevive = false; // only one reviver
       if (on) {
@@ -33,7 +35,7 @@ public final class Reviver {
       }
    }
 
-   public static String state() {
+   private static String state() {
       return enabled ? state : "";
    }
 
@@ -75,5 +77,28 @@ public final class Reviver {
       sentAt = now;
       used++;
       state = "revive:" + used;
+   }
+
+   public static final String[] KEYS = {"ahsmax", "ahs"};
+
+   public static String get(String key) {
+      return key.equals("ahs") ? Values.bool(enabled) : String.valueOf(max);
+   }
+
+   public static String set(String key, String value) {
+      if (key.equals("ahs")) {
+         setEnabled(Values.on(value));
+      } else {
+         max = Math.max(0, Integer.parseInt(value));
+      }
+
+      return "ok";
+   }
+
+   public static void report(Hashtable h) {
+      if (enabled) {
+         h.put("spend.ahs", String.valueOf(used));
+         h.put("buff.ahs", state());
+      }
    }
 }
