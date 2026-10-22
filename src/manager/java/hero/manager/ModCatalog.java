@@ -110,6 +110,12 @@ public final class ModCatalog {
         l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
         l.add(num("ahsmax", "Hồi sinh", "Hồi sinh bằng ngọc: tối đa mỗi phiên", 0, 50, "3", "",
             "Đăng nhập lại mới đếm lại"));
+        l.add(num("eatpct", "Đậu thần", "Ăn đậu khi HP hoặc KI sư phụ ≤ %", 0, 90, "20", "trong cơ chế ở 20 % khi có TDLT", ""));
+        l.add(num("petpct", "Đậu thần", "Ăn đậu khi HP đệ ≤ % (0 = tắt)", 0, 90, "0", "", "Một hạt đậu hồi cả sư phụ và đệ"));
+        l.add(num("beanreserve", "Đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
+        l.add(num("beanmax", "Đậu thần", "Ăn tối đa N đậu mỗi giờ", 0, 360, "60", "", "Game giới hạn 1 hạt / 10 s"));
+        l.add(num("donatereserve", "Đậu thần", "Cho đậu: giữ lại N đậu trong rương", 0, 999, "10", "", ""));
+        l.add(num("donatemax", "Đậu thần", "Cho đậu: tối đa mỗi phiên", 0, 500, "20", "", ""));
         l.add(num("tdltmin", "TDLT", "TDLT: số item 521 giữ trong túi", 0, 10, "1", "", ""));
         l.add(num("tdltrefill", "TDLT", "TDLT: đi mua khi hiệu lực còn ≤ N phút", 1, 500, "30", "", ""));
         l.add(num("tdltmax", "TDLT", "TDLT: mua tối đa mỗi phiên", 0, 20, "2", "", ""));
@@ -122,6 +128,13 @@ public final class ModCatalog {
         l.add(num("dropfree", "Bán / vứt đồ", "Vứt đồ: vứt khi còn ≤ N ô trống", 0, 20, "0", "", ""));
         l.add(num("dropmax", "Bán / vứt đồ", "Vứt đồ: tối đa mỗi phiên", 0, 500, "50", "", ""));
         // switches; farm options before farm itself
+        l.add(bool("eatbean", "Đậu thần", "Tự ăn đậu (sư phụ + đệ)", Tier.CONSUMES, false,
+            "Qua đường ăn đậu của game; hết đậu khi có TDLT thì xin đậu như game"));
+        l.add(bool("thudau", "Đậu thần", "Thu hoạch đậu khi ở nhà", Tier.SAFE, false,
+            "Chọn đúng \"Thu hoạch\", không bao giờ chọn mục tốn ngọc (bản mod có thể tiêu ngọc khi cây đang nâng cấp)"));
+        l.add(bool("xindau", "Đậu thần", "Xin đậu bang", Tier.SAFE, false, "Khi ít đậu và chưa có yêu cầu đang mở, 5 phút / lần"));
+        l.add(new Feature("chodau", "Đậu thần", "Cho đậu tài khoản mình trong bang", Type.BOOL, 0, 1, "1", Tier.SPENDS,
+            false, false, "", "Chỉ cho tài khoản do manager quản lý, lấy từ rương, giữ lại một ít"));
         l.add(bool("tdlt", "TDLT", "Dùng TDLT (521) khi hết hiệu lực", Tier.CONSUMES, false,
             "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát v2 dịch chuyển tới quái"));
         l.add(new Feature("tdltbuy", "TDLT", "Mua TDLT ở Santa khi hết", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,

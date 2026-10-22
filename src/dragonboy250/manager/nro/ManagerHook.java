@@ -97,6 +97,7 @@ public final class ManagerHook {
          }
 
          try {
+            BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();
             SellTrip.tick();
@@ -171,6 +172,16 @@ public final class ManagerHook {
 
       if ("download".equals(cmd[0])) {
          return download();
+      }
+
+      if ("owners".equals(cmd[0])) {
+         java.util.Vector v = new java.util.Vector();
+         for (int i = 1; i < cmd.length; i++) {
+            v.addElement(cmd[i]);
+         }
+
+         BeanKeeper.owners = v;
+         return true;
       }
 
       if ("mod".equals(cmd[0])) {
@@ -316,6 +327,15 @@ public final class ManagerHook {
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
+         if (BeanKeeper.eat || BeanKeeper.harvest || BeanKeeper.ask || BeanKeeper.donate) {
+            h.put("buff.eatbean", BeanKeeper.state());
+            h.put("spend.bean", String.valueOf(BeanKeeper.eaten));
+         }
+
+         if (BeanKeeper.donate) {
+            h.put("spend.chodau", String.valueOf(BeanKeeper.donated));
+         }
+
          if (TdltKeeper.use || TdltKeeper.buy) {
             h.put("buff.tdlt", TdltKeeper.state());
             h.put("tdlt.price", String.valueOf(TdltKeeper.price));

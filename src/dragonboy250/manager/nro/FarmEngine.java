@@ -144,7 +144,7 @@ public final class FarmEngine {
       me.charFocus = null;
 
       // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown
-      if (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull)) {
+      if (!BeanKeeper.eat && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull))) {
          GameScr.gI().doUseHP();
       }
 

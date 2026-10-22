@@ -396,6 +396,7 @@ public final class SlotController implements LoginTarget {
         for (Session s : new ArrayList<>(sessions.values())) {
             advance(s, byId.get(s.slotId));
         }
+        shareOwners();
         publish();
     }
 
@@ -476,6 +477,28 @@ public final class SlotController implements LoginTarget {
             default:
                 break;
         }
+    }
+
+    private Set<String> ownersSent = new HashSet<>();
+
+    /** Tells every game which characters are ours (for bean donation to own accounts only). */
+    private void shareOwners() {
+        Set<String> names = new java.util.TreeSet<>();
+        for (Session s : sessions.values()) {
+            if (s.state == AccountSession.State.IN_GAME && !s.charName.isEmpty()) names.add(s.charName);
+        }
+        if (names.equals(ownersSent)) {
+            return;
+        }
+        List<String> cmd = new ArrayList<>();
+        cmd.add("owners");
+        cmd.addAll(names);
+        for (Session s : sessions.values()) {
+            if (s.state == AccountSession.State.IN_GAME) {
+                link(s.slotId).post(loaders.get(s.slotId), cmd.toArray(new String[0]));
+            }
+        }
+        ownersSent = names;
     }
 
     /** Sends the account's mod group to its game (MODS.md 4.2); the hook runs it once the bag is loaded. */

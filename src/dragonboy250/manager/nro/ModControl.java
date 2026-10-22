@@ -11,6 +11,8 @@ public final class ModControl {
    static final String[] KEYS = {
       "farm", "farmtele", "farmsuper", "farmzone",
       "ahsmax", "ahs",
+      "eatpct", "petpct", "beanreserve", "beanmax", "donatereserve", "donatemax",
+      "eatbean", "thudau", "xindau", "chodau",
       "tdltmin", "tdltrefill", "tdltmax", "tdlt", "tdltbuy",
       "sellids", "sellfree", "sellmax", "sell", "dropids", "dropfree", "dropmax", "drop",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
@@ -49,6 +51,16 @@ public final class ModControl {
          return i >= 0 ? String.valueOf(BuffScheduler.bufferSec(i)) : "";
       }
 
+      if (key.equals("eatbean")) return bool(BeanKeeper.eat);
+      if (key.equals("eatpct")) return String.valueOf(BeanKeeper.masterPct);
+      if (key.equals("petpct")) return String.valueOf(BeanKeeper.petPct);
+      if (key.equals("beanreserve")) return String.valueOf(BeanKeeper.reserve);
+      if (key.equals("beanmax")) return String.valueOf(BeanKeeper.maxPerHour);
+      if (key.equals("thudau")) return bool(BeanKeeper.harvest);
+      if (key.equals("xindau")) return bool(BeanKeeper.ask);
+      if (key.equals("chodau")) return bool(BeanKeeper.donate);
+      if (key.equals("donatereserve")) return String.valueOf(BeanKeeper.donateReserve);
+      if (key.equals("donatemax")) return String.valueOf(BeanKeeper.maxDonate);
       if (key.equals("tdlt")) return bool(TdltKeeper.use);
       if (key.equals("tdltbuy")) return bool(TdltKeeper.buy);
       if (key.equals("tdltmin")) return String.valueOf(TdltKeeper.minStock);
@@ -117,7 +129,31 @@ public final class ModControl {
          return "ok";
       }
 
-      if (key.equals("tdlt")) {
+      if (key.equals("eatbean")) {
+         BeanKeeper.eat = on;
+         BeanKeeper.configure();
+      } else if (key.equals("eatpct")) {
+         BeanKeeper.masterPct = clamp(value, 0, 90);
+      } else if (key.equals("petpct")) {
+         BeanKeeper.petPct = clamp(value, 0, 90);
+      } else if (key.equals("beanreserve")) {
+         BeanKeeper.reserve = clamp(value, 0, 999);
+      } else if (key.equals("beanmax")) {
+         BeanKeeper.maxPerHour = clamp(value, 0, 360);
+      } else if (key.equals("thudau")) {
+         BeanKeeper.harvest = on;
+         BeanKeeper.configure();
+      } else if (key.equals("xindau")) {
+         BeanKeeper.ask = on;
+         BeanKeeper.configure();
+      } else if (key.equals("chodau")) {
+         BeanKeeper.donate = on;
+         BeanKeeper.configure();
+      } else if (key.equals("donatereserve")) {
+         BeanKeeper.donateReserve = clamp(value, 0, 999);
+      } else if (key.equals("donatemax")) {
+         BeanKeeper.maxDonate = clamp(value, 0, 500);
+      } else if (key.equals("tdlt")) {
          TdltKeeper.use = on;
          TdltKeeper.configure();
       } else if (key.equals("tdltbuy")) {
@@ -271,6 +307,10 @@ public final class ModControl {
       }
 
       return "ok";
+   }
+
+   private static int clamp(String v, int min, int max) {
+      return Math.max(min, Math.min(max, Integer.parseInt(v)));
    }
 
    private static String ids(int[] a) {
