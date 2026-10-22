@@ -2,8 +2,9 @@
 
 Trạng thái: **đang implement.** Bổ sung cho [`DESIGN.md`](DESIGN.md).
 
-Đã có: nhóm mod và áp theo nhóm (catalog mục 5 trừ bậc tiêu tài nguyên chưa làm), lưu cài đặt mod theo tài khoản (4.3), lịch dùng item buff (4.4), sửa hook (2.8), guard (2.5), bỏ gói định kỳ ẩn, Tàn sát v2 ([`TANSAT.md`](TANSAT.md)), đổi khu kiểu người chơi (`ZoneKeeper`), cảnh báo (captcha, thể lực, người lạ, boss), hồi sinh bằng ngọc có giới hạn.
-Chưa làm: bán đồ / vứt đồ có `ItemGuard`, mua TDLT, cho/thu đậu, buff đậu, Xmap mới, đệ tử, Porata, tự đánh/khoá mục tiêu/khoá người theo tài khoản, vẽ thưa cho slot ẩn, nhận dạng client.
+Đã có: nhóm mod và áp theo nhóm, giao diện theo thẻ tính năng (mục 6), lưu cài đặt mod theo tài khoản (4.3), lịch dùng item buff (4.4), sửa hook (2.8), guard (2.5), bỏ gói định kỳ ẩn, Tàn sát v2 ([`TANSAT.md`](TANSAT.md)), đổi khu kiểu người chơi (`ZoneKeeper`), cảnh báo (captcha, thể lực, người lạ, boss), hồi sinh bằng ngọc có giới hạn, bán / vứt đồ với `ItemGuard`, TDLT (dùng và mua có giới hạn), đậu thần (ăn, thu hoạch, xin, cho), đệ tử (trạng thái, đánh khi đệ gọi, giữ hợp thể Porata, dừng khi đệ đủ sức mạnh), tự đánh / khoá mục tiêu / đổi mục tiêu theo tên, vẽ thưa cho slot ẩn, đi tới map.
+Chưa làm: Xmap viết lại (đang dùng bộ dò đường của mod qua `Travel`, có kiểm tra không có đường và giới hạn thời gian), khoá người (F72), Kaioken đệ viết lại, nhận dạng client.
+Chưa chạy thật (sẽ tiêu ngọc, bán/vứt đồ hoặc cần điều kiện chưa có trên tài khoản test): bán, vứt, mua TDLT, hồi sinh bằng ngọc, đậu thần, đệ tử.
 
 Bằng chứng (đọc từ source, kèm `file:line`): [`research/f01-f22.md`](research/f01-f22.md), [`research/f23-f47.md`](research/f23-f47.md), [`research/f48-f73-infra.md`](research/f48-f73-infra.md). Mã `F..` theo [`docs/research/mod-features.md`](../research/mod-features.md).
 
@@ -259,6 +260,9 @@ Mỗi tính năng có spec riêng (cơ chế game, điều kiện "trong cơ ch�
 **Cần kiểm thật (chỉ đọc, không tiêu gì)**, gom từ các spec: nhãn menu shop của NPC bán đồ; túi đầy có nhận gộp chồng khi nhặt không; thời gian hiệu lực của 379 và 764; Bùa Thu Hút có nằm trong `vItemTime` không; `isNhapThe` có phản ánh hợp thể Porata không; giá và số phút của TDLT ở shop Santa.
 
 ## 6. Giao diện
+
+**Bản đã build:** tab "Nhóm mod" xếp theo thẻ tính năng (`ModCatalog.Component`, `FeatureCards`): mỗi thẻ có "Quản lý", công tắc chính, nhãn rủi ro (tiêu item / tiêu tài nguyên / ngoài cơ chế) và tuỳ chọn riêng; lọc theo nhóm tính năng (Đánh quái, Item, Đậu & TDLT, Đệ tử, Boss & sinh tồn, Nhẹ máy & hiển thị), tìm theo tên, "chỉ hiện đang quản lý". Bảng tài khoản có thêm "Đi tới map…". Mô tả ban đầu bên dưới.
+
 
 - **Bảng tài khoản:** thêm cột **Nhóm mod** và **Mod** (Khớp / Thiếu điều kiện / Đã tự tắt / Đổi trong game, rê chuột xem chi tiết). Thanh công cụ thêm **Gán nhóm mod…** (cho các dòng đã tích) và **Áp dụng mod** (gửi lại cho các dòng đã tích đang trong game).
 - **Tab "Nhóm mod":**
