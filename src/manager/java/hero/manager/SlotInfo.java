@@ -36,6 +36,8 @@ public final class SlotInfo {
     public final Map<String, String> buff;
     /** Result of the last mod apply, "key=ok;key=need:..." */
     public final String modResult;
+    /** Tàn sát v2 figures ("farm.<key>"): state, kills, kph, picks, respawnMs, dmg. */
+    public final Map<String, String> farm;
     /** Keys the hook implements, comma separated. */
     public final String modKeys;
 
@@ -64,12 +66,15 @@ public final class SlotInfo {
         this.percent = num(s.get("percent"));
         Map<String, String> m = new HashMap<>();
         Map<String, String> bf = new HashMap<>();
+        Map<String, String> fm = new HashMap<>();
         for (Map.Entry<String, String> e : s.entrySet()) {
             if (e.getKey().startsWith("mod.")) m.put(e.getKey().substring(4), e.getValue());
             if (e.getKey().startsWith("buff.")) bf.put(e.getKey().substring(5), e.getValue());
+            if (e.getKey().startsWith("farm.")) fm.put(e.getKey().substring(5), e.getValue());
         }
         this.mod = Collections.unmodifiableMap(m);
         this.buff = Collections.unmodifiableMap(bf);
+        this.farm = Collections.unmodifiableMap(fm);
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
         String sv = s.get("servers");
@@ -90,6 +95,8 @@ public final class SlotInfo {
             if (!data.isEmpty() && !data.equals("ready")) b.append(", data ").append(data).append(' ').append(percent).append('%');
             if (!dialog.isEmpty()) b.append(", dialog \"").append(dialog).append('"');
             if (!error.isEmpty()) b.append(", error ").append(error);
+            if (!farm.isEmpty()) b.append(", farm ").append(farm.get("state")).append(" kills ").append(farm.get("kills"))
+                .append(" drops ").append(farm.get("drops")).append(" picks ").append(farm.get("picks")).append(" dmg ").append(farm.get("dmg")).append(" fires ").append(farm.get("fires")).append(" clicks ").append(farm.get("clicks"));
         }
         return b.toString();
     }

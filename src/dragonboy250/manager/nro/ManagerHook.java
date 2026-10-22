@@ -83,12 +83,18 @@ public final class ManagerHook {
          }
       }
 
-      try {
-         if (inGame()) {
+      if (inGame()) {
+         try {
             BuffScheduler.tick();
+         } catch (Throwable t) {
+            error = "buff: " + t;
          }
-      } catch (Throwable t) {
-         error = "buff: " + t;
+
+         try {
+            FarmEngine.tick();
+         } catch (Throwable t) {
+            error = "farm: " + t;
+         }
       }
 
       long now = System.currentTimeMillis();
@@ -291,6 +297,7 @@ public final class ManagerHook {
          }
 
          h.put("modKeys", keys.toString());
+         FarmEngine.report(h);
       }
 
       h.put("modResult", modResult);

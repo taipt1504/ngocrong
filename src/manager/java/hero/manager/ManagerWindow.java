@@ -642,7 +642,7 @@ final class ManagerWindow extends JFrame {
         switch (s.state) {
             case IN_GAME:
                 c = OK;
-                detail = s.charName + (s.map.isEmpty() ? "" : " · " + s.map);
+                detail = s.charName + (s.map.isEmpty() ? "" : " · " + s.map) + farmText(s.slotId);
                 break;
             case FAILED:
             case DISCONNECTED:
@@ -673,6 +673,19 @@ final class ManagerWindow extends JFrame {
         Color c = m.state == ModStatus.State.OK ? OK : m.state == ModStatus.State.NEED ? WAIT
             : m.state == ModStatus.State.CHANGED ? ERR : m.state == ModStatus.State.SELF_OFF ? BUSY : Color.GRAY;
         return new Object[] {m.state.label, c, "", String.join("\n", m.details)};
+    }
+
+    /** " · Tàn sát v2: 12 quái (240/giờ), 4 lần rơi đồ của mình, 5 nhặt" for an account running the farm engine. */
+    private String farmText(int slotId) {
+        for (SlotInfo i : slotInfos) {
+            if (i.slotId == slotId && !i.farm.isEmpty()) {
+                String st = i.farm.getOrDefault("state", "");
+                return " · Tàn sát v2: " + i.farm.getOrDefault("kills", "0") + " quái (" + i.farm.getOrDefault("kph", "0")
+                    + "/giờ), " + i.farm.getOrDefault("drops", "0") + " lần rơi đồ của mình, " + i.farm.getOrDefault("picks", "0") + " nhặt" + (st.startsWith("paused:") ? ", tạm dừng: "
+                    + st.substring(7) : "");
+            }
+        }
+        return "";
     }
 
     private final class AccountModel extends AbstractTableModel {

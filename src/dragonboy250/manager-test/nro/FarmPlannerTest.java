@@ -1,0 +1,103 @@
+package nro;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Vector;
+
+import org.junit.Test;
+
+public class FarmPlannerTest {
+   private static FarmPlanner.MobView mob(int id, int x, long hp) {
+      return new FarmPlanner.MobView(id, x, 300, hp, 1000, hp > 0);
+   }
+
+   private static Vector list(FarmPlanner.MobView... ms) {
+      Vector v = new Vector();
+      for (FarmPlanner.MobView m : ms) v.addElement(m);
+      return v;
+   }
+
+   private static FarmPlanner.Params params() {
+      FarmPlanner.Params p = new FarmPlanner.Params();
+      p.dx = 40;
+      p.speed = 0.1;
+      p.cadenceMs = 500;
+      p.dmgPerHit = 400;
+      return p;
+   }
+
+   @Test
+   public void standsAtRangeOnTheNearSide() {
+      FarmPlanner.MobView m = mob(1, 500, 1000);
+      assertEquals(480, FarmPlanner.standPoint(m, 100, 40)[0]);
+      assertEquals(520, FarmPlanner.standPoint(m, 900, 40)[0]);
+      assertEquals(500 - 180, FarmPlanner.standPoint(m, 100, 200)[0]); // ranged skill stands far back
+   }
+
+   @Test
+   public void keepsTheCurrentTargetWhileItLives() {
+      Vector ms = list(mob(1, 1000, 1000), mob(2, 110, 1000));
+      assertEquals(1, FarmPlanner.chooseTarget(ms, 100, 300, 1, params()));
+   }
+
+   @Test
+   public void prefersTheMobThatKeepsUsInTheCluster() {
+      // mob 1 is nearer (stand 140 px away vs 160) but alone on the left; 2, 3, 4 form a cluster on the right
+      Vector ms = list(mob(1, 360, 1000), mob(2, 720, 1000), mob(3, 760, 1000), mob(4, 800, 1000));
+      assertEquals(2, FarmPlanner.chooseTarget(ms, 520, 300, -1, params()));
+      // without the cluster, the nearer one wins
+      assertEquals(1, FarmPlanner.chooseTarget(list(mob(1, 360, 1000), mob(2, 720, 1000)), 520, 300, -1, params()));
+   }
+
+   @Test
+   public void prefersALowHpMobWhenDistancesAreEqual() {
+      Vector ms = list(mob(1, 300, 1000), mob(2, 700, 200));
+      assertEquals(2, FarmPlanner.chooseTarget(ms, 500, 300, -1, params()));
+   }
+
+   @Test
+   public void skipsSuperMobsAndMobsOutsideTheRadius() {
+      FarmPlanner.MobView sup = mob(1, 110, 1000);
+      sup.superMob = true;
+      Vector ms = list(sup, mob(2, 2000, 1000), mob(3, 400, 1000));
+      FarmPlanner.Params p = params();
+      p.radius = 500;
+      p.centerX = 100;
+      p.centerY = 300;
+      assertEquals(3, FarmPlanner.chooseTarget(ms, 100, 300, -1, p));
+   }
+
+   @Test
+   public void avoidsContestedMobsUnlessNothingElseIsLeft() {
+      FarmPlanner.MobView c = mob(1, 110, 1000);
+      c.contested = true;
+      assertEquals(2, FarmPlanner.chooseTarget(list(c, mob(2, 900, 1000)), 100, 300, -1, params()));
+      assertEquals(1, FarmPlanner.chooseTarget(list(c), 100, 300, -1, params()));
+   }
+
+   @Test
+   public void noLiveMobMeansNoTargetAndWaitForTheSoonestRespawn() {
+      FarmPlanner.MobView a = mob(1, 100, 0);
+      a.respawnAt = 5000;
+      FarmPlanner.MobView b = mob(2, 900, 0);
+      b.respawnAt = 3000;
+      Vector ms = list(a, b);
+      assertEquals(-1, FarmPlanner.chooseTarget(ms, 100, 300, -1, params()));
+      assertEquals(2, FarmPlanner.nextRespawn(ms, params()).id);
+      assertNull(FarmPlanner.nextRespawn(list(mob(3, 1, 0)), params()));
+   }
+
+   @Test
+   public void lastHitAndKillTime() {
+      assertTrue(FarmPlanner.lastHit(300, 400));
+      assertFalse(FarmPlanner.lastHit(500, 400));
+      assertFalse(FarmPlanner.lastHit(10, -1));
+      FarmPlanner.Params p = params();
+      assertEquals(3 * 500, FarmPlanner.killMs(mob(1, 0, 1000), p));
+      p.dmgPerHit = -1;
+      assertEquals(3 * 500, FarmPlanner.killMs(mob(1, 0, 10), p));
+   }
+}

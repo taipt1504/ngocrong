@@ -1,6 +1,17 @@
 # Tàn sát v2: tối ưu đánh quái và kết hợp TDLT (thiết kế)
 
-Trạng thái: **đề xuất**, chưa implement. Một tính năng trong catalog nhóm mod ([`MODS.md`](MODS.md)), key `farm`.
+Trạng thái: **bản đầu đã implement** (`src/dragonboy250/manager/nro/FarmEngine.java`, `FarmPlanner.java`). Một tính năng trong catalog nhóm mod ([`MODS.md`](MODS.md)), key `farm` (+ `farmtele`, `farmsuper`; bán kính dùng `kts`).
+
+**Khác thiết kế dưới đây, sau khi chạy thật:**
+- Engine không tự đi tới quái: chỉ đặt mục tiêu và skill, rồi bật auto-fire của client gốc (`doDoubleClickToObj` → `GameScr.auto`). `doFire` gốc tự đi tới `dx - 20` và đánh theo nhịp gốc. Engine chỉ tự đi khi chờ quái hồi sinh và khi nhặt đồ.
+- Client gốc tự chuyển focus sang quái gần nhất (`Char.searchFocus`). Engine nhận lựa chọn đó khi quái hợp lệ thay vì giành lại (giành lại làm huỷ bước đi).
+- Luôn bỏ `charFocus`: nếu focus rơi vào người chơi, auto-fire gốc gửi gói đánh người (`-60`); đã thấy khi chạy thử, đã chặn.
+- Quái mà auto-fire gốc bỏ liên tục (trần chắn, ngoài tầm) bị bỏ qua 30 s.
+- Skill: chọn **một** skill có sát thương/giây bền vững tốt nhất, không đổi theo hồi chiêu (mỗi lần đổi gửi gói chọn skill và tắt auto-fire).
+- "Quái bị tranh" đoán theo HP giảm khi mình không đánh; "đã tham gia giết" chỉ tính khi HP giảm ngay sau đòn của mình; "rơi đồ của mình" đếm đồ rơi có chủ là mình (người kết liễu nhận đồ).
+- Ăn đậu khi HP hoặc KI ≤ 20 % qua `doUseHP` gốc (như vòng TDLT), giữ cooldown 10 s của game.
+
+**Chạy thử** (tài khoản test, Vũ trụ 4, map Thành phố phía nam khu 0, rất đông người, 3 lần × ~70 s): 31 đòn gửi đi (`54`), tham gia giết 12 quái, 0 gói đánh người, 8 gói chọn skill; rơi đồ của mình 0 vì người khác kết liễu trước. Chưa đo so với Tàn sát cũ (chờ bạn quyết cách đo). Khu đông người cần thêm chọn khu vắng (`ZoneKeeper`, `features/movement.md`).
 
 Bằng chứng (đọc source, kèm `file:line`; số liệu server lấy từ source private server nên ghi rõ nguồn):
 [`research/tansat-combat.md`](research/tansat-combat.md), [`research/tansat-tdlt-drops.md`](research/tansat-tdlt-drops.md), [`research/f01-f22.md`](research/f01-f22.md) (F13–F17).
