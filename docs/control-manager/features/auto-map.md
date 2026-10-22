@@ -18,8 +18,14 @@ Nút **"Đi tới map…"** ở tab Tài khoản, áp cho các tài khoản đan
 - Giữ đúng các luật của mod: hành tinh Cold (105–110) chỉ đi qua khi nhiệm vụ > 30 hoặc điểm đầu/cuối ở đó; không đi
   102 → 24 ngay sau 27/28/29; tương lai vào qua NPC 38 ở map 27–29; map 84 về trạm tàu theo hành tinh; các map khoá
   theo nhiệm vụ (84/104, 92–103, 105–110, 131–133) báo lỗi thay vì đi.
-- Mỗi bước đi bằng bộ thực thi của mod (`XMap.goToNextMap`: tới cổng hoặc mở menu NPC như người chơi), cách nhau theo
-  "delay xmap" của mod (tối thiểu 0,5 s). Đường được tính lại ở mỗi map. Bộ lập đường của mod luôn tắt trong lúc này,
+- Mỗi bước đi bằng bộ thực thi của mod (`XMap.goToNextMap`), cách nhau theo "delay xmap" của mod (tối thiểu 0,5 s):
+  - cổng chuyển map: dịch chuyển thẳng tới cổng rồi xin chuyển map (kiểu "Dịch Chuyển" của Xmap, giống phím J/K/L của
+    mod), không chạy bộ qua map;
+  - đứng một map quá 12 s mà chưa qua được (không tìm thấy cổng, server kéo nhân vật lại) thì chuyển sang chạy theo
+    đường tới cổng (kiểu A* của mod);
+  - menu NPC: mở menu và chọn như người chơi.
+  - Đo trên Vũ trụ 4 (2026-10-23): Rừng nấm → Làng Mori (6 map) 8 s, chiều về 9 s; trước đây chạy bộ 35 s và 36 s.
+- Đường đi được tính lại ở mỗi map. Bộ lập đường của mod luôn tắt trong lúc này,
   nên nó không tự mở capsule.
 - Quá 3 phút chưa tới thì dừng và báo lỗi.
 

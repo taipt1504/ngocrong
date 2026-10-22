@@ -16,7 +16,7 @@ import nro.screen.GameScr;
 
 /**
  * Map travel (auto map, sell and TDLT trips, walk back): the shortest route over the mod's Xmap links (MapRoute), one
- * step at a time through the mod's step executor (waypoints and NPC menus, walking like a player), with flying
+ * step at a time through the mod's step executor (teleport to the exit, NPC menus), with flying
  * capsules (docs/control-manager/features/auto-map.md):
  * - capsule 194 (special, unlimited) is a hop of cost 1;
  * - capsule 193 (normal, used up) only when allowed and the known landing maps save at least normalSaveHops;
@@ -276,9 +276,9 @@ public final class Travel {
    }
 
    /**
-    * One step toward the next map, walking: first the way a player taps the exit sign (move type 0); if that leaves
-    * us in the same map for STUCK_MS (seen 8 -> 7 on Vũ trụ 4: the sign is not found), the mod's path walk to the
-    * exit (move type 2).
+    * One step toward the next map: first the mod's teleport to the exit and change map (move type 1, what its J/K/L
+    * keys do); if that leaves us in the same map for STUCK_MS (no exit found, or the server pulls us back), the mod's
+    * path walk to the exit (move type 2). NPC steps open the menu either way.
     */
    private static void go(int next) {
       long now = System.currentTimeMillis();
@@ -287,7 +287,7 @@ public final class Travel {
          stepMapSince = now;
       }
 
-      TaiptMod.xmapMoveType = (byte)(now - stepMapSince < STUCK_MS ? 0 : 2);
+      TaiptMod.xmapMoveType = (byte)(now - stepMapSince < STUCK_MS ? 1 : 2);
       XMap.goToNextMap(next);
    }
 
