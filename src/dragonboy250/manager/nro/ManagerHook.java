@@ -91,6 +91,12 @@ public final class ManagerHook {
          }
 
          try {
+            Reviver.tick();
+         } catch (Throwable t) {
+            error = "revive: " + t;
+         }
+
+         try {
             ZoneKeeper.tick();
             FarmEngine.tick();
          } catch (Throwable t) {
@@ -301,6 +307,10 @@ public final class ManagerHook {
          FarmEngine.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
+         if (Reviver.enabled) {
+            h.put("spend.ahs", String.valueOf(Reviver.used));
+            h.put("buff.ahs", Reviver.state());
+         }
          // for the manager's alerts (features/display-perf-misc.md (b))
          h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");
          h.put("stamina", String.valueOf(Char.myCharz().cStamina));

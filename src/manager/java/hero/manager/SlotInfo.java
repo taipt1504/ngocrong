@@ -38,6 +38,8 @@ public final class SlotInfo {
     public final String modResult;
     /** Tàn sát v2 figures ("farm.<key>"): state, kills, kph, picks, respawnMs, dmg. */
     public final Map<String, String> farm;
+    /** Resources spent by manager features this session ("spend.<key>"), e.g. gem revives. */
+    public final Map<String, String> spend;
     public final boolean captcha;
     public final int stamina;
     /** Other players and bosses in the map, by name. */
@@ -72,14 +74,17 @@ public final class SlotInfo {
         Map<String, String> m = new HashMap<>();
         Map<String, String> bf = new HashMap<>();
         Map<String, String> fm = new HashMap<>();
+        Map<String, String> sp = new HashMap<>();
         for (Map.Entry<String, String> e : s.entrySet()) {
             if (e.getKey().startsWith("mod.")) m.put(e.getKey().substring(4), e.getValue());
             if (e.getKey().startsWith("buff.")) bf.put(e.getKey().substring(5), e.getValue());
             if (e.getKey().startsWith("farm.")) fm.put(e.getKey().substring(5), e.getValue());
+            if (e.getKey().startsWith("spend.")) sp.put(e.getKey().substring(6), e.getValue());
         }
         this.mod = Collections.unmodifiableMap(m);
         this.buff = Collections.unmodifiableMap(bf);
         this.farm = Collections.unmodifiableMap(fm);
+        this.spend = Collections.unmodifiableMap(sp);
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
         this.captcha = "1".equals(s.get("captcha"));

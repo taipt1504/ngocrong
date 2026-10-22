@@ -94,6 +94,7 @@ public final class SlotController implements LoginTarget {
         final Set<String> knownPlayers = new HashSet<>();
         final Set<String> knownBosses = new HashSet<>();
         final List<String> newStrangers = new ArrayList<>();
+        final Map<String, String> spendSeen = new HashMap<>();
         long strangerLogAt;
 
         Session(Account account, int attempt) {
@@ -542,6 +543,14 @@ public final class SlotController implements LoginTarget {
             });
         }
         s.captchaSeen = slot.captcha;
+        for (Map.Entry<String, String> e : slot.spend.entrySet()) {
+            String before = s.spendSeen.put(e.getKey(), e.getValue());
+            if (before != null && !before.equals(e.getValue())) {
+                ModCatalog.Feature f = ModCatalog.get(e.getKey());
+                ManagerLog.warn(who + ": " + (f != null ? f.label : e.getKey()) + " — lần thứ " + e.getValue()
+                    + " trong phiên.");
+            }
+        }
         if (slot.stamina <= 0 && !s.staminaSeen && slot.screen == SlotInfo.Screen.IN_GAME) {
             ManagerLog.warn(who + ": hết thể lực, không đánh được.");
         }

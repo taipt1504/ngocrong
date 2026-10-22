@@ -10,6 +10,7 @@ package nro;
 public final class ModControl {
    static final String[] KEYS = {
       "farm", "farmtele", "farmsuper", "farmzone",
+      "ahsmax", "ahs",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
       "view1", "sb", "akb", "fb", "nb",
       "anhat", "x",
@@ -46,6 +47,8 @@ public final class ModControl {
          return i >= 0 ? String.valueOf(BuffScheduler.bufferSec(i)) : "";
       }
 
+      if (key.equals("ahs")) return bool(Reviver.enabled);
+      if (key.equals("ahsmax")) return String.valueOf(Reviver.max);
       if (key.equals("farm")) return bool(FarmEngine.enabled);
       if (key.equals("farmtele")) return bool(FarmEngine.teleport);
       if (key.equals("farmsuper")) return bool(FarmEngine.attackSuper);
@@ -99,7 +102,11 @@ public final class ModControl {
          return "ok";
       }
 
-      if (key.equals("farm")) {
+      if (key.equals("ahs")) {
+         Reviver.setEnabled(on);
+      } else if (key.equals("ahsmax")) {
+         Reviver.max = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("farm")) {
          FarmEngine.setEnabled(on);
       } else if (key.equals("farmtele")) {
          FarmEngine.teleport = on;

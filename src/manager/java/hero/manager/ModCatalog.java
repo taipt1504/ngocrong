@@ -18,7 +18,9 @@ public final class ModCatalog {
 
     public enum Tier {
         SAFE(""),
-        CONSUMES("tiêu item");
+        CONSUMES("tiêu item"),
+        /** Spends gems/gold or gives items away: confirmation on save, per-session caps (MODS.md 5.1). */
+        SPENDS("tiêu ngọc");
 
         public final String badge;
 
@@ -100,7 +102,11 @@ public final class ModCatalog {
         l.add(num("kts", "Đánh quái", "Bán kính tàn sát (px, -1 = không giới hạn)", -1, 5000, "-1", "",
             "Tâm là vị trí nhân vật lúc áp"));
         l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
+        l.add(num("ahsmax", "Hồi sinh", "Hồi sinh bằng ngọc: tối đa mỗi phiên", 0, 50, "3", "",
+            "Đăng nhập lại mới đếm lại"));
         // switches; farm options before farm itself
+        l.add(new Feature("ahs", "Hồi sinh", "Hồi sinh bằng ngọc", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,
+            "", "Một lần mỗi lần chết, sau 1,5–2,5 s, cần ≥ 2 ngọc; dừng khi đủ số lần tối đa"));
         l.add(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
             "Chỉ dịch chuyển khi TDLT đang hiệu lực, như vòng tự đánh của game; không có TDLT thì đi bộ"));
         l.add(bool("farmsuper", "Đánh quái", "Tàn sát v2: đánh cả siêu quái", Tier.SAFE, false, ""));

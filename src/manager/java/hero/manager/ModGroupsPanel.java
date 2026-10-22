@@ -234,6 +234,18 @@ final class ModGroupsPanel extends JPanel {
                 outside.add(f.label + " = " + v + " (" + f.mechanics + ")");
             }
         }
+        List<String> spends = new ArrayList<>();
+        for (ModCatalog.Feature f : ModCatalog.all()) {
+            if (f.tier == ModCatalog.Tier.SPENDS && "1".equals(values.get(f.key))) {
+                spends.add(f.label);
+            }
+        }
+        if (!spends.isEmpty() && JOptionPane.showConfirmDialog(this,
+            "Nhóm này bật tính năng tiêu ngọc / tài nguyên cho " + memberIds.size() + " tài khoản:\n- "
+                + String.join("\n- ", spends) + "\n\nCó giới hạn mỗi phiên và được ghi nhật ký. Vẫn lưu?",
+            "Tiêu tài nguyên", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
         if (!outside.isEmpty() && JOptionPane.showConfirmDialog(this,
             "Các giá trị sau nằm ngoài cơ chế game, người dùng tự chịu trách nhiệm:\n- " + String.join("\n- ", outside)
                 + "\n\nVẫn lưu?", "Ngoài cơ chế game", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE)
