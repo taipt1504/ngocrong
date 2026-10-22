@@ -97,6 +97,7 @@ public final class ManagerHook {
          }
 
          try {
+            TdltKeeper.tick();
             DropQueue.tick();
             SellTrip.tick();
          } catch (Throwable t) {
@@ -315,6 +316,16 @@ public final class ManagerHook {
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
+         if (TdltKeeper.use || TdltKeeper.buy) {
+            h.put("buff.tdlt", TdltKeeper.state());
+            h.put("tdlt.price", String.valueOf(TdltKeeper.price));
+         }
+
+         if (TdltKeeper.buy) {
+            h.put("spend.tdltbuy", String.valueOf(TdltKeeper.bought));
+            h.put("spend.tdltgems", String.valueOf(TdltKeeper.gemsSpent));
+         }
+
          if (SellTrip.enabled) {
             h.put("spend.sell", String.valueOf(SellTrip.sold));
             h.put("spend.sellgold", String.valueOf(SellTrip.goldGained));

@@ -86,6 +86,9 @@ public final class ModCatalog {
             if (key.equals("td")) {
                 return Integer.parseInt(value) < 40;
             }
+            if (key.equals("tdltbuy")) {
+                return "1".equals(value); // no stock automation buys with gems
+            }
             return false;
         }
     }
@@ -107,6 +110,9 @@ public final class ModCatalog {
         l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
         l.add(num("ahsmax", "Hồi sinh", "Hồi sinh bằng ngọc: tối đa mỗi phiên", 0, 50, "3", "",
             "Đăng nhập lại mới đếm lại"));
+        l.add(num("tdltmin", "TDLT", "TDLT: số item 521 giữ trong túi", 0, 10, "1", "", ""));
+        l.add(num("tdltrefill", "TDLT", "TDLT: đi mua khi hiệu lực còn ≤ N phút", 1, 500, "30", "", ""));
+        l.add(num("tdltmax", "TDLT", "TDLT: mua tối đa mỗi phiên", 0, 20, "2", "", ""));
         l.add(new Feature("sellids", "Bán / vứt đồ", "Bán đồ: id item cần bán", Type.TEXT, 0, 0, "", Tier.SAFE, false,
             false, "", "Bắt buộc nhập; không bao giờ bán đồ có sao, +N, set, \"không giao dịch\""));
         l.add(num("sellfree", "Bán / vứt đồ", "Bán đồ: đi bán khi còn ≤ N ô trống", 0, 20, "0", "", ""));
@@ -116,6 +122,11 @@ public final class ModCatalog {
         l.add(num("dropfree", "Bán / vứt đồ", "Vứt đồ: vứt khi còn ≤ N ô trống", 0, 20, "0", "", ""));
         l.add(num("dropmax", "Bán / vứt đồ", "Vứt đồ: tối đa mỗi phiên", 0, 500, "50", "", ""));
         // switches; farm options before farm itself
+        l.add(bool("tdlt", "TDLT", "Dùng TDLT (521) khi hết hiệu lực", Tier.CONSUMES, false,
+            "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát v2 dịch chuyển tới quái"));
+        l.add(new Feature("tdltbuy", "TDLT", "Mua TDLT ở Santa khi hết", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,
+            "mua tự động là ngoài cơ chế (tiêu ngọc không có người)",
+            "Đi bộ tới Santa (map 5), mở \"Cửa hàng\", xem giá, mua từng cái theo phản hồi server, rồi quay lại"));
         l.add(new Feature("drop", "Bán / vứt đồ", "Vứt đồ rác khi túi đầy", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
             false, "", "Từng món, xác nhận đúng ô đã yêu cầu"));
         l.add(new Feature("sell", "Bán / vứt đồ", "Đi bán đồ khi túi đầy", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,

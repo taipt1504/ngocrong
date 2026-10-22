@@ -11,6 +11,7 @@ public final class ModControl {
    static final String[] KEYS = {
       "farm", "farmtele", "farmsuper", "farmzone",
       "ahsmax", "ahs",
+      "tdltmin", "tdltrefill", "tdltmax", "tdlt", "tdltbuy",
       "sellids", "sellfree", "sellmax", "sell", "dropids", "dropfree", "dropmax", "drop",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
       "view1", "sb", "akb", "fb", "nb",
@@ -48,6 +49,11 @@ public final class ModControl {
          return i >= 0 ? String.valueOf(BuffScheduler.bufferSec(i)) : "";
       }
 
+      if (key.equals("tdlt")) return bool(TdltKeeper.use);
+      if (key.equals("tdltbuy")) return bool(TdltKeeper.buy);
+      if (key.equals("tdltmin")) return String.valueOf(TdltKeeper.minStock);
+      if (key.equals("tdltrefill")) return String.valueOf(TdltKeeper.refillAtMin);
+      if (key.equals("tdltmax")) return String.valueOf(TdltKeeper.maxBuys);
       if (key.equals("sell")) return bool(SellTrip.enabled);
       if (key.equals("sellids")) return ids(SellTrip.ids);
       if (key.equals("sellfree")) return String.valueOf(SellTrip.freeTrigger);
@@ -111,7 +117,19 @@ public final class ModControl {
          return "ok";
       }
 
-      if (key.equals("sell")) {
+      if (key.equals("tdlt")) {
+         TdltKeeper.use = on;
+         TdltKeeper.configure();
+      } else if (key.equals("tdltbuy")) {
+         TdltKeeper.buy = on;
+         TdltKeeper.configure();
+      } else if (key.equals("tdltmin")) {
+         TdltKeeper.minStock = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("tdltrefill")) {
+         TdltKeeper.refillAtMin = Math.max(1, Math.min(500, Integer.parseInt(value)));
+      } else if (key.equals("tdltmax")) {
+         TdltKeeper.maxBuys = Math.max(0, Integer.parseInt(value));
+      } else if (key.equals("sell")) {
          SellTrip.setEnabled(on);
       } else if (key.equals("sellids")) {
          SellTrip.ids = SellTrip.parseIds(value);

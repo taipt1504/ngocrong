@@ -10,7 +10,6 @@ import java.util.Random;
  */
 public final class SellTrip {
    private static final String LOCK = "sell";
-   private static final long STEP_TIMEOUT_MS = 6000L;
    private static final long TRIP_GAP_MS = 60000L;
    private static final Random RANDOM = new Random();
 
@@ -32,6 +31,7 @@ public final class SellTrip {
    private static int pendingTemplate = -1;
    private static long confirmDelay;
    private static long goldAtStart;
+   private static ShopVisit visit;
    private static final java.util.Hashtable unsellable = new java.util.Hashtable();
 
    private SellTrip() {
@@ -68,7 +68,8 @@ public final class SellTrip {
          returnMap = TileMap.mapID;
          returnZone = TileMap.zoneID;
          goldAtStart = me.xu;
-         go("TRAVEL", now);
+         visit = new ShopVisit(me.cgender * 7, me.cgender + 7); // home village shop: Bunma / Dende / Appule
+         go("SHOP", now);
       }
 
       if (HeroMod.isMeDead() || GameScr.gI().mobCapcha != null) {
@@ -76,69 +77,14 @@ public final class SellTrip {
          return;
       }
 
-      int shopMap = me.cgender * 7;
-      int shopNpc = me.cgender + 7;
-      if (step.equals("TRAVEL")) {
-         String r = Travel.to(shopMap);
+      if (step.equals("SHOP")) {
+         String r = visit.step();
          if (r.startsWith("need:")) {
             abort(r.substring(5));
          } else if (r.equals("ok")) {
-            go("APPROACH", now);
-         }
-
-         state = "đi tới shop";
-         return;
-      }
-
-      if (step.equals("APPROACH")) {
-         Npc npc = findNpc(shopNpc);
-         if (npc == null) {
-            abort("không thấy NPC bán đồ");
-            return;
-         }
-
-         if (Math.abs(me.cx - npc.cx) >= 60) {
-            if (me.currentMovePoint == null) {
-               me.currentMovePoint = new MovePoint(npc.cx + (me.cx < npc.cx ? -30 : 30), npc.cy);
-            }
-
-            timeout(now, 30000L, "không tới được NPC");
-            return;
-         }
-
-         me.npcFocus = npc;
-         Service.gI().charMove();
-         Service.gI().openMenu(shopNpc);
-         go("MENU", now);
-         return;
-      }
-
-      if (step.equals("MENU")) {
-         Menu m = GameCanvas.menu;
-         if (m != null && m.showMenu && m.menuItems != null) {
-            for (int i = 0; i < m.menuItems.size(); i++) {
-               Command c = (Command)m.menuItems.elementAt(i);
-               if (c.caption != null && c.caption.toLowerCase().indexOf("cửa hàng") >= 0) {
-                  m.menuSelectedItem = i;
-                  c.performAction(); // the player's tap on "Cửa hàng"
-                  go("SHOP", now);
-                  return;
-               }
-            }
-
-            abort("menu NPC không có \"Cửa hàng\"");
-            return;
-         }
-
-         timeout(now, STEP_TIMEOUT_MS, "NPC không mở menu");
-         return;
-      }
-
-      if (step.equals("SHOP")) {
-         if (GameCanvas.panel != null && GameCanvas.panel.isShow && GameCanvas.panel.typeShop == 0) {
             go("SELL", now);
          } else {
-            timeout(now, STEP_TIMEOUT_MS, "shop không mở");
+            state = "đi tới shop";
          }
 
          return;
@@ -219,10 +165,7 @@ public final class SellTrip {
    }
 
    private static void finishSelling(long now) {
-      if (GameCanvas.panel != null && GameCanvas.panel.isShow) {
-         GameCanvas.panel.hide();
-      }
-
+      ShopVisit.close();
       goldGained += Math.max(0L, Char.myCharz().xu - goldAtStart);
       go("RETURN", now);
    }
@@ -249,31 +192,13 @@ public final class SellTrip {
       return false;
    }
 
-   private static Npc findNpc(int templateId) {
-      for (int i = 0; i < GameScr.vNpc.size(); i++) {
-         Npc n = (Npc)GameScr.vNpc.elementAt(i);
-         if (n.template != null && n.template.npcTemplateId == templateId) return n;
-      }
-
-      return null;
-   }
-
    private static void go(String s, long now) {
       step = s;
       stepAt = now;
    }
 
-   private static void timeout(long now, long ms, String why) {
-      if (now - stepAt > ms) {
-         abort(why);
-      }
-   }
-
    private static void abort(String why) {
-      if (GameCanvas.panel != null && GameCanvas.panel.isShow && step.equals("SELL")) {
-         GameCanvas.panel.hide();
-      }
-
+      ShopVisit.close();
       Travel.stop();
       end(System.currentTimeMillis(), "need:" + why);
    }
