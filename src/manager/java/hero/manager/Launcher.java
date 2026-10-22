@@ -12,6 +12,11 @@ import javax.swing.SwingUtilities;
 import org.microemu.app.Config;
 import org.microemu.app.Main;
 
+import hero.manager.slot.LoginOrchestrator;
+import hero.manager.slot.SlotController;
+import hero.manager.store.ManagerStore;
+import hero.manager.ui.ManagerWindow;
+
 /**
  * Entry point of manager.jar: starts the HERO emulator unchanged, then attaches the Control Manager to it.
  * Nothing in the emulator source is edited, so a regen of src/hero-emulator keeps working.
@@ -43,7 +48,7 @@ public final class Launcher {
         SlotController slots = new SlotController(main.multiScreenPanel, gameJar);
         LoginOrchestrator loginAll = new LoginOrchestrator(slots);
         SwingUtilities.invokeLater(() -> {
-            ManagerWindow window = new ManagerWindow(new AccountStore(dir), dir, slots, loginAll);
+            ManagerWindow window = new ManagerWindow(new ManagerStore(dir), dir, slots, loginAll);
             JMenu menu = new JMenu("Control Manager");
             JMenuItem open = new JMenuItem("Mở Control Manager");
             open.addActionListener(e -> {

@@ -32,8 +32,34 @@ Hành vi cần biết:
 
 ## Code
 
-| Ở đâu | Gì |
-|---|---|
-| `src/manager/` (`:manager`) | `Launcher`, `ManagerWindow` và các hộp thoại, `SlotController` (theo dõi slot, máy trạng thái đăng nhập), `LoginOrchestrator` (đăng nhập tất cả), `AccountStore`, `GameLink` (reflection tới hook). Test: `./gradlew :manager:test`. |
-| `src/dragonboy250/manager/nro/ManagerHook.java` | Hook phía game: hàng đợi lệnh và snapshot trạng thái, chạy trên luồng game. |
-| `src/dragonboy250/java/nro/GameCanvas.java` | Một dòng `ManagerHook.tick();` ở đầu `update()`. Regen game chèn lại dòng này qua `tools/manager/apply_hooks.py`. |
+Hai phần chạy ở hai classloader khác nhau, nên tách gốc package: manager (`hero.manager.*`, classloader của ứng dụng) và hook trong game (`nro.hook.*`, classloader của slot). Mỗi phần chia theo domain; giao diện là một package riêng.
+
+**Manager — `src/manager/` (`:manager`), test: `./gradlew :manager:test`**
+
+| Package | Lớp | Việc |
+|---|---|---|
+| `hero.manager` | `Launcher`, `ManagerLog`, `Settings` | khởi động emulator rồi gắn manager; nhật ký; cài đặt chung |
+| `hero.manager.account` | `Account` | tài khoản |
+| `hero.manager.slot` | `SlotController`, `SlotInfo`, `GameLink`, `AccountSession`, `LoginTarget`, `LoginOrchestrator` | theo dõi slot, đăng nhập, áp nhóm mod, cảnh báo; reflection tới hook |
+| `hero.manager.mod` | `ModCatalog`, `ModProfile`, `ModStatus` | danh mục tính năng và thẻ, nhóm mod, trạng thái khớp/lệch |
+| `hero.manager.store` | `ManagerStore`, `ModRms` | lưu tài khoản / cài đặt / nhóm (file 0600); chép cài đặt mod giữa slot và tài khoản |
+| `hero.manager.ui` | `ManagerWindow`, `ModGroupsPanel`, `FeatureCards`, `AccountDialog`, `SettingsDialog`, `WrapLayout` | giao diện Swing |
+
+Phụ thuộc một chiều: `ui` → `slot`, `mod`, `store`, `account`; `slot` → `mod`, `store`, `account`; `store` → `mod`, `account`.
+
+**Hook trong game — `src/dragonboy250/manager/` (thêm vào source set của `:game`, regen không đụng), test: `./gradlew :game:test`**
+
+| Package | Lớp | Việc |
+|---|---|---|
+| `nro` | `ManagerHook` | điểm vào duy nhất: các dòng được chèn vào code sinh ra và reflection của manager gọi tới đây; hàng đợi lệnh, snapshot, guard |
+| `nro.hook.control` | `ModControl` | đặt / đọc giá trị theo key, chuyển tới domain |
+| `nro.hook.core` | `TripLock`, `Travel`, `ZoneKeeper`, `ShopVisit` | dùng chung: khoá chuyến đi, đi map, đổi khu, vào shop NPC |
+| `nro.hook.farm` | `FarmEngine`, `FarmPlanner` | Tàn sát v2 |
+| `nro.hook.item` | `BuffScheduler`, `BuffTimer`, `ItemGuard`, `SellTrip`, `DropQueue` | item buff, chốt chặn đồ, bán / vứt |
+| `nro.hook.supply` | `BeanKeeper`, `TdltKeeper` | đậu thần, TDLT |
+| `nro.hook.pet` | `PetKeeper` | đệ tử |
+| `nro.hook.combat` | `TargetKeeper`, `Reviver` | tự đánh / mục tiêu, hồi sinh bằng ngọc |
+
+Không đặt hook trong `org.microemu.*`, `emu.*`, `javax.*`: classloader của slot chuyển các package đó lên classloader cha, nơi không có class của game.
+
+**Chỗ sửa code sinh ra** (`tools/manager/apply_hooks.py` chèn lại sau regen, chạy hai lần vẫn an toàn): `GameCanvas.update` → `ManagerHook.tick()`, `GameCanvas.paint` → `ManagerHook.shouldPaint()`, `Char.addInfo` → `ManagerHook.onChat(...)`, `HeroMod.update` → `ManagerHook.periodicRequests()`.

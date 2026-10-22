@@ -22,7 +22,7 @@ PATCHES = [
     # chat bubbles, so the hook can tell our own pet's call from anyone else's
     ('Char.java',
      '   public final void addInfo(String info) {\n',
-     '   public final void addInfo(String info) {\n      PetKeeper.onChat(this, info);\n'),
+     '   public final void addInfo(String info) {\n      ManagerHook.onChat(this, info);\n'),
     # the mod's unconditional zone / pet / home-pick polling, replaced by on-demand requests
     ('HeroMod.java',
      '''      if (GameCanvas.gameTick % 20 == 0) {

@@ -1,0 +1,153 @@
+package nro.hook.core;
+
+import nro.GameScr;
+import nro.Service;
+import nro.TileMap;
+
+/**
+ * Zone changes the way a player makes them (docs/control-manager/features/movement.md 0.6): open the zone list,
+ * pick, send one request, wait for the map to reload; at least 10 s between requests (servers refuse faster ones),
+ * give up after 6 tries or 120 s. Game thread only.
+ */
+public final class ZoneKeeper {
+   private static final long GAP_MS = 10000L;
+   private static final long LIST_WAIT_MS = 3000L;
+   private static final long MOVE_WAIT_MS = 8000L;
+   private static final long GIVE_UP_MS = 120000L;
+   private static final int MAX_TRIES = 6;
+   /** Only move when the emptiest zone has at least this many fewer players than ours. */
+   private static final int MIN_GAIN = 2;
+
+   /** -1 idle, -2 least crowded, else a zone id. */
+   private static int target = -1;
+   private static int mapAtStart = -1;
+   private static int tries;
+   private static long startedAt;
+   private static long listAskedAt;
+   private static int[] listSeen;
+   private static long lastRequestAt = -GAP_MS;
+   private static int requestedZone = -1;
+   private static String state = "";
+
+   private ZoneKeeper() {
+   }
+
+   public static void leastCrowded() {
+      start(-2);
+   }
+
+   public static void join(int zoneId) {
+      start(zoneId);
+   }
+
+   private static void start(int t) {
+      target = t;
+      mapAtStart = TileMap.mapID;
+      tries = 0;
+      startedAt = System.currentTimeMillis();
+      listAskedAt = 0L;
+      listSeen = GameScr.gI().zones;
+      requestedZone = -1;
+      state = "list";
+   }
+
+   public static boolean busy() {
+      return target != -1;
+   }
+
+   public static String state() {
+      return state;
+   }
+
+   public static void tick() {
+      if (target == -1) {
+         return;
+      }
+
+      long now = System.currentTimeMillis();
+      if (TileMap.mapID != mapAtStart) {
+         finish("map đổi");
+         return;
+      }
+
+      if (requestedZone >= 0) {
+         if (TileMap.zoneID == requestedZone) {
+            finish("ok:" + requestedZone);
+            return;
+         }
+
+         if (now - lastRequestAt < MOVE_WAIT_MS) {
+            return;
+         }
+
+         requestedZone = -1; // refused (full, cooldown): list again and retry after the gap
+         listSeen = GameScr.gI().zones;
+         listAskedAt = 0L;
+      }
+
+      if (tries >= MAX_TRIES || now - startedAt > GIVE_UP_MS) {
+         finish("need:không vào được khu");
+         return;
+      }
+
+      GameScr g = GameScr.gI();
+      if (g.zones == null || g.zones == listSeen) {
+         if (listAskedAt == 0L || now - listAskedAt > LIST_WAIT_MS) {
+            Service.gI().openUIZone();
+            listAskedAt = now;
+            state = "list";
+         }
+
+         return;
+      }
+
+      int z = choose(g);
+      if (z < 0) {
+         finish(target == -2 ? "ok:ở lại" : "need:khu đầy");
+         return;
+      }
+
+      if (now - lastRequestAt < GAP_MS) {
+         state = "wait:" + ((GAP_MS - (now - lastRequestAt)) / 1000L + 1L);
+         return;
+      }
+
+      Service.gI().requestChangeZone(z);
+      lastRequestAt = now;
+      requestedZone = z;
+      tries++;
+      state = "request:" + z;
+   }
+
+   /** @return the zone to request, or -1 when there is none worth moving to */
+   private static int choose(GameScr g) {
+      int here = -1;
+      int best = -1;
+      for (int i = 0; i < g.zones.length; i++) {
+         if (g.zones[i] == TileMap.zoneID) {
+            here = i;
+         }
+
+         boolean full = g.numPlayer[i] >= g.maxPlayer[i];
+         if (target >= 0) {
+            if (g.zones[i] == target) {
+               return full || target == TileMap.zoneID ? -1 : target;
+            }
+         } else if (!full && g.zones[i] != TileMap.zoneID && (best < 0 || g.numPlayer[i] < g.numPlayer[best])) {
+            best = i;
+         }
+      }
+
+      if (target >= 0 || best < 0) {
+         return -1;
+      }
+
+      return here >= 0 && g.numPlayer[here] - g.numPlayer[best] < MIN_GAIN ? -1 : g.zones[best];
+   }
+
+   private static void finish(String result) {
+      target = -1;
+      requestedZone = -1;
+      state = result;
+   }
+}

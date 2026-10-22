@@ -3,6 +3,20 @@ package nro;
 import java.util.Hashtable;
 import java.util.Vector;
 
+import nro.hook.combat.Reviver;
+import nro.hook.combat.TargetKeeper;
+import nro.hook.control.ModControl;
+import nro.hook.core.Travel;
+import nro.hook.core.TripLock;
+import nro.hook.core.ZoneKeeper;
+import nro.hook.farm.FarmEngine;
+import nro.hook.item.BuffScheduler;
+import nro.hook.item.DropQueue;
+import nro.hook.item.SellTrip;
+import nro.hook.pet.PetKeeper;
+import nro.hook.supply.BeanKeeper;
+import nro.hook.supply.TdltKeeper;
+
 /**
  * Control Manager side of one game instance (one emulator slot).
  *
@@ -147,7 +161,7 @@ public final class ManagerHook {
    }
 
    /** The manager tracks a pet power goal for this account: keep pet info coming (60 s). */
-   static boolean petGoalWanted;
+   public static boolean petGoalWanted;
    /** The manager says this slot is not on screen: paint about once a second instead of every frame. */
    private static volatile boolean hidden;
    private static long lastPaint;
@@ -160,8 +174,13 @@ public final class ManagerHook {
     * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
     * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
     */
+   /** From Char.addInfo (patched by tools/manager/apply_hooks.py): chat bubbles of every char in the map. */
+   public static void onChat(Char c, String text) {
+      PetKeeper.onChat(c, text);
+   }
+
    /** A pet status was just changed: confirm it with the next pet info instead of waiting a minute. */
-   static void askPetInfoSoon() {
+   public static void askPetInfoSoon() {
       lastPetPoll = System.currentTimeMillis() - 58000L;
    }
 

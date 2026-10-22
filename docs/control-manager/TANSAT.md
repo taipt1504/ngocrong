@@ -1,6 +1,6 @@
 # Tàn sát v2: tối ưu đánh quái và kết hợp TDLT (thiết kế)
 
-Trạng thái: **bản đầu đã implement** (`src/dragonboy250/manager/nro/FarmEngine.java`, `FarmPlanner.java`). Một tính năng trong catalog nhóm mod ([`MODS.md`](MODS.md)), key `farm` (+ `farmtele`, `farmsuper`; bán kính dùng `kts`).
+Trạng thái: **bản đầu đã implement** (`src/dragonboy250/manager/nro/hook/farm/FarmEngine.java`, `FarmPlanner.java`). Một tính năng trong catalog nhóm mod ([`MODS.md`](MODS.md)), key `farm` (+ `farmtele`, `farmsuper`; bán kính dùng `kts`).
 
 **Khác thiết kế dưới đây, sau khi chạy thật:**
 - Engine không tự đi tới quái: chỉ đặt mục tiêu và skill, rồi bật auto-fire của client gốc (`doDoubleClickToObj` → `GameScr.auto`). `doFire` gốc tự đi tới `dx - 20` và đánh theo nhịp gốc. Engine chỉ tự đi khi chờ quái hồi sinh và khi nhặt đồ.
