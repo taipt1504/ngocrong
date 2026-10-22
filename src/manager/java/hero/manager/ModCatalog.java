@@ -14,13 +14,13 @@ import java.util.Map;
  * The list order is the apply order: parameters before the switches that use them, ats before ts.
  */
 public final class ModCatalog {
-    public enum Type { BOOL, INT, TEXT, NAMES }
+    public enum Type { BOOL, INT, TEXT, NAMES, ENUM }
 
     public enum Tier {
         SAFE(""),
         CONSUMES("tiêu item"),
         /** Spends gems/gold or gives items away: confirmation on save, per-session caps (MODS.md 5.1). */
-        SPENDS("tiêu ngọc");
+        SPENDS("tiêu tài nguyên");
 
         public final String badge;
 
@@ -45,6 +45,8 @@ public final class ModCatalog {
         /** When the value is within the game's own mechanics (MODS.md 2.9); "" when always. */
         public final String mechanics;
         public final String note;
+        /** ENUM only: "value|label" pairs. */
+        public String[] options = new String[0];
 
         Feature(String key, String section, String label, Type type, int min, int max, String def, Tier tier,
                 boolean selfOff, boolean timed, String mechanics, String note) {
@@ -66,6 +68,12 @@ public final class ModCatalog {
         public String check(String value) {
             if (type == Type.BOOL) {
                 return "0".equals(value) || "1".equals(value) ? null : "phải là 0 hoặc 1";
+            }
+            if (type == Type.ENUM) {
+                for (String o : options) {
+                    if (o.startsWith(value + "|")) return null;
+                }
+                return "không phải lựa chọn hợp lệ";
             }
             if (type == Type.NAMES) {
                 return value.indexOf(';') < 0 && value.indexOf('\n') < 0 ? null : "tên cách nhau bằng dấu phẩy";
@@ -115,8 +123,10 @@ public final class ModCatalog {
             "Đăng nhập lại mới đếm lại"));
         l.add(new Feature("keepnames", "Mục tiêu", "Tên mục tiêu (người, boss, quái), cách nhau bằng dấu phẩy", Type.NAMES,
             0, 0, "", Tier.SAFE, false, false, "", "Ví dụ tên nhân vật của tài khoản khác trong nhóm"));
-        l.add(num("petmode", "Đệ tử", "Trạng thái đệ: -1 giữ nguyên, 0 đi theo, 1 bảo vệ, 2 tấn công, 3 về nhà", -1, 3,
-            "1", "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử"));
+        Feature petmode = new Feature("petmode", "Đệ tử", "Trạng thái đệ", Type.ENUM, -1, 3, "1", Tier.SAFE, false, false,
+            "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử");
+        petmode.options = new String[] {"-1|Giữ nguyên", "0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
+        l.add(petmode);
         l.add(num("petgoalm", "Đệ tử", "Đệ đủ sức mạnh (triệu) thì dừng và thoát (0 = tắt)", 0, 2000000, "0", "",
             "Manager tắt các auto rồi đóng slot; không đăng nhập lại tài khoản đó trong phiên manager"));
         l.add(num("eatpct", "Đậu thần", "Ăn đậu khi HP hoặc KI sư phụ ≤ %", 0, 90, "20", "trong cơ chế ở 20 % khi có TDLT", ""));
@@ -205,6 +215,73 @@ public final class ModCatalog {
         for (Feature f : ALL) {
             BY_KEY.put(f.key, f);
         }
+    }
+
+    /**
+     * A feature as the user sees it (MODS.md 6): one card holding the switches and parameters that belong together,
+     * for example "Tàn sát v2" with its teleport, super-mob, zone and radius options.
+     */
+    public static final class Component {
+        public final String id;
+        public final String category;
+        public final String title;
+        /** The card's on/off switch, or null when each row has its own. */
+        public final String mainKey;
+        public final List<String> keys;
+        public final String description;
+
+        Component(String id, String category, String title, String mainKey, String description, String... keys) {
+            this.id = id;
+            this.category = category;
+            this.title = title;
+            this.mainKey = mainKey;
+            this.description = description;
+            this.keys = Collections.unmodifiableList(Arrays.asList(keys));
+        }
+
+        public List<Feature> features() {
+            List<Feature> out = new ArrayList<>();
+            for (String k : keys) out.add(BY_KEY.get(k));
+            return out;
+        }
+    }
+
+    public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
+        "Đánh quái", "Item", "Đậu & TDLT", "Đệ tử", "Boss & sinh tồn", "Nhẹ máy & hiển thị"));
+
+    private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
+        new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
+            "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
+            "farm", "farmzone", "farmtele", "farmsuper", "kts"),
+        new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
+            "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),
+        new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",
+            "Như bấm đánh hai lần; có thể khoá mục tiêu theo tên.", "ak", "keep", "keepnames", "switch"),
+        new Component("pick", "Item", "Nhặt đồ (bản mod)", "anhat", "", "anhat", "x"),
+        new Component("buff", "Item", "Item buff", null,
+            "Dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.", "amd", "acn", "abh", "abk", "agx", "aad", "akt"),
+        new Component("capsule", "Item", "Capsule kì bí và nho", null, "", "cskb", "anho"),
+        new Component("sell", "Item", "Bán đồ khi túi đầy", "sell",
+            "Đi bộ tới shop làng nhà, bán từng món, quay lại. Không bao giờ bán đồ sao/+N/set.",
+            "sell", "sellids", "sellfree", "sellmax"),
+        new Component("drop", "Item", "Vứt đồ rác khi túi đầy", "drop", "", "drop", "dropids", "dropfree", "dropmax"),
+        new Component("bean", "Đậu & TDLT", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
+            "eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau", "chodau", "donatereserve",
+            "donatemax"),
+        new Component("tdlt", "Đậu & TDLT", "TDLT (tự động luyện tập)", "tdlt",
+            "TDLT cho phép Tàn sát v2 dịch chuyển tới quái như vòng tự đánh của game.",
+            "tdlt", "tdltbuy", "tdltmin", "tdltrefill", "tdltmax"),
+        new Component("pet", "Đệ tử", "Đệ tử", null, "", "petmode", "petcall", "porata", "kok", "petgoalm"),
+        new Component("boss", "Boss & sinh tồn", "Boss", null, "", "view1", "sb", "akb", "fb", "nb"),
+        new Component("revive", "Boss & sinh tồn", "Hồi sinh bằng ngọc", "ahs", "", "ahs", "ahsmax"),
+        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "speed"),
+        new Component("light", "Nhẹ máy & hiển thị", "Nhẹ máy", null, "Nên bật khi chạy nhiều slot.",
+            "xdh", "anquai", "anitem", "fx", "td"),
+        new Component("views", "Nhẹ máy & hiển thị", "Bảng thông tin trong game", null, "",
+            "view2", "view3", "view4", "view5", "view6")));
+
+    public static List<Component> components() {
+        return COMPONENTS;
     }
 
     private ModCatalog() {

@@ -35,6 +35,28 @@ public class ModCatalogTest {
     }
 
     @Test
+    public void everyKeyIsInExactlyOneComponent() {
+        java.util.Map<String, Integer> seen = new java.util.HashMap<>();
+        for (ModCatalog.Component c : ModCatalog.components()) {
+            assertTrue(c.category, ModCatalog.CATEGORIES.contains(c.category));
+            if (c.mainKey != null) assertTrue(c.id, c.keys.contains(c.mainKey));
+            for (String k : c.keys) {
+                assertNotNull(k, ModCatalog.get(k));
+                seen.merge(k, 1, Integer::sum);
+            }
+        }
+        for (String k : ModCatalog.keys()) {
+            assertEquals(k, Integer.valueOf(1), seen.get(k));
+        }
+    }
+
+    @Test
+    public void enumValuesAreChecked() {
+        assertNull(ModCatalog.get("petmode").check("2"));
+        assertNotNull(ModCatalog.get("petmode").check("7"));
+    }
+
+    @Test
     public void applyArgsFollowCatalogOrderParametersFirstAndBufferBeforeItsBuff() {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("ts", "1");

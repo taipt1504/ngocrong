@@ -133,7 +133,7 @@ final class ManagerWindow extends JFrame {
         logoutChecked.addActionListener(e -> logoutCheckedAccounts());
         settingsButton.addActionListener(e -> editSettings());
 
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+        JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
         bar.add(add);
         bar.add(edit);
         bar.add(delete);
@@ -151,6 +151,9 @@ final class ManagerWindow extends JFrame {
         applyMods.addActionListener(e -> applyModsToChosen());
         bar.add(assignGroup);
         bar.add(applyMods);
+        JButton gotoMap = new JButton("Đi tới map…");
+        gotoMap.addActionListener(e -> gotoMapChosen());
+        bar.add(gotoMap);
         search.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { filter(); }
             public void removeUpdate(DocumentEvent e) { filter(); }
@@ -473,6 +476,26 @@ final class ManagerWindow extends JFrame {
             ManagerLog.info("Gán " + chosen.size() + " tài khoản vào " + (id.isEmpty() ? "không nhóm" : "nhóm " + pick) + ".");
             slots.applyMods(ids); // those in game get the new group now
             groupsPanel.reload(null);
+        }
+    }
+
+    /** Walk the chosen accounts that are in game to a map (by id, as in the game's map list). */
+    private void gotoMapChosen() {
+        List<String> ids = new ArrayList<>();
+        for (Account a : chosenAccounts()) {
+            if (session(a).state == AccountSession.State.IN_GAME) ids.add(a.id);
+        }
+        if (ids.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Chọn tài khoản đang trong game trước.");
+            return;
+        }
+        String v = JOptionPane.showInputDialog(this, "Id map (ví dụ 3 = Rừng nấm, 5 = Đảo Kamê, 93 = Thành phố phía nam):",
+            "Đi tới map", JOptionPane.PLAIN_MESSAGE);
+        if (v == null) return;
+        try {
+            slots.gotoMap(ids, Integer.parseInt(v.trim()));
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Id map phải là số.");
         }
     }
 

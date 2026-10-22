@@ -1,6 +1,7 @@
 package hero.manager;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -16,6 +17,7 @@ import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -50,7 +52,10 @@ final class ModGroupsPanel extends JPanel {
     private final Host host;
     private final DefaultListModel<ModProfile> groupModel = new DefaultListModel<>();
     private final JList<ModProfile> groups = new JList<>(groupModel);
-    private final FeatureModel features = new FeatureModel();
+    private final FeatureCards cards = new FeatureCards(() -> setDirty(true));
+    private final JCheckBox onlyManaged = new JCheckBox("Chỉ hiện tính năng đang quản lý");
+    private String category = "";
+    private String query = "";
     private final MemberModel members = new MemberModel();
     private final JButton saveApply = new JButton();
     private final JLabel dirtyLabel = new JLabel(" ");
@@ -91,24 +96,43 @@ final class ModGroupsPanel extends JPanel {
         left.add(groupButtons, BorderLayout.SOUTH);
         left.setPreferredSize(new Dimension(220, 400));
 
-        JTable featureTable = new JTable(features) {
-            @Override
-            public TableCellRenderer getCellRenderer(int row, int column) {
-                if (column == 3 && features.getValueAt(row, 3) == null) {
-                    return new DefaultTableCellRenderer();
-                }
-                return super.getCellRenderer(row, column);
-            }
-        };
-        featureTable.setRowHeight(24);
-        int[] w = {70, 90, 260, 50, 60, 60, 300};
-        for (int i = 0; i < w.length; i++) {
-            featureTable.getColumnModel().getColumn(i).setPreferredWidth(w[i]);
+        JPanel filters = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 2));
+        javax.swing.ButtonGroup cats = new javax.swing.ButtonGroup();
+        List<String> catNames = new ArrayList<>();
+        catNames.add("Tất cả");
+        catNames.addAll(ModCatalog.CATEGORIES);
+        for (String c : catNames) {
+            javax.swing.JToggleButton b = new javax.swing.JToggleButton(c, c.equals("Tất cả"));
+            b.setFocusable(false);
+            b.addActionListener(e -> {
+                category = c.equals("Tất cả") ? "" : c;
+                applyFilter();
+            });
+            cats.add(b);
+            filters.add(b);
         }
-        featureTable.setDefaultRenderer(Object.class, new NoteRenderer());
-        JPanel center = new JPanel(new BorderLayout());
-        center.setBorder(BorderFactory.createTitledBorder("Tính năng (không tích \"Quản lý\" = để nguyên như trong game)"));
-        center.add(new JScrollPane(featureTable), BorderLayout.CENTER);
+        javax.swing.JTextField search = new javax.swing.JTextField(12);
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
+        });
+        onlyManaged.setFocusable(false);
+        onlyManaged.addActionListener(e -> applyFilter());
+        JPanel filterRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 2));
+        filterRight.add(new JLabel("Tìm"));
+        filterRight.add(search);
+        filterRight.add(onlyManaged);
+        JPanel filterBar = new JPanel(new BorderLayout());
+        filterBar.add(filters, BorderLayout.CENTER);
+        filterBar.add(filterRight, BorderLayout.SOUTH);
+        javax.swing.JScrollPane cardScroll = new javax.swing.JScrollPane(cards);
+        cardScroll.getVerticalScrollBar().setUnitIncrement(16);
+        cardScroll.setBorder(BorderFactory.createEmptyBorder());
+        JPanel center = new JPanel(new BorderLayout(0, 4));
+        center.setBorder(BorderFactory.createTitledBorder("Tính năng của nhóm"));
+        center.add(filterBar, BorderLayout.NORTH);
+        center.add(cardScroll, BorderLayout.CENTER);
 
         JTable memberTable = new JTable(members);
         memberTable.setRowHeight(22);
@@ -179,7 +203,7 @@ final class ModGroupsPanel extends JPanel {
             }
         }
         setDirty(false);
-        features.fireTableDataChanged();
+        cards.show(values, p != null);
         members.fireTableDataChanged();
     }
 
@@ -301,78 +325,6 @@ final class ModGroupsPanel extends JPanel {
         return "";
     }
 
-    private final class FeatureModel extends AbstractTableModel {
-        private final String[] cols = {"Quản lý", "Nhóm", "Tính năng", "Bật", "Số", "Đệm (s)", "Ghi chú"};
-
-        public int getRowCount() { return ModCatalog.all().size(); }
-
-        public int getColumnCount() { return cols.length; }
-
-        @Override
-        public String getColumnName(int c) { return cols[c]; }
-
-        @Override
-        public Class<?> getColumnClass(int c) { return c == 0 || c == 3 ? Boolean.class : Object.class; }
-
-        @Override
-        public boolean isCellEditable(int r, int c) {
-            ModCatalog.Feature f = ModCatalog.all().get(r);
-            boolean managed = values.containsKey(f.key);
-            if (current == null) return false;
-            if (c == 0) return true;
-            if (c == 3) return managed && f.type == ModCatalog.Type.BOOL;
-            if (c == 4) return managed && f.type != ModCatalog.Type.BOOL;
-            if (c == 5) return managed && f.timed;
-            return false;
-        }
-
-        public Object getValueAt(int r, int c) {
-            ModCatalog.Feature f = ModCatalog.all().get(r);
-            String v = values.get(f.key);
-            switch (c) {
-                case 0: return v != null;
-                case 1: return f.section;
-                case 2: return f.label;
-                case 3: return f.type == ModCatalog.Type.BOOL ? (Object) "1".equals(v != null ? v : "0") : null;
-                case 4: return f.type != ModCatalog.Type.BOOL ? (v != null ? v : f.def) : "";
-                case 5: return f.timed ? values.getOrDefault(f.key + ".buf", String.valueOf(ModCatalog.DEFAULT_BUFFER_SEC)) : "";
-                default:
-                    String note = f.note;
-                    if (!f.tier.badge.isEmpty()) note = "[" + f.tier.badge + "] " + note;
-                    if (!f.mechanics.isEmpty()) note = note + (note.isEmpty() ? "" : " · ") + "cơ chế: " + f.mechanics;
-                    return note;
-            }
-        }
-
-        @Override
-        public void setValueAt(Object val, int r, int c) {
-            ModCatalog.Feature f = ModCatalog.all().get(r);
-            if (c == 0) {
-                if (Boolean.TRUE.equals(val)) {
-                    values.put(f.key, f.def);
-                    if (f.timed) values.put(f.key + ".buf", String.valueOf(ModCatalog.DEFAULT_BUFFER_SEC));
-                } else {
-                    values.remove(f.key);
-                    values.remove(f.key + ".buf");
-                }
-            } else if (c == 3) {
-                values.put(f.key, Boolean.TRUE.equals(val) ? "1" : "0");
-            } else if (c == 4) {
-                String s = String.valueOf(val).trim();
-                String err = f.check(s);
-                if (err != null) {
-                    JOptionPane.showMessageDialog(ModGroupsPanel.this, f.label + ": " + err);
-                    return;
-                }
-                values.put(f.key, s);
-            } else if (c == 5) {
-                values.put(f.key + ".buf", ModCatalog.validBuffer(String.valueOf(val).trim()));
-            }
-            setDirty(true);
-            fireTableRowsUpdated(r, r);
-        }
-    }
-
     private final class MemberModel extends AbstractTableModel {
         private final String[] cols = {"", "Tài khoản", "Đang ở nhóm"};
 
@@ -406,13 +358,7 @@ final class ModGroupsPanel extends JPanel {
         }
     }
 
-    private static final class NoteRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focus, int r, int c) {
-            super.getTableCellRendererComponent(t, v, sel, focus, r, c);
-            setToolTipText(c == 6 && v != null && !v.toString().isEmpty() ? v.toString() : null);
-            if (!sel) setForeground(c == 6 ? Color.GRAY : t.getForeground());
-            return this;
-        }
+    private void applyFilter() {
+        cards.filter(category, query, onlyManaged.isSelected());
     }
 }
