@@ -8,6 +8,9 @@ buildscript {
     dependencies { classpath 'org.ow2.asm:asm:9.8' }
 }
 
+// Control Manager hook: kept outside java/ so a regen does not delete it (tools/manager/apply_hooks.py).
+sourceSets.main.java.srcDirs += 'manager'
+
 dependencies {
     // MIDP 2.0 / CLDC 1.1 API stubs; the emulator supplies the real classes at run time.
     compileOnly files("$rootDir/lib/midpapi20-2.0.4.jar", "$rootDir/lib/cldcapi11-2.0.4.jar")

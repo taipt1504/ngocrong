@@ -2234,6 +2234,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
    }
 
    public final void update() {
+      ManagerHook.tick();
       if (loadMapStep == 1 && loadMapStepTime < mSystem.currentTimeMillis()) {
          loadMapStepTime = mSystem.currentTimeMillis();
          loadMapStep = -1;

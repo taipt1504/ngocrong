@@ -1,0 +1,93 @@
+package hero.manager;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/** What the manager observed in one emulator slot at one poll. Immutable. */
+public final class SlotInfo {
+    /** Emulator-level state, from EmulatorSlotPanel.State. */
+    public enum Emu { EMPTY, LOADING, RUNNING, ERROR }
+
+    /** Game screen, from nro.ManagerHook. UNKNOWN when the slot is not running or the hook has not ticked yet. */
+    public enum Screen { UNKNOWN, SPLASH, SERVER_LIST, LOGIN, SELECT_CHAR, IN_GAME, OTHER }
+
+    public final int slotId;
+    public final Emu emu;
+    public final Screen screen;
+    public final boolean connected;
+    public final String server;
+    public final String charName;
+    public final String map;
+    public final String dialog;
+    public final String error;
+    public final int seq;
+    public final int pending;
+    public final List<String> servers;
+
+    SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
+        this.slotId = slotId;
+        this.emu = emu;
+        Map<String, String> s = snap != null ? snap : Collections.<String, String>emptyMap();
+        Screen sc = Screen.UNKNOWN;
+        if (snap != null) {
+            try {
+                sc = Screen.valueOf(s.get("screen"));
+            } catch (RuntimeException e) {
+                sc = Screen.OTHER;
+            }
+        }
+        this.screen = sc;
+        this.connected = "true".equals(s.get("connected"));
+        this.server = str(s.get("server"));
+        this.charName = str(s.get("char"));
+        this.map = str(s.get("map"));
+        this.dialog = str(s.get("dialog"));
+        this.error = str(s.get("error"));
+        this.seq = num(s.get("seq"));
+        this.pending = num(s.get("pending"));
+        String sv = s.get("servers");
+        this.servers = sv == null || sv.isEmpty()
+            ? Collections.<String>emptyList()
+            : Collections.unmodifiableList(Arrays.asList(sv.split("\n")));
+    }
+
+    /** One line for the log; equal summaries mean nothing worth logging changed. */
+    public String summary() {
+        StringBuilder b = new StringBuilder("slot ").append(slotId).append(": ").append(emu);
+        if (emu == Emu.RUNNING) {
+            b.append(' ').append(screen).append(connected ? " connected" : " offline");
+            if (!server.isEmpty()) b.append(", server ").append(server);
+            if (!charName.isEmpty()) b.append(", char ").append(charName);
+            if (!map.isEmpty()) b.append(", ").append(map);
+            if (!servers.isEmpty()) b.append(", ").append(servers.size()).append(" servers");
+            if (!dialog.isEmpty()) b.append(", dialog \"").append(dialog).append('"');
+            if (!error.isEmpty()) b.append(", error ").append(error);
+        }
+        return b.toString();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof SlotInfo && summary().equals(((SlotInfo) o).summary());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(summary());
+    }
+
+    private static String str(String v) {
+        return v != null ? v : "";
+    }
+
+    private static int num(String v) {
+        try {
+            return v != null ? Integer.parseInt(v) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+}

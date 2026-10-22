@@ -1,5 +1,6 @@
 rootProject.name = 'nro-mod'
 
-include 'emulator', 'game'
+include 'emulator', 'game', 'manager'
 project(':emulator').projectDir = file('src/hero-emulator')
 project(':game').projectDir = file('src/dragonboy250')
+project(':manager').projectDir = file('src/manager')

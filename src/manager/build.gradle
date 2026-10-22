@@ -1,0 +1,23 @@
+// Control Manager: account manager and multi-slot login on top of the HERO emulator (docs/control-manager/DESIGN.md).
+// Written by hand, not decompiled: regen never touches this directory.
+repositories { mavenCentral() }
+
+sourceSets.test.java.srcDirs = ['test']
+
+dependencies {
+    implementation project(':emulator')
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// ./gradlew :manager:run                      -> emulator + manager + game built from source
+// ./gradlew :manager:run -PgameJar=/path.jar  -> emulator + manager + any MIDlet jar
+tasks.register('run', JavaExec) {
+    def gameJar = project(':game').tasks.named('jar')
+    dependsOn gameJar
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'hero.manager.Launcher'
+    workingDir = rootProject.projectDir
+    def jarPath = providers.gradleProperty('gameJar')
+        .orElse(gameJar.flatMap { it.archiveFile }.map { it.asFile.absolutePath })
+    argumentProviders.add({ [jarPath.get()] } as CommandLineArgumentProvider)
+}
