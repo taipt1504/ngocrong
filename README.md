@@ -17,7 +17,8 @@ Rebuildable Java sources for `docs/source/Dragonboy250 v3.5.jar` (J2ME game) and
 | `tools/decompile/` | scripts that regenerate `src/*/java` from the original jars |
 | `decompiled/` | first raw jadx output, kept for reference only |
 
-Gradle projects: `:emulator` = `src/hero-emulator`, `:game` = `src/dragonboy250`.
+Gradle projects: `:emulator` = `src/hero-emulator`, `:game` = `src/dragonboy250`, `:manager` = `src/manager`
+(Control Manager, written by hand, see `docs/control-manager/`).
 
 ## Build, run, debug
 
@@ -29,6 +30,8 @@ Needs JDK 17+ (sources compile with `--release 8`, full debug info).
 ./gradlew run -PgameJar=/abs/path.jar    # emulator from source with another MIDlet jar
 ./gradlew run --debug-jvm                # same, waits for a debugger on localhost:5005
 java -jar build/libs/emulator.jar build/libs/game.jar   # packaged jars
+./gradlew runManager                     # emulator + Control Manager (account manager, multi-slot login)
+java -jar build/libs/manager.jar build/libs/game.jar    # same, packaged jars
 ```
 
 - IntelliJ IDEA: open the folder as a Gradle project; run or debug the shared configuration **Run emulator + game**.

@@ -1,6 +1,6 @@
 # Control Manager: thiết kế
 
-Trạng thái: **đang implement** theo mục 8. Prototype giao diện đã được duyệt.
+Trạng thái: **đã implement** bản đầu (mục 8, các bước 1–4). Cách chạy và dùng: [`README.md`](README.md).
 
 ## 1. Mục tiêu
 

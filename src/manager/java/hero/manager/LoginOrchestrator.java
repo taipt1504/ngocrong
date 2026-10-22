@@ -105,6 +105,7 @@ public final class LoginOrchestrator {
     }
 
     private void run(List<Account> list, long gapMs, boolean stopOnError) {
+        boolean stoppedOnError = false;
         try {
             for (int i = 0; i < list.size() && !stopRequested; i++) {
                 Account a = list.get(i);
@@ -126,6 +127,7 @@ public final class LoginOrchestrator {
                 }
                 if (result.state == AccountSession.State.FAILED && stopOnError) {
                     ManagerLog.warn("Dừng hàng đợi vì " + a.label + " lỗi.");
+                    stoppedOnError = true;
                     break;
                 }
                 if (i + 1 < list.size() && !stopRequested) {
@@ -144,7 +146,7 @@ public final class LoginOrchestrator {
             thread = null;
             if (stopRequested) {
                 ManagerLog.warn("Đã dừng hàng đợi." + (left > 0 ? " " + left + " tài khoản chưa chạy." : ""));
-            } else {
+            } else if (!stoppedOnError) {
                 ManagerLog.ok("Hàng đợi xong.");
             }
             notifyListeners();

@@ -9,9 +9,10 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 
-// ./gradlew :manager:run                      -> emulator + manager + game built from source
-// ./gradlew :manager:run -PgameJar=/path.jar  -> emulator + manager + any MIDlet jar
-tasks.register('run', JavaExec) {
+// ./gradlew runManager                      -> emulator + manager + game built from source
+// ./gradlew runManager -PgameJar=/path.jar  -> emulator + manager + any MIDlet jar
+// (not named "run": ./gradlew run would then start both the emulator and the manager)
+tasks.register('runManager', JavaExec) {
     def gameJar = project(':game').tasks.named('jar')
     dependsOn gameJar
     classpath = sourceSets.main.runtimeClasspath
