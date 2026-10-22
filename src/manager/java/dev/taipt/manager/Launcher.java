@@ -16,6 +16,7 @@ import dev.taipt.manager.mod.SkillNames;
 import dev.taipt.manager.slot.LoginOrchestrator;
 import dev.taipt.manager.slot.SlotController;
 import dev.taipt.manager.store.ManagerStore;
+import dev.taipt.manager.store.MapNames;
 import dev.taipt.manager.ui.ManagerWindow;
 
 /**
@@ -47,6 +48,7 @@ public final class Launcher {
 
         Path dir = Config.getConfigPath().toPath().resolve("manager");
         SkillNames.init(dir);
+        MapNames.init(dir);
         SlotController slots = new SlotController(main.multiScreenPanel, gameJar);
         LoginOrchestrator loginAll = new LoginOrchestrator(slots);
         SwingUtilities.invokeLater(() -> {

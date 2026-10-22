@@ -185,7 +185,7 @@ public final class ModCatalog {
         l.add(bool("farmfreeze", "Đánh quái", "Tàn sát v2: đóng băng quái", Tier.SAFE, false,
             "Khi tới sát quái và skill sẵn sàng: Thái Dương Hạ San, Thôi miên, Trói hoặc Biến Sôcôla (skill phải có trên thanh)"));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
-            l.add(new Feature("farmskill" + i, "Đánh quái", "Tàn sát v2: skill " + SkillNames.PLANETS[i] + " (id, theo thứ tự ưu tiên)",
+            l.add(new Feature("farmskill" + i, "Đánh quái", "Tàn sát v2: skill " + SkillNames.PLANETS[i] + " (theo thứ tự ưu tiên)",
                 Type.TEXT, 0, 0, "", Tier.SAFE, false, false, "",
                 "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
                     + "skill không có trên thanh thì bỏ qua"));

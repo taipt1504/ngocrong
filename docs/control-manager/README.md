@@ -25,6 +25,8 @@ Hành vi cần biết:
 - Tài khoản lỗi hoặc mất kết nối chỉ tự đăng nhập lại khi bật ô **"Tự đăng nhập lại"** của tài khoản đó
   (`features/auto-login.md`: chờ server đông, đăng nhập lại sau khi rớt hoặc bảo trì, dừng khi sai mật khẩu/bị khoá).
   Không bật thì bấm **Đăng nhập** để thử lại.
+- **Đi tới map…**: chọn map theo hành tinh/tên, đi theo đường ít map nhất, có thể bay bằng capsule
+  (`features/auto-map.md`).
 - Khi slot trống (trước khi nạp game và sau khi thoát), manager xoá tài khoản/mật khẩu game lưu trong RMS của slot đó (`vjacc`, `vjpass`, `vjuserAo*`), để slot dùng lại không tự đăng nhập tài khoản cũ.
 - Proxy của tài khoản không còn hoặc đang tắt thì báo lỗi, không đăng nhập bằng IP máy thay thế.
 

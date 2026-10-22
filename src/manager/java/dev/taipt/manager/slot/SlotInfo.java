@@ -19,6 +19,9 @@ public final class SlotInfo {
     public final Emu emu;
     public final Screen screen;
     public final boolean connected;
+    /** Manager-paced dialing of the current login: dials so far; connect-to-key time of the admitted dial, -1. */
+    public final int dials;
+    public final int keyMs;
     public final String server;
     public final String charName;
     public final String map;
@@ -57,6 +60,11 @@ public final class SlotInfo {
     public final String modKeys;
     /** In game: the character's planet and its skills, "gender|id=name;id=name" (mod.SkillNames). */
     public final String skillset;
+    /** Map names by planet (store.MapNames); the travel route "21>0>*5"; capsule landing ids; goto state. */
+    public final String maps;
+    public final String route;
+    public final String capsuleMaps;
+    public final String gotoState;
 
     SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
         this.slotId = slotId;
@@ -72,6 +80,8 @@ public final class SlotInfo {
         }
         this.screen = sc;
         this.connected = "true".equals(s.get("connected"));
+        this.dials = num(s.get("dials"));
+        this.keyMs = s.containsKey("keyMs") ? num(s.get("keyMs")) : -1;
         this.server = str(s.get("server"));
         this.charName = str(s.get("char"));
         this.map = str(s.get("map"));
@@ -99,6 +109,10 @@ public final class SlotInfo {
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
         this.skillset = str(s.get("skillset"));
+        this.maps = str(s.get("maps"));
+        this.route = str(s.get("travel.route"));
+        this.capsuleMaps = str(s.get("travel.capsule"));
+        this.gotoState = str(s.get("goto"));
         this.captcha = "1".equals(s.get("captcha"));
         this.hasPet = "1".equals(s.get("pet.has"));
         this.tdlt = str(s.get("tdlt.on")) + "/" + str(s.get("tdlt.stock"));
@@ -132,6 +146,8 @@ public final class SlotInfo {
             if (!data.isEmpty() && !data.equals("ready")) b.append(", data ").append(data).append(' ').append(percent).append('%');
             if (!dialog.isEmpty()) b.append(", dialog \"").append(dialog).append('"');
             if (!error.isEmpty()) b.append(", error ").append(error);
+            if (!route.isEmpty()) b.append(", route ").append(route);
+            if (!gotoState.isEmpty()) b.append(", goto ").append(gotoState);
             if (screen == Screen.IN_GAME) b.append(", tdlt ").append(tdlt).append(", gems ").append(gems).append(", mydrops ").append(myDrops);
             if (!farm.isEmpty()) b.append(", farm ").append(farm.get("state")).append(" kills ").append(farm.get("kills"))
                 .append(" drops ").append(farm.get("drops")).append(" picks ").append(farm.get("picks")).append(" dmg ").append(farm.get("dmg")).append(" fires ").append(farm.get("fires")).append(" clicks ").append(farm.get("clicks")).append(" mobs ").append(farm.get("mobs"));

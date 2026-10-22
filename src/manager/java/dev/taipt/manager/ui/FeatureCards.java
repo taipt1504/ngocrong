@@ -147,7 +147,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             expanded.put(c.id, manage.isSelected());
             changed();
         });
-        JLabel title = new JLabel(c.title);
+        JLabel title = new JLabel(c.title, Icons.icon(Icons.ofCategory(c.category), 16), JLabel.LEFT);
+        title.setIconTextGap(6);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 13f));
         left.add(toggle);
         left.add(manage);

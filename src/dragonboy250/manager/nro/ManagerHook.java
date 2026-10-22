@@ -8,6 +8,7 @@ import nro.hook.combat.TargetKeeper;
 import nro.hook.control.ModControl;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
+import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
@@ -65,6 +66,17 @@ public final class ManagerHook {
    private static long lastSnapshotAt;
    private static int loginStep;
    private static long connectedSince;
+   /**
+    * Manager-paced dialing while a login waits for a crowded server (docs/control-manager/features/auto-login.md):
+    * redial dialMs after a drop instead of the game's 5 s, hang up a connection that got no key in keyWaitMs. 0 = the
+    * game's own pace. dials / keyMs for the snapshot: dial count of this login, last connect-to-key time.
+    */
+   private static long dialMs;
+   private static long keyWaitMs;
+   private static long lastDialAt;
+   private static long upSince;
+   private static int dials;
+   private static long keyMs = -1L;
 
    private ManagerHook() {
    }
@@ -255,6 +267,61 @@ public final class ManagerHook {
       }
    }
 
+   private static String mapList;
+   private static String[] mapListOf;
+
+   /**
+    * Map names for the manager's map picker: "planet|id=name;id=name" lines, the mod's planet groups first, then
+    * every other named map under "Khác". Built once per name table.
+    */
+   private static String mapList() {
+      if (TileMap.mapNames == null) {
+         return "";
+      }
+
+      if (mapListOf == TileMap.mapNames) {
+         return mapList;
+      }
+
+      StringBuffer b = new StringBuffer();
+      java.util.Hashtable listed = new java.util.Hashtable();
+      String[] order = {"Trái đất", "Namếc", "Xayda", "Fide", "Yardart", "Tương lai", "Cold", "Ngũ Hành Sơn", "Potaufeu", "Bang hội"};
+      for (int o = 0; o < order.length; o++) {
+         int[] ids = (int[])nro.mod.xmap.XMap.planetMaps.get(order[o]);
+         if (ids == null) {
+            continue;
+         }
+
+         b.append(b.length() > 0 ? "\n" : "").append(order[o]).append('|');
+         for (int i = 0; i < ids.length; i++) {
+            if (ids[i] >= 0 && ids[i] < TileMap.mapNames.length) {
+               b.append(i > 0 ? ";" : "").append(ids[i]).append('=').append(clean(TileMap.mapNames[ids[i]]));
+               listed.put(new Integer(ids[i]), Boolean.TRUE);
+            }
+         }
+      }
+
+      StringBuffer other = new StringBuffer();
+      for (int i = 0; i < TileMap.mapNames.length; i++) {
+         String n = TileMap.mapNames[i];
+         if (n != null && n.trim().length() > 0 && !listed.containsKey(new Integer(i))) {
+            other.append(other.length() > 0 ? ";" : "").append(i).append('=').append(clean(n));
+         }
+      }
+
+      if (other.length() > 0) {
+         b.append("\nKhác|").append(other);
+      }
+
+      mapList = b.toString();
+      mapListOf = TileMap.mapNames;
+      return mapList;
+   }
+
+   private static String clean(String s) {
+      return s.replace(';', ',').replace('|', '/').replace('=', '-').replace('\n', ' ');
+   }
+
    private static int myDrops;
    private static final java.util.Hashtable seenDrops = new java.util.Hashtable();
 
@@ -283,6 +350,11 @@ public final class ManagerHook {
    /** @return true when the command is done (ran or failed), false to keep it queued for a later tick */
    private static boolean runCommand(String[] cmd) {
       if ("login".equals(cmd[0])) {
+         if (cmd.length >= 6) {
+            dialMs = Values.clamp(cmd[4], 0, 60000);
+            keyWaitMs = Values.clamp(cmd[5], 1000, 60000);
+         }
+
          return login(cmd[1], cmd[2], cmd[3]);
       }
 
@@ -297,6 +369,12 @@ public final class ManagerHook {
 
          gotoMap = Integer.parseInt(cmd[1]);
          gotoState = "";
+         return true;
+      }
+
+      if ("travel".equals(cmd[0])) {
+         // {"travel", capsuleMode, normalSaveHops, "landing,map,ids"} (hook.core.Travel)
+         Travel.configure(Values.clamp(cmd[1], 0, 2), Values.clamp(cmd[2], 1, 50), cmd.length > 3 ? Values.parseIds(cmd[3]) : null);
          return true;
       }
 
@@ -389,16 +467,28 @@ public final class ManagerHook {
          GameCanvas.serverScreen.selectServer();
          loginStep = 1;
          connectedSince = 0L;
+         dials = 0;
+         keyMs = -1L;
+         upSince = 0L;
+         lastDialAt = 0L;
          return false;
       }
 
       Session_ME session = Session_ME.gI();
+      long now = System.currentTimeMillis();
       if (session == null || !session.isConnected() || !session.getKeyComplete) {
          connectedSince = 0L;
+         if (session != null && dialMs > 0L) {
+            dial(session, now);
+         }
+
          return false;
       }
 
-      long now = System.currentTimeMillis();
+      if (keyMs < 0L && upSince > 0L) {
+         keyMs = now - upSince;
+      }
+
       if (connectedSince == 0L) {
          connectedSince = now;
       }
@@ -410,6 +500,28 @@ public final class ManagerHook {
       loginStep = 0;
       GameCanvas.serverScreen.perform(3, null);
       return true;
+   }
+
+   /** One step of manager-paced dialing (see dialMs); the game's own redial is held off meanwhile. */
+   private static void dial(Session_ME session, long now) {
+      ServerListScreen.timeReconnect = now + 60000L;
+      if (session.isConnected() && !session.connecting) {
+         if (upSince == 0L) {
+            upSince = now;
+         } else if (now - upSince >= keyWaitMs) {
+            session.close(); // not admitted: hang up and try again rather than wait for the server to drop us
+            upSince = 0L;
+         }
+
+         return;
+      }
+
+      upSince = 0L;
+      if (!session.connecting && now - lastDialAt >= dialMs) {
+         lastDialAt = now;
+         dials++;
+         ServerListScreen.connectSelectedServer();
+      }
    }
 
    private static Hashtable buildSnapshot() {
@@ -430,6 +542,9 @@ public final class ManagerHook {
 
       h.put("screen", screen);
       h.put("connected", String.valueOf(Session_ME.gI() != null && Session_ME.gI().isConnected()));
+      h.put("key", String.valueOf(Session_ME.gI() != null && Session_ME.gI().getKeyComplete));
+      h.put("dials", String.valueOf(dials));
+      h.put("keyMs", String.valueOf(keyMs));
       h.put("server", LoginScr.serverName != null ? LoginScr.serverName : "");
       if (screen.equals("IN_GAME")) {
          h.put("char", Char.myCharz().cName);
@@ -456,6 +571,8 @@ public final class ManagerHook {
          h.put("stat.mydrops", String.valueOf(myDrops));
          h.put("goto", gotoState);
          h.put("mapId", String.valueOf(TileMap.mapID));
+         Travel.report(h);
+         h.put("maps", mapList());
          h.put("skillset", FarmEngine.skillset());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
          h.put("gems", String.valueOf(Char.myCharz().luong));

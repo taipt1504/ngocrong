@@ -112,6 +112,8 @@ public final class ManagerWindow extends JFrame {
             error("Không đọc được dữ liệu tài khoản trong " + storeDir + ": " + e);
         }
         slots.setGameJar(settings.gameJar);
+        slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
+        slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
         slots.setModValues(this::modValuesFor);
 
         buildUi();
@@ -143,6 +145,15 @@ public final class ManagerWindow extends JFrame {
         stopButton.addActionListener(e -> loginAll.stop());
         logoutChecked.addActionListener(e -> logoutCheckedAccounts());
         settingsButton.addActionListener(e -> editSettings());
+        add.setIcon(Icons.icon(Icons.ADD, 16));
+        edit.setIcon(Icons.icon(Icons.EDIT, 16));
+        delete.setIcon(Icons.icon(Icons.DELETE, 16));
+        login.setIcon(Icons.icon(Icons.LOGIN, 16));
+        logout.setIcon(Icons.icon(Icons.LOGOUT, 16));
+        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16));
+        stopButton.setIcon(Icons.icon(Icons.STOP, 16));
+        logoutChecked.setIcon(Icons.icon(Icons.LOGOUT, 16));
+        settingsButton.setIcon(Icons.icon(Icons.SETTINGS, 16));
 
         JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
         bar.add(add);
@@ -158,11 +169,13 @@ public final class ManagerWindow extends JFrame {
         bar.add(Box.createHorizontalStrut(12));
         JButton assignGroup = new JButton("Gán nhóm mod…");
         JButton applyMods = new JButton("Áp dụng mod");
+        assignGroup.setIcon(Icons.icon(Icons.GROUP, 16));
+        applyMods.setIcon(Icons.icon(Icons.APPLY, 16));
         assignGroup.addActionListener(e -> assignGroup());
         applyMods.addActionListener(e -> applyModsToChosen());
         bar.add(assignGroup);
         bar.add(applyMods);
-        JButton gotoMap = new JButton("Đi tới map…");
+        JButton gotoMap = new JButton("Đi tới map…", Icons.icon(Icons.MAP, 16));
         gotoMap.addActionListener(e -> gotoMapChosen());
         bar.add(gotoMap);
         search.getDocument().addDocumentListener(new DocumentListener() {
@@ -174,10 +187,9 @@ public final class ManagerWindow extends JFrame {
         JPanel top = new JPanel(new BorderLayout());
         top.setBorder(BorderFactory.createEmptyBorder(6, 10, 0, 6));
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        tools.add(new JLabel("Tìm"));
+        tools.add(new JLabel("Tìm", Icons.icon(Icons.SEARCH, 14), JLabel.LEFT));
         tools.add(search);
         tools.add(settingsButton);
-        top.add(header, BorderLayout.WEST);
         top.add(tools, BorderLayout.EAST);
         progressPanel.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
         progressPanel.add(progressText, BorderLayout.WEST);
@@ -227,10 +239,10 @@ public final class ManagerWindow extends JFrame {
         log.setLineWrap(true);
         JPanel right = new JPanel(new BorderLayout());
         JScrollPane slotScroll = new JScrollPane(slotTable);
-        slotScroll.setBorder(BorderFactory.createTitledBorder("Slot emulator"));
+        slotScroll.setBorder(section("Slot emulator", Icons.SLOT));
         slotScroll.setPreferredSize(new Dimension(320, 290));
         JScrollPane logScroll = new JScrollPane(log);
-        logScroll.setBorder(BorderFactory.createTitledBorder("Nhật ký"));
+        logScroll.setBorder(section("Nhật ký", Icons.LOG));
         right.add(slotScroll, BorderLayout.NORTH);
         right.add(logScroll, BorderLayout.CENTER);
 
@@ -241,8 +253,9 @@ public final class ManagerWindow extends JFrame {
         accountsTab.add(split, BorderLayout.CENTER);
         groupsPanel = new ModGroupsPanel(new GroupsHost());
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Tài khoản", accountsTab);
-        tabs.addTab("Nhóm mod", groupsPanel);
+        tabs.addTab("Tài khoản", Icons.icon(Icons.USER, 16), accountsTab);
+        tabs.addTab("Nhóm mod", Icons.icon(Icons.GROUP, 16), groupsPanel);
+        getContentPane().add(new Banner(header), BorderLayout.NORTH);
         getContentPane().add(tabs, BorderLayout.CENTER);
         setSize(1240, 680);
         split.setDividerLocation(880);
@@ -404,7 +417,7 @@ public final class ManagerWindow extends JFrame {
         if (ok != JOptionPane.OK_OPTION) {
             return;
         }
-        Settings next = new Settings(settings.gameJar, (Integer) gap.getValue(), stop.isSelected(), settings.ipWarnLimit);
+        Settings next = settings.withLogin((Integer) gap.getValue(), stop.isSelected());
         saveSettings(next);
         loginAll.start(todo, next.loginGapSec * 1000L, next.stopOnError);
     }
@@ -413,6 +426,8 @@ public final class ManagerWindow extends JFrame {
         Settings s = new SettingsDialog(this, settings, slots.effectiveGameJar(), storeDir).showDialog();
         if (s != null && saveSettings(s)) {
             slots.setGameJar(s.gameJar);
+            slots.setDialing(s.dialMs, s.keyWaitMs, s.maxDialing);
+            slots.setTravel(s.capsuleMode, s.capsuleSaveHops);
             ManagerLog.info("Lưu cài đặt.");
         }
     }
@@ -503,14 +518,13 @@ public final class ManagerWindow extends JFrame {
             JOptionPane.showMessageDialog(this, "Chọn tài khoản đang trong game trước.");
             return;
         }
-        String v = JOptionPane.showInputDialog(this, "Id map (ví dụ 3 = Rừng nấm, 5 = Đảo Kamê, 93 = Thành phố phía nam):",
-            "Đi tới map", JOptionPane.PLAIN_MESSAGE);
-        if (v == null) return;
-        try {
-            slots.gotoMap(ids, Integer.parseInt(v.trim()));
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Id map phải là số.");
+        MapPickerDialog d = new MapPickerDialog(this, settings.capsuleMode);
+        int mapId = d.showDialog();
+        if (mapId < 0) return;
+        if (d.capsuleMode() != settings.capsuleMode && saveSettings(settings.withCapsule(d.capsuleMode()))) {
+            slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
         }
+        slots.gotoMap(ids, mapId);
     }
 
     private void applyModsToChosen() {
@@ -771,11 +785,43 @@ public final class ManagerWindow extends JFrame {
         }
     }
 
+    /** Titled border with a small icon in front of the title. */
+    private static javax.swing.border.Border section(String title, String icon) {
+        javax.swing.border.TitledBorder b = BorderFactory.createTitledBorder("    " + title);
+        b.setTitleFont(b.getTitleFont() != null ? b.getTitleFont().deriveFont(Font.BOLD) : new Font(Font.DIALOG, Font.BOLD, 12));
+        javax.swing.Icon ic = Icons.icon(icon, 13);
+        return new javax.swing.border.CompoundBorder(b, BorderFactory.createEmptyBorder()) {
+            @Override
+            public void paintBorder(Component c, java.awt.Graphics g, int x, int y, int w, int h) {
+                super.paintBorder(c, g, x, y, w, h);
+                ic.paintIcon(c, g, x + 10, y + 1);
+            }
+        };
+    }
+
+    /** A filled dot in the status color, in front of status texts. */
+    private static javax.swing.Icon dot(Color col) {
+        return new javax.swing.Icon() {
+            public int getIconWidth() { return 10; }
+
+            public int getIconHeight() { return 10; }
+
+            public void paintIcon(Component c, java.awt.Graphics g0, int x, int y) {
+                java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(col);
+                g.fillOval(x + 1, y + 1, 8, 8);
+                g.dispose();
+            }
+        };
+    }
+
     private static final class StatusRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focus, int r, int c) {
             Object[] st = v instanceof Object[] ? (Object[]) v : null;
             super.getTableCellRendererComponent(t, st != null ? st[0] : v, sel, focus, r, c);
+            setIcon(st != null && st[1] instanceof Color && st.length == 3 ? dot((Color) st[1]) : null);
             setForeground(st != null && !sel ? (Color) st[1] : sel ? t.getSelectionForeground() : t.getForeground());
             setFont(st != null ? getFont().deriveFont(Font.BOLD) : getFont());
             String tip = st != null && st.length > 3 ? (String) st[3] : !(v instanceof Object[]) && v != null ? v.toString() : null;
@@ -837,6 +883,7 @@ public final class ManagerWindow extends JFrame {
                     : s.startsWith("lỗi") || s.contains("mất kết nối") ? ERR : BUSY;
             }
             setForeground(sel ? t.getSelectionForeground() : col);
+            setIcon(c == 1 ? dot(col) : null);
             return this;
         }
     }

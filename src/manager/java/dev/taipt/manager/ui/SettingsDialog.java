@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -31,6 +32,12 @@ final class SettingsDialog extends JDialog {
     private final JSpinner gap;
     private final JCheckBox stopOnError = new JCheckBox("Dừng \"đăng nhập tất cả\" khi một tài khoản lỗi");
     private final JSpinner ipWarn;
+    private final JSpinner dial;
+    private final JSpinner keyWait;
+    private final JSpinner maxDialing;
+    private final JComboBox<String> capsule = new JComboBox<>(new String[] {
+        "Không dùng capsule", "Chỉ capsule đặc biệt (không mất)", "Cả capsule thường (mất 1 cái mỗi lần)"});
+    private final JSpinner saveHops;
     private Settings result;
 
     SettingsDialog(Window owner, Settings s, String defaultJar, Path storeDir) {
@@ -40,6 +47,11 @@ final class SettingsDialog extends JDialog {
         gap = new JSpinner(new SpinnerNumberModel(s.loginGapSec, 3, 600, 1));
         stopOnError.setSelected(s.stopOnError);
         ipWarn = new JSpinner(new SpinnerNumberModel(s.ipWarnLimit, 1, 10, 1));
+        dial = new JSpinner(new SpinnerNumberModel(s.dialMs, 1000, 10000, 250));
+        keyWait = new JSpinner(new SpinnerNumberModel(s.keyWaitMs, 1000, 10000, 250));
+        maxDialing = new JSpinner(new SpinnerNumberModel(s.maxDialing, 1, 10, 1));
+        capsule.setSelectedIndex(s.capsuleMode);
+        saveHops = new JSpinner(new SpinnerNumberModel(s.capsuleSaveHops, 1, 30, 1));
 
         JButton browse = new JButton("Chọn…");
         browse.addActionListener(e -> {
@@ -60,9 +72,16 @@ final class SettingsDialog extends JDialog {
         y = row(form, y, "Giãn cách giữa hai tài khoản (giây)", gap);
         y = row(form, y, "", stopOnError);
         y = row(form, y, "Cảnh báo khi số tài khoản dùng IP máy vượt", ipWarn);
+        y = row(form, y, "Server đông: gọi lại sau khi rớt (ms)", dial);
+        y = row(form, y, "Server đông: bỏ kết nối chưa có key sau (ms)", keyWait);
+        y = row(form, y, "Server đông: số slot gọi cùng lúc", maxDialing);
+        y = row(form, y, "Đi tới map: capsule bay", capsule);
+        y = row(form, y, "Capsule thường chỉ khi bớt được ít nhất (map)", saveHops);
         JLabel info = new JLabel("<html>Tài khoản lưu dạng văn bản rõ trong " + storeDir
             + " (thư mục 0700, file 0600), giống cách game lưu trong RMS.<br>"
-            + "Server chính thức có giới hạn tài khoản theo IP nhưng không công bố con số.</html>");
+            + "Server chính thức có giới hạn tài khoản theo IP nhưng không công bố con số.<br>"
+            + "Gọi lại server đông chỉ áp cho tài khoản bật \"Tự đăng nhập lại\". Gọi càng dày, nhiều slot cùng gọi"
+            + " trên một IP thì càng dễ bị server chặn IP.</html>");
         info.setForeground(Color.GRAY);
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = y;
@@ -76,7 +95,8 @@ final class SettingsDialog extends JDialog {
         cancel.addActionListener(e -> dispose());
         save.addActionListener(e -> {
             result = new Settings(gameJar.getText().trim(), (Integer) gap.getValue(), stopOnError.isSelected(),
-                (Integer) ipWarn.getValue());
+                (Integer) ipWarn.getValue(), (Integer) dial.getValue(), (Integer) keyWait.getValue(),
+                (Integer) maxDialing.getValue(), capsule.getSelectedIndex(), (Integer) saveHops.getValue());
             dispose();
         });
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));

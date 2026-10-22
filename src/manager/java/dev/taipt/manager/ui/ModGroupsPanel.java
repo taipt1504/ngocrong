@@ -81,6 +81,10 @@ final class ModGroupsPanel extends JPanel {
         JButton rename = new JButton("Đổi tên");
         JButton copy = new JButton("Nhân bản");
         JButton delete = new JButton("Xoá");
+        add.setIcon(Icons.icon(Icons.ADD, 14));
+        rename.setIcon(Icons.icon(Icons.EDIT, 14));
+        copy.setIcon(Icons.icon(Icons.GROUP, 14));
+        delete.setIcon(Icons.icon(Icons.DELETE, 14));
         add.addActionListener(e -> addGroup(null));
         copy.addActionListener(e -> {
             if (current != null) addGroup(current);
@@ -104,7 +108,7 @@ final class ModGroupsPanel extends JPanel {
         catNames.add("Tất cả");
         catNames.addAll(ModCatalog.CATEGORIES);
         for (String c : catNames) {
-            javax.swing.JToggleButton b = new javax.swing.JToggleButton(c, c.equals("Tất cả"));
+            javax.swing.JToggleButton b = new javax.swing.JToggleButton(c, Icons.icon(Icons.ofCategory(c), 14), c.equals("Tất cả"));
             b.setFocusable(false);
             b.addActionListener(e -> {
                 category = c.equals("Tất cả") ? "" : c;

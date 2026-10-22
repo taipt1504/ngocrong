@@ -2,6 +2,7 @@ package dev.taipt.manager.slot;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,6 +35,7 @@ import dev.taipt.manager.account.Account;
 import dev.taipt.manager.mod.ModCatalog;
 import dev.taipt.manager.mod.ModStatus;
 import dev.taipt.manager.mod.SkillNames;
+import dev.taipt.manager.store.MapNames;
 import dev.taipt.manager.store.ModRms;
 
 /**
@@ -119,6 +121,9 @@ public final class SlotController implements LoginTarget {
         /** In game: current map id, and since when the account is in game. */
         int mapId = -1;
         long inGameSince;
+        /** Auto map: the goto state last logged ("ok:5", "need:..."), the capsule landing list last saved. */
+        String gotoLogged = "";
+        String capsuleSaved = "";
 
         Session(Account account, int attempt) {
             this.account = account;
@@ -151,6 +156,11 @@ public final class SlotController implements LoginTarget {
     private volatile Map<String, AccountSession> published = Collections.emptyMap();
     private volatile List<String> servers = Collections.emptyList();
     private volatile String gameJar = "";
+    private volatile int dialMs = 1500;
+    private volatile int keyWaitMs = 3000;
+    private volatile int maxDialing = 2;
+    private volatile int capsuleMode = 1;
+    private volatile int capsuleSaveHops = 4;
     /** Mod group values for an account id (empty: no group). Set by the window, read on the poll thread. */
     private volatile Function<String, Map<String, String>> modValues = id -> Collections.emptyMap();
     private volatile Path accountDataDir = Config.getConfigPath().toPath().resolve("manager").resolve("accounts");
@@ -195,10 +205,29 @@ public final class SlotController implements LoginTarget {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
                     link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(mapId));
-                    ManagerLog.info(s.account.label + ": đi tới map " + mapId + ".");
+                    s.gotoLogged = "";
+                    ManagerLog.info(s.account.label + ": đi tới " + MapNames.label(mapId) + ".");
                 }
             }
         }));
+    }
+
+    /** Auto map capsule use (Settings.capsuleMode, capsuleSaveHops); sent to the games in play now and at login. */
+    public void setTravel(int mode, int saveHops) {
+        capsuleMode = mode;
+        capsuleSaveHops = saveHops;
+        worker.execute(() -> safely(() -> {
+            for (Session s : sessions.values()) {
+                if (s.state == AccountSession.State.IN_GAME) sendTravel(s);
+            }
+        }));
+    }
+
+    /** Crowded-server dialing for auto login accounts (Settings.dialMs, keyWaitMs, maxDialing). */
+    public void setDialing(int dialMs, int keyWaitMs, int maxDialing) {
+        this.dialMs = dialMs;
+        this.keyWaitMs = keyWaitMs;
+        this.maxDialing = maxDialing;
     }
 
     public void setGameJar(String path) {
@@ -445,6 +474,7 @@ public final class SlotController implements LoginTarget {
                 lastLogged.put(r.id, info);
             }
             SkillNames.learn(info.skillset);
+            MapNames.learn(info.maps);
             if (knownServers.addAll(info.servers)) {
                 servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
             }
@@ -488,7 +518,12 @@ public final class SlotController implements LoginTarget {
                     fail(s, "Lỗi nạp game vào slot " + s.slotId + ".");
                 } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
                     && !slot.servers.isEmpty() && slot.data.equals("ready")) {
-                    sendLogin(s, slot, now);
+                    if (s.account.autoLogin && dialingCount() >= maxDialing) {
+                        s.deadline = now + LOAD_TIMEOUT_MS; // wait for a dialing slot to get in or give up
+                        s.state = AccountSession.State.READY;
+                    } else {
+                        sendLogin(s, slot, now);
+                    }
                 } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
                     && !slot.data.isEmpty() && !slot.data.equals("ready")) {
                     s.state = AccountSession.State.READY;
@@ -514,8 +549,10 @@ public final class SlotController implements LoginTarget {
                     s.map = slot.map;
                     s.mapId = slot.mapId;
                     s.inGameSince = now;
-                    ManagerLog.ok(s.account.label + ": vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map) + ".");
+                    ManagerLog.ok(s.account.label + ": vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
+                        + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
                     sendMods(s);
+                    sendTravel(s);
                     walkBack(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
@@ -544,6 +581,7 @@ public final class SlotController implements LoginTarget {
                     if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
                         retries.remove(s.account.id);
                     }
+                    travelProgress(s, slot);
                 } else if (slot.connected && slot.screen == SlotInfo.Screen.OTHER) {
                     s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
                 } else if (++s.missing >= MISSING_POLLS) {
@@ -763,8 +801,49 @@ public final class SlotController implements LoginTarget {
         if ((s.drops > 0 || s.offlinePolls > 5) && now - s.progressLogAt >= 60_000) {
             s.progressLogAt = now;
             ManagerLog.info(s.account.label + ": server đông, chưa vào được sau " + (now - s.postedAt) / 1000 + " s"
-                + (s.account.autoLogin ? ", vẫn chờ." : "."));
+                + (slot.dials > 0 ? ", đã gọi " + slot.dials + " lần" : "") + (s.account.autoLogin ? ", vẫn chờ." : "."));
         }
+    }
+
+    /** The capsule settings and this account's known capsule landing maps, to its game. */
+    private void sendTravel(Session s) {
+        String known = "";
+        try {
+            Path f = capsuleFile(s.account);
+            if (Files.isRegularFile(f)) known = new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            ManagerLog.warn(s.account.label + ": không đọc được danh sách capsule: " + e);
+        }
+        s.capsuleSaved = known;
+        link(s.slotId).post(loaders.get(s.slotId), "travel", String.valueOf(capsuleMode), String.valueOf(capsuleSaveHops),
+            known);
+    }
+
+    /** Logs the end of an auto map trip once, and keeps the capsule landing list the game learned. */
+    private void travelProgress(Session s, SlotInfo slot) {
+        String g = slot.gotoState;
+        if ((g.startsWith("ok:") || g.startsWith("need:")) && !g.equals(s.gotoLogged)) {
+            s.gotoLogged = g;
+            if (g.startsWith("ok:")) {
+                ManagerLog.ok(s.account.label + ": đã tới " + MapNames.label(Integer.parseInt(g.substring(3))) + ".");
+            } else {
+                ManagerLog.warn(s.account.label + ": không đi tới map được: " + g.substring(5) + ".");
+            }
+        }
+        if (!slot.capsuleMaps.isEmpty() && !slot.capsuleMaps.equals(s.capsuleSaved)) {
+            s.capsuleSaved = slot.capsuleMaps;
+            try {
+                Path f = capsuleFile(s.account);
+                Files.createDirectories(f.getParent());
+                Files.write(f, slot.capsuleMaps.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                ManagerLog.warn(s.account.label + ": không lưu được danh sách capsule: " + e);
+            }
+        }
+    }
+
+    private Path capsuleFile(Account a) {
+        return accountDataDir.resolve(a.id).resolve("capsule.txt");
     }
 
     /** After an auto login that followed a drop: walk back to the map the account was in. */
@@ -806,13 +885,23 @@ public final class SlotController implements LoginTarget {
         return true;
     }
 
+    /** Auto login accounts logging in now: each one dials the server on its own. */
+    private int dialingCount() {
+        int n = 0;
+        for (Session o : sessions.values()) {
+            if (o.account.autoLogin && o.state == AccountSession.State.LOGGING_IN) n++;
+        }
+        return n;
+    }
+
     private void sendLogin(Session s, SlotInfo slot, long now) throws Exception {
         if (!slot.servers.contains(s.account.server)) {
             fail(s, "Server \"" + s.account.server + "\" không có trong danh sách server của game.");
             return;
         }
+        String dial = s.account.autoLogin ? String.valueOf(dialMs) : "0"; // 0: the game's own pace
         if (!link(s.slotId).post(loaders.get(s.slotId), "login", s.account.username, s.account.password,
-            s.account.server)) {
+            s.account.server, dial, String.valueOf(keyWaitMs))) {
             fail(s, "Game trong slot " + s.slotId + " không có ManagerHook.");
             return;
         }

@@ -44,6 +44,17 @@ Kiểm thật với tính năng đã làm (2026-10-23, Vũ trụ 15):
 - Lý do được so khớp theo chữ, đã bỏ dấu (`AutoLogin.retryable`). Câu chữ thật của server cho sai mật khẩu, khoá
   tài khoản và đăng nhập nơi khác chưa thu được; log ghi nguyên văn hộp thoại để chỉnh danh sách.
 
+## Gọi lại nhanh (2026-10-23)
+
+- Khi đăng nhập tài khoản bật "Tự đăng nhập lại", hook tự gọi server thay cho vòng của game:
+  - kết nối rớt thì gọi lại sau **1,5 s** (game tự gọi sau 5 s);
+  - kết nối lên mà **3 s** chưa có key thì tự cắt rồi gọi lại, không chờ server cắt.
+  - Cả hai chỉnh trong Cài đặt (tối thiểu 1 s). Tối đa **2 slot** gọi cùng lúc (Cài đặt); slot thứ ba chờ.
+- Hook báo số lần gọi (`dials`) và thời gian từ lúc kết nối tới lúc có key (`keyMs`). Log ghi "đã gọi N lần" mỗi phút
+  và ghi `keyMs` khi vào game.
+- Đo trên Vũ trụ 15: khoảng 38 lần gọi mỗi phút, trước đây khoảng 11.
+- Rủi ro: gọi càng dày, càng nhiều slot gọi cùng lúc trên một IP thì càng dễ bị server chặn IP.
+
 ## 3. Vì sao không dùng `AutoReconnect`/`alogin` của mod
 
 `alogin` (F65) đếm khung hình ở màn chọn server rồi bấm đăng nhập. Nó không biết slot, mật khẩu do manager quản lý,

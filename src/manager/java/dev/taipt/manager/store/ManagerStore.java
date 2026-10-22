@@ -134,7 +134,12 @@ public final class ManagerStore {
         return new Settings(p.getProperty("gameJar", d.gameJar),
             Integer.parseInt(p.getProperty("loginGapSec", String.valueOf(d.loginGapSec))),
             Boolean.parseBoolean(p.getProperty("stopOnError", String.valueOf(d.stopOnError))),
-            Integer.parseInt(p.getProperty("ipWarnLimit", String.valueOf(d.ipWarnLimit))));
+            Integer.parseInt(p.getProperty("ipWarnLimit", String.valueOf(d.ipWarnLimit))),
+            Integer.parseInt(p.getProperty("dialMs", String.valueOf(d.dialMs))),
+            Integer.parseInt(p.getProperty("keyWaitMs", String.valueOf(d.keyWaitMs))),
+            Integer.parseInt(p.getProperty("maxDialing", String.valueOf(d.maxDialing))),
+            Integer.parseInt(p.getProperty("capsuleMode", String.valueOf(d.capsuleMode))),
+            Integer.parseInt(p.getProperty("capsuleSaveHops", String.valueOf(d.capsuleSaveHops))));
     }
 
     public synchronized void saveSettings(Settings s) throws IOException {
@@ -143,6 +148,11 @@ public final class ManagerStore {
         p.setProperty("loginGapSec", String.valueOf(s.loginGapSec));
         p.setProperty("stopOnError", String.valueOf(s.stopOnError));
         p.setProperty("ipWarnLimit", String.valueOf(s.ipWarnLimit));
+        p.setProperty("dialMs", String.valueOf(s.dialMs));
+        p.setProperty("keyWaitMs", String.valueOf(s.keyWaitMs));
+        p.setProperty("maxDialing", String.valueOf(s.maxDialing));
+        p.setProperty("capsuleMode", String.valueOf(s.capsuleMode));
+        p.setProperty("capsuleSaveHops", String.valueOf(s.capsuleSaveHops));
         write(SETTINGS, p);
     }
 
