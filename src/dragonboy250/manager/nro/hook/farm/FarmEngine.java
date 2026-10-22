@@ -55,9 +55,9 @@ public final class FarmEngine {
     * Sôcôla (18, Namek; the game shows no mob state for it, so only its cooldown limits it).
     */
    private static final int[] FREEZE_SKILLS = {6, 22, 23, 18};
-   /** A freeze skill whose cast did not go through in this long is left alone for FREEZE_BLOCK_MS. */
-   private static final long FREEZE_FIRE_MS = 1500L;
-   private static final long FREEZE_BLOCK_MS = 60000L;
+   /** A directly cast skill whose cast did not go through in this long is left alone for CAST_BLOCK_MS. */
+   private static final long CAST_CHECK_MS = 1500L;
+   private static final long CAST_BLOCK_MS = 60000L;
 
    private static boolean enabled;
    /** Teleport to mobs while TDLT is active (in game mechanics); walking otherwise. */
@@ -70,9 +70,10 @@ public final class FarmEngine {
    private static boolean contest;
    /** Stop the target with a freeze skill when one is ready (FREEZE_SKILLS). */
    private static boolean freeze;
-   private static Skill freezeCast;
-   private static long freezeCastAt;
-   private static long freezeBlockedUntil;
+   /** The skill last cast directly (freeze, buffs, charges), when, and skill template id -> blocked until (ms). */
+   private static Skill pendingCast;
+   private static long pendingCastAt;
+   private static final Hashtable castBlockedUntil = new Hashtable();
    /** Skill template ids to farm with, in priority order, by planet (Char.cgender: Trái Đất, Namek, Xayda); empty = by damage. */
    private static final int[][] planetSkills = {new int[0], new int[0], new int[0]};
 
@@ -269,20 +270,11 @@ public final class FarmEngine {
          teleportTo(me, mob.x, mob.y, now);
       }
 
-      if (freeze) {
+      checkPendingCast(now);
+      if (freeze && pendingCast == null) {
          Skill fz = freezeSkill(me, mob, now);
          if (fz != null) {
-            // freeze skills are cast directly, as a player presses them: the stock auto-fire skips "use alone" skills
-            // (Thái Dương Hạ San); Thôi miên / Trói go to the focused mob
-            me.mobFocus = mob;
-            if (fz.template.isUseAlone()) {
-               GameScr.gI().doUseSkillNotFocus(fz);
-            } else {
-               GameScr.gI().doUseSkill(fz, true);
-            }
-
-            freezeCast = fz;
-            freezeCastAt = now;
+            cast(me, mob, fz, now);
             state = "freeze:" + fz.template.name;
             return;
          }
@@ -291,6 +283,16 @@ public final class FarmEngine {
       Skill skill = chooseSkill(me, mob, now);
       if (skill == null) {
          state = "paused:hết KI";
+         return;
+      }
+
+      if (skill.template.type != 1) {
+         // not a plain attack (Huýt sáo, Khiên, Biến khỉ, Quả cầu kênh khí...): the stock auto-fire never uses it
+         if (pendingCast == null) {
+            cast(me, mob, skill, now);
+         }
+
+         state = "cast:" + skill.template.name;
          return;
       }
 
@@ -576,37 +578,31 @@ public final class FarmEngine {
     * the stock auto-fire. The stock loop fires it whenever its cooldown allows.
     */
    /**
-    * The planet's skill list, if set: the first listed skill that is ready and affordable; while none is ready, the
-    * selected one if it is listed (the stock auto-fire waits for its cooldown). Not one listed skill on the shortcut
-    * bar: by damage, as without a list.
+    * The planet's skill list, if set: the first listed skill that is ready; while none is ready, an attack skill of
+    * the list (the selected one first: the stock auto-fire waits for its cooldown). Listed skills are looked up among
+    * all learned skills, not only the shortcut bar. No listed attack skill usable: by damage, as without a list.
     */
    private static Skill chooseSkill(Char me, Mob mob, long now) {
       int[] want = me.cgender >= 0 && me.cgender < planetSkills.length ? planetSkills[me.cgender] : new int[0];
-      boolean anyOnBar = false;
-      Skill affordable = null;
+      boolean anyLearned = false;
+      Skill waitFor = null;
       for (int w = 0; w < want.length; w++) {
-         for (int i = 0; i < GameScr.keySkill.length; i++) {
-            Skill s = GameScr.keySkill[i];
-            if (s == null || s.template.id != want[w]) {
-               continue;
-            }
+         Skill s = findSkill(me, want[w]);
+         if (s == null) {
+            continue;
+         }
 
-            anyOnBar = true;
-            if (s.paintCanNotUseSkill || me.cMP < manaCost(me, s)) {
-               continue;
-            }
+         anyLearned = true;
+         if (ready(me, s, now)) {
+            return s;
+         }
 
-            if (now - s.lastTimeUseThisSkill >= s.coolDown) {
-               return s;
-            }
-
-            if (affordable == null || s == me.myskill) {
-               affordable = s;
-            }
+         if (s.template.type == 1 && me.cMP >= manaCost(me, s) && (waitFor == null || s == me.myskill)) {
+            waitFor = s;
          }
       }
 
-      return anyOnBar ? affordable : bestSkill(me, mob);
+      return waitFor != null ? waitFor : bestSkill(me, mob);
    }
 
    /** Teleport mode: TDLT active and the option on; then the engine never walks. */
@@ -622,28 +618,67 @@ public final class FarmEngine {
       lastTeleport = now;
    }
 
-   /** A ready freeze skill for a target in reach that is not stopped yet, or null. */
-   private static Skill freezeSkill(Char me, Mob mob, long now) {
-      if (freezeCast != null && now - freezeCastAt > FREEZE_FIRE_MS) {
-         if (freezeCast.lastTimeUseThisSkill < freezeCastAt) {
-            freezeBlockedUntil = now + FREEZE_BLOCK_MS; // the game did not cast it (KI, map, animation)
-         }
-
-         freezeCast = null;
+   /**
+    * Uses a skill as a player presses it: "use alone" skills (Thái Dương Hạ San, Huýt sáo, Khiên, Biến khỉ...) without
+    * a target, the others on the focused mob. The stock auto-fire only fires plain attack skills.
+    */
+   private static void cast(Char me, Mob mob, Skill s, long now) {
+      me.mobFocus = mob;
+      if (s.template.isUseAlone()) {
+         GameScr.gI().doUseSkillNotFocus(s);
+      } else {
+         GameScr.gI().doUseSkill(s, true);
       }
 
-      if (freezeCast != null || mob.isFreez || mob.blindEff || mob.sleepEff || mob.holdEffID != 0 || !inReach(me, mob)
-         || now < freezeBlockedUntil) {
+      pendingCast = s;
+      pendingCastAt = now;
+   }
+
+   /** A cast the game did not carry out (KI, map, animation, not learned) blocks that skill for a while. */
+   private static void checkPendingCast(long now) {
+      if (pendingCast == null || now - pendingCastAt <= CAST_CHECK_MS) {
+         return;
+      }
+
+      if (pendingCast.lastTimeUseThisSkill < pendingCastAt) {
+         castBlockedUntil.put(new Integer(pendingCast.template.id), new Long(now + CAST_BLOCK_MS));
+      }
+
+      pendingCast = null;
+   }
+
+   /** Ready to use now: learned, not greyed out, enough KI, cooled down, not blocked after a failed cast. */
+   private static boolean ready(Char me, Skill s, long now) {
+      Long blocked = (Long)castBlockedUntil.get(new Integer(s.template.id));
+      return !s.paintCanNotUseSkill && me.cMP >= manaCost(me, s) && now - s.lastTimeUseThisSkill >= s.coolDown
+         && (blocked == null || blocked.longValue() <= now);
+   }
+
+   /** The character's skill with this template id: learned combat skills, then the shortcut bar. */
+   private static Skill findSkill(Char me, int templateId) {
+      for (int i = 0; i < me.vSkillFight.size(); i++) {
+         Skill s = (Skill)me.vSkillFight.elementAt(i);
+         if (s != null && s.template.id == templateId) return s;
+      }
+
+      for (int i = 0; i < GameScr.keySkill.length; i++) {
+         Skill s = GameScr.keySkill[i];
+         if (s != null && s.template.id == templateId) return s;
+      }
+
+      return null;
+   }
+
+   /** A ready freeze skill for a target in reach that is not stopped yet, or null. */
+   private static Skill freezeSkill(Char me, Mob mob, long now) {
+      if (mob.isFreez || mob.blindEff || mob.sleepEff || mob.holdEffID != 0 || !inReach(me, mob)) {
          return null;
       }
 
       for (int f = 0; f < FREEZE_SKILLS.length; f++) {
-         for (int i = 0; i < GameScr.keySkill.length; i++) {
-            Skill s = GameScr.keySkill[i];
-            if (s != null && s.template.id == FREEZE_SKILLS[f] && !s.paintCanNotUseSkill && me.cMP >= manaCost(me, s)
-               && now - s.lastTimeUseThisSkill >= s.coolDown) {
-               return s;
-            }
+         Skill s = findSkill(me, FREEZE_SKILLS[f]);
+         if (s != null && ready(me, s, now)) {
+            return s;
          }
       }
 

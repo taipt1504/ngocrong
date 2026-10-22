@@ -313,7 +313,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             }
             String head = "<html>Skill " + SkillNames.PLANETS[planet] + ", ưu tiên theo thứ tự tích chọn. Bỏ hết = tự chọn"
                 + " theo sát thương." + (SkillNames.learned(planet) ? ""
-                : "<br>Chưa có tên đủ: đăng nhập một nhân vật " + SkillNames.PLANETS[planet] + " để lấy danh sách từ game.")
+                : "<br>Danh sách thường gặp; đăng nhập một nhân vật " + SkillNames.PLANETS[planet]
+                    + " để lấy đúng danh sách từ game.")
                 + "</html>";
             JPanel all = new JPanel(new BorderLayout(0, 8));
             all.add(new JLabel(head), BorderLayout.NORTH);
@@ -324,7 +325,7 @@ final class FeatureCards extends JPanel implements Scrollable {
             }
             StringBuilder b = new StringBuilder();
             for (Integer id : order) {
-                if (boxes.containsKey(id) || !SkillNames.learned(planet)) b.append(b.length() > 0 ? "," : "").append(id);
+                if (boxes.containsKey(id)) b.append(b.length() > 0 ? "," : "").append(id);
             }
             set(f.key, b.toString());
             shown.setText(SkillNames.describe(planet, b.toString()));

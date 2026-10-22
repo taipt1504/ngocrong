@@ -204,6 +204,11 @@ Tuỳ chọn thêm sau lần chạy thật trên Vũ trụ 15 (2026-10-23):
   bằng nút "Chọn skill…" (tích theo thứ tự). Dùng skill đầu tiên đã hồi xong và đủ KI. Bỏ hết thì chọn theo sát thương
   như trước. Danh sách tên lấy từ game mỗi khi một nhân vật vào game (`skillset` trong snapshot) và lưu ở
   `manager/skills.properties`.
+  Hộp chọn chỉ hiện skill của hành tinh đó. Chưa có nhân vật hành tinh nào vào game thì hiện danh sách thường gặp
+  (Namek đọc từ game; Trái Đất, Xayda theo client, sẽ được thay bằng danh sách của game). Skill được tìm trong mọi
+  skill đã học, không chỉ thanh phím tắt. Skill không phải chiêu đánh thường (Huýt sáo, Khiên, Biến khỉ, Đẻ trứng,
+  Quả cầu kênh khí...) được dùng trực tiếp như người chơi bấm, vì vòng tự đánh của game chỉ bắn chiêu đánh thường;
+  dùng mà game không nhận trong 1,5 s thì bỏ skill đó 60 s.
 - Quái và đồ cách cổng chuyển map < 60 px bị bỏ qua: đi tới đó có thể bước vào cổng và game tự đổi map.
 - Đo (cùng tài khoản, Đồi nấm tím, có TDLT, khu 4 quái và 6–11 người khác): bản cũ 58 quái / 24 lần rơi đồ của mình
   trong khoảng 3,7 phút; bản dịch chuyển mọi quái 149 quái / 32 lần rơi đồ trong khoảng 6,6 phút. Gói đánh (`54`)

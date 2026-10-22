@@ -6,8 +6,10 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,20 +19,32 @@ import dev.taipt.manager.ManagerLog;
 /**
  * Skill names per planet for the "Tàn sát v2: skill" fields. The game reports its planet's skill list whenever a
  * character is in game (snapshot "skillset" = "gender|id=name;id=name"); the lists are kept in skills.properties so
- * the picker works without a game running. Until a character of a planet was seen, the ids whose names are known
- * from the clients are offered (docs/research/gameplay.md 2.6).
+ * the picker works without a game running. Until a character of a planet was seen, that planet's usual list is
+ * offered: Namek as read from the game on Vũ trụ 15, Trái Đất and Xayda from the clients and the ids' behaviour
+ * (docs/research/gameplay.md 2.6), to be corrected by the game's own list.
  */
 public final class SkillNames {
     public static final String[] PLANETS = {"Trái Đất", "Namek", "Xayda"};
-    private static final Map<Integer, String> KNOWN = new LinkedHashMap<>();
+    private static final List<Map<Integer, String>> DEFAULTS = new ArrayList<>();
     private static final Map<Integer, Map<Integer, String>> LEARNED = new ConcurrentHashMap<>();
     private static volatile Path file;
 
     static {
-        String[] k = {"0", "Đấm Dragon", "6", "Thái Dương Hạ San", "7", "Trị thương", "8", "Tái tạo năng lượng",
-            "9", "Kaioken", "10", "Quả cầu kênh khí", "11", "Makankosappo", "14", "Tự phát nổ", "22", "Thôi miên",
-            "23", "Trói"};
-        for (int i = 0; i < k.length; i += 2) KNOWN.put(Integer.parseInt(k[i]), k[i + 1]);
+        String[][] d = {
+            {"0", "Chiêu đấm Dragon", "1", "Chiêu Kamejoko", "6", "Thái Dương Hạ San", "9", "Kaioken",
+                "10", "Quả cầu kênh khí", "20", "Dịch chuyển tức thời", "22", "Thôi miên", "19", "Khiên năng lượng",
+                "24", "Super Kamejoko"},
+            {"2", "Chiêu đấm Demon", "3", "Chiêu Masenko", "7", "Trị thương", "11", "Makankosappo", "12", "Đẻ trứng",
+                "17", "Liên hoàn", "18", "Biến Sôcôla", "19", "Khiên năng lượng", "26", "Ma phong ba"},
+            {"4", "Chiêu đấm Galick", "5", "Chiêu Antomic", "8", "Tái tạo năng lượng", "13", "Biến khỉ",
+                "14", "Tự phát nổ (nhân vật chết)", "21", "Huýt sáo", "23", "Trói", "19", "Khiên năng lượng",
+                "25", "Cađíc liên hoàn chưởng"},
+        };
+        for (String[] k : d) {
+            Map<Integer, String> m = new LinkedHashMap<>();
+            for (int i = 0; i < k.length; i += 2) m.put(Integer.parseInt(k[i]), k[i + 1]);
+            DEFAULTS.add(Collections.unmodifiableMap(m));
+        }
     }
 
     private SkillNames() {
@@ -106,10 +120,10 @@ public final class SkillNames {
         }
     }
 
-    /** The planet's skills, id to name, in the game's order; the known ids when that planet was never seen. */
+    /** The planet's skills, id to name, in the game's order; the usual list when that planet was never seen. */
     public static Map<Integer, String> skills(int planet) {
         Map<Integer, String> l = LEARNED.get(planet);
-        return l != null ? l : Collections.unmodifiableMap(KNOWN);
+        return l != null ? l : DEFAULTS.get(planet);
     }
 
     public static boolean learned(int planet) {
