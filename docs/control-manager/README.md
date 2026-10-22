@@ -22,7 +22,9 @@ java -jar build/libs/manager.jar build/libs/game.jar   # jar đã build (manager
 
 Hành vi cần biết:
 - Slot mới chưa có dữ liệu game sẽ tự bấm "Tải dữ liệu" một lần, như cài game lần đầu.
-- Tài khoản lỗi hoặc mất kết nối **không** được tự đăng nhập lại. Bấm **Đăng nhập** để thử lại.
+- Tài khoản lỗi hoặc mất kết nối chỉ tự đăng nhập lại khi bật ô **"Tự đăng nhập lại"** của tài khoản đó
+  (`features/auto-login.md`: chờ server đông, đăng nhập lại sau khi rớt hoặc bảo trì, dừng khi sai mật khẩu/bị khoá).
+  Không bật thì bấm **Đăng nhập** để thử lại.
 - Khi slot trống (trước khi nạp game và sau khi thoát), manager xoá tài khoản/mật khẩu game lưu trong RMS của slot đó (`vjacc`, `vjpass`, `vjuserAo*`), để slot dùng lại không tự đăng nhập tài khoản cũ.
 - Proxy của tài khoản không còn hoặc đang tắt thì báo lỗi, không đăng nhập bằng IP máy thay thế.
 

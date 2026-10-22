@@ -46,7 +46,7 @@ public final class ManagerStore {
             list.add(new Account(p.getProperty(k + "id"), p.getProperty(k + "label"), p.getProperty(k + "username", ""),
                 p.getProperty(k + "password", ""), p.getProperty(k + "server", ""),
                 Integer.parseInt(p.getProperty(k + "slot", "0")), p.getProperty(k + "proxy"), p.getProperty(k + "note"),
-                p.getProperty(k + "profile")));
+                p.getProperty(k + "profile"), "1".equals(p.getProperty(k + "autologin"))));
         }
         return Collections.unmodifiableList(list);
     }
@@ -66,6 +66,7 @@ public final class ManagerStore {
             p.setProperty(k + "proxy", a.proxyId);
             p.setProperty(k + "note", a.note);
             p.setProperty(k + "profile", a.profileId);
+            p.setProperty(k + "autologin", a.autoLogin ? "1" : "0");
         }
         write(ACCOUNTS, p);
     }

@@ -1,0 +1,65 @@
+package dev.taipt.manager.slot;
+
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * When an account with "Tự đăng nhập lại" on may be logged in again on its own, and after how long
+ * (docs/control-manager/features/auto-login.md).
+ *
+ * A crowded server accepts the TCP connection but does not answer the key exchange; the game reconnects every ~5 s
+ * on the server screen until one connection gets through (Vũ trụ 15: about 5 minutes). That waiting happens inside
+ * one login attempt (BUSY_WAIT_MS). Everything else that ends an attempt (time-out, server message, dropped
+ * connection, maintenance) is retried with a growing pause, except reasons that more attempts cannot fix or that
+ * must not be fought: a wrong password, a locked account, someone else logging into the account, a setup error.
+ */
+public final class AutoLogin {
+    /** One attempt waits this long for a crowded server before it counts as failed. */
+    static final long BUSY_WAIT_MS = 20 * 60_000L;
+    /** Pause before the first new attempt after a dropped in-game connection. */
+    static final long RECONNECT_FIRST_MS = 20_000L;
+    /** Pauses between attempts, by attempt number; the last one repeats. */
+    private static final long[] BACKOFF_MS = {30_000L, 60_000L, 120_000L, 300_000L, 600_000L};
+    /** Maintenance usually lasts tens of minutes or more: never retry sooner than this. */
+    private static final long MAINTENANCE_MS = 300_000L;
+    /** Attempts in a row before giving up (about eight hours at the longest pause). */
+    static final int MAX_RETRIES = 50;
+    /** In game this long without a drop: the next drop starts the backoff again from the first pause. */
+    static final long STABLE_MS = 10 * 60_000L;
+
+    /** Reasons that are never retried, matched against the reason in lower case without accents. */
+    private static final Pattern STOP = Pattern.compile("\\b(mat khau|password|khong ton tai|khong chinh xac"
+        + "|sai tai khoan|khoa|bi cam|banned|noi khac|nguoi khac dang nhap|khong tim thay file game|proxy|het slot"
+        + "|khong co trong danh sach server|managerhook)\\b");
+    private static final String[] MAINTENANCE = {"bao tri", "maintenance"};
+
+    private AutoLogin() {
+    }
+
+    /** Whether a failure with this reason may be retried. */
+    static boolean retryable(String reason) {
+        return !STOP.matcher(fold(reason)).find();
+    }
+
+    /**
+     * Pause before attempt number {@code retry} (1 = first retry).
+     * @param dropped the account was in game and lost the connection (the first retry comes sooner)
+     */
+    static long delayMs(int retry, String reason, boolean dropped) {
+        long d = dropped && retry <= 1 ? RECONNECT_FIRST_MS : BACKOFF_MS[Math.max(0, Math.min(retry, BACKOFF_MS.length) - 1)];
+        String r = fold(reason);
+        for (String s : MAINTENANCE) {
+            if (r.contains(s)) {
+                return Math.max(d, MAINTENANCE_MS);
+            }
+        }
+        return d;
+    }
+
+    /** Lower case, accents and đ removed: server texts come with and without diacritics. */
+    static String fold(String s) {
+        String n = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return n.replace('đ', 'd').replace('Đ', 'D').toLowerCase(Locale.ROOT);
+    }
+}

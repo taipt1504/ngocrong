@@ -22,6 +22,8 @@ public final class SlotInfo {
     public final String server;
     public final String charName;
     public final String map;
+    /** TileMap.mapID in game, else -1. */
+    public final int mapId;
     public final String dialog;
     public final String error;
     public final int seq;
@@ -71,6 +73,7 @@ public final class SlotInfo {
         this.server = str(s.get("server"));
         this.charName = str(s.get("char"));
         this.map = str(s.get("map"));
+        this.mapId = s.containsKey("mapId") ? num(s.get("mapId")) : -1;
         this.dialog = str(s.get("dialog"));
         this.error = str(s.get("error"));
         this.seq = num(s.get("seq"));
@@ -128,7 +131,7 @@ public final class SlotInfo {
             if (!error.isEmpty()) b.append(", error ").append(error);
             if (screen == Screen.IN_GAME) b.append(", tdlt ").append(tdlt).append(", gems ").append(gems).append(", mydrops ").append(myDrops);
             if (!farm.isEmpty()) b.append(", farm ").append(farm.get("state")).append(" kills ").append(farm.get("kills"))
-                .append(" drops ").append(farm.get("drops")).append(" picks ").append(farm.get("picks")).append(" dmg ").append(farm.get("dmg")).append(" fires ").append(farm.get("fires")).append(" clicks ").append(farm.get("clicks"));
+                .append(" drops ").append(farm.get("drops")).append(" picks ").append(farm.get("picks")).append(" dmg ").append(farm.get("dmg")).append(" fires ").append(farm.get("fires")).append(" clicks ").append(farm.get("clicks")).append(" mobs ").append(farm.get("mobs"));
         }
         return b.toString();
     }

@@ -1,0 +1,56 @@
+# Tự đăng nhập lại (server đông, mất kết nối, bảo trì)
+
+Bật theo từng tài khoản: ô **"Tự đăng nhập lại"** trong hộp thoại Thêm/Sửa tài khoản. Mặc định tắt. Code ở
+`slot/AutoLogin.java` (chính sách) và `slot/SlotController.java` (thực hiện).
+
+## 1. Đo trên server đông (Vũ trụ 15, 2026-10-22)
+
+Đăng nhập một tài khoản thật bằng manager, trong slot mới, không proxy:
+
+- Game kết nối TCP được. Nó gửi `-27` (`GET_SESSION_ID`, trao đổi key) nhưng server không trả key. Khoảng 5 s sau
+  kết nối bị đóng. Màn chọn server tự kết nối lại sau 5 s (`ServerListScreen.update`, `timeReconnect`), lặp mãi.
+- `setClientType` (`-29`) nằm chờ trong hàng gửi, vì key chưa xong.
+- Lần 51, sau khoảng 4 phút 56 giây, server trả key (`====> getKey true`). Lúc đó game mới bấm được "Chơi TK".
+- Không có hộp thoại lỗi nào trong suốt thời gian chờ. Trước đây manager báo lỗi sau 45 s ("Quá 45 s chưa vào game")
+  và huỷ lệnh đăng nhập, nên server 15 gần như không bao giờ vào được qua manager.
+
+Kết luận: với server đông, cách "đăng nhập lại" đúng là **chờ tiếp trong cùng lần thử**. Game tự gõ cửa 5 s một
+lần, giống người chơi để máy ở màn chọn server. Đóng slot rồi mở lại không giúp gì mà còn tải lại game.
+
+Kiểm thật với tính năng đã làm (2026-10-23, Vũ trụ 15):
+- Ba lần đăng nhập vào được sau 20 s đến 3 phút (13–19 lần kết nối lại).
+- Cắt kết nối giữa lúc farm (đóng socket của slot): manager thấy "Máy chủ tắt hoặc mất sóng", đóng slot, 20 s sau
+  đăng nhập lại, vào game sau 22 s, áp lại nhóm mod, Tàn sát v2 chạy tiếp ở đúng map.
+- Hai lỗi tìm thấy và đã sửa: màn hình game khác trong lúc vẫn còn kết nối từng bị tính là mất kết nối; lần thử lại
+  từng bị huỷ ngay vì đọc danh sách slot cũ.
+
+## 2. Chính sách
+
+| Tình huống | Manager làm gì |
+|---|---|
+| Đang đăng nhập, kết nối cứ rớt (server đông) | Mỗi lần rớt, hạn chờ lùi thêm 45 s, tối đa 20 phút tính từ lúc gửi lệnh đăng nhập. Mỗi phút ghi một dòng "server đông, đã kết nối lại N lần". |
+| Hết hạn chờ, quá 45 s mà kết nối vẫn ổn, nạp game lỗi, hộp thoại lỗi lạ | Đóng slot, chờ rồi thử lại từ đầu |
+| Đang trong game thì mất kết nối (server kick, bảo trì, rớt mạng) | Ghi lại map đang đứng. Đóng slot, 20 s sau đăng nhập lại. Vào game xong thì áp lại nhóm mod và tự đi về map cũ. |
+| Lý do có chữ "bảo trì" | Không thử lại sớm hơn 5 phút |
+| Sai mật khẩu, tài khoản không tồn tại hoặc bị khoá, có người đăng nhập ở nơi khác, lỗi cài đặt (proxy, hết slot, thiếu file game, server không có trong danh sách) | Dừng, không thử lại. Đăng nhập ở nơi khác thường là chủ tài khoản: không giành lại. |
+| Người dùng bấm Thoát, xoá tài khoản hoặc tự đóng slot | Dừng hẳn |
+| Đệ đạt mục tiêu sức mạnh (`petgoalm`) | Thoát và không đăng nhập lại, như trước |
+
+- Khoảng chờ giữa các lần: 30 s, 1 phút, 2 phút, 5 phút, sau đó 10 phút mỗi lần. Tối đa 50 lần liền (khoảng 8 giờ),
+  rồi dừng.
+- Ở trong game liên tục 10 phút thì bộ đếm về 0: lần rớt sau lại bắt đầu từ 20 s.
+- Trong lúc chờ, tài khoản ở trạng thái **"Chờ đăng nhập lại"**, cột chi tiết ghi lý do và giờ thử lại. Slot được
+  đóng nên không gửi gì lên server. Bấm **Đăng nhập** thì thử ngay; bấm **Thoát** thì huỷ.
+- Lý do được so khớp theo chữ, đã bỏ dấu (`AutoLogin.retryable`). Câu chữ thật của server cho sai mật khẩu, khoá
+  tài khoản và đăng nhập nơi khác chưa thu được; log ghi nguyên văn hộp thoại để chỉnh danh sách.
+
+## 3. Vì sao không dùng `AutoReconnect`/`alogin` của mod
+
+`alogin` (F65) đếm khung hình ở màn chọn server rồi bấm đăng nhập. Nó không biết slot, mật khẩu do manager quản lý,
+nhóm mod hay giới hạn số lần, và giành quyền đăng nhập với manager. Manager vẫn ép tắt nó (`ManagerHook.guard`).
+
+## 4. Treo up đệ qua bảo trì
+
+Nhóm mod (Tàn sát v2, TDLT, đậu, đệ...) được áp lại mỗi lần vào game. Vì thế treo đệ chạy tiếp sau khi server bảo
+trì xong mà không cần làm gì, trong giới hạn 50 lần thử. Trong thời gian bảo trì manager thử lại 5 đến 10 phút một
+lần. Mỗi lần thử, slot đứng ở màn chọn server và kết nối lại 5 s một lần, như người chơi chờ server mở.

@@ -11,6 +11,8 @@ public final class AccountSession {
         LOGGING_IN("Đang đăng nhập"),
         IN_GAME("Trong game"),
         FAILED("Lỗi"),
+        /** Auto login: the next attempt is scheduled; the slot is closed meanwhile. */
+        WAITING("Chờ đăng nhập lại"),
         DISCONNECTED("Mất kết nối");
 
         public final String label;

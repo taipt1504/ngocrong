@@ -33,6 +33,7 @@ import dev.taipt.manager.ManagerLog;
 import dev.taipt.manager.account.Account;
 import dev.taipt.manager.mod.ModCatalog;
 import dev.taipt.manager.mod.ModStatus;
+import dev.taipt.manager.mod.SkillNames;
 import dev.taipt.manager.store.ModRms;
 
 /**
@@ -41,7 +42,7 @@ import dev.taipt.manager.store.ModRms;
  * Everything runs on one thread ("manager-poll"): the 1 s poll and the login/logout requests, so the session table
  * needs no locking. Swing objects (slot list, loadGame, close) are touched through invokeAndWait; the game snapshot
  * (reflection, may block on the slot classloader) is read on the poll thread. Reading state sends nothing to the
- * game server. A failed or dropped login is never retried on its own.
+ * game server. A failed or dropped login is retried on its own only for accounts with auto login on (AutoLogin).
  */
 public final class SlotController implements LoginTarget {
     public interface Listener {
@@ -108,6 +109,15 @@ public final class SlotController implements LoginTarget {
         final Map<String, String> spendSeen = new HashMap<>();
         long petGoalSeenAt = -1L;
         long strangerLogAt;
+        /** Crowded server: connection drops seen while logging in, the last connected flag, last progress line. */
+        int drops;
+        boolean wasConnected;
+        long progressLogAt;
+        /** WAITING: when the next attempt starts. */
+        long retryAt;
+        /** In game: current map id, and since when the account is in game. */
+        int mapId = -1;
+        long inGameSince;
 
         Session(Account account, int attempt) {
             this.account = account;
@@ -126,6 +136,9 @@ public final class SlotController implements LoginTarget {
     private final Map<Integer, ClassLoader> loaders = new HashMap<>();
     private final Map<String, Session> sessions = new LinkedHashMap<>();
     private final Map<String, Integer> attempts = new ConcurrentHashMap<>();
+    /** Auto login, poll thread only: attempts in a row per account, and the map to walk back to after a drop. */
+    private final Map<String, Integer> retries = new HashMap<>();
+    private final Map<String, Integer> returnMap = new HashMap<>();
     private final Set<String> knownServers = new LinkedHashSet<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -215,9 +228,14 @@ public final class SlotController implements LoginTarget {
         return n == null ? AccountSession.IDLE : new AccountSession(AccountSession.State.IDLE, 0, "", "", "", n);
     }
 
+    /** A login asked for by the user: starts the auto login count again. */
     @Override
     public void login(Account a) {
-        worker.execute(() -> safely(() -> doLogin(a)));
+        worker.execute(() -> safely(() -> {
+            retries.remove(a.id);
+            returnMap.remove(a.id);
+            doLogin(a);
+        }));
     }
 
     /** Closes the account's slot and forgets the session. */
@@ -328,6 +346,8 @@ public final class SlotController implements LoginTarget {
     }
 
     private void doLogout(String accountId) throws Exception {
+        retries.remove(accountId);
+        returnMap.remove(accountId);
         Session s = sessions.remove(accountId);
         if (s == null) {
             return;
@@ -423,6 +443,7 @@ public final class SlotController implements LoginTarget {
                 System.out.println("[manager] " + info.summary()); // stdout only: too chatty for the window
                 lastLogged.put(r.id, info);
             }
+            SkillNames.learn(info.farm.get("skillset"));
             if (knownServers.addAll(info.servers)) {
                 servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
             }
@@ -433,6 +454,14 @@ public final class SlotController implements LoginTarget {
 
         for (Session s : new ArrayList<>(sessions.values())) {
             advance(s, byId.get(s.slotId));
+        }
+        // after advance: this poll's slot list predates the new attempt, its slot would look closed by hand
+        long now = System.currentTimeMillis();
+        for (Session s : new ArrayList<>(sessions.values())) {
+            if (s.state == AccountSession.State.WAITING && now >= s.retryAt) {
+                ManagerLog.info(s.account.label + ": tự đăng nhập lại (lần " + retries.getOrDefault(s.account.id, 0) + ").");
+                doLogin(s.account);
+            }
         }
         shareOwners();
         publish();
@@ -482,15 +511,22 @@ public final class SlotController implements LoginTarget {
                     s.state = AccountSession.State.IN_GAME;
                     s.charName = slot.charName;
                     s.map = slot.map;
+                    s.mapId = slot.mapId;
+                    s.inGameSince = now;
                     ManagerLog.ok(s.account.label + ": vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map) + ".");
                     sendMods(s);
+                    walkBack(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
                     && now - s.postedAt > DIALOG_GRACE_MS) {
                     fail(s, "Game báo: " + slot.dialog);
                 } else if (now > s.deadline) {
-                    fail(s, "Quá " + LOGIN_TIMEOUT_MS / 1000 + " s chưa vào game.");
+                    fail(s, s.drops > 0
+                        ? "Server đông: kết nối lại " + s.drops + " lần trong " + (now - s.postedAt) / 60_000 + " phút vẫn chưa vào được."
+                        : "Quá " + LOGIN_TIMEOUT_MS / 1000 + " s chưa vào game.");
+                } else {
+                    busyServer(s, slot, now);
                 }
                 break;
             case IN_GAME:
@@ -503,9 +539,21 @@ public final class SlotController implements LoginTarget {
                     s.missing = 0;
                     s.charName = slot.charName;
                     s.map = slot.map;
+                    s.mapId = slot.mapId;
+                    if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
+                        retries.remove(s.account.id);
+                    }
+                } else if (slot.connected && slot.screen == SlotInfo.Screen.OTHER) {
+                    s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
                 } else if (++s.missing >= MISSING_POLLS) {
                     s.state = AccountSession.State.DISCONNECTED;
-                    ManagerLog.warn(s.account.label + ": mất kết nối (slot " + s.slotId + "). Không tự đăng nhập lại.");
+                    String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
+                    if (s.account.autoLogin && s.mapId >= 0) {
+                        returnMap.put(s.account.id, s.mapId);
+                    }
+                    if (!scheduleRetry(s, why, true)) {
+                        ManagerLog.warn(s.account.label + ": " + why + " (slot " + s.slotId + "). Không tự đăng nhập lại.");
+                    }
                 }
                 break;
             case DISCONNECTED:
@@ -693,7 +741,66 @@ public final class SlotController implements LoginTarget {
         return null;
     }
 
-    private void sendLogin(Session s, SlotInfo slot, long now) {
+    /**
+     * Crowded server: the game reconnects every ~5 s on the server screen until the server answers the key exchange.
+     * With auto login each drop moves the deadline (up to AutoLogin.BUSY_WAIT_MS after the login command), so the
+     * attempt keeps waiting; a progress line every minute.
+     */
+    private void busyServer(Session s, SlotInfo slot, long now) {
+        if (s.wasConnected && !slot.connected) {
+            s.drops++;
+            if (s.account.autoLogin) {
+                s.deadline = Math.max(s.deadline, Math.min(now + LOGIN_TIMEOUT_MS, s.postedAt + AutoLogin.BUSY_WAIT_MS));
+            }
+        }
+        s.wasConnected = slot.connected;
+        if (s.drops > 0 && now - s.progressLogAt >= 60_000) {
+            s.progressLogAt = now;
+            ManagerLog.info(s.account.label + ": server đông, đã kết nối lại " + s.drops + " lần ("
+                + (now - s.postedAt) / 1000 + " s)" + (s.account.autoLogin ? ", vẫn chờ." : "."));
+        }
+    }
+
+    /** After an auto login that followed a drop: walk back to the map the account was in. */
+    private void walkBack(Session s, SlotInfo slot) {
+        Integer back = returnMap.remove(s.account.id);
+        if (back != null && back >= 0 && slot.mapId >= 0 && slot.mapId != back) {
+            link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(back));
+            ManagerLog.info(s.account.label + ": quay lại map " + back + " như trước khi mất kết nối.");
+        }
+    }
+
+    /**
+     * Auto login: closes the slot and schedules the next attempt, unless the account has it off, the reason cannot
+     * be fixed by trying again, or there were too many attempts in a row.
+     * @return whether a retry was scheduled
+     */
+    private boolean scheduleRetry(Session s, String why, boolean dropped) throws Exception {
+        if (!s.account.autoLogin || !AutoLogin.retryable(why)) {
+            return false;
+        }
+        int n = retries.merge(s.account.id, 1, Integer::sum);
+        if (n > AutoLogin.MAX_RETRIES) {
+            retries.remove(s.account.id);
+            ManagerLog.error(s.account.label + ": đã tự đăng nhập lại " + AutoLogin.MAX_RETRIES + " lần liền không được, dừng.");
+            return false;
+        }
+        if (s.slotId > 0) {
+            link(s.slotId).cancel(loaders.get(s.slotId));
+            closeSlot(s.slotId, s.account);
+            s.slotId = 0;
+        }
+        long now = System.currentTimeMillis();
+        s.retryAt = now + AutoLogin.delayMs(n, why, dropped);
+        String at = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date(s.retryAt));
+        s.state = AccountSession.State.WAITING;
+        s.error = why + " Thử lại lúc " + at + " (lần " + n + ").";
+        ManagerLog.warn(s.account.label + ": " + why + " Tự đăng nhập lại lúc " + at + " (lần " + n + "/"
+            + AutoLogin.MAX_RETRIES + ").");
+        return true;
+    }
+
+    private void sendLogin(Session s, SlotInfo slot, long now) throws Exception {
         if (!slot.servers.contains(s.account.server)) {
             fail(s, "Server \"" + s.account.server + "\" không có trong danh sách server của game.");
             return;
@@ -708,10 +815,14 @@ public final class SlotController implements LoginTarget {
         s.postedSeq = slot.seq;
         s.dialogAtPost = slot.dialog;
         s.deadline = now + LOGIN_TIMEOUT_MS;
+        s.wasConnected = slot.connected;
         ManagerLog.info(s.account.label + ": gửi đăng nhập vào " + s.account.server + ".");
     }
 
-    private void fail(Session s, String why) {
+    private void fail(Session s, String why) throws Exception {
+        if (scheduleRetry(s, why, false)) {
+            return;
+        }
         if (s.slotId > 0) {
             // the slot stays open to show the game's message; make sure the game does not log in later on its own
             link(s.slotId).cancel(loaders.get(s.slotId));

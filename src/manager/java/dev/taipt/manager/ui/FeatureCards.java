@@ -34,6 +34,7 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 
 import dev.taipt.manager.mod.ModCatalog;
+import dev.taipt.manager.mod.SkillNames;
 
 /**
  * The selected group's features as cards, one per feature component (ModCatalog.Component): a header with
@@ -275,6 +276,13 @@ final class FeatureCards extends JPanel implements Scrollable {
             body.add(l, cell(0, y));
             body.add(control, cell(1, y));
             body.add(badgeFor(f), cell(2, y));
+            String hint = SkillNames.hint(f.key);
+            if (hint != null) {
+                GridBagConstraints g = cell(1, y + 1);
+                g.gridwidth = 2;
+                body.add(muted("<html><div style='width:380px'>" + hint + "</div></html>"), g);
+                return y + 2;
+            }
         }
         return y + 1;
     }

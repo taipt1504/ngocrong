@@ -291,6 +291,9 @@ public final class ManagerWindow extends JFrame {
                 if (s.slotId > 0) {
                     slots.logout(a.id); // a FAILED session still holds its slot
                 } else {
+                    if (s.state == AccountSession.State.WAITING) {
+                        slots.logout(a.id); // or it would log in again on its own
+                    }
                     store.deleteAccountData(a.id);
                 }
                 ManagerLog.info("Xoá tài khoản " + a.label + " khỏi danh sách.");
@@ -681,6 +684,10 @@ public final class ManagerWindow extends JFrame {
             case FAILED:
             case DISCONNECTED:
                 c = ERR;
+                detail = s.error;
+                break;
+            case WAITING:
+                c = WAIT;
                 detail = s.error;
                 break;
             case LOADING:

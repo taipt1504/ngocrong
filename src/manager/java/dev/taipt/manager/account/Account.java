@@ -18,6 +18,8 @@ public final class Account {
     public final String note;
     /** ModProfile id, or "" when the account is in no mod group. */
     public final String profileId;
+    /** Log in again on its own after a busy server, a dropped connection or maintenance (slot/AutoLogin). */
+    public final boolean autoLogin;
 
     public Account(String id, String label, String username, String password, String server, int preferredSlot,
                    String proxyId, String note) {
@@ -26,6 +28,11 @@ public final class Account {
 
     public Account(String id, String label, String username, String password, String server, int preferredSlot,
                    String proxyId, String note, String profileId) {
+        this(id, label, username, password, server, preferredSlot, proxyId, note, profileId, false);
+    }
+
+    public Account(String id, String label, String username, String password, String server, int preferredSlot,
+                   String proxyId, String note, String profileId, boolean autoLogin) {
         this.id = id != null && !id.isEmpty() ? id : UUID.randomUUID().toString();
         this.username = username.trim();
         this.label = label == null || label.trim().isEmpty() ? this.username : label.trim();
@@ -35,10 +42,11 @@ public final class Account {
         this.proxyId = proxyId != null ? proxyId : "";
         this.note = note != null ? note.trim() : "";
         this.profileId = profileId != null ? profileId : "";
+        this.autoLogin = autoLogin;
     }
 
     public Account withProfile(String newProfileId) {
-        return new Account(id, label, username, password, server, preferredSlot, proxyId, note, newProfileId);
+        return new Account(id, label, username, password, server, preferredSlot, proxyId, note, newProfileId, autoLogin);
     }
 
     @Override
@@ -47,7 +55,7 @@ public final class Account {
         Account a = (Account) o;
         return id.equals(a.id) && label.equals(a.label) && username.equals(a.username) && password.equals(a.password)
             && server.equals(a.server) && preferredSlot == a.preferredSlot && proxyId.equals(a.proxyId)
-            && note.equals(a.note) && profileId.equals(a.profileId);
+            && note.equals(a.note) && profileId.equals(a.profileId) && autoLogin == a.autoLogin;
     }
 
     @Override

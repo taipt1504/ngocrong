@@ -172,6 +172,16 @@ public final class ModCatalog {
         l.add(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
             "Chỉ dịch chuyển khi TDLT đang hiệu lực, như vòng tự đánh của game; không có TDLT thì đi bộ"));
         l.add(bool("farmsuper", "Đánh quái", "Tàn sát v2: đánh cả siêu quái", Tier.SAFE, false, ""));
+        l.add(bool("farmcontest", "Đánh quái", "Tàn sát v2: đánh cả quái người khác đang đánh", Tier.SAFE, false,
+            "Khu đông: tranh đòn kết liễu thay vì bỏ sang con khác (rơi đồ thuộc người đánh đòn cuối)"));
+        l.add(bool("farmfreeze", "Đánh quái", "Tàn sát v2: đóng băng quái", Tier.SAFE, false,
+            "Khi tới sát quái và skill sẵn sàng: Thái Dương Hạ San, Thôi miên hoặc Trói (skill phải có trên thanh)"));
+        for (int i = 0; i < SkillNames.PLANETS.length; i++) {
+            l.add(new Feature("farmskill" + i, "Đánh quái", "Tàn sát v2: skill " + SkillNames.PLANETS[i] + " (id, theo thứ tự ưu tiên)",
+                Type.TEXT, 0, 0, "", Tier.SAFE, false, false, "",
+                "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
+                    + "skill không có trên thanh thì bỏ qua"));
+        }
         l.add(bool("farmzone", "Đánh quái", "Tàn sát v2: sang khu vắng nhất", Tier.SAFE, false,
             "Khi bắt đầu và mỗi lần sang map; mở danh sách khu rồi gửi 1 yêu cầu, cách nhau ≥ 10 s như người chơi"));
         l.add(bool("farm", "Đánh quái", "Tàn sát v2", Tier.SAFE, false,
@@ -252,7 +262,8 @@ public final class ModCatalog {
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
-            "farm", "farmzone", "farmtele", "farmsuper", "kts"),
+            "farm", "farmzone", "farmtele", "farmsuper", "farmcontest", "farmfreeze", "farmskill0", "farmskill1",
+            "farmskill2", "kts"),
         new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
             "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),
         new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",

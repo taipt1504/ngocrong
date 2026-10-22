@@ -118,7 +118,8 @@ EMPTY ─nạp game─► LOADING ─thấy SERVER_LIST─► READY ─Login─�
 ```
 
 - Trạng thái lấy từ `EmulatorSlotPanel.State` (mức emulator) và `snapshot().screen` (mức game), đọc mỗi 1 s. Đọc trạng thái không gửi gói nào ra server.
-- `FAILED` và `DISCONNECTED` **không tự đăng nhập lại**. Người dùng bấm thì mới thử lại.
+- `FAILED` và `DISCONNECTED` không tự đăng nhập lại, trừ tài khoản bật "Tự đăng nhập lại": khi đó chuyển sang
+  `WAITING` và thử lại theo `features/auto-login.md`.
 - Khi chuyển `FAILED` mà slot còn mở, manager gọi `ManagerHook.cancel()`: game bỏ lệnh còn trong hàng đợi, kể cả lệnh đăng nhập đã chọn server và đang chờ kết nối. Không có bước này, hết 45 s hoặc gặp hộp thoại lỗi trước khi kết nối xong thì game vẫn có thể bấm "Chơi TK" sau đó.
 
 ## 4. Dữ liệu

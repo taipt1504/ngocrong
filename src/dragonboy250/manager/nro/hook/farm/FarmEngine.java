@@ -9,6 +9,7 @@ import nro.hook.core.ZoneKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.map.MovePoint;
 import nro.map.TileMap;
+import nro.map.Waypoint;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoPick;
@@ -17,6 +18,7 @@ import nro.model.Char;
 import nro.model.ItemMap;
 import nro.model.Mob;
 import nro.model.Skill;
+import nro.model.SkillTemplate;
 import nro.net.Service;
 import nro.screen.GameScr;
 
@@ -35,14 +37,27 @@ public final class FarmEngine {
    private static final long DECIDE_MS = 150L;
    /** A mob whose HP dropped while we were not attacking it counts as contested for this long. */
    private static final long CONTESTED_MS = 4000L;
-   private static final long TELEPORT_GAP_MS = 1000L;
-   private static final int TELEPORT_MIN_PX = 200;
+   /** The stock auto-play under TDLT moves at most once per 20 frames (~0.8 s). */
+   private static final long TELEPORT_GAP_MS = 800L;
+   /** Again onto the same mob (it walked off): not more often than this, the stock loop never does it at all. */
+   private static final long RETELEPORT_GAP_MS = 2000L;
+   private static int lastTeleportTarget = -1;
    private static final int PICK_REACH_PX = 120;
+   /**
+    * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
+    * the game then changes map on its own (Char.isInWaypoint; seen on Vũ trụ 15: home → Làng Mori → Đồi nấm tím).
+    */
+   private static final int WAYPOINT_MARGIN_PX = 60;
    private static final int PICK_TRIES = 3;
    private static final long PICK_RETRY_MS = 1000L;
    private static final int UNREACHABLE_CLICKS = 4;
    private static final long UNREACHABLE_MS = 30000L;
    private static final int NO_DAMAGE_FIRES = 8;
+   /** Skills that stop a mob: Thái Dương Hạ San (6, stuns around), Thôi miên (22), Trói (23). First found wins. */
+   private static final int[] FREEZE_SKILLS = {6, 22, 23};
+   /** A freeze skill that was selected but never fired in this long is left alone for FREEZE_BLOCK_MS. */
+   private static final long FREEZE_FIRE_MS = 3000L;
+   private static final long FREEZE_BLOCK_MS = 60000L;
 
    private static boolean enabled;
    /** Teleport to mobs while TDLT is active (in game mechanics); walking otherwise. */
@@ -51,6 +66,14 @@ public final class FarmEngine {
    /** Move to the least crowded zone when farming starts and after each map change (crowds take the last hits). */
    private static boolean pickZone = true;
    private static int zoneCheckedMap = -1;
+   /** Also attack mobs other players are hitting (crowded zones: fight for the last hit instead of leaving). */
+   private static boolean contest;
+   /** Stop the target with a freeze skill when one is ready (FREEZE_SKILLS). */
+   private static boolean freeze;
+   private static long freezeSelectedAt;
+   private static long freezeBlockedUntil;
+   /** Skill template ids to farm with, in priority order, by planet (Char.cgender: Trái Đất, Namek, Xayda); empty = by damage. */
+   private static final int[][] planetSkills = {new int[0], new int[0], new int[0]};
 
    private static final Hashtable tracks = new Hashtable();
    private static long lastDecide;
@@ -134,6 +157,20 @@ public final class FarmEngine {
       h.put("farm.kph", String.valueOf(kills * 3600000L / hours));
       h.put("farm.respawnMs", String.valueOf(median(respawnSamples, respawnCount)));
       h.put("farm.dmg", String.valueOf(median(dmgSamples, dmgCount)));
+      h.put("farm.mobs", mobCounts);
+      Char me = Char.myCharz();
+      if (me != null && me.nClass != null && me.nClass.skillTemplates != null) {
+         // the planet's skill names for the manager's skill picker: "gender|id=name;id=name"
+         StringBuffer b = new StringBuffer().append(me.cgender).append('|');
+         for (int i = 0; i < me.nClass.skillTemplates.length; i++) {
+            SkillTemplate t = me.nClass.skillTemplates[i];
+            if (t != null) {
+               b.append(i > 0 ? ";" : "").append(t.id).append('=').append(t.name.replace(';', ',').replace('|', '/'));
+            }
+         }
+
+         h.put("farm.skillset", b.toString());
+      }
    }
 
    public static void tick() {
@@ -211,17 +248,25 @@ public final class FarmEngine {
       if (id != targetId) {
          targetId = id;
          targetHpSeen = mob.hp;
-         if (teleport && GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended && Math.abs(me.cx - mob.x) > TELEPORT_MIN_PX
-            && now - lastTeleport >= TELEPORT_GAP_MS) {
-            // what the stock auto-play does under TDLT: jump onto the mob with one move packet
-            me.cx = mob.x;
-            me.cy = mob.y;
-            Service.gI().charMove();
-            lastTeleport = now;
-         }
       }
 
-      Skill skill = bestSkill(me, mob);
+      if (teleport && GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended && !inReach(me, mob)
+         && now - lastTeleport >= (id == lastTeleportTarget ? RETELEPORT_GAP_MS : TELEPORT_GAP_MS)) {
+         // what the stock auto-play does under TDLT (GameScr.update): stand on the mob with one move packet. Also for
+         // mobs close by and mobs that walked off: walking there loses the first hits in a crowded zone.
+         me.cx = mob.x;
+         me.cy = mob.y;
+         me.currentMovePoint = null;
+         Service.gI().charMove();
+         lastTeleport = now;
+         lastTeleportTarget = id;
+      }
+
+      Skill skill = freeze ? freezeSkill(me, mob, now) : null;
+      if (skill == null) {
+         skill = chooseSkill(me, mob, now);
+      }
+
       if (skill == null) {
          state = "paused:hết KI";
          return;
@@ -229,6 +274,10 @@ public final class FarmEngine {
 
       if (me.myskill != skill) {
          GameScr.gI().doSelectSkill(skill, true); // sends the skill select once; fire comes on a later tick
+         if (isFreezeSkill(skill)) {
+            freezeSelectedAt = now;
+         }
+
          state = "skill:" + skill.template.name;
          return;
       }
@@ -252,11 +301,19 @@ public final class FarmEngine {
       state = "attack:" + id;
    }
 
+   /** Close enough to fire without the stock walk: within the skill's reach, as doFire measures it (dx - 20). */
+   private static boolean inReach(Char me, Mob mob) {
+      Skill s = me.myskill;
+      int dx = s != null ? Math.max(24, s.dx - 20) : 24;
+      int dy = s != null ? Math.max(24, s.dy) : 24;
+      return Math.abs(me.cx - mob.x) <= dx && Math.abs(me.cy - mob.y) <= dy;
+   }
+
    private static boolean acceptable(Vector views, int mobId, FarmPlanner.Params p) {
       for (int i = 0; i < views.size(); i++) {
          FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
          if (m.id == mobId) {
-            return m.alive && !m.contested && FarmPlanner.eligible(m, p);
+            return m.alive && (contest || !m.contested) && FarmPlanner.eligible(m, p);
          }
       }
 
@@ -376,20 +433,35 @@ public final class FarmEngine {
       }
    }
 
+   /** "total/usable/blocked/at exit" mob counts of the last decision, for the snapshot. */
+   private static String mobCounts = "";
+
    private static Vector views(long now) {
       long respawn = median(respawnSamples, respawnCount);
       Vector v = new Vector();
+      int blocked = 0;
+      int atExit = 0;
       for (int i = 0; i < GameScr.vMob.size(); i++) {
          Mob m = (Mob)GameScr.vMob.elementAt(i);
          Track t = (Track)tracks.get(new Integer(m.mobId));
-         if (m.isMobMe || !GameScr.isMeCanAttackMob(m) || t != null && t.blockedUntil > now) {
+         if (m.isMobMe || !GameScr.isMeCanAttackMob(m)) {
+            continue;
+         }
+
+         if (t != null && t.blockedUntil > now) {
+            blocked++;
+            continue;
+         }
+
+         if (nearWaypoint(m.xFirst, m.yFirst)) {
+            atExit++;
             continue;
          }
 
          FarmPlanner.MobView mv = new FarmPlanner.MobView(m.mobId, m.xFirst, m.yFirst, m.hp, m.maxHp, alive(m));
          mv.superMob = m.levelBoss > 0;
          if (t != null) {
-            mv.contested = t.otherHitAt > 0L && now - t.otherHitAt < CONTESTED_MS;
+            mv.contested = !contest && t.otherHitAt > 0L && now - t.otherHitAt < CONTESTED_MS;
             if (!mv.alive && t.diedAt > 0L && respawn > 0L) {
                mv.respawnAt = t.diedAt + respawn;
             }
@@ -398,7 +470,20 @@ public final class FarmEngine {
          v.addElement(mv);
       }
 
+      mobCounts = GameScr.vMob.size() + "/" + v.size() + "/" + blocked + "/" + atExit;
       return v;
+   }
+
+   static boolean nearWaypoint(int x, int y) {
+      for (int i = 0; i < TileMap.vGo.size(); i++) {
+         Waypoint w = (Waypoint)TileMap.vGo.elementAt(i);
+         if (!w.isEnter && x >= w.minX - WAYPOINT_MARGIN_PX && x <= w.maxX + WAYPOINT_MARGIN_PX
+            && y >= w.minY - WAYPOINT_MARGIN_PX && y <= w.maxY + WAYPOINT_MARGIN_PX) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    private static void waitForRespawn(Char me, Vector views, FarmPlanner.Params p) {
@@ -448,7 +533,7 @@ public final class FarmEngine {
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
          ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
          if ((it.playerId == me.charID || it.playerId == -1) && Math.abs(me.cx - it.x) <= PICK_REACH_PX
-            && Math.abs(me.cy - it.y) <= PICK_REACH_PX) {
+            && Math.abs(me.cy - it.y) <= PICK_REACH_PX && !nearWaypoint(it.x, it.y)) {
             pickItemId = it.itemMapID;
             pickTries = 0;
             pickAt = 0L;
@@ -465,6 +550,75 @@ public final class FarmEngine {
     * which skill is ready right now, so the choice stays stable: every switch sends a skill-select packet and resets
     * the stock auto-fire. The stock loop fires it whenever its cooldown allows.
     */
+   /**
+    * The planet's skill list, if set: the first listed skill that is ready and affordable; while none is ready, the
+    * selected one if it is listed (the stock auto-fire waits for its cooldown). Not one listed skill on the shortcut
+    * bar: by damage, as without a list.
+    */
+   private static Skill chooseSkill(Char me, Mob mob, long now) {
+      int[] want = me.cgender >= 0 && me.cgender < planetSkills.length ? planetSkills[me.cgender] : new int[0];
+      boolean anyOnBar = false;
+      Skill affordable = null;
+      for (int w = 0; w < want.length; w++) {
+         for (int i = 0; i < GameScr.keySkill.length; i++) {
+            Skill s = GameScr.keySkill[i];
+            if (s == null || s.template.id != want[w]) {
+               continue;
+            }
+
+            anyOnBar = true;
+            if (s.paintCanNotUseSkill || me.cMP < manaCost(me, s)) {
+               continue;
+            }
+
+            if (now - s.lastTimeUseThisSkill >= s.coolDown) {
+               return s;
+            }
+
+            if (affordable == null || s == me.myskill) {
+               affordable = s;
+            }
+         }
+      }
+
+      return anyOnBar ? affordable : bestSkill(me, mob);
+   }
+
+   /** A ready freeze skill for a target in reach that is not stopped yet, or null. */
+   private static Skill freezeSkill(Char me, Mob mob, long now) {
+      if (mob.isFreez || mob.sleepEff || mob.holdEffID != 0 || !inReach(me, mob) || now < freezeBlockedUntil) {
+         return null;
+      }
+
+      Skill sel = me.myskill;
+      if (sel != null && isFreezeSkill(sel) && freezeSelectedAt > 0L && now - freezeSelectedAt > FREEZE_FIRE_MS
+         && sel.lastTimeUseThisSkill < freezeSelectedAt) {
+         freezeBlockedUntil = now + FREEZE_BLOCK_MS; // selected but the game never cast it
+         freezeSelectedAt = 0L;
+         return null;
+      }
+
+      for (int f = 0; f < FREEZE_SKILLS.length; f++) {
+         for (int i = 0; i < GameScr.keySkill.length; i++) {
+            Skill s = GameScr.keySkill[i];
+            if (s != null && s.template.id == FREEZE_SKILLS[f] && !s.paintCanNotUseSkill && me.cMP >= manaCost(me, s)
+               && now - s.lastTimeUseThisSkill >= s.coolDown) {
+               return s;
+            }
+         }
+      }
+
+      return null;
+   }
+
+   private static boolean isFreezeSkill(Skill s) {
+      for (int f = 0; f < FREEZE_SKILLS.length; f++) {
+         if (s.template.id == FREEZE_SKILLS[f]) return true;
+      }
+
+      return false;
+   }
+
    private static Skill bestSkill(Char me, Mob mob) {
       Skill best = null;
       double bestRate = -1.0;
@@ -554,9 +708,13 @@ public final class FarmEngine {
       return c[n / 2];
    }
 
-   public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone"};
+   public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmcontest", "farmfreeze",
+      "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
+      if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
+      if (key.equals("farmcontest")) return Values.bool(contest);
+      if (key.equals("farmfreeze")) return Values.bool(freeze);
       if (key.equals("farm")) return Values.bool(enabled);
       if (key.equals("farmtele")) return Values.bool(teleport);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
@@ -564,8 +722,17 @@ public final class FarmEngine {
    }
 
    public static String set(String key, String value) {
+      if (key.startsWith("farmskill")) {
+         planetSkills[key.charAt(9) - '0'] = Values.parseIds(value);
+         return "ok";
+      }
+
       boolean on = Values.on(value);
-      if (key.equals("farm")) {
+      if (key.equals("farmcontest")) {
+         contest = on;
+      } else if (key.equals("farmfreeze")) {
+         freeze = on;
+      } else if (key.equals("farm")) {
          setEnabled(on);
       } else if (key.equals("farmtele")) {
          teleport = on;
