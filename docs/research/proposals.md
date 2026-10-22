@@ -74,7 +74,7 @@ Rủi ro thấp: chỉ đọc gói đến, phản ứng phía client.
 
 ## 5. Việc cần kiểm chứng trước khi build
 
-1. **Bắt một phiên client gốc để làm đường cơ sở.** Dùng jar gốc `docs/source/Dragonboy250 v3.5.jar`, hoặc build hiện tại với `HeroMod.update` tắt. So nhịp gói và CLIENT_INFO với `capture.md`. Đặc biệt kiểm tra: tắt polling (0.1) thì kết nối có giữ được không.
+1. **Bắt một phiên client gốc để làm đường cơ sở.** Repo không có client gốc: `docs/source/Dragonboy250 v3.5.jar` là bản đã mod (ReadMe là hướng dẫn lệnh mod, vòng frame ngủ theo `gameSpeedDelay`; `docs/control-manager/features/movement.md` §0.1). Dùng build hiện tại với `HeroMod.update` tắt, hoặc tìm client gốc. So nhịp gói và CLIENT_INFO với `capture.md`. Đặc biệt kiểm tra: tắt polling (0.1) thì kết nối có giữ được không.
 2. **Bắt gói lúc boss xuất hiện** để biết thông báo boss đi qua cmd nào (`93`, `-70`, hay chạy chữ `readOpt` 4). Cần cho 2.3.
 3. **Bắt gói lúc nhận captcha `-85`** (treo đánh quái lâu, trên tài khoản test). Cần cho 2.2.
 4. Mỗi lần bắt dùng `tools/research/capture/`. Giữ log trong thư mục tạm, không commit (`msgs.tsv` có id nhân vật và chat của người khác).
