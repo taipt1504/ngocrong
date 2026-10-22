@@ -13,6 +13,7 @@ public final class ModControl {
       "ahsmax", "ahs",
       "eatpct", "petpct", "beanreserve", "beanmax", "donatereserve", "donatemax",
       "eatbean", "thudau", "xindau", "chodau",
+      "petmode", "petcall", "porata", "petgoalm",
       "tdltmin", "tdltrefill", "tdltmax", "tdlt", "tdltbuy",
       "sellids", "sellfree", "sellmax", "sell", "dropids", "dropfree", "dropmax", "drop",
       "ts", "kts", "ats", "ttnl", "kok", "ak",
@@ -23,6 +24,9 @@ public final class ModControl {
       "gb", "speed", "td",
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6"
    };
+
+   /** Pet power goal in millions; the manager acts on it (MODS.md, features/pet-beans-tdlt.md 3). */
+   static int petGoalM;
 
    private ModControl() {
    }
@@ -51,6 +55,10 @@ public final class ModControl {
          return i >= 0 ? String.valueOf(BuffScheduler.bufferSec(i)) : "";
       }
 
+      if (key.equals("petmode")) return String.valueOf(PetKeeper.mode);
+      if (key.equals("petcall")) return bool(PetKeeper.answerCall);
+      if (key.equals("porata")) return bool(PetKeeper.keepFused);
+      if (key.equals("petgoalm")) return String.valueOf(petGoalM);
       if (key.equals("eatbean")) return bool(BeanKeeper.eat);
       if (key.equals("eatpct")) return String.valueOf(BeanKeeper.masterPct);
       if (key.equals("petpct")) return String.valueOf(BeanKeeper.petPct);
@@ -129,7 +137,18 @@ public final class ModControl {
          return "ok";
       }
 
-      if (key.equals("eatbean")) {
+      if (key.equals("petmode")) {
+         PetKeeper.mode = clamp(value, -1, 3);
+      } else if (key.equals("petcall")) {
+         PetKeeper.answerCall = on;
+         PetKeeper.configure();
+      } else if (key.equals("porata")) {
+         PetKeeper.keepFused = on;
+         PetKeeper.configure();
+      } else if (key.equals("petgoalm")) {
+         petGoalM = clamp(value, 0, 2000000);
+         ManagerHook.petGoalWanted = petGoalM > 0; // the manager closes the slot; the hook keeps pet info coming
+      } else if (key.equals("eatbean")) {
          BeanKeeper.eat = on;
          BeanKeeper.configure();
       } else if (key.equals("eatpct")) {

@@ -95,6 +95,7 @@ public final class SlotController implements LoginTarget {
         final Set<String> knownBosses = new HashSet<>();
         final List<String> newStrangers = new ArrayList<>();
         final Map<String, String> spendSeen = new HashMap<>();
+        long petGoalSeenAt = -1L;
         long strangerLogAt;
 
         Session(Account account, int attempt) {
@@ -217,6 +218,10 @@ public final class SlotController implements LoginTarget {
     }
 
     private void doLogin(Account a) throws Exception {
+        if (petGoalReached.contains(a.id)) {
+            ManagerLog.info(a.label + ": đệ đã đủ sức mạnh trong phiên này, bỏ qua. Đổi mục tiêu rồi khởi động lại manager để đăng nhập lại.");
+            return;
+        }
         Session old = sessions.get(a.id);
         if (old != null && (old.state.busy() || old.state == AccountSession.State.IN_GAME)) {
             ManagerLog.warn(a.label + ": đang chạy, bỏ qua.");
@@ -458,6 +463,9 @@ public final class SlotController implements LoginTarget {
             case IN_GAME:
                 updateMods(s, slot);
                 alerts(s, slot);
+                if (petGoal(s, slot, now)) {
+                    return;
+                }
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.missing = 0;
                     s.charName = slot.charName;
@@ -606,6 +614,41 @@ public final class SlotController implements LoginTarget {
                 ManagerLog.warn(who + ": boss trong map " + slot.map + ": " + b + ".");
             }
         }
+    }
+
+    /** Accounts whose pet reached its power goal in this manager run: not logged in again. */
+    private final Set<String> petGoalReached = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Pet power goal (features/pet-beans-tdlt.md 3): two readings at least 30 s apart at or above the goal, then the
+     * farming features are switched off and the slot is closed. The mod's version exits the game loop.
+     */
+    private boolean petGoal(Session s, SlotInfo slot, long now) throws Exception {
+        String g = modValues.apply(s.account.id).get("petgoalm");
+        long goal;
+        try {
+            goal = g != null ? Long.parseLong(g) * 1_000_000L : 0L;
+        } catch (NumberFormatException e) {
+            goal = 0L;
+        }
+        if (goal <= 0L || !slot.hasPet || slot.petPower < goal) {
+            s.petGoalSeenAt = -1L;
+            return false;
+        }
+        if (s.petGoalSeenAt < 0L) {
+            s.petGoalSeenAt = now;
+            return false;
+        }
+        if (now - s.petGoalSeenAt < 30_000L) {
+            return false;
+        }
+        link(s.slotId).post(loaders.get(s.slotId), "mod", "farm", "0", "ts", "0", "kok", "0", "ak", "0");
+        Thread.sleep(2000L);
+        ManagerLog.ok(s.account.label + ": đệ đủ sức mạnh (" + slot.petPower + " ≥ " + goal + "). Tắt auto và thoát.");
+        petGoalReached.add(s.account.id);
+        sessions.remove(s.account.id);
+        closeSlot(s.slotId, s.account);
+        return true;
     }
 
     private SlotInfo slotInfo(int slotId) {

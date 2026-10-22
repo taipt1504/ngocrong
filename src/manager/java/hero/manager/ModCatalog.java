@@ -110,6 +110,10 @@ public final class ModCatalog {
         l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
         l.add(num("ahsmax", "Hồi sinh", "Hồi sinh bằng ngọc: tối đa mỗi phiên", 0, 50, "3", "",
             "Đăng nhập lại mới đếm lại"));
+        l.add(num("petmode", "Đệ tử", "Trạng thái đệ: -1 giữ nguyên, 0 đi theo, 1 bảo vệ, 2 tấn công, 3 về nhà", -1, 3,
+            "1", "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử"));
+        l.add(num("petgoalm", "Đệ tử", "Đệ đủ sức mạnh (triệu) thì dừng và thoát (0 = tắt)", 0, 2000000, "0", "",
+            "Manager tắt các auto rồi đóng slot; không đăng nhập lại tài khoản đó trong phiên manager"));
         l.add(num("eatpct", "Đậu thần", "Ăn đậu khi HP hoặc KI sư phụ ≤ %", 0, 90, "20", "trong cơ chế ở 20 % khi có TDLT", ""));
         l.add(num("petpct", "Đậu thần", "Ăn đậu khi HP đệ ≤ % (0 = tắt)", 0, 90, "0", "", "Một hạt đậu hồi cả sư phụ và đệ"));
         l.add(num("beanreserve", "Đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
@@ -128,6 +132,10 @@ public final class ModCatalog {
         l.add(num("dropfree", "Bán / vứt đồ", "Vứt đồ: vứt khi còn ≤ N ô trống", 0, 20, "0", "", ""));
         l.add(num("dropmax", "Bán / vứt đồ", "Vứt đồ: tối đa mỗi phiên", 0, 500, "50", "", ""));
         // switches; farm options before farm itself
+        l.add(bool("petcall", "Đệ tử", "Đánh 1 quái khi đệ gọi \"sao sư phụ\"", Tier.SAFE, false,
+            "Chỉ nghe đệ của mình; cũng đánh 1 lần nếu 15–25 phút chưa đánh; bỏ qua khi đang tàn sát"));
+        l.add(bool("porata", "Đệ tử", "Giữ hợp thể Porata", Tier.SAFE, false,
+            "Chỉ dùng bông tai khi chưa hợp thể (dùng khi đang hợp thể là tách ra)"));
         l.add(bool("eatbean", "Đậu thần", "Tự ăn đậu (sư phụ + đệ)", Tier.CONSUMES, false,
             "Qua đường ăn đậu của game; hết đậu khi có TDLT thì xin đậu như game"));
         l.add(bool("thudau", "Đậu thần", "Thu hoạch đậu khi ở nhà", Tier.SAFE, false,

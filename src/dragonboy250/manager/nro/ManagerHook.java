@@ -97,6 +97,7 @@ public final class ManagerHook {
          }
 
          try {
+            PetKeeper.tick();
             BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();
@@ -135,6 +136,8 @@ public final class ManagerHook {
       HeroMod.remoteControlMode = 1;
    }
 
+   /** The manager tracks a pet power goal for this account: keep pet info coming (60 s). */
+   static boolean petGoalWanted;
    private static long lastZonePoll;
    private static long lastPetPoll;
 
@@ -144,6 +147,11 @@ public final class ManagerHook {
     * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
     * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
     */
+   /** A pet status was just changed: confirm it with the next pet info instead of waiting a minute. */
+   static void askPetInfoSoon() {
+      lastPetPoll = System.currentTimeMillis() - 58000L;
+   }
+
    public static void periodicRequests() {
       long now = System.currentTimeMillis();
       if ((BossZoneScanner.isEnabled || AutoJoinZone.isActive) && now - lastZonePoll >= 30000L) {
@@ -152,7 +160,7 @@ public final class ManagerHook {
       }
 
       boolean petFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo
-         || AutoUseBuffItems.isAutoPorata || HeroMod.petBeanMode == 0;
+         || AutoUseBuffItems.isAutoPorata || HeroMod.petBeanMode == 0 || PetKeeper.mode >= 0 || petGoalWanted;
       if (Char.myCharz().havePet && petFeature && now - lastPetPoll >= 60000L) {
          lastPetPoll = now;
          Service.gI().petInfo();
@@ -327,6 +335,17 @@ public final class ManagerHook {
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("zone.state", ZoneKeeper.state());
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
+         Char pet = Char.myPetz();
+         h.put("pet.has", Char.myCharz().havePet ? "1" : "0");
+         if (Char.myCharz().havePet) {
+            h.put("pet.power", String.valueOf(pet.cPower));
+            h.put("pet.status", String.valueOf(pet.petStatus));
+         }
+
+         if (PetKeeper.mode >= 0 || PetKeeper.answerCall || PetKeeper.keepFused) {
+            h.put("buff.petmode", PetKeeper.state());
+         }
+
          if (BeanKeeper.eat || BeanKeeper.harvest || BeanKeeper.ask || BeanKeeper.donate) {
             h.put("buff.eatbean", BeanKeeper.state());
             h.put("spend.bean", String.valueOf(BeanKeeper.eaten));

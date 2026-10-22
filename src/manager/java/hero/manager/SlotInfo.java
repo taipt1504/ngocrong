@@ -40,6 +40,8 @@ public final class SlotInfo {
     public final Map<String, String> farm;
     /** Resources spent by manager features this session ("spend.<key>"), e.g. gem revives. */
     public final Map<String, String> spend;
+    public final boolean hasPet;
+    public final long petPower;
     public final boolean captcha;
     public final int stamina;
     /** Other players and bosses in the map, by name. */
@@ -88,6 +90,14 @@ public final class SlotInfo {
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
         this.captcha = "1".equals(s.get("captcha"));
+        this.hasPet = "1".equals(s.get("pet.has"));
+        long pp = -1L;
+        try {
+            pp = s.get("pet.power") != null ? Long.parseLong(s.get("pet.power")) : -1L;
+        } catch (NumberFormatException ignored) {
+            // keep -1
+        }
+        this.petPower = pp;
         this.stamina = num(s.get("stamina"));
         this.players = lines(s.get("players"));
         this.bosses = lines(s.get("bosses"));

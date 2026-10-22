@@ -6044,6 +6044,7 @@ public class Char implements IMapObject {
    }
 
    public final void addInfo(String info) {
+      PetKeeper.onChat(this, info);
       if (PetHelper.isAttackOnPetCall && info.toLowerCase().startsWith("sao sư phụ")) {
          PetHelper.isPetCalled = true;
       }
