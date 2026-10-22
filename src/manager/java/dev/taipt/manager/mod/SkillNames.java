@@ -1,53 +1,141 @@
 package dev.taipt.manager.mod;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
+import dev.taipt.manager.ManagerLog;
+
 /**
- * Skill names per planet for the "Tàn sát v2: skill" fields. The game reports its planet's skill list while the farm
- * engine runs (snapshot "farm.skillset" = "gender|id=name;id=name"); until a character of that planet was seen, a
- * short list of ids whose names are known from the clients is shown (docs/research/gameplay.md 2.6).
+ * Skill names per planet for the "Tàn sát v2: skill" fields. The game reports its planet's skill list whenever a
+ * character is in game (snapshot "skillset" = "gender|id=name;id=name"); the lists are kept in skills.properties so
+ * the picker works without a game running. Until a character of a planet was seen, the ids whose names are known
+ * from the clients are offered (docs/research/gameplay.md 2.6).
  */
 public final class SkillNames {
     public static final String[] PLANETS = {"Trái Đất", "Namek", "Xayda"};
-    private static final String KNOWN = "0 Đấm Dragon, 6 Thái Dương Hạ San, 7 Trị thương, 8 Tái tạo năng lượng, "
-        + "9 Kaioken, 10 Quả cầu kênh khí, 11 Makankosappo, 14 Tự phát nổ, 22 Thôi miên, 23 Trói";
-    private static final Map<Integer, String> LEARNED = new ConcurrentHashMap<>();
+    private static final Map<Integer, String> KNOWN = new LinkedHashMap<>();
+    private static final Map<Integer, Map<Integer, String>> LEARNED = new ConcurrentHashMap<>();
+    private static volatile Path file;
+
+    static {
+        String[] k = {"0", "Đấm Dragon", "6", "Thái Dương Hạ San", "7", "Trị thương", "8", "Tái tạo năng lượng",
+            "9", "Kaioken", "10", "Quả cầu kênh khí", "11", "Makankosappo", "14", "Tự phát nổ", "22", "Thôi miên",
+            "23", "Trói"};
+        for (int i = 0; i < k.length; i += 2) KNOWN.put(Integer.parseInt(k[i]), k[i + 1]);
+    }
 
     private SkillNames() {
     }
 
-    /** From a slot snapshot; any thread. */
-    public static void learn(String skillset) {
-        if (skillset == null || skillset.indexOf('|') < 0) {
+    /** Reads the lists saved by earlier runs from {@code dir}/skills.properties. */
+    public static void init(Path dir) {
+        file = dir.resolve("skills.properties");
+        if (!Files.isRegularFile(file)) {
             return;
         }
-        try {
-            int gender = Integer.parseInt(skillset.substring(0, skillset.indexOf('|')));
-            Map<String, String> names = new LinkedHashMap<>();
-            for (String pair : skillset.substring(skillset.indexOf('|') + 1).split(";")) {
-                int eq = pair.indexOf('=');
-                if (eq > 0) names.put(pair.substring(0, eq), pair.substring(eq + 1));
-            }
-            StringBuilder b = new StringBuilder();
-            for (Map.Entry<String, String> e : names.entrySet()) {
-                b.append(b.length() > 0 ? ", " : "").append(e.getKey()).append(' ').append(e.getValue());
-            }
-            if (gender >= 0 && gender < PLANETS.length && b.length() > 0) {
-                LEARNED.put(gender, b.toString());
-            }
-        } catch (NumberFormatException ignored) {
-            // not a skill list
+        Properties p = new Properties();
+        try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            p.load(r);
+        } catch (IOException e) {
+            ManagerLog.warn("không đọc được " + file + ": " + e);
+            return;
+        }
+        for (int g = 0; g < PLANETS.length; g++) {
+            String v = p.getProperty("planet." + g);
+            if (v != null) learn(g + "|" + v, false);
         }
     }
 
-    /** Hint under the field of feature key "farmskillN", or null for other keys. */
-    public static String hint(String key) {
-        if (!key.startsWith("farmskill") || key.length() != 10) {
-            return null;
+    /** From a slot snapshot; any thread. */
+    public static void learn(String skillset) {
+        learn(skillset, true);
+    }
+
+    private static void learn(String skillset, boolean save) {
+        if (skillset == null || skillset.indexOf('|') < 0) {
+            return;
         }
-        String l = LEARNED.get(key.charAt(9) - '0');
-        return l != null ? l : "Id đã biết: " + KNOWN + ". Tên đủ hiện sau khi một nhân vật hành tinh này chạy Tàn sát v2.";
+        int gender;
+        try {
+            gender = Integer.parseInt(skillset.substring(0, skillset.indexOf('|')));
+        } catch (NumberFormatException e) {
+            return;
+        }
+        Map<Integer, String> names = new LinkedHashMap<>();
+        for (String pair : skillset.substring(skillset.indexOf('|') + 1).split(";")) {
+            int eq = pair.indexOf('=');
+            try {
+                if (eq > 0) names.put(Integer.parseInt(pair.substring(0, eq)), pair.substring(eq + 1));
+            } catch (NumberFormatException ignored) {
+                // skip
+            }
+        }
+        if (gender < 0 || gender >= PLANETS.length || names.isEmpty() || names.equals(LEARNED.get(gender))) {
+            return;
+        }
+        LEARNED.put(gender, Collections.unmodifiableMap(names));
+        if (save) save();
+    }
+
+    private static synchronized void save() {
+        Path f = file;
+        if (f == null) {
+            return;
+        }
+        Properties p = new Properties();
+        for (Map.Entry<Integer, Map<Integer, String>> e : LEARNED.entrySet()) {
+            StringBuilder b = new StringBuilder();
+            for (Map.Entry<Integer, String> s : e.getValue().entrySet()) {
+                b.append(b.length() > 0 ? ";" : "").append(s.getKey()).append('=').append(s.getValue());
+            }
+            p.setProperty("planet." + e.getKey(), b.toString());
+        }
+        try (Writer w = Files.newBufferedWriter(f, StandardCharsets.UTF_8)) {
+            p.store(w, "Skill names per planet, from the game (Control Manager)");
+        } catch (IOException e) {
+            ManagerLog.warn("không lưu được " + f + ": " + e);
+        }
+    }
+
+    /** The planet's skills, id to name, in the game's order; the known ids when that planet was never seen. */
+    public static Map<Integer, String> skills(int planet) {
+        Map<Integer, String> l = LEARNED.get(planet);
+        return l != null ? l : Collections.unmodifiableMap(KNOWN);
+    }
+
+    public static boolean learned(int planet) {
+        return LEARNED.containsKey(planet);
+    }
+
+    /** Planet index of feature key "farmskillN", or -1 for other keys. */
+    public static int planetOf(String key) {
+        return key.startsWith("farmskill") && key.length() == 10 ? key.charAt(9) - '0' : -1;
+    }
+
+    /** "id name, id name" for a value "9,1". */
+    public static String describe(int planet, String ids) {
+        Map<Integer, String> names = skills(planet);
+        StringBuilder b = new StringBuilder();
+        for (String s : ids.split(",")) {
+            s = s.trim();
+            if (s.isEmpty()) continue;
+            String n = null;
+            try {
+                n = names.get(Integer.parseInt(s));
+            } catch (NumberFormatException ignored) {
+                // shown as is
+            }
+            b.append(b.length() > 0 ? ", " : "").append(n != null ? n : "id " + s);
+        }
+        return b.length() > 0 ? b.toString() : "tự chọn theo sát thương";
     }
 }

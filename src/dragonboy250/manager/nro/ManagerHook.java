@@ -456,6 +456,7 @@ public final class ManagerHook {
          h.put("stat.mydrops", String.valueOf(myDrops));
          h.put("goto", gotoState);
          h.put("mapId", String.valueOf(TileMap.mapID));
+         h.put("skillset", FarmEngine.skillset());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
          h.put("gems", String.valueOf(Char.myCharz().luong));
          h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");

@@ -9,6 +9,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.event.FocusAdapter;
@@ -26,6 +27,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
@@ -190,7 +192,10 @@ final class FeatureCards extends JPanel implements Scrollable {
         boolean can = editable && on;
         String v = values.getOrDefault(f.key, f.type == ModCatalog.Type.BOOL ? (f.onByDefault ? "1" : "0") : f.def);
         JComponent control;
-        switch (f.type) {
+        int planet = SkillNames.planetOf(f.key);
+        if (planet >= 0) {
+            control = skillPicker(f, planet, v);
+        } else switch (f.type) {
             case BOOL: {
                 JCheckBox cb = new JCheckBox(shortLabel(f, c), "1".equals(v));
                 cb.setOpaque(false);
@@ -277,15 +282,56 @@ final class FeatureCards extends JPanel implements Scrollable {
             body.add(l, cell(0, y));
             body.add(control, cell(1, y));
             body.add(badgeFor(f), cell(2, y));
-            String hint = SkillNames.hint(f.key);
-            if (hint != null) {
-                GridBagConstraints g = cell(0, y + 1);
-                g.gridwidth = 3;
-                body.add(muted("<html><div style='width:450px'>" + hint + "</div></html>"), g);
-                return y + 2;
-            }
         }
         return y + 1;
+    }
+
+    /** "Kaioken, Kamejoko  [Chọn skill…]": the planet's skills as checkboxes, in the order they were ticked. */
+    private JComponent skillPicker(ModCatalog.Feature f, int planet, String value) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        p.setOpaque(false);
+        JLabel shown = new JLabel(SkillNames.describe(planet, value));
+        JButton pick = new JButton("Chọn skill…");
+        pick.addActionListener(e -> {
+            List<Integer> order = new ArrayList<>();
+            for (String s : values.getOrDefault(f.key, "").split(",")) {
+                try {
+                    if (!s.trim().isEmpty()) order.add(Integer.parseInt(s.trim()));
+                } catch (NumberFormatException ignored) {
+                    // dropped
+                }
+            }
+            JPanel list = new JPanel(new GridLayout(0, 1));
+            Map<Integer, JCheckBox> boxes = new LinkedHashMap<>();
+            for (Map.Entry<Integer, String> s : SkillNames.skills(planet).entrySet()) {
+                JCheckBox cb = new JCheckBox(s.getValue() + "  (id " + s.getKey() + ")", order.contains(s.getKey()));
+                cb.addActionListener(ev -> {
+                    if (cb.isSelected()) order.add(s.getKey()); else order.remove(s.getKey());
+                });
+                boxes.put(s.getKey(), cb);
+                list.add(cb);
+            }
+            String head = "<html>Skill " + SkillNames.PLANETS[planet] + ", ưu tiên theo thứ tự tích chọn. Bỏ hết = tự chọn"
+                + " theo sát thương." + (SkillNames.learned(planet) ? ""
+                : "<br>Chưa có tên đủ: đăng nhập một nhân vật " + SkillNames.PLANETS[planet] + " để lấy danh sách từ game.")
+                + "</html>";
+            JPanel all = new JPanel(new BorderLayout(0, 8));
+            all.add(new JLabel(head), BorderLayout.NORTH);
+            all.add(list, BorderLayout.CENTER);
+            if (JOptionPane.showConfirmDialog(this, all, "Skill Tàn sát v2", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+                return;
+            }
+            StringBuilder b = new StringBuilder();
+            for (Integer id : order) {
+                if (boxes.containsKey(id) || !SkillNames.learned(planet)) b.append(b.length() > 0 ? "," : "").append(id);
+            }
+            set(f.key, b.toString());
+            shown.setText(SkillNames.describe(planet, b.toString()));
+        });
+        p.add(shown);
+        p.add(pick);
+        return p;
     }
 
     private void setManaged(ModCatalog.Component c, boolean on) {

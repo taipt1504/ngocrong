@@ -96,6 +96,9 @@ public final class ModCatalog {
             if (key.equals("speed")) {
                 return Integer.parseInt(value) > 4;
             }
+            if (key.equals("tg")) {
+                return Integer.parseInt(value) > 60;
+            }
             if (key.equals("td")) {
                 return Integer.parseInt(value) < 40;
             }
@@ -116,6 +119,9 @@ public final class ModCatalog {
         // parameters first
         l.add(num("speed", "Di chuyển", "Tốc chạy", 1, 8, "4", "trong cơ chế khi ≤ tốc server gửi (thường 4)",
             "Server đo thời gian di chuyển (CHECK_MOVE)"));
+        l.add(num("tg", "Di chuyển", "Tốc game (0–100, cao = nhanh)", 0, 100, "60", "trong cơ chế khi ≤ 60",
+            "Như \"Tốc Game\" của mod: mỗi khung hình dài 100 − giá trị (ms); game gốc là 60. Cùng một biến với "
+                + "\"Độ dài khung hình\" ở thẻ Nhẹ máy: một nhóm chỉ quản lý một trong hai"));
         l.add(num("td", "Nhẹ máy", "Độ dài khung hình (ms)", 0, 100, "40", "trong cơ chế khi ≥ 40 ms",
             "Lớn hơn 40 làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
         l.add(num("kts", "Đánh quái", "Bán kính tàn sát (px, -1 = không giới hạn)", -1, 5000, "-1", "",
@@ -177,7 +183,7 @@ public final class ModCatalog {
         l.add(bool("farmcontest", "Đánh quái", "Tàn sát v2: đánh cả quái người khác đang đánh", Tier.SAFE, false,
             "Khu đông: tranh đòn kết liễu thay vì bỏ sang con khác (rơi đồ thuộc người đánh đòn cuối)"));
         l.add(bool("farmfreeze", "Đánh quái", "Tàn sát v2: đóng băng quái", Tier.SAFE, false,
-            "Khi tới sát quái và skill sẵn sàng: Thái Dương Hạ San, Thôi miên hoặc Trói (skill phải có trên thanh)"));
+            "Khi tới sát quái và skill sẵn sàng: Thái Dương Hạ San, Thôi miên, Trói hoặc Biến Sôcôla (skill phải có trên thanh)"));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("farmskill" + i, "Đánh quái", "Tàn sát v2: skill " + SkillNames.PLANETS[i] + " (id, theo thứ tự ưu tiên)",
                 Type.TEXT, 0, 0, "", Tier.SAFE, false, false, "",
@@ -287,7 +293,7 @@ public final class ModCatalog {
         new Component("pet", "Đệ tử", "Đệ tử", null, "", "petmode", "petcall", "porata", "kok", "petgoalm"),
         new Component("boss", "Boss & sinh tồn", "Boss", null, "", "view1", "sb", "akb", "fb", "nb"),
         new Component("revive", "Boss & sinh tồn", "Hồi sinh bằng ngọc", "ahs", "", "ahs", "ahsmax"),
-        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "speed"),
+        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "speed", "tg"),
         new Component("light", "Nhẹ máy & hiển thị", "Nhẹ máy", null, "Nên bật khi chạy nhiều slot.",
             "xdh", "anquai", "anitem", "fx", "td"),
         new Component("views", "Nhẹ máy & hiển thị", "Bảng thông tin trong game", null, "",

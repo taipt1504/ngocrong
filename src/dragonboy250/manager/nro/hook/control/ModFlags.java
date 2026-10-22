@@ -30,7 +30,7 @@ final class ModFlags {
       "view1", "sb", "akb", "fb", "nb",
       "anhat", "x",
       "cskb", "anho",
-      "gb", "speed", "td",
+      "gb", "speed", "tg", "td",
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6"
    };
 
@@ -54,6 +54,7 @@ final class ModFlags {
       if (key.equals("anho")) return Values.bool(AutoUseBuffItems.isAutoNho);
       if (key.equals("gb")) return Values.bool(GoBack.isEnabled);
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
+      if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
       if (key.equals("td")) return String.valueOf(TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
@@ -130,6 +131,14 @@ final class ModFlags {
 
          TaiptMod.charSpeed = n;
          Rms.saveRMSString("SpeedChar", String.valueOf(n));
+      } else if (key.equals("tg")) {
+         long v = Long.parseLong(value);
+         if (v < 0L || v > 100L) {
+            return "err:0..100";
+         }
+
+         TaiptMod.gameSpeedDelay = 100L - v; // the mod's "Tốc Game" input does the same
+         Rms.saveRMSString("SpeedGame", String.valueOf(TaiptMod.gameSpeedDelay));
       } else if (key.equals("td")) {
          long ms = Long.parseLong(value);
          if (ms < 0L || ms > 100L) {

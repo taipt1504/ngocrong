@@ -443,7 +443,7 @@ public final class SlotController implements LoginTarget {
                 System.out.println("[manager] " + info.summary()); // stdout only: too chatty for the window
                 lastLogged.put(r.id, info);
             }
-            SkillNames.learn(info.farm.get("skillset"));
+            SkillNames.learn(info.skillset);
             if (knownServers.addAll(info.servers)) {
                 servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
             }

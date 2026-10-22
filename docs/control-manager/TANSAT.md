@@ -191,14 +191,19 @@ Code trong `src/dragonboy250/manager/nro/` (regen không xoá):
 Trong catalog nhóm mod: key `farm` (Tàn sát v2) với tham số: lọc quái, khoảng HP, bỏ siêu quái, bán kính, nhặt đồ, ngưỡng ăn đậu, dịch chuyển khi có TDLT, mở màn bằng skill diện rộng (mặc định tắt). `farm` và `ts` cũ loại trừ nhau.
 
 Tuỳ chọn thêm sau lần chạy thật trên Vũ trụ 15 (2026-10-23):
-- `farmtele`: khi TDLT hiệu lực, quái nào ngoài tầm skill cũng dịch chuyển tới, kể cả quái gần. Quái mới cách ≥ 0,8 s;
-  cùng một con chạy đi thì ≥ 2 s. Trước đây chỉ dịch chuyển khi đổi sang quái cách > 200 px.
+- `farmtele`: khi TDLT hiệu lực thì **không đi bộ**: quái nào ngoài tầm skill cũng dịch chuyển tới (kể cả quái gần), các
+  lần cách nhau ≥ 0,8 s, giữa hai lần thì đứng im. Chờ quái hồi sinh cũng đứng im; nhặt đồ cũng dịch chuyển tới đồ.
+  Trước đây chỉ dịch chuyển khi đổi sang quái cách > 200 px, còn lại đi bộ.
 - `farmcontest`: đánh cả quái người khác đang đánh (mặc định tắt: bỏ sang con khác).
-- `farmfreeze`: tới sát quái và skill sẵn sàng thì dùng Thái Dương Hạ San (6), Thôi miên (22) hoặc Trói (23) trước, trừ
-  khi quái đã bị choáng/ngủ/trói. Chọn mà game không dùng trong 3 s thì bỏ skill đóng băng 60 s.
-- `farmskill0/1/2`: danh sách id skill theo hành tinh của nhân vật (Trái Đất, Namek, Xayda), theo thứ tự ưu tiên. Dùng
-  skill đầu tiên đã hồi xong và đủ KI. Để trống thì chọn theo sát thương như trước. Tên skill lấy từ game
-  (`farm.skillset` trong snapshot) và hiện dưới ô nhập.
+- `farmfreeze`: tới sát quái và skill sẵn sàng thì dùng Thái Dương Hạ San (6), Thôi miên (22), Trói (23) hoặc Biến
+  Sôcôla (18) trước, trừ khi quái đã bị choáng/mù/ngủ/trói. Skill được dùng trực tiếp như người chơi bấm (vòng tự
+  đánh gốc bỏ qua skill "dùng một mình" như Thái Dương Hạ San, nên bản đầu chỉ chọn mà không bao giờ dùng). Dùng mà
+  game không nhận trong 1,5 s thì bỏ đóng băng 60 s.
+- `tg`: tốc game 0–100 như "Tốc Game" của mod (khung hình = 100 − giá trị ms; 60 là tốc gốc). Cùng biến với `td`.
+- `farmskill0/1/2`: danh sách skill theo hành tinh của nhân vật (Trái Đất, Namek, Xayda), theo thứ tự ưu tiên; chọn
+  bằng nút "Chọn skill…" (tích theo thứ tự). Dùng skill đầu tiên đã hồi xong và đủ KI. Bỏ hết thì chọn theo sát thương
+  như trước. Danh sách tên lấy từ game mỗi khi một nhân vật vào game (`skillset` trong snapshot) và lưu ở
+  `manager/skills.properties`.
 - Quái và đồ cách cổng chuyển map < 60 px bị bỏ qua: đi tới đó có thể bước vào cổng và game tự đổi map.
 - Đo (cùng tài khoản, Đồi nấm tím, có TDLT, khu 4 quái và 6–11 người khác): bản cũ 58 quái / 24 lần rơi đồ của mình
   trong khoảng 3,7 phút; bản dịch chuyển mọi quái 149 quái / 32 lần rơi đồ trong khoảng 6,6 phút. Gói đánh (`54`)

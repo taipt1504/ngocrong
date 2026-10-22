@@ -253,6 +253,11 @@ final class ModGroupsPanel extends JPanel {
 
     private void save(boolean apply) {
         if (current == null) return;
+        if (values.containsKey("tg") && values.containsKey("td")) {
+            JOptionPane.showMessageDialog(this, "\"Tốc game\" (thẻ Di chuyển) và \"Độ dài khung hình\" (thẻ Nhẹ máy) cùng"
+                + " chỉnh một giá trị trong game. Chỉ quản lý một trong hai.", "Lưu nhóm", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         List<String> outside = new ArrayList<>();
         for (ModCatalog.Feature f : ModCatalog.all()) {
             String v = values.get(f.key);

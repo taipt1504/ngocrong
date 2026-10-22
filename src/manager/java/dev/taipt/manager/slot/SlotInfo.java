@@ -55,6 +55,8 @@ public final class SlotInfo {
     public final List<String> bosses;
     /** Keys the hook implements, comma separated. */
     public final String modKeys;
+    /** In game: the character's planet and its skills, "gender|id=name;id=name" (mod.SkillNames). */
+    public final String skillset;
 
     SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
         this.slotId = slotId;
@@ -96,6 +98,7 @@ public final class SlotInfo {
         this.spend = Collections.unmodifiableMap(sp);
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
+        this.skillset = str(s.get("skillset"));
         this.captcha = "1".equals(s.get("captcha"));
         this.hasPet = "1".equals(s.get("pet.has"));
         this.tdlt = str(s.get("tdlt.on")) + "/" + str(s.get("tdlt.stock"));
