@@ -14,23 +14,31 @@ import java.util.Vector;
  * No lambdas here: game classes are rewritten to class version 49.
  */
 public final class ManagerHook {
-   private static final int SNAPSHOT_EVERY = 10;
+   /** Timers count wall-clock time: the frame period changes with the mod's game speed (td). */
+   private static final long SNAPSHOT_MS = 400L;
+   /** The connection to the picked server settles this long before "Chơi TK". */
+   private static final long CONNECTED_MS = 1000L;
    private static final Vector queue = new Vector();
    private static volatile Hashtable snapshot;
    private static volatile boolean cancelRequested;
+   /** Set by the first manager command: from then on the features that fight the manager stay off. */
+   private static volatile boolean managed;
    private static String error = "";
+   private static String modResult = "";
    private static int seq;
-   private static int ticks;
-   /** About one second at the game's frame rate: the connection to the picked server settles before "Chơi TK". */
-   private static final int CONNECTED_TICKS = 25;
+   private static long lastSnapshotAt;
    private static int loginStep;
-   private static int connectedTicks;
+   private static long connectedSince;
 
    private ManagerHook() {
    }
 
-   /** Queues a command: {"download"} or {"login", user, pass, serverName}. */
+   /**
+    * Queues a command: {"download"}, {"login", user, pass, serverName}, or {"mod", key1, value1, key2, value2, ...}
+    * (ModControl keys; runs once in game with the bag loaded).
+    */
    public static void post(String[] cmd) {
+      managed = true;
       queue.addElement(cmd);
    }
 
@@ -45,29 +53,69 @@ public final class ManagerHook {
    }
 
    public static void tick() {
-      try {
-         if (cancelRequested) {
-            cancelRequested = false;
-            queue.removeAllElements();
-            loginStep = 0;
-            connectedTicks = 0;
-         }
-
-         if (!queue.isEmpty() && runCommand((String[])queue.elementAt(0))) {
-            queue.removeElementAt(0);
-            seq++;
-            ticks = 0;
-         }
-
-         if (ticks-- <= 0) {
-            ticks = SNAPSHOT_EVERY;
-            snapshot = buildSnapshot();
-         }
-      } catch (Throwable t) {
-         error = String.valueOf(t);
+      if (cancelRequested) {
+         cancelRequested = false;
          queue.removeAllElements();
          loginStep = 0;
+         connectedSince = 0L;
       }
+
+      if (managed) {
+         guard();
+      }
+
+      if (!queue.isEmpty()) {
+         String[] cmd = (String[])queue.elementAt(0);
+         boolean done;
+         try {
+            done = runCommand(cmd);
+         } catch (Throwable t) {
+            // one failing command must not take the others with it
+            error = cmd[0] + ": " + t;
+            loginStep = 0;
+            done = true;
+         }
+
+         if (done) {
+            queue.removeElementAt(0);
+            seq++;
+            lastSnapshotAt = 0L;
+         }
+      }
+
+      try {
+         if (inGame()) {
+            BuffScheduler.tick();
+         }
+      } catch (Throwable t) {
+         error = "buff: " + t;
+      }
+
+      long now = System.currentTimeMillis();
+      if (now - lastSnapshotAt >= SNAPSHOT_MS) {
+         lastSnapshotAt = now;
+         try {
+            snapshot = buildSnapshot();
+         } catch (Throwable t) {
+            error = "snapshot: " + t;
+         }
+      }
+   }
+
+   /**
+    * Keeps off the mod features that would take login or the game loop away from the manager
+    * (docs/control-manager/MODS.md 2.5): auto reconnect, lag check logout, exit at pet power, Firebase commands.
+    */
+   private static void guard() {
+      AutoReconnect.isAutoReconnect = false;
+      LagChecker.enabled = false;
+      AutoExitOnPetPower.isEnabled = false;
+      HeroMod.remoteControlMode = 1;
+   }
+
+   private static boolean inGame() {
+      return GameCanvas.currentScreen != null && GameCanvas.currentScreen == GameScr.instance
+         && !Char.isLoadingMap && Char.myCharz().arrItemBag != null;
    }
 
    /** @return true when the command is done (ran or failed), false to keep it queued for a later tick */
@@ -78,6 +126,31 @@ public final class ManagerHook {
 
       if ("download".equals(cmd[0])) {
          return download();
+      }
+
+      if ("mod".equals(cmd[0])) {
+         if (!inGame()) {
+            return false;
+         }
+
+         StringBuffer sb = new StringBuffer();
+         for (int i = 1; i + 1 < cmd.length; i += 2) {
+            String r;
+            try {
+               r = ModControl.known(cmd[i]) ? ModControl.set(cmd[i], cmd[i + 1]) : "err:unknown key";
+            } catch (Throwable t) {
+               r = "err:" + t;
+            }
+
+            if (sb.length() > 0) {
+               sb.append(';');
+            }
+
+            sb.append(cmd[i]).append('=').append(r);
+         }
+
+         modResult = sb.toString();
+         return true;
       }
 
       error = "unknown command: " + cmd[0];
@@ -104,7 +177,7 @@ public final class ManagerHook {
    /**
     * Logs in the way a player does on the server screen, one step per tick:
     * 1. pick the server (ServerScr: setIpSelect + selectServer), with the account saved in RMS;
-    * 2. once the new connection has finished its key exchange and been up for CONNECTED_TICKS, press "Chơi TK" (perform(3) = loginSelectedServer).
+    * 2. once the new connection has finished its key exchange and been up for CONNECTED_MS, press "Chơi TK" (perform(3) = loginSelectedServer).
     * Waits while the game data is not downloaded yet.
     */
    private static boolean login(String user, String pass, String serverName) {
@@ -133,13 +206,22 @@ public final class ManagerHook {
          ServerListScreen.setIpSelect(idx, true);
          GameCanvas.serverScreen.selectServer();
          loginStep = 1;
-         connectedTicks = 0;
+         connectedSince = 0L;
          return false;
       }
 
       Session_ME session = Session_ME.gI();
-      connectedTicks = session != null && session.isConnected() && session.getKeyComplete ? connectedTicks + 1 : 0;
-      if (connectedTicks < CONNECTED_TICKS) {
+      if (session == null || !session.isConnected() || !session.getKeyComplete) {
+         connectedSince = 0L;
+         return false;
+      }
+
+      long now = System.currentTimeMillis();
+      if (connectedSince == 0L) {
+         connectedSince = now;
+      }
+
+      if (now - connectedSince < CONNECTED_MS) {
          return false;
       }
 
@@ -170,8 +252,24 @@ public final class ManagerHook {
       if (screen.equals("IN_GAME")) {
          h.put("char", Char.myCharz().cName);
          h.put("map", TileMap.mapName != null ? TileMap.mapName : "");
+         StringBuffer keys = new StringBuffer();
+         for (int i = 0; i < ModControl.KEYS.length; i++) {
+            String k = ModControl.KEYS[i];
+            h.put("mod." + k, ModControl.get(k));
+            keys.append(i > 0 ? "," : "").append(k);
+         }
+
+         for (int i = 0; i < BuffScheduler.KEYS.length; i++) {
+            String st = BuffScheduler.status(i);
+            if (st.length() > 0) {
+               h.put("buff." + BuffScheduler.KEYS[i], st);
+            }
+         }
+
+         h.put("modKeys", keys.toString());
       }
 
+      h.put("modResult", modResult);
       if (GameCanvas.currentDialog != null && GameCanvas.currentDialog == GameCanvas.msgdlg && GameCanvas.msgdlg.info != null) {
          h.put("dialog", join(GameCanvas.msgdlg.info, " "));
       }

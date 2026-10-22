@@ -1,7 +1,11 @@
 package hero.manager;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,6 +19,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import javax.swing.SwingUtilities;
 
@@ -76,6 +81,12 @@ public final class SlotController implements LoginTarget {
         String charName = "";
         String map = "";
         String error = "";
+        /** Snapshot seq when the mod group was sent; -1 when not sent. */
+        int modPostedSeq = -1;
+        Map<String, String> modDesired = Collections.emptyMap();
+        final Set<String> modMatched = new HashSet<>();
+        ModStatus mod = ModStatus.NONE;
+        boolean modKeysChecked;
 
         Session(Account account, int attempt) {
             this.account = account;
@@ -83,7 +94,7 @@ public final class SlotController implements LoginTarget {
         }
 
         AccountSession view() {
-            return new AccountSession(state, slotId, charName, map, error, attempt);
+            return new AccountSession(state, slotId, charName, map, error, attempt, mod);
         }
     }
 
@@ -105,6 +116,9 @@ public final class SlotController implements LoginTarget {
     private volatile Map<String, AccountSession> published = Collections.emptyMap();
     private volatile List<String> servers = Collections.emptyList();
     private volatile String gameJar = "";
+    /** Mod group values for an account id (empty: no group). Set by the window, read on the poll thread. */
+    private volatile Function<String, Map<String, String>> modValues = id -> Collections.emptyMap();
+    private volatile Path accountDataDir = Config.getConfigPath().toPath().resolve("manager").resolve("accounts");
 
     /** @param launchJar the game jar the emulator was started with, used when the settings name none */
     public SlotController(MultiScreenPanel screens, String launchJar) {
@@ -118,6 +132,24 @@ public final class SlotController implements LoginTarget {
 
     public void addListener(Listener l) {
         listeners.add(l);
+    }
+
+    public void setModValues(Function<String, Map<String, String>> provider) {
+        modValues = provider;
+    }
+
+    /** Sends each account's mod group again, to those of them that are in game. */
+    public void applyMods(Collection<String> accountIds) {
+        List<String> ids = new ArrayList<>(accountIds);
+        worker.execute(() -> safely(() -> {
+            for (String id : ids) {
+                Session s = sessions.get(id);
+                if (s != null && s.state == AccountSession.State.IN_GAME) {
+                    sendMods(s);
+                }
+            }
+            publish();
+        }));
     }
 
     public void setGameJar(String path) {
@@ -182,7 +214,7 @@ public final class SlotController implements LoginTarget {
             return;
         }
         if (old != null && old.slotId > 0) {
-            closeSlot(old.slotId); // retry after FAILED/DISCONNECTED: start from a fresh slot
+            closeSlot(old.slotId, old.account); // retry after FAILED/DISCONNECTED: start from a fresh slot
         }
 
         Session s = new Session(a, attempts.merge(a.id, 1, Integer::sum));
@@ -208,6 +240,11 @@ public final class SlotController implements LoginTarget {
             }
             chosen[0] = slot.getSlotId();
             wipeLoginData(chosen[0]);
+            try {
+                ModRms.restoreToSlot(accountDir(a), slotDir(chosen[0]), ModRms.suiteName(jar));
+            } catch (IOException e) {
+                ManagerLog.warn(a.label + ": không chép được cài đặt mod vào slot " + chosen[0] + ": " + e);
+            }
             ProxyManager.getInstance().assignProxy("slot_" + chosen[0], a.proxyId.isEmpty() ? null : a.proxyId);
             slot.updateProxyStatus();
             slot.loadGame(jar);
@@ -257,13 +294,13 @@ public final class SlotController implements LoginTarget {
             return;
         }
         if (s.slotId > 0) {
-            closeSlot(s.slotId);
+            closeSlot(s.slotId, s.account);
         }
         ManagerLog.info(s.account.label + ": thoát" + (s.slotId > 0 ? ", trả slot " + s.slotId : "") + ".");
         publish();
     }
 
-    private void closeSlot(int slotId) throws Exception {
+    private void closeSlot(int slotId, Account owner) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             EmulatorSlotPanel p = screens.getSlot(slotId);
             if (p != null) {
@@ -271,7 +308,25 @@ public final class SlotController implements LoginTarget {
                 p.setState(EmulatorSlotPanel.State.EMPTY);
             }
         });
+        releaseSlot(slotId, owner);
+    }
+
+    /** The slot is empty: keep the account's mod settings, then remove them and the saved login from the slot. */
+    private void releaseSlot(int slotId, Account owner) {
+        try {
+            ModRms.saveToAccount(slotDir(slotId), accountDir(owner));
+        } catch (IOException e) {
+            ManagerLog.warn(owner.label + ": không lưu được cài đặt mod từ slot " + slotId + ": " + e);
+        }
         wipeLoginData(slotId);
+    }
+
+    private Path accountDir(Account a) {
+        return accountDataDir.resolve(a.id).resolve("rms");
+    }
+
+    private static File slotDir(int slotId) {
+        return new File(Config.getConfigPath(), "slot_" + slotId);
     }
 
     /**
@@ -341,7 +396,7 @@ public final class SlotController implements LoginTarget {
         if (s.slotId > 0 && (slot == null || slot.emu == SlotInfo.Emu.EMPTY)) {
             // closed by hand (the slot's × button) or the tab was removed
             sessions.remove(s.account.id);
-            wipeLoginData(s.slotId);
+            releaseSlot(s.slotId, s.account);
             ManagerLog.info(s.account.label + ": slot " + s.slotId + " đã đóng.");
             return;
         }
@@ -380,6 +435,7 @@ public final class SlotController implements LoginTarget {
                     s.charName = slot.charName;
                     s.map = slot.map;
                     ManagerLog.ok(s.account.label + ": vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map) + ".");
+                    sendMods(s);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
@@ -390,6 +446,7 @@ public final class SlotController implements LoginTarget {
                 }
                 break;
             case IN_GAME:
+                updateMods(s, slot);
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.missing = 0;
                     s.charName = slot.charName;
@@ -409,6 +466,64 @@ public final class SlotController implements LoginTarget {
             default:
                 break;
         }
+    }
+
+    /** Sends the account's mod group to its game (MODS.md 4.2); the hook runs it once the bag is loaded. */
+    private void sendMods(Session s) {
+        Map<String, String> values = modValues.apply(s.account.id);
+        List<String> args = ModCatalog.applyArgs(values);
+        if (args.isEmpty()) {
+            s.modPostedSeq = -1;
+            s.mod = ModStatus.NONE;
+            return;
+        }
+        List<String> cmd = new ArrayList<>();
+        cmd.add("mod");
+        cmd.addAll(args);
+        SlotInfo slot = slotInfo(s.slotId);
+        if (slot == null || !link(s.slotId).post(loaders.get(s.slotId), cmd.toArray(new String[0]))) {
+            ManagerLog.warn(s.account.label + ": không gửi được nhóm mod.");
+            return;
+        }
+        Map<String, String> desired = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < args.size(); i += 2) {
+            desired.put(args.get(i), args.get(i + 1));
+        }
+        s.modDesired = desired;
+        s.modPostedSeq = slot.seq;
+        s.modMatched.clear();
+        s.mod = ModStatus.NONE;
+        ManagerLog.info(s.account.label + ": áp nhóm mod (" + desired.size() + " giá trị).");
+    }
+
+    private void updateMods(Session s, SlotInfo slot) {
+        if (!s.modKeysChecked && !slot.modKeys.isEmpty()) {
+            s.modKeysChecked = true;
+            Set<String> hook = new HashSet<>(Arrays.asList(slot.modKeys.split(",")));
+            Set<String> cat = new HashSet<>(ModCatalog.keys());
+            if (!hook.equals(cat)) {
+                ManagerLog.warn("Slot " + s.slotId + ": key mod của game khác catalog của manager (game "
+                    + hook.size() + ", manager " + cat.size() + "). Build lại game.jar.");
+            }
+        }
+        if (s.modPostedSeq < 0 || slot.seq <= s.modPostedSeq) {
+            return;
+        }
+        ModStatus.State before = s.mod.state;
+        s.mod = ModStatus.compute(s.modDesired, slot.mod, slot.modResult, slot.buff, s.modMatched);
+        if (s.mod.state != before && s.mod.state != ModStatus.State.OK) {
+            ManagerLog.warn(s.account.label + ": mod " + s.mod.state.label.toLowerCase() + ": "
+                + String.join("; ", s.mod.details));
+        }
+    }
+
+    private SlotInfo slotInfo(int slotId) {
+        for (SlotInfo i : current) {
+            if (i.slotId == slotId) {
+                return i;
+            }
+        }
+        return null;
     }
 
     private void sendLogin(Session s, SlotInfo slot, long now) {

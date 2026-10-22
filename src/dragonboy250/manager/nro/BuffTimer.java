@@ -1,0 +1,104 @@
+package nro;
+
+/**
+ * When to use one timed buff item (MODS.md 4.4). Pure logic, no game calls, so it can be unit-tested.
+ *
+ * Use the item only after its effect has ended plus a buffer and a random 0..RANDOM_MS extra; never while the effect
+ * is active (re-using resets the timer and wastes the rest). After a use, wait up to CONFIRM_MS for the effect icon;
+ * MAX_MISSES uses in a row without an icon stop this item.
+ */
+public final class BuffTimer {
+   public static final long RANDOM_MS = 3000L;
+   public static final long CONFIRM_MS = 15000L;
+   public static final int MAX_MISSES = 3;
+
+   public final int itemId;
+   public long bufferMs = 5000L;
+   private long dueAt = -1L;
+   private long confirmUntil = -1L;
+   private int misses;
+   private boolean stopped;
+   private String status = "";
+
+   public BuffTimer(int itemId) {
+      this.itemId = itemId;
+   }
+
+   /** Forget everything (feature switched off or on again). */
+   public void reset() {
+      this.dueAt = -1L;
+      this.confirmUntil = -1L;
+      this.misses = 0;
+      this.stopped = false;
+      this.status = "";
+   }
+
+   public String status() {
+      return this.status;
+   }
+
+   /**
+    * @param remainingSec effect seconds left, or -1 when the effect icon is absent
+    * @param haveItem     the item is in the bag
+    * @param blocked      why it cannot be used now ("" when it can): dead, loading, wrong map
+    * @param spacingOk    no other buff item was used in the last moments
+    * @param random01     a random number in [0,1)
+    * @return true when the caller should use the item now
+    */
+   public boolean step(long now, int remainingSec, boolean haveItem, String blocked, boolean spacingOk, double random01) {
+      if (this.stopped) {
+         return false;
+      }
+
+      if (remainingSec >= 0) {
+         this.dueAt = -1L;
+         this.confirmUntil = -1L;
+         this.misses = 0;
+         this.status = "active:" + remainingSec;
+         return false;
+      }
+
+      if (this.confirmUntil >= 0L) {
+         if (now < this.confirmUntil) {
+            this.status = "confirm";
+            return false;
+         }
+
+         this.confirmUntil = -1L;
+         this.dueAt = -1L;
+         if (++this.misses >= MAX_MISSES) {
+            this.stopped = true;
+            this.status = "need:server không nhận";
+            return false;
+         }
+      }
+
+      if (this.dueAt < 0L) {
+         this.dueAt = now + this.bufferMs + (long)(random01 * RANDOM_MS);
+      }
+
+      if (now < this.dueAt) {
+         this.status = "wait:" + ((this.dueAt - now + 999L) / 1000L);
+         return false;
+      }
+
+      if (!haveItem) {
+         this.status = "need:item " + this.itemId;
+         return false;
+      }
+
+      if (blocked.length() > 0) {
+         this.status = "idle:" + blocked;
+         return false;
+      }
+
+      if (!spacingOk) {
+         this.status = "wait:0";
+         return false;
+      }
+
+      this.confirmUntil = now + CONFIRM_MS;
+      this.status = "confirm";
+      return true;
+   }
+}

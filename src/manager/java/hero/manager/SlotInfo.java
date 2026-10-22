@@ -2,6 +2,7 @@ package hero.manager;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,6 +30,14 @@ public final class SlotInfo {
     public final String data;
     public final int percent;
     public final List<String> servers;
+    /** Mod feature values reported by the hook in game ("mod.<key>"), key without the prefix. */
+    public final Map<String, String> mod;
+    /** Buff scheduler status per key ("buff.<key>"). */
+    public final Map<String, String> buff;
+    /** Result of the last mod apply, "key=ok;key=need:..." */
+    public final String modResult;
+    /** Keys the hook implements, comma separated. */
+    public final String modKeys;
 
     SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
         this.slotId = slotId;
@@ -53,6 +62,16 @@ public final class SlotInfo {
         this.pending = num(s.get("pending"));
         this.data = str(s.get("data"));
         this.percent = num(s.get("percent"));
+        Map<String, String> m = new HashMap<>();
+        Map<String, String> bf = new HashMap<>();
+        for (Map.Entry<String, String> e : s.entrySet()) {
+            if (e.getKey().startsWith("mod.")) m.put(e.getKey().substring(4), e.getValue());
+            if (e.getKey().startsWith("buff.")) bf.put(e.getKey().substring(5), e.getValue());
+        }
+        this.mod = Collections.unmodifiableMap(m);
+        this.buff = Collections.unmodifiableMap(bf);
+        this.modResult = str(s.get("modResult"));
+        this.modKeys = str(s.get("modKeys"));
         String sv = s.get("servers");
         this.servers = sv == null || sv.isEmpty()
             ? Collections.<String>emptyList()

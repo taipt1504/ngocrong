@@ -34,13 +34,21 @@ public final class AccountSession {
     public final String error;
     /** Number of login attempts started for this account; lets a caller tell this attempt's result from an older one. */
     public final int attempt;
+    /** Mod group status after the last apply; NONE when no group or not applied yet. */
+    public final ModStatus mod;
 
     public AccountSession(State state, int slotId, String charName, String map, String error, int attempt) {
+        this(state, slotId, charName, map, error, attempt, ModStatus.NONE);
+    }
+
+    public AccountSession(State state, int slotId, String charName, String map, String error, int attempt,
+                          ModStatus mod) {
         this.state = state;
         this.slotId = slotId;
         this.charName = charName != null ? charName : "";
         this.map = map != null ? map : "";
         this.error = error != null ? error : "";
         this.attempt = attempt;
+        this.mod = mod;
     }
 }

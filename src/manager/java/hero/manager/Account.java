@@ -16,9 +16,16 @@ public final class Account {
     /** ProxyManager proxy id, or "" for the machine's own IP. */
     public final String proxyId;
     public final String note;
+    /** ModProfile id, or "" when the account is in no mod group. */
+    public final String profileId;
 
     public Account(String id, String label, String username, String password, String server, int preferredSlot,
                    String proxyId, String note) {
+        this(id, label, username, password, server, preferredSlot, proxyId, note, "");
+    }
+
+    public Account(String id, String label, String username, String password, String server, int preferredSlot,
+                   String proxyId, String note, String profileId) {
         this.id = id != null && !id.isEmpty() ? id : UUID.randomUUID().toString();
         this.username = username.trim();
         this.label = label == null || label.trim().isEmpty() ? this.username : label.trim();
@@ -27,6 +34,11 @@ public final class Account {
         this.preferredSlot = preferredSlot;
         this.proxyId = proxyId != null ? proxyId : "";
         this.note = note != null ? note.trim() : "";
+        this.profileId = profileId != null ? profileId : "";
+    }
+
+    public Account withProfile(String newProfileId) {
+        return new Account(id, label, username, password, server, preferredSlot, proxyId, note, newProfileId);
     }
 
     @Override
@@ -35,7 +47,7 @@ public final class Account {
         Account a = (Account) o;
         return id.equals(a.id) && label.equals(a.label) && username.equals(a.username) && password.equals(a.password)
             && server.equals(a.server) && preferredSlot == a.preferredSlot && proxyId.equals(a.proxyId)
-            && note.equals(a.note);
+            && note.equals(a.note) && profileId.equals(a.profileId);
     }
 
     @Override

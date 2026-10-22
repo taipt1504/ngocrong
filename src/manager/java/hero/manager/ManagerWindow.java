@@ -33,6 +33,7 @@ import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -61,7 +62,10 @@ final class ManagerWindow extends JFrame {
     private final Path storeDir;
     private final SlotController slots;
     private final LoginOrchestrator loginAll;
-    private List<Account> accounts = new ArrayList<>();
+    /** Replaced, never mutated: also read by the poll thread through the mod values provider. */
+    private volatile List<Account> accounts = new ArrayList<>();
+    private volatile List<ModProfile> profiles = new ArrayList<>();
+    private ModGroupsPanel groupsPanel;
     private Settings settings = Settings.DEFAULT;
     private final Set<String> checked = new LinkedHashSet<>();
     private Map<String, AccountSession> sessions = Collections.emptyMap();
@@ -92,10 +96,12 @@ final class ManagerWindow extends JFrame {
         try {
             accounts = new ArrayList<>(store.loadAccounts());
             settings = store.loadSettings();
+            profiles = new ArrayList<>(store.loadProfiles());
         } catch (IOException | RuntimeException e) {
             error("Không đọc được dữ liệu tài khoản trong " + storeDir + ": " + e);
         }
         slots.setGameJar(settings.gameJar);
+        slots.setModValues(this::modValuesFor);
 
         buildUi();
         model.fireTableDataChanged(); // the sorter was built before the accounts were loaded
@@ -138,6 +144,13 @@ final class ManagerWindow extends JFrame {
         bar.add(loginAllButton);
         bar.add(stopButton);
         bar.add(logoutChecked);
+        bar.add(Box.createHorizontalStrut(12));
+        JButton assignGroup = new JButton("Gán nhóm mod…");
+        JButton applyMods = new JButton("Áp dụng mod");
+        assignGroup.addActionListener(e -> assignGroup());
+        applyMods.addActionListener(e -> applyModsToChosen());
+        bar.add(assignGroup);
+        bar.add(applyMods);
         search.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { filter(); }
             public void removeUpdate(DocumentEvent e) { filter(); }
@@ -167,7 +180,7 @@ final class ManagerWindow extends JFrame {
         table.setRowHeight(26);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDefaultRenderer(Object.class, new StatusRenderer());
-        int[] widths = {30, 140, 120, 110, 60, 110, 130, 220};
+        int[] widths = {30, 130, 110, 90, 60, 80, 110, 110, 110, 220};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -209,8 +222,14 @@ final class ManagerWindow extends JFrame {
 
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(table), right);
         split.setResizeWeight(1);
-        getContentPane().add(north, BorderLayout.NORTH);
-        getContentPane().add(split, BorderLayout.CENTER);
+        JPanel accountsTab = new JPanel(new BorderLayout());
+        accountsTab.add(north, BorderLayout.NORTH);
+        accountsTab.add(split, BorderLayout.CENTER);
+        groupsPanel = new ModGroupsPanel(new GroupsHost());
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Tài khoản", accountsTab);
+        tabs.addTab("Nhóm mod", groupsPanel);
+        getContentPane().add(tabs, BorderLayout.CENTER);
         setSize(1240, 680);
         split.setDividerLocation(880);
     }
@@ -257,6 +276,8 @@ final class ManagerWindow extends JFrame {
                 checked.remove(a.id);
                 if (s.slotId > 0) {
                     slots.logout(a.id); // a FAILED session still holds its slot
+                } else {
+                    store.deleteAccountData(a.id);
                 }
                 ManagerLog.info("Xoá tài khoản " + a.label + " khỏi danh sách.");
             }
@@ -404,6 +425,98 @@ final class ManagerWindow extends JFrame {
         m.add(i);
     }
 
+    // ---- mod groups ---------------------------------------------------------------------------------------------
+
+    /** Values of the account's mod group, for SlotController (poll thread). */
+    private Map<String, String> modValuesFor(String accountId) {
+        for (Account a : accounts) {
+            if (a.id.equals(accountId)) {
+                for (ModProfile p : profiles) {
+                    if (p.id.equals(a.profileId)) return p.values;
+                }
+            }
+        }
+        return Collections.emptyMap();
+    }
+
+    /** Checked accounts, or the selected one when nothing is checked. */
+    private List<Account> chosenAccounts() {
+        List<Account> list = new ArrayList<>();
+        for (Account a : accounts) {
+            if (checked.contains(a.id)) list.add(a);
+        }
+        if (list.isEmpty() && table.getSelectedRow() >= 0) {
+            list.add(accounts.get(table.convertRowIndexToModel(table.getSelectedRow())));
+        }
+        return list;
+    }
+
+    private void assignGroup() {
+        List<Account> chosen = chosenAccounts();
+        if (chosen.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Tích hoặc chọn tài khoản trước.");
+            return;
+        }
+        List<Object> options = new ArrayList<>(profiles);
+        options.add("(không nhóm)");
+        Object pick = JOptionPane.showInputDialog(this, "Gán " + chosen.size() + " tài khoản vào nhóm mod:", "Gán nhóm mod",
+            JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
+        if (pick == null) return;
+        String id = pick instanceof ModProfile ? ((ModProfile) pick).id : "";
+        List<Account> next = new ArrayList<>(accounts);
+        List<String> ids = new ArrayList<>();
+        for (Account a : chosen) {
+            next.set(next.indexOf(a), a.withProfile(id));
+            ids.add(a.id);
+        }
+        if (saveAccounts(next)) {
+            ManagerLog.info("Gán " + chosen.size() + " tài khoản vào " + (id.isEmpty() ? "không nhóm" : "nhóm " + pick) + ".");
+            slots.applyMods(ids); // those in game get the new group now
+            groupsPanel.reload(null);
+        }
+    }
+
+    private void applyModsToChosen() {
+        List<String> ids = new ArrayList<>();
+        for (Account a : chosenAccounts()) {
+            if (!a.profileId.isEmpty() && session(a).state == AccountSession.State.IN_GAME) ids.add(a.id);
+        }
+        if (ids.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Không có tài khoản nào (đã chọn) vừa có nhóm mod vừa đang trong game.");
+            return;
+        }
+        slots.applyMods(ids);
+    }
+
+    private final class GroupsHost implements ModGroupsPanel.Host {
+        public List<ModProfile> profiles() { return profiles; }
+
+        public List<Account> accounts() { return accounts; }
+
+        public boolean saveProfiles(List<ModProfile> next) {
+            try {
+                store.saveProfiles(next);
+                profiles = new ArrayList<>(next);
+                model.fireTableDataChanged();
+                return true;
+            } catch (IOException e) {
+                error("Không lưu được nhóm mod: " + e);
+                return false;
+            }
+        }
+
+        public boolean saveAccounts(List<Account> next) { return ManagerWindow.this.saveAccounts(next); }
+
+        public boolean inGame(String accountId) {
+            AccountSession s = sessions.get(accountId);
+            return s != null && s.state == AccountSession.State.IN_GAME;
+        }
+
+        public void applyMods(java.util.Collection<String> ids) {
+            if (!ids.isEmpty()) slots.applyMods(ids);
+        }
+    }
+
     // ---- state --------------------------------------------------------------------------------------------------
 
     private boolean saveAccounts(List<Account> next) {
@@ -431,6 +544,9 @@ final class ManagerWindow extends JFrame {
     }
 
     private void refresh() {
+        if (groupsPanel != null) {
+            groupsPanel.refreshMembers();
+        }
         int inGame = 0;
         for (Account a : accounts) {
             if (session(a).state == AccountSession.State.IN_GAME) {
@@ -544,8 +660,24 @@ final class ManagerWindow extends JFrame {
         return new Object[] {s.state.label, c, detail};
     }
 
+    private String groupName(String profileId) {
+        for (ModProfile p : profiles) {
+            if (p.id.equals(profileId)) return p.name;
+        }
+        return "—";
+    }
+
+    /** Mod column: label, color, (unused), tooltip with the details. */
+    private static Object[] modStatus(AccountSession s) {
+        ModStatus m = s.mod;
+        Color c = m.state == ModStatus.State.OK ? OK : m.state == ModStatus.State.NEED ? WAIT
+            : m.state == ModStatus.State.CHANGED ? ERR : m.state == ModStatus.State.SELF_OFF ? BUSY : Color.GRAY;
+        return new Object[] {m.state.label, c, "", String.join("\n", m.details)};
+    }
+
     private final class AccountModel extends AbstractTableModel {
-        private final String[] cols = {"", "Tên gợi nhớ", "Tài khoản", "Server", "Slot", "Proxy", "Trạng thái", "Chi tiết"};
+        private final String[] cols = {"", "Tên gợi nhớ", "Tài khoản", "Server", "Slot", "Proxy", "Nhóm mod", "Trạng thái",
+            "Mod", "Chi tiết"};
 
         public int getRowCount() { return accounts.size(); }
 
@@ -577,7 +709,9 @@ final class ManagerWindow extends JFrame {
                 case 3: return a.server;
                 case 4: return s.slotId > 0 ? "Slot " + s.slotId : a.preferredSlot > 0 ? "ưu tiên " + a.preferredSlot : "tự động";
                 case 5: return a.proxyId.isEmpty() ? "—" : proxyName(a.proxyId);
-                case 6: return status(a);
+                case 6: return groupName(a.profileId);
+                case 7: return status(a);
+                case 8: return modStatus(s);
                 default: return status(a)[2];
             }
         }
@@ -590,7 +724,8 @@ final class ManagerWindow extends JFrame {
             super.getTableCellRendererComponent(t, st != null ? st[0] : v, sel, focus, r, c);
             setForeground(st != null && !sel ? (Color) st[1] : sel ? t.getSelectionForeground() : t.getForeground());
             setFont(st != null ? getFont().deriveFont(Font.BOLD) : getFont());
-            setToolTipText(v != null && c == 7 ? v.toString() : null);
+            String tip = st != null && st.length > 3 ? (String) st[3] : !(v instanceof Object[]) && v != null ? v.toString() : null;
+            setToolTipText(tip == null || tip.isEmpty() ? null : tip);
             return this;
         }
     }

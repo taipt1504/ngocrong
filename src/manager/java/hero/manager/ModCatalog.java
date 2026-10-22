@@ -1,0 +1,199 @@
+package hero.manager;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Mod features the manager can set (docs/control-manager/MODS.md section 5). The game side implements the same keys
+ * in nro.ModControl; the hook publishes its keys as "modKeys" and the manager logs any difference.
+ *
+ * The list order is the apply order: parameters before the switches that use them, ats before ts.
+ */
+public final class ModCatalog {
+    public enum Type { BOOL, INT }
+
+    public enum Tier {
+        SAFE(""),
+        CONSUMES("tiêu item");
+
+        public final String badge;
+
+        Tier(String badge) {
+            this.badge = badge;
+        }
+    }
+
+    public static final class Feature {
+        public final String key;
+        public final String section;
+        public final String label;
+        public final Type type;
+        public final int min;
+        public final int max;
+        public final String def;
+        public final Tier tier;
+        /** Turns itself off by design (no mobs, no item...): drift is shown as "đã tự tắt", never re-applied. */
+        public final boolean selfOff;
+        /** Timed buff item: has a buffer in seconds, key + ".buf" (MODS.md 4.4). */
+        public final boolean timed;
+        /** When the value is within the game's own mechanics (MODS.md 2.9); "" when always. */
+        public final String mechanics;
+        public final String note;
+
+        Feature(String key, String section, String label, Type type, int min, int max, String def, Tier tier,
+                boolean selfOff, boolean timed, String mechanics, String note) {
+            this.key = key;
+            this.section = section;
+            this.label = label;
+            this.type = type;
+            this.min = min;
+            this.max = max;
+            this.def = def;
+            this.tier = tier;
+            this.selfOff = selfOff;
+            this.timed = timed;
+            this.mechanics = mechanics;
+            this.note = note;
+        }
+
+        /** @return null when valid, else why not */
+        public String check(String value) {
+            if (type == Type.BOOL) {
+                return "0".equals(value) || "1".equals(value) ? null : "phải là 0 hoặc 1";
+            }
+            try {
+                int n = Integer.parseInt(value);
+                return n < min || n > max ? "phải trong " + min + ".." + max : null;
+            } catch (NumberFormatException e) {
+                return "không phải số";
+            }
+        }
+
+        /** Whether this value is outside the game's mechanics (MODS.md 2.9), for a warning; never blocks. */
+        public boolean outsideMechanics(String value) {
+            if (key.equals("speed")) {
+                return Integer.parseInt(value) > 4;
+            }
+            if (key.equals("td")) {
+                return Integer.parseInt(value) < 40;
+            }
+            return false;
+        }
+    }
+
+    public static final int DEFAULT_BUFFER_SEC = 5;
+
+    private static final List<Feature> ALL;
+    private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
+
+    static {
+        List<Feature> l = new ArrayList<>();
+        // parameters first
+        l.add(num("speed", "Di chuyển", "Tốc chạy", 1, 8, "4", "trong cơ chế khi ≤ tốc server gửi (thường 4)",
+            "Server đo thời gian di chuyển (CHECK_MOVE)"));
+        l.add(num("td", "Nhẹ máy", "Độ dài khung hình (ms)", 0, 100, "40", "trong cơ chế khi ≥ 40 ms",
+            "Lớn hơn 40 làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
+        l.add(num("kts", "Đánh quái", "Bán kính tàn sát (px, -1 = không giới hạn)", -1, 5000, "-1", "",
+            "Tâm là vị trí nhân vật lúc áp"));
+        l.add(num("x", "Nhặt đồ", "Khoảng cách nhặt (px)", 1, 1000, "150", "", ""));
+        // switches
+        l.add(bool("gb", "Di chuyển", "Goback (về chỗ cũ khi chết)", Tier.SAFE, false, ""));
+        l.add(bool("ats", "Đánh quái", "Auto skill", Tier.SAFE, true, "Danh sách skill để trong game, theo từng tài khoản"));
+        l.add(bool("ts", "Đánh quái", "Tàn sát", Tier.SAFE, true, "Tự tắt nếu danh sách skill rỗng"));
+        l.add(bool("ttnl", "Đánh quái", "Auto TTNL", Tier.SAFE, false, "Cần skill TTNL trên thanh"));
+        l.add(bool("ak", "Đánh quái", "Tự đánh mục tiêu đang chọn", Tier.SAFE, false, ""));
+        l.add(bool("kok", "Đệ tử", "Up đệ Kaioken", Tier.SAFE, false, "Danh sách quái để trong game"));
+        l.add(bool("view1", "Boss", "Thông báo boss", Tier.SAFE, false, ""));
+        l.add(bool("sb", "Boss", "Dò khu tìm boss", Tier.SAFE, true, "Tự tắt khi tìm thấy"));
+        l.add(bool("akb", "Boss", "Tấn công boss", Tier.SAFE, false, ""));
+        l.add(bool("fb", "Boss", "Focus boss", Tier.SAFE, false, ""));
+        l.add(bool("nb", "Boss", "Né boss", Tier.SAFE, false, ""));
+        l.add(bool("anhat", "Nhặt đồ", "Auto nhặt", Tier.SAFE, false, ""));
+        l.add(timed("amd", "Máy dò capsule kì bí (379)", "Chỉ dùng ở map Tương lai; quái rơi Viên Capsule kì bí"));
+        l.add(timed("acn", "Cuồng nộ (381)", ""));
+        l.add(timed("abh", "Bổ huyết (382)", ""));
+        l.add(timed("abk", "Bổ khí (383)", ""));
+        l.add(timed("agx", "Giáp xên (384)", ""));
+        l.add(timed("aad", "Ẩn danh (385)", ""));
+        l.add(timed("akt", "Khẩu trang (764)", ""));
+        l.add(bool("cskb", "Item", "Mở Viên Capsule kì bí (380)", Tier.CONSUMES, true, "Bật cần có item; tự tắt khi hết"));
+        l.add(bool("anho", "Item", "Auto nho (thể lực thấp)", Tier.CONSUMES, false, ""));
+        l.add(bool("xdh", "Nhẹ máy", "Xoá đồ hoạ", Tier.SAFE, false, "Nên bật khi chạy nhiều slot"));
+        l.add(bool("anquai", "Nhẹ máy", "Ẩn quái", Tier.SAFE, false, ""));
+        l.add(bool("anitem", "Nhẹ máy", "Ẩn đồ rơi", Tier.SAFE, false, ""));
+        l.add(bool("fx", "Nhẹ máy", "Xoá hiệu ứng (hào quang, bom, hợp thể)", Tier.SAFE, false, ""));
+        l.add(bool("view2", "Hiển thị", "Người và boss trong map", Tier.SAFE, false, ""));
+        l.add(bool("view3", "Hiển thị", "Thông tin sư phụ", Tier.SAFE, false, ""));
+        l.add(bool("view4", "Hiển thị", "Thông tin đệ tử", Tier.SAFE, false, ""));
+        l.add(bool("view5", "Hiển thị", "Thông tin up", Tier.SAFE, false, ""));
+        l.add(bool("view6", "Hiển thị", "Check thông tin", Tier.SAFE, false, ""));
+        ALL = Collections.unmodifiableList(l);
+        for (Feature f : ALL) {
+            BY_KEY.put(f.key, f);
+        }
+    }
+
+    private ModCatalog() {
+    }
+
+    public static List<Feature> all() {
+        return ALL;
+    }
+
+    /** @return the feature for a key, also for "<key>.buf"; null when unknown */
+    public static Feature get(String key) {
+        int dot = key.indexOf('.');
+        return BY_KEY.get(dot < 0 ? key : key.substring(0, dot));
+    }
+
+    public static List<String> keys() {
+        return new ArrayList<>(BY_KEY.keySet());
+    }
+
+    /**
+     * The command arguments for the hook: key, value pairs in apply order, each buffer right before its buff.
+     * Unknown keys and invalid values are dropped.
+     */
+    public static List<String> applyArgs(Map<String, String> values) {
+        List<String> out = new ArrayList<>();
+        for (Feature f : ALL) {
+            String v = values.get(f.key);
+            if (v == null || f.check(v) != null) {
+                continue;
+            }
+            if (f.timed) {
+                String buf = values.getOrDefault(f.key + ".buf", String.valueOf(DEFAULT_BUFFER_SEC));
+                out.addAll(Arrays.asList(f.key + ".buf", validBuffer(buf)));
+            }
+            out.add(f.key);
+            out.add(v);
+        }
+        return out;
+    }
+
+    static String validBuffer(String v) {
+        try {
+            return String.valueOf(Math.max(0, Math.min(3600, Integer.parseInt(v))));
+        } catch (NumberFormatException e) {
+            return String.valueOf(DEFAULT_BUFFER_SEC);
+        }
+    }
+
+    private static Feature bool(String key, String section, String label, Tier tier, boolean selfOff, String note) {
+        return new Feature(key, section, label, Type.BOOL, 0, 1, "1", tier, selfOff, false, "", note);
+    }
+
+    private static Feature timed(String key, String label, String note) {
+        return new Feature(key, "Item buff", label, Type.BOOL, 0, 1, "1", Tier.CONSUMES, false, true,
+            "dùng sau khi hết hiệu lực + đệm + 0–3 s", note);
+    }
+
+    private static Feature num(String key, String section, String label, int min, int max, String def,
+                               String mechanics, String note) {
+        return new Feature(key, section, label, Type.INT, min, max, def, Tier.SAFE, false, false, mechanics, note);
+    }
+}

@@ -10,7 +10,9 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -22,6 +24,7 @@ import java.util.Properties;
 public final class AccountStore {
     private static final String ACCOUNTS = "accounts.properties";
     private static final String SETTINGS = "settings.properties";
+    private static final String PROFILES = "profiles.properties";
 
     private final Path dir;
 
@@ -37,7 +40,8 @@ public final class AccountStore {
             String k = "account." + i + ".";
             list.add(new Account(p.getProperty(k + "id"), p.getProperty(k + "label"), p.getProperty(k + "username", ""),
                 p.getProperty(k + "password", ""), p.getProperty(k + "server", ""),
-                Integer.parseInt(p.getProperty(k + "slot", "0")), p.getProperty(k + "proxy"), p.getProperty(k + "note")));
+                Integer.parseInt(p.getProperty(k + "slot", "0")), p.getProperty(k + "proxy"), p.getProperty(k + "note"),
+                p.getProperty(k + "profile")));
         }
         return Collections.unmodifiableList(list);
     }
@@ -56,8 +60,66 @@ public final class AccountStore {
             p.setProperty(k + "slot", String.valueOf(a.preferredSlot));
             p.setProperty(k + "proxy", a.proxyId);
             p.setProperty(k + "note", a.note);
+            p.setProperty(k + "profile", a.profileId);
         }
         write(ACCOUNTS, p);
+    }
+
+    public synchronized List<ModProfile> loadProfiles() throws IOException {
+        Properties p = read(PROFILES);
+        int n = Integer.parseInt(p.getProperty("count", "0"));
+        List<ModProfile> list = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            String k = "profile." + i + ".";
+            Map<String, String> values = new LinkedHashMap<>();
+            String prefix = k + "value.";
+            for (String name : p.stringPropertyNames()) {
+                if (name.startsWith(prefix)) {
+                    values.put(name.substring(prefix.length()), p.getProperty(name));
+                }
+            }
+            list.add(new ModProfile(p.getProperty(k + "id"), p.getProperty(k + "name"), sortByCatalog(values)));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    public synchronized void saveProfiles(List<ModProfile> profiles) throws IOException {
+        Properties p = new Properties();
+        p.setProperty("count", String.valueOf(profiles.size()));
+        for (int i = 0; i < profiles.size(); i++) {
+            ModProfile m = profiles.get(i);
+            String k = "profile." + i + ".";
+            p.setProperty(k + "id", m.id);
+            p.setProperty(k + "name", m.name);
+            for (Map.Entry<String, String> e : m.values.entrySet()) {
+                p.setProperty(k + "value." + e.getKey(), e.getValue());
+            }
+        }
+        write(PROFILES, p);
+    }
+
+    /** Properties forget order; keep the catalog's (apply) order so the files and the UI read the same way. */
+    private static Map<String, String> sortByCatalog(Map<String, String> values) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (ModCatalog.Feature f : ModCatalog.all()) {
+            for (String k : new String[] {f.key + ".buf", f.key}) {
+                if (values.containsKey(k)) {
+                    out.put(k, values.remove(k));
+                }
+            }
+        }
+        out.putAll(values); // keys from a newer catalog are kept, not lost
+        return out;
+    }
+
+    /** Removes the account's own data (mod settings kept per account, MODS.md 4.3). */
+    public synchronized void deleteAccountData(String accountId) {
+        Path d = dir.resolve("accounts").resolve(accountId);
+        try (java.util.stream.Stream<Path> walk = Files.walk(d)) {
+            walk.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException ignored) {
+            // nothing saved for this account
+        }
     }
 
     public synchronized Settings loadSettings() throws IOException {

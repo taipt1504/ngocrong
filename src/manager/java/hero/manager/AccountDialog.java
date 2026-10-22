@@ -168,7 +168,7 @@ final class AccountDialog extends JDialog {
         }
         result = new Account(editing != null ? editing.id : null, label.getText(), user, pass, serverName,
             Integer.parseInt(((Choice) slot.getSelectedItem()).value), ((Choice) proxy.getSelectedItem()).value,
-            note.getText());
+            note.getText(), editing != null ? editing.profileId : "");
         dispose();
     }
 
