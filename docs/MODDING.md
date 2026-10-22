@@ -19,7 +19,7 @@ và hầu hết class từng nằm trong package `emu` do AI đặt từ việc 
 | `nro.model` | Dữ liệu game: `Char`, `Mob`, `Npc`, `Item*`, `Skill*`, bang, boss |
 | `nro.map` | `TileMap`, waypoint, teleport, nền map |
 | `nro.util` | `Res`, `Rms`, `mResources`, `mSystem`, `MyVector`, ... |
-| `nro.mod` | Mod: `TaiptMod`, `TaiptMenu`, `AutoThread`, overlay, lệnh chat, Firebase |
+| `nro.mod` | Mod: `TaiptMod`, `TaiptMenu`, `AutoThread`, overlay, lệnh chat |
 | `nro.mod.auto` | Từng tính năng auto/tiện ích |
 | `nro.mod.xmap` | `XMap`, `XmapStep`, `PathFinder`, `AutoMove` |
 | `nro.mod.form` | Form cài đặt `*SetupForm`, proxy, server tuỳ chọn |
@@ -61,17 +61,16 @@ và hầu hết class từng nằm trong package `emu` do AI đặt từ việc 
 | `*SetupForm`, `ModSettingInput` | Form cài đặt (LCDUI), mỗi form lưu một RMS store `Setup_*` |
 | `ProxySetupForm`, `AddServerForm`, `SaveServerIpThread` | Proxy (HTTP/SOCKS5) và server tuỳ chọn (RMS `Setup_Proxy`, `List_Server`) |
 | `ModNotice` | Tải thông báo/phiên bản mới; URL giấu trong bit thấp của `/icon.png` (`SplashScr.decodeTextFromImageLsb`) |
-| `FirebaseRemoteControl`, `RemoteControlSetupForm` | Điều khiển từ xa qua Firebase (xem cảnh báo dưới) |
 
 ### Kết nối ra ngoài cần biết
 
-- Server game: `112.213.94.23:14445` và các server trong `ServerListScreen`.
-- Khi khởi động, `ModNotice` gọi URL giấu trong `/icon.png`. Lúc chạy thử, URL này là
-  `https://hunghero.id.vn/Manager/NRO/notify.php`.
-- `FirebaseRemoteControl` mặc định tắt (`TaiptMod.remoteControlMode = 1`). Khi bật trong `RemoteControlSetupForm`, nó
-  5 giây một lần gửi chỉ số nhân vật lên `<firebaseUrl>/users/<userId>/chars/<tên>.json`, rồi đọc `chat_cmd.json` và
-  chạy nội dung như một lệnh chat. Ai ghi được vào database đó sẽ điều khiển được nhân vật. URL mặc định:
-  `https://nro-controller-default-rtdb.firebaseio.com`.
+- Chỉ còn socket tới server game: `112.213.94.23:14445` hoặc server chọn trong `ServerListScreen` (qua proxy của slot
+  nếu có đặt).
+- Đã xoá: `ModNotice` (bản gốc gọi `https://hunghero.id.vn/Manager/NRO/notify.php`, URL giấu trong `/icon.png`) và
+  điều khiển từ xa qua Firebase (`FirebaseRemoteControl`, `RemoteControlSetupForm`; bản gốc gửi chỉ số nhân vật lên
+  `nro-controller-default-rtdb.firebaseio.com` và chạy lệnh chat đọc về).
+- Liên kết web của game (nạp thẻ, trang chủ) chỉ mở trình duyệt khi người dùng bấm và xác nhận. `ProxyDialog` chỉ gọi
+  `http://www.google.com` khi bấm nút thử proxy.
 
 ## Emulator — `src/taipt-emulator/java`
 

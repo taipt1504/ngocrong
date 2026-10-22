@@ -25,7 +25,7 @@ public final class ModRms {
         "vjFusion", "vjTDHS", "vjPaintBoss", "vjPaintChar", "vjInfoChar", "vjInfoPet", "vjInfoUp", "vjCheckInfo",
         "vjRangeTanSat", "vjDistanceAutoPick", "vjSpeedChar", "vjSpeedGame", "vjColorBG", "vjPowerPet",
         "vjDelayXmap", "vjDelayLogin", "vjItemConfig", "vjlistSkillsAuto"));
-    /** Never carried between accounts: Firebase remote control, dead proxy/server forms, a background file path. */
+    /** Never carried between accounts: leftover store of the removed Firebase remote control, dead proxy/server forms, a background file path. */
     private static final Set<String> WIPED = new HashSet<>(Arrays.asList(
         "Setup_Controller", "Setup_Proxy", "List_Server", "BG_Image"));
 

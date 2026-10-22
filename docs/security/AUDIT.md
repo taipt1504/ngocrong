@@ -16,7 +16,7 @@ Chỉ xử lý những gì có thể dùng làm trojan, theo dõi hoặc lấy c
 | Mục | Thay đổi |
 |---|---|
 | G1 | Xoá `ModNotice` cùng các lời gọi trong `AutoThread` và `TaiptMod`; xoá `SplashScr.decodeTextFromImageLsb`; xoá bit ẩn trong `resources/icon.png` (giải mã lại ra chuỗi rỗng). Không còn `hunghero.id.vn` / `xtgem.com`. |
-| G2 | Bỏ URL Firebase mặc định của tác giả (`RemoteControlSetupForm`); `FirebaseRemoteControl` chỉ kết nối khi người dùng tự nhập URL `https://` và UserID. Tính năng vẫn giữ (opt-in). |
+| G2 | Xoá hẳn `FirebaseRemoteControl`, `RemoteControlSetupForm`, mục menu "Điều Khiển Từ Xa", lời gọi trong `AutoThread` và các field `firebaseUrl`/`firebaseUserId`/`remoteControlMode`. Store cũ `Setup_Controller` bị manager xoá khỏi slot (`ModRms`). |
 | I3 | Xoá `XorCipher` và `StringDecoder` (helper làm rối không được dùng). |
 | E3 | Thêm `org.microemu.app.util.ProxyAuthenticator`: chỉ trả credential cho đúng host/port của proxy. |
 | E5 | `platformRequest` chỉ mở `http`/`https` và phải được người dùng xác nhận. |
@@ -113,7 +113,7 @@ Liên kết còn lại trong source đều là chính thức hoặc vô hại: s
 ### Game: đã kiểm tra, không có vấn đề
 - **Thông tin đăng nhập:** `rmsAcc`, `rmsPass`, `tfPass` chỉ đi tới `Service.login`/`requestRegister` hoặc hộp thoại trên máy. Không có hash/Base64 mật khẩu. `Res.outz` để trống nên không log ra đâu.
 - **Mã định danh thiết bị:** `microedition.platform` chỉ gửi cho server game. IMEI đọc ra rồi bỏ.
-- **Mạng:** chỉ có 4 kênh: socket game, ModNotice, Firebase (opt-in), file nền trên máy.
+- **Mạng:** bản gốc có 4 kênh: socket game, ModNotice, Firebase (opt-in), file nền trên máy. Sau G1, G2 chỉ còn socket game và file nền trên máy (`CustomBackground` ép `file:///`).
 - **Code:** không có reflection, `Class.forName`, `Runtime.exec`, native. `XorCipher` và `StringDecoder` không có nơi nào gọi. `XorImageLoader` chỉ giải mã asset ảnh.
 - **Bàn phím:** không có bộ đệm phím, phím không bị lưu hay gửi đi.
 - **Tài sản:** không có tự giao dịch/tự cho đồ. Mọi lệnh `giaodich` đều nằm trong UI gốc.

@@ -50,7 +50,6 @@ public class AutoThread implements Runnable {
          try {
             if (this.canRun()) {
                Char.myCharz().cspeed = TaiptMod.charSpeed;
-               FirebaseRemoteControl.startIfDue();
                AutoOnOff.updateAutoOff();
                AutoChat.update();
                PetHelper.updateAttackOnPetCall();

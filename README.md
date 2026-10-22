@@ -45,7 +45,9 @@ because the emulator instruments MIDlets with an old ASM that drops frames. The 
 emulators only: it uses `StringBuilder` and is not preverified, so it will not run on real CLDC phones even though the
 manifest still says CLDC-1.1 / MIDP-2.1.
 
-Running the game connects to `112.213.94.23:14445`, `hunghero.id.vn` and `nro-controller-default-rtdb.firebaseio.com`.
+Running the game connects only to the game server (`112.213.94.23:14445` or the server picked in `ServerListScreen`),
+through the slot's proxy when one is set. The original mod's notice URL (`hunghero.id.vn`) and Firebase remote control are
+removed (`docs/security/AUDIT.md` G1, G2); web links open only after a confirmation.
 
 ## How the sources were recovered
 

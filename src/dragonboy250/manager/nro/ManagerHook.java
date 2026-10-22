@@ -173,13 +173,12 @@ public final class ManagerHook {
 
    /**
     * Keeps off the mod features that would take login or the game loop away from the manager
-    * (docs/control-manager/MODS.md 2.5): auto reconnect, lag check logout, exit at pet power, Firebase commands.
+    * (docs/control-manager/MODS.md 2.5): auto reconnect, lag check logout, exit at pet power.
     */
    private static void guard() {
       AutoReconnect.isAutoReconnect = false;
       LagChecker.enabled = false;
       AutoExitOnPetPower.isEnabled = false;
-      TaiptMod.remoteControlMode = 1;
    }
 
    /** The manager says this slot is not on screen: paint about once a second instead of every frame. */

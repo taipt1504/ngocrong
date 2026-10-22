@@ -41,7 +41,6 @@ import nro.mod.form.BackgroundSetupForm;
 import nro.mod.form.BuffDauSetupForm;
 import nro.mod.form.FilterItemSetupForm;
 import nro.mod.form.ProxySetupForm;
-import nro.mod.form.RemoteControlSetupForm;
 import nro.mod.form.XmapSetupForm;
 import nro.mod.xmap.AutoMove;
 import nro.mod.xmap.XMap;
@@ -75,7 +74,6 @@ public class TaiptMod {
    public static AutoSkillSetupForm ttnlSettings = new AutoSkillSetupForm();
    public static FilterItemSetupForm filterItemSettings = new FilterItemSetupForm();
    public static AttackBossSetupForm bossSettings = new AttackBossSetupForm();
-   public static RemoteControlSetupForm remoteControlSettings = new RemoteControlSetupForm();
    public static AutoOnOffSetupForm autoOnOffSettings = new AutoOnOffSetupForm();
    public static BackgroundSetupForm backgroundSettings = new BackgroundSetupForm();
    public static ProxySetupForm proxySettings = new ProxySetupForm();
@@ -83,8 +81,6 @@ public class TaiptMod {
    public static String serverListData;
    public static String noMobZoneList;
    public static long petPowerExitLimit;
-   public static String firebaseUserId;
-   public static byte remoteControlMode;
    public static int masterBeanDelay;
    public static int namekReviveHpMpPercent;
    public static boolean unusedFlag;
@@ -144,7 +140,6 @@ public class TaiptMod {
    public static byte namekReviveMode;
    public static String pickItemIds;
    public static byte kaiokenMode;
-   public static String firebaseUrl;
    public static int porataHpMpPercent;
    public static byte filterBossNoticeMode;
    public static int ttnlHpMpPercent;

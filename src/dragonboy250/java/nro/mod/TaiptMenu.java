@@ -480,9 +480,6 @@ public class TaiptMenu implements IActionListener {
          case 74:
             ModSettingInput.openInput(ModSettingInput.strDelayLogin, "Nhập delay login", 1);
             break;
-         case 75:
-            TaiptMod.remoteControlSettings.show();
-            break;
          case 76:
             TaiptMod.autoOnOffSettings.show();
             break;
@@ -798,7 +795,6 @@ public class TaiptMenu implements IActionListener {
       myvector.addElement(new Command("Auto Skill", this, 64, null));
       myvector.addElement(new Command("Lọc Đồ", this, 65, null));
       myvector.addElement(new Command("Săn Boss", this, 66, null));
-      myvector.addElement(new Command("Điều Khiển Từ Xa", this, 75, null));
       myvector.addElement(new Command("Auto On-Off", this, 76, null));
       myvector.addElement(new Command("Xmap", this, 77, null));
       myvector.addElement(new Command("Ảnh Nền", this, 79, null));

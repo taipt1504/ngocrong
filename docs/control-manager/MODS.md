@@ -26,7 +26,7 @@ Ngoài phạm vi bản này: lệnh một lần (Xmap tới map X, cộng tiềm
    - `alogin` (F65) tự bấm "Chơi TK";
    - `checklag` (F66) gọi `resetToLogin`;
    - `out` (F30) gọi `TaiptMidlet.exit()` → vòng lặp game dừng, hook không chạy nữa;
-   - Firebase (F64) chạy lệnh chat từ thread khác mỗi 5 s (chỉ chạy khi `remoteControlMode == 0`, `FirebaseRemoteControl.java:99`);
+   - Firebase (F64) chạy lệnh chat từ thread khác mỗi 5 s (đã xoá khỏi source, `docs/security/AUDIT.md` G2);
    - Auto On-Off (F67) chỉ có tác dụng khi `alogin` bật.
 6. **Cài đặt được lưu là của slot, không của tài khoản.** Các form lưu vào `Setup_*` và `vj*` trong `slot_N/suite-*/`. Đọc một lần lúc khởi động (`research/f48-f73-infra.md` B1). Tài khoản B vào slot vừa dùng cho A sẽ nhận cài đặt của A (danh sách skill, danh sách nhặt, cấu hình tàn sát...).
 7. **Danh sách skill theo template id, khác nhau theo hành tinh.** Không đặt được một danh sách skill cho nhóm có cả Trái Đất, Namek, Xayda. Nó thuộc về tài khoản, không thuộc nhóm.
@@ -77,7 +77,7 @@ ModApplier                                         theo chiến lược của t�
   đọc lại từ snapshot  ◄─────────────────────      snapshot: "mod.<key>" = giá trị hiện tại,
     → trạng thái: khớp / lệch / thiếu điều kiện               "modResult", "modKeys"
                                                     guard mỗi tick (slot do manager mở):
-                                                    alogin, checklag, out tắt; Firebase mode 1
+                                                    alogin, checklag, out tắt
 ```
 
 ### 4.1 Phía game: `nro.ModControl`
@@ -215,7 +215,7 @@ Chỉ các tính năng bật/tắt hoặc số đơn giản, áp từ xa đượ
 | Tính năng | Lý do |
 |---|---|
 | F30 `out` (bản của mod) | gọi `TaiptMidlet.exit()`, hook dừng. Manager sẽ tự làm "thoát khi đệ đủ sức mạnh" bằng cách đóng slot (nghiên cứu ở bước sau) |
-| F64 Firebase, F65 `alogin`, F66 `checklag`, F67 Auto On-Off | tranh quyền đăng nhập; luôn ép tắt |
+| F64 Firebase (đã xoá khỏi source), F65 `alogin`, F66 `checklag`, F67 Auto On-Off | tranh quyền đăng nhập; luôn ép tắt |
 | F03 `g` (dịch chuyển tới mục tiêu đang trỏ) | gửi 3 gói, cần trỏ tay; client gốc chỉ dịch chuyển tới quái khi có TDLT |
 | F60, F62, F09 | chỉ là UI trong game |
 | F01 Xmap, F22 cộng tiềm năng | là lệnh một lần, để cho phần "lệnh nhanh" sau |
