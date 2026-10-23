@@ -37,8 +37,8 @@ public final class FarmEngine {
    private static final long DECIDE_MS = 150L;
    /** A mob whose HP dropped while we were not attacking it counts as contested for this long. */
    private static final long CONTESTED_MS = 4000L;
-   /** The stock auto-play under TDLT moves at most once per 20 frames (~0.8 s). */
-   private static final long TELEPORT_GAP_MS = 800L;
+   /** The stock auto-play under TDLT moves at most once per 20 frames (~0.8 s); farmtelegap may shorten it. */
+   private static long teleGapMs = 800L;
    private static final int PICK_REACH_PX = 120;
    /**
     * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
@@ -134,6 +134,18 @@ public final class FarmEngine {
    private static int expFireTarget = -1;
    private static boolean expFireLow;
    private static boolean expFireContested;
+   /**
+    * Latency of our hits, medians of the last samples: cast → attack packet (the cast animation's frames,
+    * Char.setAttack), attack packet → exp (server round trip), mob respawn → our first cast on it (reaction).
+    */
+   private static final long[] castSamples = new long[16];
+   private static int castCount;
+   private static final long[] rttSamples = new long[16];
+   private static int rttCount;
+   private static final long[] reactSamples = new long[16];
+   private static int reactCount;
+   private static boolean sentSeen;
+   private static long sentAt = -1L;
    /** Diagnostics: focus re-arms and our own casts (myskill.lastTimeUseThisSkill changes). */
    private static int clicks;
    private static int fires;
@@ -162,6 +174,9 @@ public final class FarmEngine {
       /** An exp-confirmed hit of ours landed on this spawn, and when the last one did. */
       boolean tagged;
       long landedAt = -1L;
+      /** When this spawn came alive, and whether we cast at it since. */
+      long aliveAt = -1L;
+      boolean castAt;
       /** Other players' damage since otherWindowAt, to estimate how fast they kill it. */
       long otherWindowAt = -1L;
       long otherWindowDmg;
@@ -188,6 +203,9 @@ public final class FarmEngine {
          expOrphan = 0;
          tags = 0;
          lastHits = 0;
+         castCount = 0;
+         rttCount = 0;
+         reactCount = 0;
          capDrops = 0;
          lastExpSeen = -1L;
          expFireAt = -1L;
@@ -235,6 +253,9 @@ public final class FarmEngine {
       h.put("farm.expOrphan", String.valueOf(expOrphan));
       h.put("farm.tags", String.valueOf(tags));
       h.put("farm.lastHits", String.valueOf(lastHits));
+      h.put("farm.castMs", String.valueOf(median(castSamples, castCount)));
+      h.put("farm.rttMs", String.valueOf(median(rttSamples, rttCount)));
+      h.put("farm.reactMs", String.valueOf(median(reactSamples, reactCount)));
       h.put("farm.capDrops", String.valueOf(capDrops));
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
@@ -347,7 +368,7 @@ public final class FarmEngine {
       if (teleporting() && !inReach(me, mob)) {
          // under TDLT never walk (the stock fire walks to dx - 20 of the mob): stand still until the next teleport
          me.currentMovePoint = null;
-         if (now - lastTeleport < TELEPORT_GAP_MS) {
+         if (now - lastTeleport < teleGapMs) {
             state = "tele-wait:" + id;
             return;
          }
@@ -454,7 +475,7 @@ public final class FarmEngine {
       p.survive = survive;
       p.teleport = teleporting();
       p.tagMode = tagMode;
-      p.landLeadMs = LAND_LEAD_MS + (teleporting() ? Math.max(0L, TELEPORT_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
+      p.landLeadMs = LAND_LEAD_MS + (teleporting() ? Math.max(0L, teleGapMs - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
    }
 
@@ -465,6 +486,10 @@ public final class FarmEngine {
       if (lastExpSeen >= 0L && exp > lastExpSeen) {
          if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
             landed++;
+            if (sentAt >= expFireAt) {
+               add(rttSamples, rttCount++, now - sentAt);
+            }
+
             Track et = (Track)tracks.get(new Integer(expFireTarget));
             if (et != null) {
                et.landedAt = now;
@@ -485,6 +510,13 @@ public final class FarmEngine {
          countWasted();
       }
 
+      if (mc.hasSendAttack && !sentSeen && expFireAt > 0L) {
+         sentAt = now; // the attack packet of the cast went out on this frame
+         add(castSamples, castCount++, now - expFireAt);
+      }
+
+      sentSeen = mc.hasSendAttack;
+
       Skill sk = mc.myskill;
       if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {
          lastFireSeen = sk.lastTimeUseThisSkill;
@@ -496,6 +528,13 @@ public final class FarmEngine {
          expFireAt = now;
          expFireTarget = mc.mobFocus != null ? mc.mobFocus.mobId : -1;
          Track xt = (Track)tracks.get(new Integer(expFireTarget));
+         if (xt != null && !xt.castAt) {
+            xt.castAt = true;
+            if (xt.aliveAt > 0L && now - xt.aliveAt < 5000L) {
+               add(reactSamples, reactCount++, now - xt.aliveAt);
+            }
+         }
+
          expFireLow = mc.mobFocus != null && mc.mobFocus.maxHp > 0L && mc.mobFocus.hp * 100L < mc.mobFocus.maxHp * 30L;
          expFireContested = xt != null && xt.otherHitAt > 0L && now - xt.otherHitAt < CONTESTED_MS;
          lastFireAt = now;
@@ -551,6 +590,8 @@ public final class FarmEngine {
             t.hitByUs = false;
             t.tagged = false;
             t.otherWindowAt = -1L;
+            t.aliveAt = now;
+            t.castAt = false;
             if (fast) {
                decideNow = true;
             }
@@ -683,7 +724,7 @@ public final class FarmEngine {
       if (teleporting()) {
          me.currentMovePoint = null; // stand still; the teleport comes when it is back
          if (prepos && next.respawnAt - now <= PREPOS_LEAD_MS && Math.abs(me.cx - s[0]) > 24
-            && now - lastTeleport >= TELEPORT_GAP_MS) {
+            && now - lastTeleport >= teleGapMs) {
             teleportTo(me, s[0], s[1], now); // be there when it comes back: the first hit decides who gets it
          }
       } else if (Math.abs(me.cx - s[0]) > 24 && me.currentMovePoint == null) {
@@ -712,7 +753,7 @@ public final class FarmEngine {
                }
             } else if (teleporting()) {
                me.currentMovePoint = null;
-               if (now - lastTeleport >= TELEPORT_GAP_MS) {
+               if (now - lastTeleport >= teleGapMs) {
                   teleportTo(me, it.x, it.y, now);
                }
             } else if (me.currentMovePoint == null) {
@@ -953,7 +994,7 @@ public final class FarmEngine {
    }
 
    public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmhop", "farmcontest", "farmfreeze", "farmfast",
-      "farmsurvive", "farmprepos", "farmtag",
+      "farmsurvive", "farmprepos", "farmtag", "farmtelegap",
       "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
@@ -965,6 +1006,7 @@ public final class FarmEngine {
       if (key.equals("farmsurvive")) return Values.bool(survive);
       if (key.equals("farmprepos")) return Values.bool(prepos);
       if (key.equals("farmtag")) return Values.bool(tagMode);
+      if (key.equals("farmtelegap")) return String.valueOf(teleGapMs);
       if (key.equals("farm")) return Values.bool(enabled);
       if (key.equals("farmtele")) return Values.bool(teleport);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
@@ -972,6 +1014,11 @@ public final class FarmEngine {
    }
 
    public static String set(String key, String value) {
+      if (key.equals("farmtelegap")) {
+         teleGapMs = Values.clamp(value, 200, 2000);
+         return "ok";
+      }
+
       if (key.startsWith("farmskill")) {
          planetSkills[key.charAt(9) - '0'] = Values.parseIds(value);
          return "ok";
