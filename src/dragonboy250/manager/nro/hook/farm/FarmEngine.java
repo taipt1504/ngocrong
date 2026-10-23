@@ -530,6 +530,10 @@ public final class FarmEngine {
          }
 
          boolean nowAlive = alive(m);
+         if (nowAlive && !m.isMobMe) {
+            ZoneHop.mobAlive(now);
+         }
+
          if (t.alive && !nowAlive) {
             t.diedAt = now;
             if (t.hitByUs) {

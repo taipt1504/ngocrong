@@ -30,6 +30,11 @@ final class ZoneHop {
    static final long LIST_FRESH_MS = 20000L;
    static final int MIN_GAIN = 2;
    static final long AVOID_MS = 180000L;
+   /**
+    * No mob alive in the zone for this long: move even to a zone that is not emptier of players (seen on Đảo Balê,
+    * Vũ trụ 15: zone 4 with nobody else in it and no live mob for 5 minutes).
+    */
+   static final long DEAD_ZONE_MS = 45000L;
 
    private static final int RING = 256;
    private static final long[] sampleAt = new long[RING];
@@ -45,6 +50,7 @@ final class ZoneHop {
    private static long listGotAt;
    /** Zone id (Integer) -> when we left it, this map. */
    private static final Hashtable leftAt = new Hashtable();
+   private static long aliveSeenAt;
    private static int hops;
    private static String last = "";
 
@@ -88,6 +94,11 @@ final class ZoneHop {
       return n == 0 || now - oldest < MIN_HISTORY_MS ? -1 : idle * 100 / n;
    }
 
+   /** Some mob in the zone is alive now. */
+   static void mobAlive(long now) {
+      aliveSeenAt = now;
+   }
+
    /** @return true when a move to another zone was started */
    static boolean tick(long now, boolean on) {
       if (TileMap.mapID != map || TileMap.zoneID != zone) {
@@ -100,6 +111,7 @@ final class ZoneHop {
          map = TileMap.mapID;
          zone = TileMap.zoneID;
          zoneSince = now;
+         aliveSeenAt = now;
          count = 0; // a new zone is judged on its own
       }
 
@@ -133,21 +145,22 @@ final class ZoneHop {
          leftAt.remove(old.elementAt(i));
       }
 
-      int z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt);
+      boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
+      int z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt, dead ? Integer.MIN_VALUE : MIN_GAIN);
       if (z < 0) {
          last = "ở lại (không khu nào vắng hơn " + MIN_GAIN + " người)";
          zoneSince = now; // judge again after another stay instead of every decision
          return false;
       }
 
-      last = "khu " + TileMap.zoneID + " → " + z + " (rảnh " + idle + " %)";
+      last = "khu " + TileMap.zoneID + " → " + z + (dead ? " (không còn quái sống)" : " (rảnh " + idle + " %)");
       hops++;
       ZoneKeeper.join(z);
       return true;
    }
 
-   /** The zone to move to: fewest players, ≥ MIN_GAIN fewer than here, not full, not recently left; or -1. */
-   static int pick(int[] zones, int[] num, int[] max, int here, Hashtable avoid) {
+   /** The zone to move to: fewest players, ≥ minGain fewer than here, not full, not recently left; or -1. */
+   static int pick(int[] zones, int[] num, int[] max, int here, Hashtable avoid, int minGain) {
       int hereNum = -1;
       int best = -1;
       for (int i = 0; i < zones.length; i++) {
@@ -165,7 +178,7 @@ final class ZoneHop {
          }
       }
 
-      return best < 0 || hereNum >= 0 && hereNum - num[best] < MIN_GAIN ? -1 : zones[best];
+      return best < 0 || hereNum >= 0 && minGain != Integer.MIN_VALUE && hereNum - num[best] < minGain ? -1 : zones[best];
    }
 
    static int hops() {
