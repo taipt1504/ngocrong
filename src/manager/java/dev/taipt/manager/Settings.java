@@ -2,7 +2,7 @@ package dev.taipt.manager;
 
 /** Manager settings. Immutable. */
 public final class Settings {
-    public static final Settings DEFAULT = new Settings("", 10, true, 2, 1500, 3000, 2, 1, 4);
+    public static final Settings DEFAULT = new Settings("", 10, true, 2, 1500, 3000, 2, 2, 3);
 
     /** Game jar loaded into a slot; "" means the jar the emulator was started with. */
     public final String gameJar;
@@ -24,7 +24,7 @@ public final class Settings {
     public final int capsuleSaveHops;
 
     public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit) {
-        this(gameJar, loginGapSec, stopOnError, ipWarnLimit, 1500, 3000, 2, 1, 4);
+        this(gameJar, loginGapSec, stopOnError, ipWarnLimit, 1500, 3000, 2, 2, 3);
     }
 
     public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit, int dialMs, int keyWaitMs,

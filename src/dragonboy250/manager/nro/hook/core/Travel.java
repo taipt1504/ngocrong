@@ -49,7 +49,7 @@ public final class Travel {
    private static final short[] FUTURE_GATES = {72, 38};
    private static final long MENU_WAIT_MS = 4000L;
 
-   private static int capsuleMode = CAPSULE_SPECIAL;
+   private static int capsuleMode = CAPSULE_ANY;
    private static int normalSaveHops = 4;
    /** Landing maps of the last capsule list (map ids). */
    private static int[] capsuleMaps = new int[0];
@@ -334,9 +334,14 @@ public final class Travel {
       }
    }
 
+   /**
+    * The landing list is unknown and the walk is long: open a capsule to see it. A normal one (193, "Gói 10 viên
+    * Capsule") only when normal capsules are allowed: the list then picks the best landing, or is closed when walking
+    * is as short.
+    */
    private static boolean shouldLearn(MapRoute.Plan p) {
       return capsuleMaps.length == 0 && !capsuleBlocked && capsuleMode != CAPSULE_NONE && p.hops() >= LEARN_HOPS
-         && bagCount(SPECIAL) > 0;
+         && capsuleItem(true) > 0;
    }
 
    /** The capsule to open: special if there is one; normal only for a planned hop and when allowed. */

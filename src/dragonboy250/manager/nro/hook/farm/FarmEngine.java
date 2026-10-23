@@ -95,6 +95,8 @@ public final class FarmEngine {
    private static boolean survive;
    /** Under TDLT, stand on the spawn point of the next respawn just before it comes back. */
    private static boolean prepos;
+   /** Mob template ids to attack; empty = every mob (farmmobs). */
+   private static int[] mobFilter = new int[0];
    /** Touch mode (FarmPlanner.Params.tagMode). */
    private static boolean tagMode;
    private static boolean decideNow;
@@ -649,6 +651,41 @@ public final class FarmEngine {
       }
    }
 
+   private static boolean wantedMob(Mob m) {
+      if (mobFilter.length == 0) {
+         return true;
+      }
+
+      for (int i = 0; i < mobFilter.length; i++) {
+         if (mobFilter[i] == m.templateId) return true;
+      }
+
+      return false;
+   }
+
+   /** The mob kinds of this map for the manager's picker: "mapId|templateId=name;..." ("" while loading). */
+   public static String mobTypes() {
+      if (Char.isLoadingMap) {
+         return "";
+      }
+
+      StringBuffer b = new StringBuffer().append(TileMap.mapID).append('|');
+      Hashtable seen = new Hashtable();
+      for (int i = 0; i < GameScr.vMob.size(); i++) {
+         Mob m = (Mob)GameScr.vMob.elementAt(i);
+         Integer k = new Integer(m.templateId);
+         if (m.isMobMe || seen.containsKey(k) || m.getTemplate() == null || m.getTemplate().name == null) {
+            continue;
+         }
+
+         seen.put(k, Boolean.TRUE);
+         b.append(seen.size() > 1 ? ";" : "").append(m.templateId).append('=')
+            .append(m.getTemplate().name.trim().replace(';', ',').replace('|', '/').replace('=', '-'));
+      }
+
+      return seen.isEmpty() ? "" : b.toString();
+   }
+
    /** A boss (named non-player char that is not a pet) in the zone, or null. */
    private static String bossInZone() {
       for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
@@ -684,7 +721,7 @@ public final class FarmEngine {
             continue;
          }
 
-         if (t != null && t.blockedUntil > now) {
+         if (t != null && t.blockedUntil > now || !wantedMob(m)) {
             blocked++;
             continue;
          }
@@ -1010,7 +1047,7 @@ public final class FarmEngine {
    }
 
    public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmhop", "farmcontest", "farmfreeze", "farmfast",
-      "farmsurvive", "farmprepos", "farmtag", "farmtelegap",
+      "farmsurvive", "farmprepos", "farmtag", "farmtelegap", "farmmobs",
       "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
@@ -1023,6 +1060,7 @@ public final class FarmEngine {
       if (key.equals("farmprepos")) return Values.bool(prepos);
       if (key.equals("farmtag")) return Values.bool(tagMode);
       if (key.equals("farmtelegap")) return String.valueOf(teleGapMs);
+      if (key.equals("farmmobs")) return Values.ids(mobFilter);
       if (key.equals("farm")) return Values.bool(enabled);
       if (key.equals("farmtele")) return Values.bool(teleport);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
@@ -1032,6 +1070,12 @@ public final class FarmEngine {
    public static String set(String key, String value) {
       if (key.equals("farmtelegap")) {
          teleGapMs = Values.clamp(value, 200, 2000);
+         return "ok";
+      }
+
+      if (key.equals("farmmobs")) {
+         mobFilter = Values.parseIds(value);
+         targetId = -1;
          return "ok";
       }
 

@@ -49,6 +49,7 @@ public final class Launcher {
         Path dir = Config.getConfigPath().toPath().resolve("manager");
         SkillNames.init(dir);
         MapNames.init(dir);
+        dev.taipt.manager.store.MobNames.init(dir);
         SlotController slots = new SlotController(main.multiScreenPanel, gameJar);
         LoginOrchestrator loginAll = new LoginOrchestrator(slots);
         SwingUtilities.invokeLater(() -> {

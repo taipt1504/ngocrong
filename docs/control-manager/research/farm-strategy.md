@@ -182,3 +182,12 @@ Thay đổi theo số đo:
 - `farmsurvive` dùng độ trễ đo được (castMs + rttMs) thay vì 600 ms cố định.
 - `farmhop`: có boss trong khu thì sang khu khác ngay (không chờ 40 s, không cần khu vắng hơn).
 - `farmtelegap`: khoảng cách giữa 2 lần dịch chuyển (mặc định 800 ms như vòng TDLT của game).
+
+## 9. Chỉ đánh loại quái đã chọn (`farmmobs`)
+
+- Game báo các loại quái của map đang đứng (snapshot `mobtypes` = "mapId|templateId=tên;..."); manager lưu theo map
+  trong `mobs.properties` (`store/MobNames`).
+- Thẻ Tàn sát v2 có ô "chỉ đánh các loại quái" với nút **Chọn quái…**: danh sách quái theo từng map nhân vật đã vào,
+  tích các loại cần đánh. Để trống = mọi quái.
+- Trong game: quái không thuộc danh sách bị bỏ khi chọn mục tiêu, khi chờ hồi sinh và khi đứng sẵn chỗ hồi sinh
+  (đếm vào "blocked" của `farm.mobs`).

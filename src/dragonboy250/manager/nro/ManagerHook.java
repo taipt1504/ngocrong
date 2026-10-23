@@ -628,6 +628,7 @@ public final class ManagerHook {
          Bench.report(h);
          h.put("maps", mapList());
          h.put("skillset", FarmEngine.skillset());
+         h.put("mobtypes", FarmEngine.mobTypes());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
          h.put("gems", String.valueOf(Char.myCharz().luong));
          h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");

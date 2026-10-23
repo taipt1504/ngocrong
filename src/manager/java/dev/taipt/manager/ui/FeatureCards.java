@@ -16,8 +16,10 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -29,6 +31,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.Scrollable;
@@ -37,6 +40,8 @@ import javax.swing.SwingConstants;
 
 import dev.taipt.manager.mod.ModCatalog;
 import dev.taipt.manager.mod.SkillNames;
+import dev.taipt.manager.store.MapNames;
+import dev.taipt.manager.store.MobNames;
 
 /**
  * The selected group's features as cards, one per feature component (ModCatalog.Component): a header with
@@ -196,6 +201,8 @@ final class FeatureCards extends JPanel implements Scrollable {
         int planet = SkillNames.planetOf(f.key);
         if (planet >= 0) {
             control = skillPicker(f, planet, v);
+        } else if (f.key.equals("farmmobs")) {
+            control = mobPicker(f, v);
         } else switch (f.type) {
             case BOOL: {
                 JCheckBox cb = new JCheckBox(shortLabel(f, c), "1".equals(v));
@@ -330,6 +337,58 @@ final class FeatureCards extends JPanel implements Scrollable {
             }
             set(f.key, b.toString());
             shown.setText(SkillNames.describe(planet, b.toString()));
+        });
+        p.add(shown);
+        p.add(pick);
+        return p;
+    }
+
+    /** "Xên con cấp 3 (60)  [Chọn quái…]": mob kinds by map (store.MobNames) as checkboxes. */
+    private JComponent mobPicker(ModCatalog.Feature f, String value) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        p.setOpaque(false);
+        JLabel shown = new JLabel(MobNames.describe(value));
+        JButton pick = new JButton("Chọn quái…");
+        pick.addActionListener(e -> {
+            Set<Integer> chosen = new LinkedHashSet<>();
+            for (String s : values.getOrDefault(f.key, "").split(",")) {
+                try {
+                    if (!s.trim().isEmpty()) chosen.add(Integer.parseInt(s.trim()));
+                } catch (NumberFormatException ignored) {
+                    // dropped
+                }
+            }
+            JPanel list = new JPanel(new GridLayout(0, 1));
+            Map<Integer, Map<Integer, String>> byMap = MobNames.byMap();
+            for (Map.Entry<Integer, Map<Integer, String>> m : byMap.entrySet()) {
+                JLabel head = new JLabel(MapNames.label(m.getKey()));
+                head.setFont(head.getFont().deriveFont(Font.BOLD));
+                list.add(head);
+                for (Map.Entry<Integer, String> mob : m.getValue().entrySet()) {
+                    JCheckBox cb = new JCheckBox("   " + mob.getValue() + "  (id " + mob.getKey() + ")", chosen.contains(mob.getKey()));
+                    cb.addActionListener(ev -> {
+                        if (cb.isSelected()) chosen.add(mob.getKey()); else chosen.remove(mob.getKey());
+                    });
+                    list.add(cb);
+                }
+            }
+            if (byMap.isEmpty()) {
+                list.add(new JLabel("Chưa có danh sách quái: cho một nhân vật vào map cần đánh để lấy từ game."));
+            }
+            JScrollPane scroll = new JScrollPane(list);
+            scroll.setPreferredSize(new Dimension(420, 360));
+            JPanel all = new JPanel(new BorderLayout(0, 8));
+            all.add(new JLabel("<html>Tàn sát v2 chỉ đánh các loại quái được tích. Bỏ hết = đánh mọi quái.</html>"),
+                BorderLayout.NORTH);
+            all.add(scroll, BorderLayout.CENTER);
+            if (JOptionPane.showConfirmDialog(this, all, "Quái Tàn sát v2", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+                return;
+            }
+            StringBuilder b = new StringBuilder();
+            for (Integer id : chosen) b.append(b.length() > 0 ? "," : "").append(id);
+            set(f.key, b.toString());
+            shown.setText(MobNames.describe(b.toString()));
         });
         p.add(shown);
         p.add(pick);

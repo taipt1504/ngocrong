@@ -62,6 +62,8 @@ public final class SlotInfo {
     public final String modKeys;
     /** In game: the character's planet and its skills, "gender|id=name;id=name" (mod.SkillNames). */
     public final String skillset;
+    /** In game: the map's mob kinds, "mapId|templateId=name;..." (store.MobNames). */
+    public final String mobTypes;
     /** Map names by planet (store.MapNames); the travel route "21>0>*5"; capsule landing ids; goto state. */
     public final String maps;
     public final String route;
@@ -114,6 +116,7 @@ public final class SlotInfo {
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
         this.skillset = str(s.get("skillset"));
+        this.mobTypes = str(s.get("mobtypes"));
         this.maps = str(s.get("maps"));
         this.route = str(s.get("travel.route"));
         this.capsuleMaps = str(s.get("travel.capsule"));

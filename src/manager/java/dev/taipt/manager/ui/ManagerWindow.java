@@ -523,6 +523,7 @@ public final class ManagerWindow extends JFrame {
             slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
             dev.taipt.manager.mod.SkillNames.init(storeDir);
             dev.taipt.manager.store.MapNames.init(storeDir);
+            dev.taipt.manager.store.MobNames.init(storeDir);
             checked.clear();
             model.fireTableDataChanged();
             groupsPanel.discardAndReload();

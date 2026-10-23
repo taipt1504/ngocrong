@@ -34,13 +34,14 @@ Nút **"Đi tới map…"** ở tab Tài khoản, áp cho các tài khoản đan
 | Lựa chọn (Cài đặt hoặc hộp thoại) | Hành vi |
 |---|---|
 | Không dùng capsule | Chỉ đi bộ |
-| Capsule đặc biệt (194, mặc định) | Bay là 1 bước. Dùng khi danh sách điểm đáp cho thấy bay rồi đi tiếp ngắn hơn đi bộ |
-| Cả capsule thường (193, mất 1 cái mỗi lần) | Như trên; khi không có 194 thì dùng 193, nhưng chỉ khi bay giúp bớt ít nhất N map (Cài đặt, mặc định 4) |
+| Capsule đặc biệt (194) | Bay là 1 bước. Dùng khi danh sách điểm đáp cho thấy bay rồi đi tiếp ngắn hơn đi bộ |
+| Cả capsule thường (193 "Gói 10 viên Capsule", mất 1 viên mỗi lần; **mặc định** từ 2026-10-23) | Như trên; khi không có 194 thì dùng 193, chỉ khi bay giúp bớt ít nhất N map (Cài đặt, mặc định 3) |
 
 - Danh sách điểm đáp chỉ biết sau khi mở capsule (server gửi tên map, `MAP_TRASPORT`). Danh sách được ghép với tên map
   của game để ra id, lưu theo từng tài khoản (`accounts/<id>/capsule.txt`) và gửi lại cho game mỗi lần đăng nhập.
-- Chưa có danh sách: chỉ mở capsule **đặc biệt** để xem, và chỉ khi đường đi bộ dài từ 4 map. Không bao giờ mở capsule
-  thường chỉ để xem danh sách (không biết item mất lúc mở hay lúc chọn).
+- Chưa có danh sách và đường đi bộ dài từ 4 map: mở capsule để xem (194 nếu có; 193 khi chế độ cho phép capsule
+  thường). Danh sách hiện ra thì chọn điểm đáp tốt nhất, hoặc đóng lại khi đi bộ ngắn bằng. Trước 2026-10-23 chỉ mở 194
+  để xem, nên tài khoản chỉ có 193 không bao giờ bay.
 - Khi danh sách hiện ra: chọn điểm đáp cho tổng số map ít nhất; không có điểm nào tốt hơn đi bộ thì đóng danh sách và
   đi bộ. Danh sách không hiện trong 5 s thì đi bộ cho hết chuyến.
 - Các chuyến tự động khác (đi bán đồ, mua TDLT, quay lại map sau khi rớt mạng) dùng cùng cách đi và cùng lựa chọn capsule.

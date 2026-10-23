@@ -213,6 +213,8 @@ public final class ModCatalog {
             "Mỗi quái chỉ cần 1 đòn trúng (có exp) rồi sang quái chưa trúng; hết quái mới thì đánh nốt con đang nhắm"));
         l.add(num("farmtelegap", "Đánh quái", "Tàn sát v2: khoảng cách giữa 2 lần dịch chuyển (ms)", 200, 2000, "800",
             "trong cơ chế từ 800 ms (vòng tự đánh TDLT của game)", "Nhỏ hơn: tới quái mới nhanh hơn"));
+        l.add(new Feature("farmmobs", "Đánh quái", "Tàn sát v2: chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
+            false, false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
         l.add(bool("farmhop", "Đánh quái", "Tàn sát v2: tự đổi khu khi hết quái", Tier.SAFE, false,
             "30 s gần nhất ≥ 60 % thời gian không có quái để đánh: sang khu ít người nhất (ít hơn ≥ 2), ở mỗi khu ≥ 40 s, "
                 + "không quay lại khu vừa rời trong 3 phút; danh sách khu đọc ngầm khi rảnh ≥ 30 %"));
@@ -294,7 +296,7 @@ public final class ModCatalog {
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
-            "farm", "farmzone", "farmhop", "farmfast", "farmsurvive", "farmprepos", "farmtag", "farmtelegap", "farmtele", "farmsuper", "farmcontest", "farmfreeze", "farmskill0", "farmskill1",
+            "farm", "farmzone", "farmhop", "farmfast", "farmsurvive", "farmprepos", "farmtag", "farmtelegap", "farmmobs", "farmtele", "farmsuper", "farmcontest", "farmfreeze", "farmskill0", "farmskill1",
             "farmskill2", "kts"),
         new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
             "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),
