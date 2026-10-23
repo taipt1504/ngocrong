@@ -29,15 +29,15 @@ public class AutoLoginTest {
     @Test
     public void pauseGrowsAndStopsGrowing() {
         assertEquals(30_000L, AutoLogin.delayMs(1, "timeout", false));
-        assertEquals(60_000L, AutoLogin.delayMs(2, "timeout", false));
-        assertEquals(600_000L, AutoLogin.delayMs(5, "timeout", false));
-        assertEquals(600_000L, AutoLogin.delayMs(40, "timeout", false));
+        assertEquals(30_000L, AutoLogin.delayMs(2, "timeout", false));
+        assertEquals(30_000L, AutoLogin.delayMs(5, "timeout", false));
+        assertEquals(30_000L, AutoLogin.delayMs(40, "timeout", false));
     }
 
     @Test
     public void firstReconnectAfterADropIsQuickUnlessMaintenance() {
         assertEquals(20_000L, AutoLogin.delayMs(1, "Mất kết nối.", true));
-        assertEquals(60_000L, AutoLogin.delayMs(2, "Mất kết nối.", true));
+        assertEquals(30_000L, AutoLogin.delayMs(2, "Mất kết nối.", true));
         assertEquals(300_000L, AutoLogin.delayMs(1, "Mất kết nối (game báo: Server bảo trì).", true));
     }
 }

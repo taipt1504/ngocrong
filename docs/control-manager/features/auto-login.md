@@ -40,8 +40,9 @@ Kiểm thật với tính năng đã làm (2026-10-23, Vũ trụ 15):
   hơn), manager không đóng slot. Game được đưa về màn chọn server, ngắt kết nối và không tự gọi server trong lúc chờ
   (lệnh `offline` của hook giữ `ServerListScreen.timeReconnect`); tới giờ thì gửi đăng nhập lại ngay trong slot đó,
   không nạp lại jar. Slot chỉ bị đóng và nạp lại khi game chưa nạp xong hoặc slot hỏng.
-- Khoảng chờ giữa các lần: 30 s, 1 phút, 2 phút, 5 phút, sau đó 10 phút mỗi lần. Tối đa 50 lần liền (khoảng 8 giờ),
-  rồi dừng.
+- Khoảng chờ giữa các lần: 30 s mỗi lần (từ 2026-10-23, trước đây tăng dần 30 s → 10 phút; Vũ trụ 15 báo "Hệ thống
+  đang quá tải" vài phút rồi mới cho vào). Bảo trì vẫn chờ ít nhất 5 phút. Tối đa 500 lần liền (khoảng 4 giờ), rồi
+  dừng. Gọi dày hơn thì dễ bị chặn IP hơn.
 - Ở trong game liên tục 10 phút thì bộ đếm về 0: lần rớt sau lại bắt đầu từ 20 s.
 - Trong lúc chờ, tài khoản ở trạng thái **"Chờ đăng nhập lại"**, cột chi tiết ghi lý do và giờ thử lại. Slot được
   đóng nên không gửi gì lên server. Bấm **Đăng nhập** thì thử ngay; bấm **Thoát** thì huỷ.
@@ -67,5 +68,5 @@ nhóm mod hay giới hạn số lần, và giành quyền đăng nhập với ma
 ## 4. Treo up đệ qua bảo trì
 
 Nhóm mod (Tàn sát v2, TDLT, đậu, đệ...) được áp lại mỗi lần vào game. Vì thế treo đệ chạy tiếp sau khi server bảo
-trì xong mà không cần làm gì, trong giới hạn 50 lần thử. Trong thời gian bảo trì manager thử lại 5 đến 10 phút một
+trì xong mà không cần làm gì, trong giới hạn 500 lần thử. Trong thời gian bảo trì manager thử lại 5 phút một
 lần. Mỗi lần thử, slot đứng ở màn chọn server và kết nối lại 5 s một lần, như người chơi chờ server mở.

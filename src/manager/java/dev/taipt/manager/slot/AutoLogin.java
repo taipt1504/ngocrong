@@ -19,12 +19,15 @@ public final class AutoLogin {
     static final long BUSY_WAIT_MS = 20 * 60_000L;
     /** Pause before the first new attempt after a dropped in-game connection. */
     static final long RECONNECT_FIRST_MS = 20_000L;
-    /** Pauses between attempts, by attempt number; the last one repeats. */
-    private static final long[] BACKOFF_MS = {30_000L, 60_000L, 120_000L, 300_000L, 600_000L};
+    /**
+     * Pause between attempts: the same 30 s every time (the user's choice, 2026-10-23: Vũ trụ 15 answers "Hệ thống
+     * đang quá tải" for minutes and lets one through at some point; growing pauses only came in later).
+     */
+    private static final long RETRY_MS = 30_000L;
     /** Maintenance usually lasts tens of minutes or more: never retry sooner than this. */
     private static final long MAINTENANCE_MS = 300_000L;
-    /** Attempts in a row before giving up (about eight hours at the longest pause). */
-    static final int MAX_RETRIES = 50;
+    /** Attempts in a row before giving up (about four hours at 30 s). */
+    static final int MAX_RETRIES = 500;
     /** In game this long without a drop: the next drop starts the backoff again from the first pause. */
     static final long STABLE_MS = 10 * 60_000L;
 
@@ -47,7 +50,7 @@ public final class AutoLogin {
      * @param dropped the account was in game and lost the connection (the first retry comes sooner)
      */
     static long delayMs(int retry, String reason, boolean dropped) {
-        long d = dropped && retry <= 1 ? RECONNECT_FIRST_MS : BACKOFF_MS[Math.max(0, Math.min(retry, BACKOFF_MS.length) - 1)];
+        long d = dropped && retry <= 1 ? RECONNECT_FIRST_MS : RETRY_MS;
         String r = fold(reason);
         for (String s : MAINTENANCE) {
             if (r.contains(s)) {
