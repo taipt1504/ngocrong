@@ -75,6 +75,18 @@ public final class FarmEngine {
    private static final long LAND_LEAD_MS = 600L;
    /** farmprepos: teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
+   /**
+    * Under this HP % with no bean to eat, or still under the 20 % eating mark BEAN_GRACE_MS after reaching it, the farm
+    * stops and stands away from the mobs until RESUME_PCT (seen on Đảo Balê, Vũ trụ 15: HP fell from 67 % to 0 in
+    * 80 s while the farm stood on spawn points, 4 % HP without a heal; died at 22:42).
+    */
+   private static final int REST_PCT = 30;
+   private static final int RESUME_PCT = 80;
+   private static final int EAT_PCT = 20;
+   /** The game's bean cooldown (10 s) and a little more. */
+   private static final long BEAN_GRACE_MS = 12000L;
+   /** Rest point candidates: this far left and right of each mob's spawn point, on its level. */
+   private static final int[] REST_OFFSETS_PX = {150, 300, 450};
 
    private static boolean enabled;
    /** Teleport to mobs while TDLT is active (in game mechanics); walking otherwise. */
@@ -100,6 +112,8 @@ public final class FarmEngine {
    /** Touch mode (FarmPlanner.Params.tagMode). */
    private static boolean tagMode;
    private static boolean decideNow;
+   private static boolean resting;
+   private static long lowSince = -1L;
    /** The skill last cast directly (freeze, buffs, charges), when, and skill template id -> blocked until (ms). */
    private static Skill pendingCast;
    private static long pendingCastAt;
@@ -164,6 +178,11 @@ public final class FarmEngine {
    private static final Hashtable pickSkipped = new Hashtable();
    private static int pickSkippedMap = -1;
    private static String state = "";
+   /**
+    * Research trace (-Dnro.farmtrace=true): one stdout line per own cast, attack packet, exp, HP change, death and
+    * respawn, to tell from a log whether the server pays exp per hit or per kill.
+    */
+   private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
 
    /** Per-mob memory: death time, last HP, when someone else last damaged it. */
    private static final class Track {
@@ -318,6 +337,15 @@ public final class FarmEngine {
 
       if (TripLock.busy()) {
          state = "trip:" + TripLock.owner(); // a sell/drop/refill trip owns the character
+         return;
+      }
+
+      long hpPct = me.cHPFull > 0L ? me.cHP * 100L / me.cHPFull : 100L;
+      lowSince = hpPct >= EAT_PCT ? -1L : lowSince < 0L ? now : lowSince;
+      boolean noHeal = !BeanKeeper.canEat(me) || lowSince > 0L && now - lowSince > BEAN_GRACE_MS;
+      resting = hpPct < RESUME_PCT && (resting || hpPct < REST_PCT && noHeal);
+      if (resting) {
+         rest(me, now, hpPct);
          return;
       }
 
@@ -489,6 +517,9 @@ public final class FarmEngine {
       Char mc = Char.myCharz();
       long exp = mc.cPower + mc.cTiemNang;
       if (lastExpSeen >= 0L && exp > lastExpSeen) {
+         ZoneHop.gained(exp - lastExpSeen);
+         if (TRACE) trace(now, "EXP +" + (exp - lastExpSeen) + " fireAgo=" + (expFireAt > 0L ? now - expFireAt : -1L) + " sentAgo="
+            + (sentAt > 0L ? now - sentAt : -1L) + " mob=" + expFireTarget);
          if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
             landed++;
             if (sentAt >= expFireAt) {
@@ -501,6 +532,7 @@ public final class FarmEngine {
                if (!et.tagged) {
                   et.tagged = true;
                   tags++;
+                  ZoneHop.tagged();
                }
             }
 
@@ -517,6 +549,7 @@ public final class FarmEngine {
 
       if (mc.hasSendAttack && !sentSeen && expFireAt > 0L) {
          sentAt = now; // the attack packet of the cast went out on this frame
+         if (TRACE) trace(now, "SENT mob=" + expFireTarget);
          add(castSamples, castCount++, now - expFireAt);
       }
 
@@ -532,6 +565,8 @@ public final class FarmEngine {
 
          expFireAt = now;
          expFireTarget = mc.mobFocus != null ? mc.mobFocus.mobId : -1;
+         if (TRACE) trace(now, "FIRE mob=" + expFireTarget + " skill=" + sk.template.id + " hp="
+            + (mc.mobFocus != null ? mc.mobFocus.hp + "/" + mc.mobFocus.maxHp : "-"));
          Track xt = (Track)tracks.get(new Integer(expFireTarget));
          if (xt != null && !xt.castAt) {
             xt.castAt = true;
@@ -578,8 +613,13 @@ public final class FarmEngine {
             ZoneHop.mobAlive(now);
          }
 
+         if (TRACE && t.lastHp != m.hp) {
+            trace(now, "HP mob=" + m.mobId + " " + t.lastHp + "->" + m.hp + "/" + m.maxHp);
+         }
+
          if (t.alive && !nowAlive) {
             t.diedAt = now;
+            if (TRACE) trace(now, "DIE mob=" + m.mobId);
             if (t.hitByUs) {
                kills++; // we took part; the last hit (and the drop) may still be someone else's: see "drops"
             }
@@ -592,6 +632,8 @@ public final class FarmEngine {
                targetId = -1;
             }
          } else if (!t.alive && nowAlive) {
+            if (TRACE) trace(now, "LIVE mob=" + m.mobId + " hp=" + m.hp);
+            ZoneHop.spawned();
             t.hitByUs = false;
             t.tagged = false;
             t.otherWindowAt = -1L;
@@ -649,6 +691,10 @@ public final class FarmEngine {
       if (seenDrops.size() > 500) {
          seenDrops.clear();
       }
+   }
+
+   private static void trace(long now, String s) {
+      System.out.println("[ftrace] " + now + " " + s);
    }
 
    private static boolean wantedMob(Mob m) {
@@ -785,6 +831,43 @@ public final class FarmEngine {
       }
 
       state = "wait:" + next.id;
+   }
+
+   /** Stands still at the point farthest from every mob of the zone, attacking nothing. */
+   private static void rest(Char me, long now, long hpPct) {
+      me.mobFocus = null;
+      GameScr.gI().auto = 0; // the stock auto-fire would focus the nearest mob again
+      targetId = -1;
+      Vector views = views(now);
+      Vector cand = new Vector();
+      for (int i = 0; i < views.size(); i++) {
+         FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
+         for (int k = 0; k < REST_OFFSETS_PX.length; k++) {
+            for (int side = -1; side <= 1; side += 2) {
+               int x = m.x + side * REST_OFFSETS_PX[k];
+               if (x > 24 && x < TileMap.pxw - 24 && !nearWaypoint(x, m.y)) {
+                  cand.addElement(new int[] {x, m.y});
+               }
+            }
+         }
+      }
+
+      int[][] c = new int[cand.size()][];
+      cand.copyInto(c);
+      int[] p = FarmPlanner.restPoint(views, c);
+      state = "rest:" + hpPct + "%";
+      if (p == null || Math.abs(me.cx - p[0]) <= 24) {
+         me.currentMovePoint = null;
+         return;
+      }
+
+      if (teleporting()) {
+         if (now - lastTeleport >= teleGapMs) {
+            teleportTo(me, p[0], p[1], now);
+         }
+      } else if (me.currentMovePoint == null) {
+         me.currentMovePoint = new MovePoint(p[0], p[1]);
+      }
    }
 
    /** Own (or free) drops near us are picked before the next mob; one item at a time, a few tries each. */

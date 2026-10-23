@@ -213,6 +213,31 @@ public final class FarmPlanner {
       return m.lifeMs < p.landLeadMs + (p.teleport ? 0L : travelMs(myX, myY, s[0], s[1], p.speed));
    }
 
+   /**
+    * Where to wait out low HP: of the candidate points (x, y pairs), the one farthest from every mob, alive or not
+    * (a mob attacks what stands near it, and dead ones come back where they were); null without candidates.
+    */
+   public static int[] restPoint(Vector mobs, int[][] candidates) {
+      int[] best = null;
+      long bestD = -1L;
+      for (int c = 0; c < candidates.length; c++) {
+         long nearest = Long.MAX_VALUE;
+         for (int i = 0; i < mobs.size(); i++) {
+            MobView m = (MobView)mobs.elementAt(i);
+            long ddx = candidates[c][0] - m.x;
+            long ddy = candidates[c][1] - m.y;
+            nearest = Math.min(nearest, ddx * ddx + ddy * ddy);
+         }
+
+         if (nearest > bestD) {
+            bestD = nearest;
+            best = candidates[c];
+         }
+      }
+
+      return best;
+   }
+
    /** Nothing to attack: the eligible dead mob that comes back first, to wait next to it; null when unknown. */
    public static MobView nextRespawn(Vector mobs, Params p) {
       MobView best = null;

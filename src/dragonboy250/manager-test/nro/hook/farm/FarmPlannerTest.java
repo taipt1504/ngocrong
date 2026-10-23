@@ -1,5 +1,6 @@
 package nro.hook.farm;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -129,5 +130,15 @@ public class FarmPlannerTest {
       assertEquals(2, FarmPlanner.chooseTarget(list(hit, fresh), 0, 300, 1, p));
       fresh.tagged = true;
       assertEquals(1, FarmPlanner.chooseTarget(list(hit, fresh), 0, 300, 1, p)); // nothing new: finish the current one
+   }
+
+   @Test
+   public void restsFarthestFromEveryMob() {
+      Vector mobs = new Vector();
+      mobs.addElement(new FarmPlanner.MobView(1, 100, 300, 0L, 100L, false));
+      mobs.addElement(new FarmPlanner.MobView(2, 400, 300, 50L, 100L, true));
+      int[][] cand = {{250, 300}, {700, 300}, {-50, 300}};
+      assertArrayEquals(new int[] {700, 300}, FarmPlanner.restPoint(mobs, cand));
+      assertNull(FarmPlanner.restPoint(mobs, new int[0][]));
    }
 }

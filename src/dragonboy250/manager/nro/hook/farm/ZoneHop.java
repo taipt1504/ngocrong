@@ -9,27 +9,35 @@ import nro.net.Service;
 import nro.screen.GameScr;
 
 /**
- * Tàn sát v2 "farmhop": leave a zone that has run out of mobs for us (docs/control-manager/research/bench-dao-bale.md:
- * on a crowded map the farm mostly waits for respawns that other players then take).
+ * Tàn sát v2 "farmhop": farm in the zone that pays the most exp (docs/control-manager/research/farm-strategy.md
+ * section 10: on Đảo Balê, Vũ trụ 15, one zone paid 3.2 M power + potential a minute and others 0.05-0.5 M; the number
+ * of players and the share of time without a live mob did not tell them apart).
  *
- * - Starved: in the last 30 s the farm had no mob to attack (waiting for a respawn) at least 60 % of its decisions.
- * - While it is getting there (≥ 30 %) the zone list is read in the background, at most every 15 s and silently (no
- *   panel), so the move can start at once when the trigger fires.
- * - Move to the zone with the fewest players, at least 2 fewer than ours, not full, not one we left in the last 3 min
- *   (no ping-pong); stay at least 40 s in a zone before judging it. The move itself goes through ZoneKeeper (one
- *   request, ≥ 10 s apart, as a player). Game thread only.
+ * - Each zone is judged on 60 s buckets: exp gained (our landed hits) per minute, and how many of the respawns we
+ *   landed a hit on, each over the last two buckets in the zone (one bucket swings 1.4-7 M a minute in the same zone).
+ *   The numbers of each zone visited are kept for 10 min.
+ * - After a bucket: go back to a known zone that paid at least 1.5 times this one. Else, when we landed a hit on fewer
+ *   than 30 % of at least 8 respawns (others take the mobs first) and no known zone did better, try the zone with the
+ *   fewest players among the zones not judged yet and not left in the last 3 min. Trying zones costs: on Đảo Balê a
+ *   tour of 4 other zones paid 0.9 M a minute against 2.4 M for staying in the best one.
+ * - Leave at once for a boss, or after 45 s without a live mob.
+ * - The zone list is read in the background, silently (no panel), at most every 15 s, from 10 s before a bucket ends.
+ *   The move itself goes through ZoneKeeper (one request, ≥ 10 s apart, as a player). Game thread only.
  */
 final class ZoneHop {
    static final long WINDOW_MS = 30000L;
    /** The window must hold at least this much history before a zone is judged. */
    static final long MIN_HISTORY_MS = 20000L;
-   static final long MIN_STAY_MS = 40000L;
-   static final int LIST_PERCENT = 30;
-   static final int HOP_PERCENT = 60;
    static final long LIST_EVERY_MS = 15000L;
    static final long LIST_FRESH_MS = 20000L;
    static final int MIN_GAIN = 2;
    static final long AVOID_MS = 180000L;
+   static final long BUCKET_MS = 60000L;
+   static final long KNOWN_MS = 600000L;
+   /** A known zone must pay this many times the current one (in tenths) to go back to it. */
+   static final int BETTER_TENTHS = 15;
+   static final int MIN_SPAWNS = 8;
+   static final int RACE_PERCENT = 30;
    /**
     * No mob alive in the zone for this long: move even to a zone that is not emptier of players (seen on Đảo Balê,
     * Vũ trụ 15: zone 4 with nobody else in it and no live mob for 5 minutes).
@@ -44,13 +52,18 @@ final class ZoneHop {
 
    private static int map = -1;
    private static int zone = -1;
-   private static long zoneSince;
    private static long listAskedAt;
    private static int[] listRef;
    private static long listGotAt;
    /** Zone id (Integer) -> when we left it, this map. */
    private static final Hashtable leftAt = new Hashtable();
    private static long aliveSeenAt;
+   /** Zone id (Integer) -> long[] {exp per minute, when measured, tags, respawns} of the last bucket, this map. */
+   private static final Hashtable known = new Hashtable();
+   private static long bucketAt;
+   private static long bucketExp;
+   private static int bucketSpawns;
+   private static int bucketTags;
    private static int hops;
    private static String last = "";
 
@@ -65,6 +78,22 @@ final class ZoneHop {
       hops = 0;
       last = "";
       leftAt.clear();
+      known.clear();
+   }
+
+   /** Exp (power + potential) the server paid for our hits. */
+   static void gained(long exp) {
+      bucketExp += exp;
+   }
+
+   /** A mob came back to life in this zone. */
+   static void spawned() {
+      bucketSpawns++;
+   }
+
+   /** A respawned mob got its first landed hit of ours. */
+   static void tagged() {
+      bucketTags++;
    }
 
    /** One farm decision: idle = no mob to attack, waiting for a respawn. */
@@ -110,13 +139,14 @@ final class ZoneHop {
             leftAt.put(new Integer(zone), new Long(now));
          } else {
             leftAt.clear();
+            known.clear();
          }
 
          map = TileMap.mapID;
          zone = TileMap.zoneID;
-         zoneSince = now;
          aliveSeenAt = now;
          count = 0; // a new zone is judged on its own
+         newBucket(now);
       }
 
       GameScr g = GameScr.gI();
@@ -129,14 +159,16 @@ final class ZoneHop {
          return false;
       }
 
-      int idle = idlePercent(now);
-      if ((boss != null || idle >= LIST_PERCENT) && now - listAskedAt >= LIST_EVERY_MS && now - listGotAt >= LIST_EVERY_MS) {
+      boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
+      boolean urgent = boss != null || dead;
+      boolean judge = now - bucketAt >= BUCKET_MS;
+      if ((urgent || now - bucketAt >= BUCKET_MS - 10000L) && now - listAskedAt >= LIST_EVERY_MS
+         && now - listGotAt >= LIST_EVERY_MS) {
          Service.gI().openUIZone(); // silent: only fills GameScr.zones
          listAskedAt = now;
       }
 
-      if (boss == null && (idle < HOP_PERCENT || now - zoneSince < MIN_STAY_MS) || now - listGotAt > LIST_FRESH_MS
-         || g.zones == null) {
+      if (!urgent && !judge || now - listGotAt > LIST_FRESH_MS || g.zones == null) {
          return false;
       }
 
@@ -150,20 +182,85 @@ final class ZoneHop {
          leftAt.remove(old.elementAt(i));
       }
 
-      boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
-      int z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt,
-         dead || boss != null ? Integer.MIN_VALUE : MIN_GAIN);
+      int z;
+      String why;
+      if (urgent) {
+         z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt, Integer.MIN_VALUE);
+         why = boss != null ? "boss " + boss : "không còn quái sống";
+      } else {
+         long elapsed = Math.max(1L, now - bucketAt);
+         long rate = bucketExp * 60000L / elapsed;
+         int tags = bucketTags;
+         int spawns = bucketSpawns;
+         long[] before = (long[])known.get(new Integer(TileMap.zoneID));
+         if (before != null && now - before[1] <= KNOWN_MS) {
+            rate = (rate + before[0]) / 2L; // two buckets: one swings too much
+            tags += (int)before[2];
+            spawns += (int)before[3];
+         }
+
+         known.put(new Integer(TileMap.zoneID), new long[] {rate, now, bucketTags, bucketSpawns});
+         z = decide(TileMap.zoneID, rate, spawns, tags, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt);
+         why = rate / 1000L + " k/phút, trúng " + tags + "/" + spawns + " lần hồi sinh";
+         newBucket(now);
+      }
+
       if (z < 0) {
-         last = "ở lại (không khu nào vắng hơn " + MIN_GAIN + " người)";
-         zoneSince = now; // judge again after another stay instead of every decision
+         last = "ở lại (" + why + ")";
          return false;
       }
 
-      last = "khu " + TileMap.zoneID + " → " + z
-         + (boss != null ? " (boss " + boss + ")" : dead ? " (không còn quái sống)" : " (rảnh " + idle + " %)");
+      last = "khu " + TileMap.zoneID + " → " + z + " (" + why + ")";
       hops++;
       ZoneKeeper.join(z);
       return true;
+   }
+
+   private static void newBucket(long now) {
+      bucketAt = now;
+      bucketExp = 0L;
+      bucketSpawns = 0;
+      bucketTags = 0;
+   }
+
+   /**
+    * After a bucket in zone here that paid rate exp per minute and in which we landed a hit on tags of spawns respawns:
+    * the zone to move to, or -1.
+    * @param known zone id (Integer) -> long[] {exp per minute, when measured, tags, respawns}
+    */
+   static int decide(int here, long rate, int spawns, int tags, Hashtable known, long now, int[] zones, int[] num,
+      int[] max, Hashtable left) {
+      int best = -1;
+      long bestRate = 0L;
+      boolean wonElsewhere = false;
+      Hashtable judged = new Hashtable();
+      for (int i = 0; i < zones.length; i++) {
+         long[] k = (long[])known.get(new Integer(zones[i]));
+         if (zones[i] == here || k == null || now - k[1] > KNOWN_MS) {
+            continue;
+         }
+
+         judged.put(new Integer(zones[i]), Boolean.TRUE);
+         wonElsewhere |= k.length > 3 && k[3] >= MIN_SPAWNS && k[2] * 100L >= k[3] * RACE_PERCENT;
+         if (num[i] < max[i] && k[0] > bestRate) {
+            best = zones[i];
+            bestRate = k[0];
+         }
+      }
+
+      if (best >= 0 && bestRate * 10L >= rate * BETTER_TENTHS && bestRate > rate) {
+         return best;
+      }
+
+      if (spawns < MIN_SPAWNS || tags * 100 >= spawns * RACE_PERCENT || wonElsewhere) {
+         return -1;
+      }
+
+      for (java.util.Enumeration e = left.keys(); e.hasMoreElements(); ) {
+         judged.put(e.nextElement(), Boolean.TRUE);
+      }
+
+      return pick(zones, num, max, here, judged, Integer.MIN_VALUE);
    }
 
    /** The zone to move to: fewest players, ≥ minGain fewer than here, not full, not recently left; or -1. */

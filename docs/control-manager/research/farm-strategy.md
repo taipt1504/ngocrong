@@ -191,3 +191,65 @@ Thay đổi theo số đo:
   tích các loại cần đánh. Để trống = mọi quái.
 - Trong game: quái không thuộc danh sách bị bỏ khi chọn mục tiêu, khi chờ hồi sinh và khi đứng sẵn chỗ hồi sinh
   (đếm vào "blocked" của `farm.mobs`).
+
+## 10. Benchmark tiềm năng / sức mạnh (2026-10-23, 22:10–23:37, Vũ trụ 15, Đảo Balê)
+
+Đo theo từng đoạn liền nhau (mỗi lần đổi nhóm là một đoạn, bỏ 30–45 s đầu, cắt ở lần chết), các nhánh xen kẽ.
+Số chính là **tiềm năng/phút** (`tnGain`; sức mạnh tăng bằng đúng số đó). `farm.dmgTotal` không dùng được làm sát thương
+vì đếm cả đòn người khác. Trace từng đòn: `-Dnro.farmtrace=true` (dòng `[ftrace]`: FIRE, SENT, EXP, HP, DIE, LIVE).
+
+### 10.1 Server trả exp theo từng đòn trúng [OBS]
+
+- 106 đòn có cả HP giảm lẫn exp: exp (tiềm năng + sức mạnh) ≈ **1,155 × sát thương của đòn**, cắt ở HP còn lại
+  (đòn cuối chỉ được phần HP còn). Đòn không trúng quái còn sống thì không có exp.
+- Vậy tiềm năng/phút = sát thương mình gây lên quái còn sống. "Đòn phí" (`farm.wasted`) phần lớn là đòn tới sau khi
+  người khác đã hạ quái, không phải lỗi đếm.
+- Khu đông ở Đảo Balê: quái sống **trung vị 273 ms** sau khi hồi sinh (người khác hạ trong một đòn). Mình ra đòn
+  12–45 ms sau khi quái hồi sinh, gói tấn công đi sau 150–170 ms (tg 90) hoặc khoảng 600 ms (tg 60).
+
+### 10.2 Tốc game: tg 90 so với tg 60 (3 cặp xen kẽ, cùng khu 14/19/3)
+
+| Đoạn | tg 60 | tg 90 |
+|---|---|---|
+| cặp 1 | 231 k | 262 k |
+| cặp 2 | 49 k | 250 k |
+| cặp 3 | 230 k | 466 k |
+| **tổng** | **169 k/phút** | **326 k/phút** |
+
+- tg 90 thắng cả 3 cặp, khoảng 1,9 lần: ra đòn → gói giảm từ khoảng 600 ms xuống 160 ms.
+- **tg > 60 nằm ngoài cơ chế của game** (`ModCatalog`): chưa đổi mặc định. Chọn hay không là quyết định của bạn.
+
+### 10.3 Skill Namek (tg 90, cùng khu 20, không đổi khu, xen kẽ S17 S3 S2 S2 S3 S17)
+
+| Skill | Tiềm năng/phút (2 đoạn) | Ra đòn → gói | Exp mỗi đòn trúng |
+|---|---|---|---|
+| Liên hoàn (17) | 1 012 k, 2 395 k | 157–161 ms | 133 k |
+| Masenko (3) | 1 960 k, 2 145 k | 160 ms | 121 k |
+| Đấm Demon (2) | 2 415 k, 2 485 k | 138–150 ms | 137 k |
+
+- Đấm Demon nhỉnh nhất và ổn định nhất (hoạt ảnh ngắn hơn khoảng 15 ms, sát thương mỗi đòn như Liên hoàn); đoạn đầu
+  của Liên hoàn thấp có thể do vừa vào khu. Chênh lệch nhỏ so với nhiễu: chưa đổi skill mặc định, cần thêm cặp.
+
+### 10.4 Khu là yếu tố lớn nhất
+
+- Cùng tg 90, Liên hoàn: khu 1 khoảng 3,2 M/phút, khu 20 khoảng 2,4 M/phút, khu 14/19/3 chỉ 0,05–0,47 M/phút.
+- Số người trong khu không cho biết khu nào tốt: khu 13 có 0 người nhưng không có quái sống; khu 20 có 9–11 người vẫn
+  tốt. Tỉ lệ thời gian không có quái sống khoảng 70 % ở mọi khu.
+- `farmhop` mới chọn khu theo exp thu được (mục "Thay đổi" bên dưới). Bản đầu đổi khu quá nhiều: một lượt 10,5 phút
+  đi qua khu 4, 5, 12, 10 được 0,93 M/phút, trong khi ở yên khu 20 được 2,4 M/phút. Đã sửa: tính theo 2 bucket, chỉ
+  thử khu mới khi chưa có khu nào thắng được ≥ 30 % số lần hồi sinh. Bản sửa chưa đo live.
+
+### 10.5 Chết vì quái khi đứng ở điểm hồi sinh
+
+22:42: HP từ 67 % xuống 0 trong 80 s ở khu 20 khi đứng sẵn ở điểm hồi sinh (`farmprepos`), xuống 4 % mà không thấy hồi
+máu. Không hồi sinh bằng ngọc (`ahs=0`); game đưa về nhà, mất khoảng 12 phút (không có gì tự quay lại map farm; lúc
+22:53 có lệnh "đi tới Đảo Balê" từ giao diện manager). Lượt sau túi có 5 đậu (`bench.beans`); lượt có lần chết chưa
+có số đậu nên chưa biết vì sao không ăn đậu.
+
+### Thay đổi
+
+- `farmhop` chọn khu theo exp thu được mỗi phút và tỉ lệ lần hồi sinh mình đánh trúng (`ZoneHop.decide`), bỏ tiêu
+  chí "rảnh ≥ 60 % và ít hơn ≥ 2 người". Vẫn rời ngay khi có boss hoặc 45 s không có quái sống.
+- Dưới 30 % HP mà không ăn được đậu (hết đậu, hoặc vẫn dưới 20 % sau 12 s): ngừng đánh, đứng ở điểm xa mọi quái
+  (`FarmPlanner.restPoint`) tới khi HP ≥ 80 % (`farm.state` = `rest:N%`).
+- Số đậu trong túi trong benchmark (`bench.beans`); trace từng đòn khi bật `-Dnro.farmtrace=true`.

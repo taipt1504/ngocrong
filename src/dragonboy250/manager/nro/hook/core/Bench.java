@@ -129,6 +129,7 @@ public final class Bench {
       h.put("bench.capsuleGain", String.valueOf(capsuleGain));
       h.put("bench.detector", String.valueOf(count(DETECTOR)));
       h.put("bench.tdlt", String.valueOf(count(TDLT)));
+      h.put("bench.beans", String.valueOf(nro.hook.supply.BeanKeeper.beans(me.arrItemBag)));
       last = h;
    }
 

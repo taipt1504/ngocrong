@@ -298,7 +298,7 @@ public final class BeanKeeper {
       return null;
    }
 
-   private static int beans(Item[] items) {
+   public static int beans(Item[] items) {
       int n = 0;
       if (items == null) return 0;
       for (int i = 0; i < items.length; i++) {
@@ -368,6 +368,12 @@ public final class BeanKeeper {
       }
 
       return "ok";
+   }
+
+   /** Whether a bean would be eaten at low HP now: one in the bag above the reserve and under the hourly cap. */
+   public static boolean canEat(Char me) {
+      int bag = beans(me.arrItemBag);
+      return eat ? bag > reserve && eatenLastHour(System.currentTimeMillis()) < maxPerHour : bag > 0;
    }
 
    /** Whether this keeper eats beans: the farm engine then leaves eating to it. */
