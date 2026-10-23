@@ -71,6 +71,8 @@ public final class FarmEngine {
    /** Move to the least crowded zone when farming starts and after each map change (crowds take the last hits). */
    private static boolean pickZone = true;
    private static int zoneCheckedMap = -1;
+   /** Move on when this zone has run out of mobs for us (ZoneHop). */
+   private static boolean hopZone;
    /** Also attack mobs other players are hitting (crowded zones: fight for the last hit instead of leaving). */
    private static boolean contest;
    /** Stop the target with a freeze skill when one is ready (FREEZE_SKILLS). */
@@ -80,7 +82,7 @@ public final class FarmEngine {
    private static long pendingCastAt;
    private static final Hashtable castBlockedUntil = new Hashtable();
    /** Skill template ids to farm with, in priority order, by planet (Char.cgender: Trái Đất, Namek, Xayda); empty = by damage. */
-   private static final int[][] planetSkills = {new int[0], new int[0], new int[0]};
+   private static final int[][] planetSkills = {new int[0], new int[]{17}, new int[0]}; // Namek: Liên hoàn
 
    private static final Hashtable tracks = new Hashtable();
    private static long lastDecide;
@@ -93,6 +95,8 @@ public final class FarmEngine {
    private static final long[] respawnSamples = new long[16];
    private static int respawnCount;
    private static int kills;
+   /** HP our own hits took off mobs, summed. */
+   private static long dmgTotal;
    /** Diagnostics: focus re-arms and our own casts (myskill.lastTimeUseThisSkill changes). */
    private static int clicks;
    private static int fires;
@@ -133,6 +137,8 @@ public final class FarmEngine {
       if (on && !enabled) {
          enabledAt = System.currentTimeMillis();
          kills = 0;
+         dmgTotal = 0L;
+         ZoneHop.reset();
          drops = 0;
          seenDrops.clear();
          picks = 0;
@@ -168,6 +174,10 @@ public final class FarmEngine {
       h.put("farm.respawnMs", String.valueOf(median(respawnSamples, respawnCount)));
       h.put("farm.dmg", String.valueOf(median(dmgSamples, dmgCount)));
       h.put("farm.mobs", mobCounts);
+      h.put("farm.dmgTotal", String.valueOf(dmgTotal));
+      h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
+      h.put("farm.hops", String.valueOf(ZoneHop.hops()));
+      h.put("farm.hop", ZoneHop.last());
    }
 
    /** The planet's skills for the manager's skill picker: "gender|id=name;id=name"; "" before the class is known. */
@@ -236,7 +246,13 @@ public final class FarmEngine {
          return;
       }
 
+      if (ZoneHop.tick(now, hopZone)) {
+         state = "zone:" + ZoneKeeper.state();
+         return;
+      }
+
       if (pickUp(me, now)) {
+         ZoneHop.sample(now, false);
          return;
       }
 
@@ -249,6 +265,7 @@ public final class FarmEngine {
       }
 
       int id = FarmPlanner.chooseTarget(views, me.cx, me.cy, targetId, p);
+      ZoneHop.sample(now, id < 0);
       if (id < 0) {
          targetId = -1;
          waitForRespawn(me, views, p);
@@ -434,6 +451,7 @@ public final class FarmEngine {
             t.firesNoDamage = 0;
             if (m.mobId == lastFireTarget && now - lastFireAt < 1500L) {
                add(dmgSamples, dmgCount++, d); // the first drop after our own cast is our hit
+               dmgTotal += d;
                t.hitByUs = true;
                lastFireTarget = -1;
             } else if (m.mobId != targetId) {
@@ -790,13 +808,14 @@ public final class FarmEngine {
       return c[n / 2];
    }
 
-   public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmcontest", "farmfreeze",
+   public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmhop", "farmcontest", "farmfreeze",
       "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
       if (key.equals("farmcontest")) return Values.bool(contest);
       if (key.equals("farmfreeze")) return Values.bool(freeze);
+      if (key.equals("farmhop")) return Values.bool(hopZone);
       if (key.equals("farm")) return Values.bool(enabled);
       if (key.equals("farmtele")) return Values.bool(teleport);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
@@ -814,6 +833,8 @@ public final class FarmEngine {
          contest = on;
       } else if (key.equals("farmfreeze")) {
          freeze = on;
+      } else if (key.equals("farmhop")) {
+         hopZone = on;
       } else if (key.equals("farm")) {
          setEnabled(on);
       } else if (key.equals("farmtele")) {
