@@ -45,3 +45,7 @@ Nút **"Đi tới map…"** ở tab Tài khoản, áp cho các tài khoản đan
 - Khi danh sách hiện ra: chọn điểm đáp cho tổng số map ít nhất; không có điểm nào tốt hơn đi bộ thì đóng danh sách và
   đi bộ. Danh sách không hiện trong 5 s thì đi bộ cho hết chuyến.
 - Các chuyến tự động khác (đi bán đồ, mua TDLT, quay lại map sau khi rớt mạng) dùng cùng cách đi và cùng lựa chọn capsule.
+
+Kiểm thật (Vũ trụ 15, 2026-10-23): tài khoản chỉ có 193 (97 viên). Nhà Moori (22) → Đảo Balê (94): mở 193 ở map 22,
+danh sách điểm đáp `47,0,7,14,5,20,13,24,27,19,79,84,52` được lưu, chọn 27 Rừng Bamboo (bỏ 8 map đi bộ), tốn 1 viên;
+cả chuyến 77 s (đi bộ cùng đường khoảng 2 phút 10 giây).
