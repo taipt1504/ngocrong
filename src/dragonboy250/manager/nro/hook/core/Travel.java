@@ -187,6 +187,8 @@ public final class Travel {
    public static void report(Hashtable h) {
       h.put("travel.route", routeText());
       h.put("travel.capsule", Values.ids(capsuleMaps));
+      h.put("travel.capsuleBag", SPECIAL + ":" + bagCount(SPECIAL) + "," + NORMAL + ":" + bagCount(NORMAL) + ",mode:"
+         + capsuleMode + (capsuleBlocked ? ",blocked" : ""));
 
    }
 
@@ -219,8 +221,9 @@ public final class Travel {
          return;
       }
 
-      if (p.capsule || shouldLearn(p)) {
-         int item = capsuleItem(p.capsule);
+      boolean learn = !p.capsule && shouldLearn(p);
+      if (p.capsule || learn) {
+         int item = capsuleItem(true); // a planned hop or opening one to learn the landing list (shouldLearn)
          if (item > 0) {
             GameCanvas.panel.mapNames = null;
             Service.gI().useItem((byte)0, (byte)1, (byte)-1, (short)item);

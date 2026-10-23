@@ -120,6 +120,9 @@ public final class Bench {
       h.put("bench.npcs", npcs.toString());
       h.put("bench.gate", Travel.gateMenu());
       h.put("bench.stash", nro.hook.item.StashTrip.state());
+      Hashtable t = new Hashtable();
+      Travel.report(t);
+      h.put("bench.capsuleBag", String.valueOf(t.get("travel.capsuleBag")).replace(',', ' '));
       h.put("bench.hp", me.cHP + "/" + me.cHPFull);
       h.put("bench.deaths", String.valueOf(deaths));
       h.put("bench.capsules", String.valueOf(caps));
