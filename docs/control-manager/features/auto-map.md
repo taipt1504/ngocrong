@@ -16,8 +16,8 @@ Nút **"Đi tới map…"** ở tab Tài khoản, áp cho các tài khoản đan
 - Tìm theo chiều rộng nên luôn ra đường ít map nhất. Bản của mod thử mọi đường theo chiều sâu (tốn thời gian theo cấp
   số mũ) và chỉ dùng capsule để đáp xuống một map nằm trên đường đi bộ của nó.
 - Giữ đúng các luật của mod: hành tinh Cold (105–110) chỉ đi qua khi nhiệm vụ > 30 hoặc điểm đầu/cuối ở đó; không đi
-  102 → 24 ngay sau 27/28/29; tương lai vào qua NPC 38 ở map 27–29; map 84 về trạm tàu theo hành tinh; các map khoá
-  theo nhiệm vụ (84/104, 92–103, 105–110, 131–133) báo lỗi thay vì đi.
+  102 → 24 ngay sau 27/28/29; tương lai chỉ vào qua NPC Ca Lích (38; Ca Đíc 72 cũng được nhận), đứng ở một trong 27 Rừng Bamboo, 28 Rừng dương xỉ, 29 Nam Kamê: tới một trong ba map đó, không thấy NPC sau 2,5 s thì sang map kế bên; thấy thì dịch chuyển cạnh NPC, mở menu, chọn mục có chữ "tương lai" (Vũ trụ 15: "Kể Chuyện | Đi đến Tương lai | Từ chối"); xem đủ cả ba map vẫn không thấy thì dừng và báo. Server chỉ gửi Ca Lích cho nhân vật đã mở đường (Vũ trụ 15: nhiệm vụ 24 không có, 25 có), nên map 92–103 bị coi là khoá khi nhiệm vụ ≤ 24; map 84 về trạm tàu theo hành tinh; các map khoá
+  theo nhiệm vụ (84/104, 92–103 tới nhiệm vụ 24, 105–110, 131–133) báo lỗi thay vì đi.
 - Mỗi bước đi bằng bộ thực thi của mod (`XMap.goToNextMap`), cách nhau theo "delay xmap" của mod (tối thiểu 0,5 s):
   - cổng chuyển map: dịch chuyển thẳng tới cổng rồi xin chuyển map (kiểu "Dịch Chuyển" của Xmap, giống phím J/K/L của
     mod), không chạy bộ qua map;

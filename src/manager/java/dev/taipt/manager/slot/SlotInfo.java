@@ -45,6 +45,8 @@ public final class SlotInfo {
     public final Map<String, String> farm;
     /** Resources spent by manager features this session ("spend.<key>"), e.g. gem revives. */
     public final Map<String, String> spend;
+    /** Numbers for tuning the farm ("bench.*" without the prefix): fps, players, gains since entering the game. */
+    public final Map<String, String> bench;
     /** "on/stock" of the TDLT item (521): effect active, any in the bag. */
     public final String tdlt;
     public final int gems;
@@ -96,16 +98,19 @@ public final class SlotInfo {
         Map<String, String> bf = new HashMap<>();
         Map<String, String> fm = new HashMap<>();
         Map<String, String> sp = new HashMap<>();
+        Map<String, String> bn = new HashMap<>();
         for (Map.Entry<String, String> e : s.entrySet()) {
             if (e.getKey().startsWith("mod.")) m.put(e.getKey().substring(4), e.getValue());
             if (e.getKey().startsWith("buff.")) bf.put(e.getKey().substring(5), e.getValue());
             if (e.getKey().startsWith("farm.")) fm.put(e.getKey().substring(5), e.getValue());
             if (e.getKey().startsWith("spend.")) sp.put(e.getKey().substring(6), e.getValue());
+            if (e.getKey().startsWith("bench.")) bn.put(e.getKey().substring(6), e.getValue());
         }
         this.mod = Collections.unmodifiableMap(m);
         this.buff = Collections.unmodifiableMap(bf);
         this.farm = Collections.unmodifiableMap(fm);
         this.spend = Collections.unmodifiableMap(sp);
+        this.bench = Collections.unmodifiableMap(bn);
         this.modResult = str(s.get("modResult"));
         this.modKeys = str(s.get("modKeys"));
         this.skillset = str(s.get("skillset"));

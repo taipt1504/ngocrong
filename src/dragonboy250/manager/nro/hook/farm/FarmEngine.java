@@ -47,6 +47,11 @@ public final class FarmEngine {
    private static final int WAYPOINT_MARGIN_PX = 60;
    private static final int PICK_TRIES = 3;
    private static final long PICK_RETRY_MS = 1000L;
+   /**
+    * A drop not picked in this long is left (seen on Đảo Balê, Vũ trụ 15: 30-50 s on one drop that teleports never
+    * got within reach of, no attack meanwhile); it is not tried again in this map.
+    */
+   private static final long PICK_GIVE_UP_MS = 5000L;
    private static final int UNREACHABLE_CLICKS = 4;
    private static final long UNREACHABLE_MS = 30000L;
    private static final int NO_DAMAGE_FIRES = 8;
@@ -100,6 +105,9 @@ public final class FarmEngine {
    private static int pickItemId = -1;
    private static int pickTries;
    private static long pickAt;
+   private static long pickStartedAt;
+   private static final Hashtable pickSkipped = new Hashtable();
+   private static int pickSkippedMap = -1;
    private static String state = "";
 
    /** Per-mob memory: death time, last HP, when someone else last damaged it. */
@@ -530,7 +538,8 @@ public final class FarmEngine {
          if (it == null) {
             picks++;
             pickItemId = -1;
-         } else if (pickTries >= PICK_TRIES) {
+         } else if (pickTries >= PICK_TRIES || now - pickStartedAt >= PICK_GIVE_UP_MS) {
+            pickSkipped.put(new Integer(pickItemId), Boolean.TRUE);
             pickItemId = -1;
          } else {
             if (Math.abs(me.cx - it.x) <= 40 && Math.abs(me.cy - it.y) < 40) {
@@ -557,13 +566,20 @@ public final class FarmEngine {
          return false; // finish the current mob first; never pick with a full bag
       }
 
+      if (pickSkippedMap != TileMap.mapID || pickSkipped.size() > 200) {
+         pickSkippedMap = TileMap.mapID;
+         pickSkipped.clear();
+      }
+
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
          ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
-         if ((it.playerId == me.charID || it.playerId == -1) && Math.abs(me.cx - it.x) <= PICK_REACH_PX
+         if ((it.playerId == me.charID || it.playerId == -1) && !pickSkipped.containsKey(new Integer(it.itemMapID))
+            && Math.abs(me.cx - it.x) <= PICK_REACH_PX
             && Math.abs(me.cy - it.y) <= PICK_REACH_PX && !nearWaypoint(it.x, it.y)) {
             pickItemId = it.itemMapID;
             pickTries = 0;
             pickAt = 0L;
+            pickStartedAt = now;
             return true;
          }
       }

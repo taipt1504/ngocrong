@@ -11,6 +11,8 @@ import nro.mod.xmap.XMap;
 import nro.mod.xmap.XmapStep;
 import nro.model.Char;
 import nro.model.Item;
+import nro.model.Npc;
+import nro.ui.Command;
 import nro.net.Service;
 import nro.screen.GameScr;
 
@@ -38,6 +40,14 @@ public final class Travel {
    private static final int NORMAL = 193;
    /** Still in the same map after this long: walk to the exit with the mod's path finder instead of its popup click. */
    private static final long STUCK_MS = 12000L;
+   /** The gate NPC is looked for this long after entering 27/28/29 before trying the next of those maps. */
+   private static final long NPC_WAIT_MS = 2500L;
+   /**
+    * The way to the future: Ca Đíc (72; Ca Lích, 38, in older data and in the mod's table) in one of 27 Rừng Bamboo,
+    * 28 Rừng dương xỉ, 29 Nam Kamê; his menu has the option that goes there.
+    */
+   private static final short[] FUTURE_GATES = {72, 38};
+   private static final long MENU_WAIT_MS = 4000L;
 
    private static int capsuleMode = CAPSULE_SPECIAL;
    private static int normalSaveHops = 4;
@@ -53,6 +63,15 @@ public final class Travel {
    private static int stepMap = -1;
    private static long stepMapSince;
    private static boolean lastRouteCapsule;
+   /** The game's own TDLT auto-play (GameScr.isAutoPlay) as it was before the trip; held off while travelling. */
+   private static boolean autoPlayWas;
+   private static boolean autoPlayHeld;
+   private static long gateAskedAt;
+   /** Maps of 27..29 looked in without finding the gate on this trip (bit per map). */
+   private static int gateLooked;
+   private static String gateMenu = "";
+   private static int mapSeen = -1;
+   private static long mapSeenSince;
 
    private Travel() {
    }
@@ -86,6 +105,7 @@ public final class Travel {
          }
 
          target = mapId;
+         gateLooked = 0;
          startedAt = now;
          nextStepAt = 0L;
          capsuleBlocked = false;
@@ -101,6 +121,13 @@ public final class Travel {
          XMap.finish(); // one planner: ours
       }
 
+      // under TDLT the game's auto-play teleports to a mob every 20 frames and pulls us away from the exit
+      if (!autoPlayHeld) {
+         autoPlayWas = GameScr.isAutoPlay;
+         autoPlayHeld = true;
+      }
+
+      GameScr.isAutoPlay = false;
       if (capsuleOpenedAt > 0L) {
          pickCapsuleLanding(mapId, now);
          return "go";
@@ -110,14 +137,29 @@ public final class Travel {
          return "go";
       }
 
+      if (TileMap.mapID != mapSeen) {
+         mapSeen = TileMap.mapID;
+         mapSeenSince = now;
+      }
+
       nextStepAt = now + Math.max(500L, TaiptMod.xmapDelay);
       step(mapId, now);
+      if (gateLooked == 7) {
+         stop();
+         return "need:không thấy Ca Lích ở 27, 28, 29: nhân vật có thể chưa mở được đường tới tương lai";
+      }
+
       return "go";
    }
 
    public static void stop() {
       target = -1;
       capsuleOpenedAt = 0L;
+      if (autoPlayHeld) {
+         autoPlayHeld = false;
+         GameScr.isAutoPlay = autoPlayWas;
+      }
+
       if (XMap.isRunning) {
          XMap.finish();
       }
@@ -137,17 +179,38 @@ public final class Travel {
       return b.toString();
    }
 
+   /** The gate NPC's last menu, "72: a | b" (Bench). */
+   static String gateMenu() {
+      return gateMenu;
+   }
+
    public static void report(Hashtable h) {
       h.put("travel.route", routeText());
       h.put("travel.capsule", Values.ids(capsuleMaps));
+
    }
 
    private static void step(int mapId, long now) {
       Char me = Char.myCharz();
       int here = TileMap.mapID;
-      if (XMap.isFutureMap(mapId) && !XMap.isFutureMap(here) && GameScr.findNPCInMap((short)38) == null) {
-         // the future is reached through the time machine NPC of maps 27..29 (the mod's own rule)
-         go(here == 27 || here == 29 ? 28 : here == 28 ? (me.cx < TileMap.pxw / 2 ? 29 : 27) : 27);
+      if (XMap.isFutureMap(mapId) && (here == 27 || here == 28 || here == 29)) {
+         // the future is only reached through the gate NPC, who is in one of 27..29: ask him, or look in the next
+         // map (the mod's rule). Elsewhere the route already leads to these maps.
+         Npc gate = null;
+         for (int i = 0; i < FUTURE_GATES.length && gate == null; i++) {
+            gate = GameScr.findNPCInMap(FUTURE_GATES[i]);
+         }
+
+         if (gate != null) {
+            askGate(gate, now);
+         } else if (now - mapSeenSince >= NPC_WAIT_MS) {
+            // the server only sends him to characters who have opened the way (seen: task 24 had none of 27..29)
+            gateLooked |= 1 << here - 27;
+            if (gateLooked != 7) {
+               go(here != 28 ? 28 : (gateLooked & 4) == 0 ? 29 : 27); // 27 - 28 - 29 in a row
+            }
+         }
+
          return;
       }
 
@@ -167,6 +230,47 @@ public final class Travel {
       }
 
       go(p.maps[1]);
+   }
+
+   /** Opens the gate NPC's menu (next to him, as a player would) and picks the option that goes to the future. */
+   private static void askGate(Npc gate, long now) {
+      int id = gate.template.npcTemplateId;
+      if (GameCanvas.menu.showMenu && GameCanvas.menu.menuItems != null && gateAskedAt > 0L) {
+         StringBuffer seen = new StringBuffer();
+         int pick = -1;
+         for (int i = 0; i < GameCanvas.menu.menuItems.size(); i++) {
+            Command c = (Command)GameCanvas.menu.menuItems.elementAt(i);
+            String t = c.caption != null ? c.caption.replace('\n', ' ') : "";
+            seen.append(i > 0 ? " | " : "").append(t);
+            if (pick < 0 && t.toLowerCase().indexOf("tương lai") >= 0) {
+               pick = i;
+            }
+         }
+
+         gateMenu = id + ": " + seen;
+         GameCanvas.menu.showMenu = false;
+         gateAskedAt = 0L;
+         if (pick >= 0) {
+            Service.gI().confirmMenu((short)id, (byte)pick);
+            nextStepAt = now + 3000L;
+         } else {
+            nextStepAt = now + 30000L; // no such option: the snapshot shows the menu; try again later
+         }
+
+         return;
+      }
+
+      if (gateAskedAt > 0L && now - gateAskedAt < MENU_WAIT_MS) {
+         return;
+      }
+
+      if (Math.abs(Char.myCharz().cx - gate.cx) > 40) {
+         TaiptMod.teleportTo(gate.cx, gate.cy);
+      }
+
+      Char.myCharz().npcFocus = gate; // the server's menu is shown for the focused NPC
+      Service.gI().openMenu(id);
+      gateAskedAt = now;
    }
 
    /** The capsule list is open: fly to its best landing map, or close it when walking is as short. */
@@ -315,7 +419,7 @@ public final class Travel {
    /** Why the map cannot be reached yet (task progress, as the mod checks), or null. */
    static String locked(int mapId, int taskId) {
       if ((mapId == 84 || mapId == 104) && taskId <= 15
-         || mapId >= 92 && mapId <= 103 && taskId <= 21
+         || mapId >= 92 && mapId <= 103 && taskId <= 24 // Vũ trụ 15: task 24 has no Ca Lích, task 25 has
          || mapId >= 105 && mapId <= 110 && taskId <= 24
          || mapId >= 131 && mapId <= 133 && taskId <= 21) {
          return "map " + mapId + " cần làm nhiệm vụ trước";

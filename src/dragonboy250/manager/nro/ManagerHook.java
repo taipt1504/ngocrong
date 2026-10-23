@@ -6,6 +6,7 @@ import java.util.Vector;
 import nro.hook.combat.Reviver;
 import nro.hook.combat.TargetKeeper;
 import nro.hook.control.ModControl;
+import nro.hook.core.Bench;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
 import nro.hook.core.Values;
@@ -138,6 +139,7 @@ public final class ManagerHook {
          } catch (Throwable t) {
             error = "goto: " + t;
             gotoMap = -1;
+            Travel.stop();
             TripLock.release("goto");
          }
 
@@ -162,6 +164,12 @@ public final class ManagerHook {
             SellTrip.tick();
          } catch (Throwable t) {
             error = "items: " + t;
+         }
+
+         try {
+            Bench.tick();
+         } catch (Throwable t) {
+            error = "bench: " + t;
          }
 
          try {
@@ -572,6 +580,7 @@ public final class ManagerHook {
          h.put("goto", gotoState);
          h.put("mapId", String.valueOf(TileMap.mapID));
          Travel.report(h);
+         Bench.report(h);
          h.put("maps", mapList());
          h.put("skillset", FarmEngine.skillset());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
