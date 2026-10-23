@@ -261,9 +261,9 @@ final class FeatureCards extends JPanel implements Scrollable {
             if (f.timed) {
                 int buf;
                 try {
-                    buf = Integer.parseInt(values.getOrDefault(f.key + ".buf", String.valueOf(ModCatalog.DEFAULT_BUFFER_SEC)));
+                    buf = Integer.parseInt(values.getOrDefault(f.key + ".buf", String.valueOf(ModCatalog.defaultBuffer(f.key))));
                 } catch (NumberFormatException e) {
-                    buf = ModCatalog.DEFAULT_BUFFER_SEC;
+                    buf = ModCatalog.defaultBuffer(f.key);
                 }
                 JPanel bp = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
                 bp.setOpaque(false);
@@ -341,7 +341,7 @@ final class FeatureCards extends JPanel implements Scrollable {
             if (on) {
                 values.putIfAbsent(f.key, f.type == ModCatalog.Type.BOOL
                     ? (f.key.equals(c.mainKey) || f.onByDefault ? "1" : "0") : f.def);
-                if (f.timed) values.putIfAbsent(f.key + ".buf", String.valueOf(ModCatalog.DEFAULT_BUFFER_SEC));
+                if (f.timed) values.putIfAbsent(f.key + ".buf", String.valueOf(ModCatalog.defaultBuffer(f.key)));
             } else {
                 values.remove(f.key);
                 values.remove(f.key + ".buf");

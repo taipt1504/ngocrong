@@ -111,6 +111,14 @@ public final class ModCatalog {
 
     public static final int DEFAULT_BUFFER_SEC = 5;
 
+    /**
+     * The buffer of a timed feature when the group does not set one. Máy dò capsule kì bí (379): its effect lasts
+     * about 5 min after the icon's countdown ends (seen by the user on Vũ trụ 15), so it is used again 300 s later.
+     */
+    public static int defaultBuffer(String key) {
+        return key.equals("amd") ? 300 : DEFAULT_BUFFER_SEC;
+    }
+
     private static final List<Feature> ALL;
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 
@@ -341,7 +349,7 @@ public final class ModCatalog {
                 continue;
             }
             if (f.timed) {
-                String buf = values.getOrDefault(f.key + ".buf", String.valueOf(DEFAULT_BUFFER_SEC));
+                String buf = values.getOrDefault(f.key + ".buf", String.valueOf(defaultBuffer(f.key)));
                 out.addAll(Arrays.asList(f.key + ".buf", validBuffer(buf)));
             }
             out.add(f.key);

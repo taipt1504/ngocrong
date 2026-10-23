@@ -18,6 +18,8 @@ public final class BuffTimer {
    private long confirmUntil = -1L;
    private int misses;
    private boolean stopped;
+   /** The effect was seen active since the last reset: only then does its end get the buffer (a first use does not). */
+   private boolean seenActive;
    private String status = "";
 
    public BuffTimer(int itemId) {
@@ -30,6 +32,7 @@ public final class BuffTimer {
       this.confirmUntil = -1L;
       this.misses = 0;
       this.stopped = false;
+      this.seenActive = false;
       this.status = "";
    }
 
@@ -51,6 +54,7 @@ public final class BuffTimer {
       }
 
       if (remainingSec >= 0) {
+         this.seenActive = true;
          this.dueAt = -1L;
          this.confirmUntil = -1L;
          this.misses = 0;
@@ -74,7 +78,7 @@ public final class BuffTimer {
       }
 
       if (this.dueAt < 0L) {
-         this.dueAt = now + this.bufferMs + (long)(random01 * RANDOM_MS);
+         this.dueAt = now + (this.seenActive ? this.bufferMs : 0L) + (long)(random01 * RANDOM_MS);
       }
 
       if (now < this.dueAt) {

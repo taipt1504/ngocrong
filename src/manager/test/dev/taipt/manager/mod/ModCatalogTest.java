@@ -88,8 +88,11 @@ public class ModCatalogTest {
     @Test
     public void timedBuffGetsDefaultBufferWhenMissing() {
         Map<String, String> v = new LinkedHashMap<>();
-        v.put("amd", "1");
-        assertEquals(Arrays.asList("amd.buf", "5", "amd", "1"), ModCatalog.applyArgs(v));
+        v.put("acn", "1");
+        assertEquals(Arrays.asList("acn.buf", "5", "acn", "1"), ModCatalog.applyArgs(v));
+        v.clear();
+        v.put("amd", "1"); // the detector keeps working about 5 min after its icon ends
+        assertEquals(Arrays.asList("amd.buf", "300", "amd", "1"), ModCatalog.applyArgs(v));
     }
 
     @Test

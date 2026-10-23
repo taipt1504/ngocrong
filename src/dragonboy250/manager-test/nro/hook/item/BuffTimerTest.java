@@ -32,6 +32,12 @@ public class BuffTimerTest {
    }
 
    @Test
+   public void firstUseDoesNotWaitTheBuffer() {
+      BuffTimer t = timer(300000); // detector: 5 min after the icon ends, not before the first use
+      assertTrue(t.step(0, NONE, true, "", true, 0));
+   }
+
+   @Test
    public void randomPartIsAtMostThreeSeconds() {
       BuffTimer t = timer(0);
       assertFalse(t.step(0, NONE, true, "", true, 0.999));

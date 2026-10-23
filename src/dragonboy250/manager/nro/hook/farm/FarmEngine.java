@@ -123,6 +123,9 @@ public final class FarmEngine {
    private static int wastedContested;
    private static int expOrphan;
    private static int tags;
+   /** Deaths right after one of our exp-confirmed hits (likely our last hit), and Viên Capsule kì bí drops of ours. */
+   private static int lastHits;
+   private static int capDrops;
    private static long lastExpSeen = -1L;
    /** The cast waiting for its exp: when, on which mob, whether it was low (< 30 % HP) or contested then. */
    private static long expFireAt = -1L;
@@ -154,8 +157,9 @@ public final class FarmEngine {
       long otherHitAt = -1L;
       /** We damaged it since it last spawned. */
       boolean hitByUs;
-      /** An exp-confirmed hit of ours landed on this spawn. */
+      /** An exp-confirmed hit of ours landed on this spawn, and when the last one did. */
       boolean tagged;
+      long landedAt = -1L;
       /** Other players' damage since otherWindowAt, to estimate how fast they kill it. */
       long otherWindowAt = -1L;
       long otherWindowDmg;
@@ -181,6 +185,8 @@ public final class FarmEngine {
          wastedContested = 0;
          expOrphan = 0;
          tags = 0;
+         lastHits = 0;
+         capDrops = 0;
          lastExpSeen = -1L;
          expFireAt = -1L;
          ZoneHop.reset();
@@ -226,6 +232,8 @@ public final class FarmEngine {
       h.put("farm.wastedContested", String.valueOf(wastedContested));
       h.put("farm.expOrphan", String.valueOf(expOrphan));
       h.put("farm.tags", String.valueOf(tags));
+      h.put("farm.lastHits", String.valueOf(lastHits));
+      h.put("farm.capDrops", String.valueOf(capDrops));
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
       h.put("farm.hop", ZoneHop.last());
@@ -455,9 +463,12 @@ public final class FarmEngine {
          if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
             landed++;
             Track et = (Track)tracks.get(new Integer(expFireTarget));
-            if (et != null && !et.tagged) {
-               et.tagged = true;
-               tags++;
+            if (et != null) {
+               et.landedAt = now;
+               if (!et.tagged) {
+                  et.tagged = true;
+                  tags++;
+               }
             }
 
             expFireAt = -1L;
@@ -522,6 +533,10 @@ public final class FarmEngine {
                kills++; // we took part; the last hit (and the drop) may still be someone else's: see "drops"
             }
 
+            if (t.landedAt > 0L && now - t.landedAt <= 1000L) {
+               lastHits++; // died within 1 s of a hit of ours that gave exp
+            }
+
             if (m.mobId == targetId) {
                targetId = -1;
             }
@@ -572,6 +587,9 @@ public final class FarmEngine {
          if (it.playerId == me && !seenDrops.containsKey(key)) {
             seenDrops.put(key, Boolean.TRUE);
             drops++;
+            if (it.template != null && it.template.id == 380) {
+               capDrops++;
+            }
          }
       }
 

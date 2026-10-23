@@ -114,3 +114,25 @@ Phần dùng chung cho mọi mục tiêu:
 3. Viết bộ chấm điểm theo mục tiêu trong `FarmPlanner` (thuần logic, có unit test), preset `farmgoal` = tiềm năng /
    đồ rơi / chạm quái, thay cho việc bật tắt từng cờ.
 4. A/B xen kẽ theo từng mục tiêu, mỗi mục tiêu đo đúng số đo của nó.
+
+## 6. Test capsule kì bí (2026-10-23, 11:12–11:46, Vũ trụ 15)
+
+Một máy dò (379, hiệu lực 30 phút), Đảo Balê, Tàn sát v2 + TDLT + `farmhop` + `farmfast` + `farmsurvive` +
+`farmprepos`, Liên hoàn. Máy dò bật lúc 11:17:30 (lỗi chờ 300 s trước lần dùng đầu, đã sửa), đo tới 11:46.
+
+| Trong thời gian máy dò (khoảng 28 phút) | Số |
+|---|---|
+| Capsule kì bí tăng trong túi | 8 (cộng dồn các lần tăng) |
+| Quái có đòn trúng của mình (`farm.tags`) | 116 |
+| Quái chết trong 1 s sau đòn trúng của mình (`farm.lastHits`, ước lượng đòn cuối) | 105 |
+| Đồ rơi thuộc mình trên đất (`farm.drops`) | 8, không món nào là capsule |
+| Tiềm năng tăng | khoảng 7,8 M |
+
+- Capsule không rơi xuống đất: server cho thẳng vào túi (`farm.capDrops` = 0 suốt lượt).
+- 8 capsule ≈ 7,6 % số quái mình đánh đòn cuối, ≈ 6,9 % số quái mình đánh trúng. Ở lượt này hai số gần bằng nhau
+  (Liên hoàn thường hạ trọn quái mình đánh), nên **chưa phân biệt được** luật đòn cuối và luật gây sát thương; tỉ lệ
+  khoảng 7 % nằm trong khoảng 5–20 % của server lậu.
+- Từ 11:24 tới 11:33 số capsule trong túi giảm từng viên (999 → 980): có thứ đã mở capsule trong lúc test (nhóm mod
+  đặt `cskb=0`). Các lần tăng vẫn đếm được, nhưng nếu một lần mở trùng một lần nhận trong cùng 1 s thì bị đếm thiếu.
+- Để phân biệt: cần một lượt mà số quái đánh trúng lớn hơn hẳn số đòn cuối, ví dụ chế độ "chạm rồi đổi" (trúng một đòn
+  rồi sang quái khác) ở khu đông.
