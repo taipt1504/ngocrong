@@ -30,6 +30,21 @@ public final class ManagerStore {
     private static final String ACCOUNTS = "accounts.properties";
     private static final String SETTINGS = "settings.properties";
     private static final String PROFILES = "profiles.properties";
+    /** The mod group being edited and not saved yet (ModGroupsPanel), so a quit does not lose it. */
+    static final String DRAFT = "draft.properties";
+
+    /** Unsaved edits of one mod group: its values and members. */
+    public static final class Draft {
+        public final String profileId;
+        public final Map<String, String> values;
+        public final List<String> memberIds;
+
+        public Draft(String profileId, Map<String, String> values, List<String> memberIds) {
+            this.profileId = profileId;
+            this.values = values;
+            this.memberIds = memberIds;
+        }
+    }
 
     private final Path dir;
 
@@ -116,6 +131,49 @@ public final class ManagerStore {
         }
         out.putAll(values); // keys from a newer catalog are kept, not lost
         return out;
+    }
+
+    public synchronized void saveDraft(Draft d) throws IOException {
+        Properties p = new Properties();
+        p.setProperty("profile", d.profileId);
+        p.setProperty("members", String.join(",", d.memberIds));
+        for (Map.Entry<String, String> e : d.values.entrySet()) {
+            p.setProperty("value." + e.getKey(), e.getValue());
+        }
+        write(DRAFT, p);
+    }
+
+    /** @return the unsaved group edits of the last run, or null */
+    public synchronized Draft loadDraft() throws IOException {
+        Properties p = read(DRAFT);
+        String id = p.getProperty("profile", "");
+        if (id.isEmpty()) return null;
+        Map<String, String> values = new LinkedHashMap<>();
+        for (String name : p.stringPropertyNames()) {
+            if (name.startsWith("value.")) values.put(name.substring(6), p.getProperty(name));
+        }
+        List<String> members = new ArrayList<>();
+        for (String m : p.getProperty("members", "").split(",")) {
+            if (!m.isEmpty()) members.add(m);
+        }
+        return new Draft(id, sortByCatalog(values), members);
+    }
+
+    public synchronized void clearDraft() throws IOException {
+        Files.deleteIfExists(dir.resolve(DRAFT));
+    }
+
+    /** Writes a file under the folder (Backup restore), private like the others. */
+    synchronized void writeFile(String relative, byte[] data) throws IOException {
+        ensurePrivateDir();
+        Path f = dir.resolve(relative).normalize();
+        if (!f.startsWith(dir.normalize())) throw new IOException("ngoài thư mục manager: " + relative);
+        Files.createDirectories(f.getParent());
+        Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+        Files.deleteIfExists(tmp);
+        createPrivateFile(tmp);
+        Files.write(tmp, data);
+        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     /** Removes the account's own data (mod settings kept per account, MODS.md 4.3). */

@@ -41,6 +41,8 @@ final class Icons {
     static final String SHIELD = "shield";
     static final String EYE = "eye";
     static final String DRAGON_BALL = "ball";
+    static final String EXPORT = "export";
+    static final String IMPORT = "import";
 
     static final Color INK = new Color(0x3A, 0x45, 0x5C);
     static final Color ACCENT = new Color(0xE8, 0x7A, 0x1E);
@@ -180,6 +182,23 @@ final class Icons {
                 case STOP:
                     g.fill(new RoundRectangle2D.Double(4, 4, 8, 8, 2, 2));
                     break;
+                case EXPORT:
+                case IMPORT: {
+                    GeneralPath tray = new GeneralPath();
+                    tray.moveTo(2.5, 10);
+                    tray.lineTo(2.5, 13.5);
+                    tray.lineTo(13.5, 13.5);
+                    tray.lineTo(13.5, 10);
+                    g.draw(tray);
+                    g.draw(new Line2D.Double(8, 2.5, 8, 10));
+                    boolean up = kind.equals(EXPORT);
+                    GeneralPath head = new GeneralPath();
+                    head.moveTo(5, up ? 5.5 : 7);
+                    head.lineTo(8, up ? 2.5 : 10);
+                    head.lineTo(11, up ? 5.5 : 7);
+                    g.draw(head);
+                    break;
+                }
                 case GROUP:
                     g.draw(new RoundRectangle2D.Double(2.5, 2.5, 5, 5, 1.5, 1.5));
                     g.draw(new RoundRectangle2D.Double(8.5, 2.5, 5, 5, 1.5, 1.5));

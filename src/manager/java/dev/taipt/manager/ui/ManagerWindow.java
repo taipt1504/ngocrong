@@ -59,6 +59,7 @@ import dev.taipt.manager.slot.AccountSession;
 import dev.taipt.manager.slot.LoginOrchestrator;
 import dev.taipt.manager.slot.SlotController;
 import dev.taipt.manager.slot.SlotInfo;
+import dev.taipt.manager.store.Backup;
 import dev.taipt.manager.store.ManagerStore;
 
 /** The Control Manager window: account table, slot list, log. Swing thread only. */
@@ -154,6 +155,10 @@ public final class ManagerWindow extends JFrame {
         stopButton.setIcon(Icons.icon(Icons.STOP, 16));
         logoutChecked.setIcon(Icons.icon(Icons.LOGOUT, 16));
         settingsButton.setIcon(Icons.icon(Icons.SETTINGS, 16));
+        JButton exportButton = new JButton("Xuất cấu hình…", Icons.icon(Icons.EXPORT, 16));
+        JButton importButton = new JButton("Nhập cấu hình…", Icons.icon(Icons.IMPORT, 16));
+        exportButton.addActionListener(e -> exportConfig());
+        importButton.addActionListener(e -> importConfig());
 
         JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
         bar.add(add);
@@ -189,6 +194,8 @@ public final class ManagerWindow extends JFrame {
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         tools.add(new JLabel("Tìm", Icons.icon(Icons.SEARCH, 14), JLabel.LEFT));
         tools.add(search);
+        tools.add(exportButton);
+        tools.add(importButton);
         tools.add(settingsButton);
         top.add(tools, BorderLayout.EAST);
         progressPanel.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
@@ -432,6 +439,106 @@ public final class ManagerWindow extends JFrame {
         }
     }
 
+    // ---- config file (store/Backup) -----------------------------------------------------------------------------
+
+    private void exportConfig() {
+        JCheckBox withPasswords = new JCheckBox("Kèm mật khẩu tài khoản và proxy", true);
+        JLabel warn = new JLabel("<html>File chứa mật khẩu ở dạng chữ thường nếu tích ô trên. Không gửi file cho người"
+            + " khác, không đưa lên mạng.<br>Bỏ tích thì nhập ở máy khác phải gõ lại mật khẩu.</html>");
+        warn.setForeground(WAIT);
+        JPanel p = new JPanel(new BorderLayout(0, 8));
+        p.add(withPasswords, BorderLayout.NORTH);
+        p.add(warn, BorderLayout.CENTER);
+        if (JOptionPane.showConfirmDialog(this, p, "Xuất cấu hình", JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        fc.setSelectedFile(new java.io.File(System.getProperty("user.home"), "taiptdev-manager-"
+            + new java.text.SimpleDateFormat("yyyyMMdd").format(new java.util.Date()) + ".json"));
+        if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+        Path f = fc.getSelectedFile().toPath();
+        if (java.nio.file.Files.exists(f) && JOptionPane.showConfirmDialog(this, f.getFileName() + " đã có. Ghi đè?",
+            "Xuất cấu hình", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            String json = Backup.export(store, storeDir, proxies(), withPasswords.isSelected());
+            java.nio.file.Files.deleteIfExists(f);
+            try {
+                java.nio.file.Files.createFile(f, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                    java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+            } catch (UnsupportedOperationException e) {
+                java.nio.file.Files.createFile(f);
+            }
+            java.nio.file.Files.write(f, json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            ManagerLog.info("Xuất cấu hình ra " + f + (withPasswords.isSelected() ? " (có mật khẩu)." : " (không mật khẩu)."));
+        } catch (IOException | RuntimeException e) {
+            error("Không xuất được cấu hình: " + e);
+        }
+    }
+
+    private void importConfig() {
+        boolean busy = loginAll.running();
+        for (SlotInfo si : slotInfos) {
+            if (si.emu != SlotInfo.Emu.EMPTY) busy = true;
+        }
+        for (AccountSession se : sessions.values()) {
+            if (se.state == AccountSession.State.WAITING) busy = true;
+        }
+        if (busy) {
+            JOptionPane.showMessageDialog(this, "Thoát mọi tài khoản và đóng mọi slot trước khi nhập cấu hình.",
+                "Nhập cấu hình", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(System.getProperty("user.home"));
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Cấu hình Control Manager (.json)", "json"));
+        if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+        Path f = fc.getSelectedFile().toPath();
+        Backup.Contents c;
+        try {
+            c = Backup.parse(new String(java.nio.file.Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException e) {
+            error("Không đọc được " + f.getFileName() + ": " + e.getMessage());
+            return;
+        }
+        String msg = "Thay toàn bộ cấu hình hiện tại bằng file " + f.getFileName() + ":\n- " + c.accounts.size()
+            + " tài khoản, " + c.profiles.size() + " nhóm mod, " + c.proxies.size() + " proxy, " + c.files.size()
+            + " file cài đặt khác\n" + (c.passwords ? "" : "- File không có mật khẩu: tài khoản trùng id giữ mật khẩu"
+            + " hiện tại, còn lại phải nhập lại\n")
+            + "\nCấu hình hiện tại được chép vào thư mục backup trước khi thay.";
+        if (JOptionPane.showConfirmDialog(this, msg, "Nhập cấu hình", JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            Path saved = Backup.restore(c, store, storeDir, proxies());
+            ProxyManager.getInstance().setProxies(new ArrayList<>(c.proxies));
+            org.microemu.app.Config.saveProxies();
+            accounts = new ArrayList<>(store.loadAccounts());
+            profiles = new ArrayList<>(store.loadProfiles());
+            settings = store.loadSettings();
+            slots.setGameJar(settings.gameJar);
+            slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
+            slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
+            dev.taipt.manager.mod.SkillNames.init(storeDir);
+            dev.taipt.manager.store.MapNames.init(storeDir);
+            checked.clear();
+            model.fireTableDataChanged();
+            groupsPanel.discardAndReload();
+            refresh();
+            ManagerLog.info("Nhập cấu hình từ " + f + ": " + accounts.size() + " tài khoản, " + profiles.size()
+                + " nhóm mod." + (saved != null ? " Cấu hình cũ chép ở " + saved + "." : ""));
+        } catch (IOException | RuntimeException e) {
+            error("Không nhập được cấu hình: " + e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<ProxyInfo> proxies() {
+        return new ArrayList<>((List<ProxyInfo>) ProxyManager.getInstance().getProxies());
+    }
+
     private void popup(MouseEvent e) {
         if (!e.isPopupTrigger()) {
             return;
@@ -565,6 +672,31 @@ public final class ManagerWindow extends JFrame {
 
         public void applyMods(java.util.Collection<String> ids) {
             if (!ids.isEmpty()) slots.applyMods(ids);
+        }
+
+        public ManagerStore.Draft loadDraft() {
+            try {
+                return store.loadDraft();
+            } catch (IOException | RuntimeException e) {
+                ManagerLog.warn("Không đọc được thay đổi chưa lưu của nhóm mod: " + e);
+                return null;
+            }
+        }
+
+        public void saveDraft(ManagerStore.Draft draft) {
+            try {
+                store.saveDraft(draft);
+            } catch (IOException e) {
+                ManagerLog.warn("Không ghi được bản nháp nhóm mod: " + e);
+            }
+        }
+
+        public void clearDraft() {
+            try {
+                store.clearDraft();
+            } catch (IOException e) {
+                ManagerLog.warn("Không xoá được bản nháp nhóm mod: " + e);
+            }
         }
     }
 

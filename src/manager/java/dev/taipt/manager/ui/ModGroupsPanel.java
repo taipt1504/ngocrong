@@ -31,10 +31,12 @@ import dev.taipt.manager.ManagerLog;
 import dev.taipt.manager.account.Account;
 import dev.taipt.manager.mod.ModCatalog;
 import dev.taipt.manager.mod.ModProfile;
+import dev.taipt.manager.store.ManagerStore;
 
 /**
  * The "Nhóm mod" tab (MODS.md section 6): groups on the left, the selected group's features in the middle, members on
- * the right. Edits stay in the panel until "Lưu". Swing thread only.
+ * the right. Edits stay in the panel until "Lưu", with a draft on disk so a quit does not lose them (restored, still
+ * unsaved, on the next start). Swing thread only.
  */
 final class ModGroupsPanel extends JPanel {
     interface Host {
@@ -49,6 +51,13 @@ final class ModGroupsPanel extends JPanel {
         boolean inGame(String accountId);
 
         void applyMods(Collection<String> accountIds);
+
+        /** @return the unsaved edits left by the last run, or null */
+        ManagerStore.Draft loadDraft();
+
+        void saveDraft(ManagerStore.Draft draft);
+
+        void clearDraft();
     }
 
     private final Host host;
@@ -164,6 +173,26 @@ final class ModGroupsPanel extends JPanel {
             + "Item buff: dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.");
         hint.setForeground(Color.GRAY);
         add(hint, BorderLayout.SOUTH);
+        ManagerStore.Draft draft = host.loadDraft();
+        reload(draft != null ? draft.profileId : null);
+        if (draft != null && current != null && current.id.equals(draft.profileId)) {
+            values = new LinkedHashMap<>(draft.values);
+            memberIds = new LinkedHashSet<>();
+            for (Account a : host.accounts()) {
+                if (draft.memberIds.contains(a.id)) memberIds.add(a.id);
+            }
+            cards.show(values, true);
+            members.fireTableDataChanged();
+            setDirty(true);
+            dirtyLabel.setText("Có thay đổi chưa lưu (từ lần trước)");
+            ManagerLog.info("Mở lại thay đổi chưa lưu của nhóm mod " + current.name + ": bấm Lưu để giữ.");
+        }
+    }
+
+    /** The config was replaced (import): drop the working copy and show the new groups. */
+    void discardAndReload() {
+        setDirty(false);
+        current = null;
         reload(null);
     }
 
@@ -316,6 +345,11 @@ final class ModGroupsPanel extends JPanel {
 
     private void setDirty(boolean d) {
         dirty = d;
+        if (d && current != null) {
+            host.saveDraft(new ManagerStore.Draft(current.id, new LinkedHashMap<>(values), new ArrayList<>(memberIds)));
+        } else if (!d) {
+            host.clearDraft();
+        }
         dirtyLabel.setText(d ? "Có thay đổi chưa lưu" : " ");
         dirtyLabel.setForeground(new Color(170, 110, 0));
         updateButtons();
