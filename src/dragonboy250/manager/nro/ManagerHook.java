@@ -218,7 +218,8 @@ public final class ManagerHook {
 
    /**
     * Called at the top of GameCanvas.paint. A hidden slot still paints about once a second, never zero: some game
-    * logic runs inside paint (the captcha mob is cleared in MobCapcha.paint, the TDHS freeze timer in GameScr.paint).
+    * logic runs inside paint (the captcha mob is cleared in MobCapcha.paint, the TDHS freeze timer in GameScr.paint,
+    * the attack packet at the end of the cast animation).
     */
    public static boolean shouldPaint() {
       if (!hidden) {
@@ -226,7 +227,11 @@ public final class ManagerHook {
       }
 
       long now = System.currentTimeMillis();
-      if (now - lastPaint < 1000L && GameScr.gI().mobCapcha == null) {
+      // The attack packet leaves from the cast animation's paint (Char.paintCharWithSkill -> setAttack), and the
+      // skill bar paint clears paintCanNotUseSkill: a farming slot off screen paints during casts and at 10 / s.
+      Char me = Char.myCharz();
+      long gap = me != null && me.skillPaint != null ? 0L : FarmEngine.running() ? 100L : 1000L;
+      if (now - lastPaint < gap && GameScr.gI().mobCapcha == null) {
          return false;
       }
 

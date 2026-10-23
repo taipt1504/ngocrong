@@ -1,0 +1,116 @@
+# Chiến lược Tàn sát v2 + TDLT theo mục tiêu
+
+Nghiên cứu ngày 2026-10-23: client (source decompile), server (4 dòng server lậu: NroKimKan = K, nro-z = Z,
+nro-server = N, duanngohuu = D) và đo thật trên Vũ trụ 15 (`bench-dao-bale.md`). Mức bằng chứng:
+
+- **[SRC]** đọc trong client, có `file:line` (đường dẫn tính từ `src/dragonboy250/java/nro/`).
+- **[PRIV]** source server lậu; có thể khác server chính thức.
+- **[OBS]** đo trên server chính thức.
+- **[GUESS]** suy luận.
+
+## 1. Cơ chế quyết định kết quả
+
+### 1.1 Một đòn đi từ client tới server
+
+- Bấm skill → `Char.setSkillPaint` (`model/Char.java:1440`): kiểm tra hồi chiêu đúng tới ms (`:1482`), trừ KI, trừ thể
+  lực, đóng dấu `lastTimeUseThisSkill`. [SRC]
+- **Gói tấn công chỉ được gửi ở khung vẽ cuối của hoạt ảnh** (`Char.paintCharWithSkill` tăng `indexSkill`,
+  `:6595`; `setAttack` khi `indexSkill == len-1`, `:2380`). Độ trễ ra đòn → gói = (số khung − 1) × khoảng cách giữa
+  hai lần vẽ. Đòn cận chiến chọn ngẫu nhiên hoạt ảnh nên độ trễ thay đổi theo từng đòn. [SRC]
+  - Hệ quả: slot không hiện trên màn hình mà ít vẽ thì đòn tới rất muộn. Đã sửa: slot ẩn vẽ đủ khung khi đang ra đòn,
+    10 khung/s khi Tàn sát v2 chạy (`ManagerHook.shouldPaint`).
+- Một gói một mục tiêu cho mỗi lần ra đòn, kể cả Liên hoàn (chuỗi đòn chỉ là hoạt ảnh). [SRC]
+- Server: bỏ qua đòn tới sớm hơn hồi chiêu − 50 ms (không phạt); đòn cận chiến xa hơn khoảng 50 px thành trượt nhưng
+  vẫn mất hồi chiêu và thể lực; quái đã chết thì đòn bị bỏ, không mất gì. [PRIV K]
+
+### 1.2 Server trả gì
+
+| Gói | Có gì | Dùng được cho |
+|---|---|---|
+| `-9 MOB_HP` | HP mới, sát thương; **không có id người đánh** (`net/Controller.java:5499`) | HP quái, tốc độ người khác đánh |
+| `54 PLAYER_ATTACK_NPC` | id người đánh + quái, chỉ của người khác (đòn của mình không được nhận ra, `:4949`) | biết quái đang bị ai tranh |
+| `-3 PLAYER_UP_EXP` | loại + số exp, không có quái (`:5674`) | **đòn của mình trúng quái còn sống** (gán theo thời gian) |
+| `-12 NPC_DIE` | sát thương đòn cuối, danh sách đồ rơi kèm `ownerId` (`:5392`) | **đồ rơi thuộc ai** = ai đánh đòn cuối |
+| `-13 NPC_LIVE` | quái sống lại tại điểm hồi sinh, HP đầy (`:5369`) | thời điểm đua đòn đầu |
+
+### 1.3 Luật server (theo server lậu, cần xác nhận trên server chính thức)
+
+- **Đồ rơi (vàng, item, ngọc rồng, capsule kì bí) thuộc người đánh đòn cuối**, không phải người gây nhiều sát thương
+  nhất; cả 4 bản server lậu giống nhau. "Top sát thương" chỉ có ở boss. Đồ chỉ chủ nhặt được trong 15–45 s, sau đó ai
+  cũng nhặt được, biến mất sau 20–60 s. [PRIV K/Z/N/D]
+  - Khác với điều bạn mô tả ("dame cao nhất mới nhặt được"): cần test ở mục 4 để biết server chính thức theo luật nào.
+    Số liệu đã có phù hợp với luật đòn cuối: khu đông, 0–1 món rơi thuộc mình mỗi 5 phút. [OBS]
+- **Viên Capsule kì bí (380): mỗi lần mình hạ quái ở map Tương lai khi máy dò đang bật, 5–20 % ra 1 viên**, thuộc
+  người hạ. Không theo số quái gây sát thương. [PRIV K/Z/N/D] Cũng cần test (mục 4).
+- **Tiềm năng / sức mạnh: tính theo từng đòn trúng**, theo sát thương đã cắt bằng HP còn lại (đánh thừa không được
+  gì, đòn cuối không thưởng thêm); đòn tới khi quái đã chết không được gì. K tính theo phần trăm HP quái (số nguyên),
+  nên đòn gây < 1 % HP quái gần như không có tiềm năng. Trí tuệ cộng cố định mỗi đòn (có lợi cho skill nhanh).
+  [PRIV] Đã thấy trên server chính thức: 74–84 % đòn không có exp. [OBS]
+- Quái thường không tăng HP theo số người; mỗi khu tối đa khoảng 15 người, 10 khu; quái hồi sinh khoảng 5,7 s ở Đảo
+  Balê. [PRIV, OBS]
+- Server lậu không chặn tốc độ đánh, dịch chuyển hay số gói; server chính thức có captcha, giới hạn IP, khoá tài khoản
+  không báo trước. [PRIV, cộng đồng]
+
+## 2. Một bộ lập kế hoạch, nhiều mục tiêu
+
+Mọi mục tiêu đều cần cùng một thứ: **đòn của mình phải tới server khi quái còn sống**. Khác nhau ở chỗ đòn nào có giá
+trị. Bộ lập kế hoạch chấm điểm từng quái theo giá trị kỳ vọng trên mỗi giây:
+
+```
+điểm(quái) = Σ trọng_số(mục tiêu) × giá_trị(mục tiêu, quái) × P(đòn tới khi còn sống) / thời_gian(tới + ra đòn)
+```
+
+Các đại lượng ước lượng mỗi khung từ dữ liệu client có:
+
+| Đại lượng | Cách ước lượng |
+|---|---|
+| Độ trễ của mình L | thời gian chờ dịch chuyển còn lại + số khung hoạt ảnh × khoảng vẽ + RTT (đo: từ ra đòn tới `-3`) |
+| Thời gian sống còn lại T | HP còn / tốc độ người khác đánh (từ `-9` không phải của mình, 2 s gần nhất) |
+| P(đòn tới khi còn sống) | ≈ 1 khi T ≫ L; ≈ 0 khi T < L |
+| P(mình đánh đòn cuối) | HP còn ≤ sát thương một đòn của mình và T > L: ra đòn kết liễu; quái không ai tranh: cao |
+| Giá trị tiềm năng của một đòn | min(sát thương mình, HP còn) / HP tối đa |
+
+Trọng số theo mục tiêu (preset trong nhóm mod):
+
+| Mục tiêu | Giá trị chính | Hành vi |
+|---|---|---|
+| **Up tiềm năng / sức mạnh** | đòn trúng × % HP mỗi đòn | Đánh quái còn nhiều HP, không ai tranh hoặc ít người đánh; bỏ quái sắp chết; không cần đòn cuối; skill sát thương/giây cao nhất (Namek: Liên hoàn). |
+| **Up vàng / item / capsule kì bí (luật đòn cuối)** | số quái mình hạ | Ưu tiên quái **không ai tranh** và hạ trọn; với quái đang bị tranh: chỉ ra đòn khi một đòn của mình kết liễu được (HP ≤ sát thương mình) và kịp tới trước; đứng sẵn ở điểm hồi sinh; nhặt đồ của mình trước khi hết thời gian riêng (15–45 s). |
+| **Dò capsule (nếu server chính thức tính theo quái gây sát thương)** | số quái khác nhau có đòn trúng | Mỗi quái chỉ cần 1 đòn trúng rồi chuyển sang quái chưa trúng; ưu tiên quái mới hồi sinh. |
+
+Phần dùng chung cho mọi mục tiêu:
+
+- **Giảm độ trễ (trong cơ chế của client)**: vẽ đủ khung khi ra đòn; quyết định ngay khi quái hồi sinh (`farmfast`);
+  đứng sẵn ở điểm hồi sinh trước khoảng 0,7 s (`farmprepos`, TDLT); không ra đòn sớm hơn hồi chiêu.
+- **Bỏ đòn chắc chắn phí**: quái sẽ chết trước khi đòn tới (`farmsurvive`).
+- **Chọn khu**: số người trong khu là yếu tố lớn nhất (khu đông 2,6 quái/phút, khu vắng + tự đổi khu 11,1 quái/phút
+  [OBS]). `farmhop` đổi khu theo độ rảnh; nên đổi theo đúng số đo của mục tiêu (tiềm năng/phút, quái hạ/phút).
+- **Không làm**: gói tấn công nhiều mục tiêu (client gốc luôn 1 mục tiêu), ra đòn sớm hơn hồi chiêu, gửi gói khi hoạt
+  ảnh chưa xong. Đều là gói / nhịp mà client gốc không bao giờ gửi.
+
+## 3. Số đo cho từng mục tiêu
+
+| Số đo | Nguồn | Mục tiêu |
+|---|---|---|
+| tiềm năng/phút | `cTiemNang` | up tiềm năng |
+| `farm.landed`, `farm.wasted` | `-3` trong 0,8 s sau đòn | mọi mục tiêu |
+| `farm.drops` (đồ rơi thuộc mình) = số quái mình hạ | `ownerId` trong `-12` | vàng, item, capsule |
+| vàng nhặt/phút, item nhặt | túi đồ, `-20` | vàng, item |
+| `farm.tags` | `-3` theo quái | dò capsule (nếu theo quái gây sát thương) |
+| capsule 380 thêm vào túi | `bench.capsuleGain` | dò capsule |
+
+## 4. Test để chốt luật của server chính thức
+
+1. **Capsule kì bí:** một phiên máy dò ở Đảo Balê, ghi song song số quái mình hạ (`farm.drops`), số quái có đòn trúng
+   (`farm.tags`) và số capsule nhận được. Capsule tỉ lệ với số quái mình hạ ⇒ luật đòn cuối; tỉ lệ với số quái trúng
+   ⇒ luật gây sát thương.
+2. **Chủ đồ rơi:** hai tài khoản của mình cùng khu; A đánh một con tới khoảng 90 % HP, B đánh đòn cuối; xem `ownerId`.
+3. **Tiềm năng theo map:** so tiềm năng trên mỗi % HP ở map Tương lai và map thường cùng cấp quái.
+
+## 5. Thứ tự làm
+
+1. Thêm số đo còn thiếu: đồ rơi của mình (đã có `farm.drops`), vàng nhặt, độ trễ đo được (ra đòn → `-3`).
+2. Chạy test mục 4.1 (cần bật máy dò: tiêu 1 máy dò, cần bạn đồng ý).
+3. Viết bộ chấm điểm theo mục tiêu trong `FarmPlanner` (thuần logic, có unit test), preset `farmgoal` = tiềm năng /
+   đồ rơi / chạm quái, thay cho việc bật tắt từng cờ.
+4. A/B xen kẽ theo từng mục tiêu, mỗi mục tiêu đo đúng số đo của nó.
