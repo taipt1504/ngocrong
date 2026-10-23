@@ -253,3 +253,43 @@ có số đậu nên chưa biết vì sao không ăn đậu.
 - Dưới 30 % HP mà không ăn được đậu (hết đậu, hoặc vẫn dưới 20 % sau 12 s): ngừng đánh, đứng ở điểm xa mọi quái
   (`FarmPlanner.restPoint`) tới khi HP ≥ 80 % (`farm.state` = `rest:N%`).
 - Số đậu trong túi trong benchmark (`bench.beans`); trace từng đòn khi bật `-Dnro.farmtrace=true`.
+
+## 11. Benchmark tiếp (2026-10-24, 00:13–02:08, Vũ trụ 15, Đảo Balê, tg 90)
+
+### 11.1 `farmhop` theo exp (bản 2 bucket)
+
+Vào khu 0 (12 người, trúng 9/71 lần hồi sinh, 344 k/phút exp) → sang khu 2 sau 1 phút, rồi ở lại cả 10 phút (trúng
+khoảng 40 % lần hồi sinh, khoảng 1 M/phút exp = 0,5 M/phút tiềm năng). Không còn đổi khu thừa như bản đầu. Lượt
+01:49: khu 1 → 16 → 4 → 16 rồi ở lại khu 16.
+
+### 11.2 Đấm Demon và Liên hoàn (khu 2, 3 cặp)
+
+| Cặp | Đấm Demon (2) | Liên hoàn (17) |
+|---|---|---|
+| 1 | 668 k | 675 k |
+| 2 | 446 k | 532 k |
+| 3 | 318 k | 437 k |
+
+Liên hoàn thắng cả 3 cặp ở đây; ở mục 10.3 Đấm Demon nhỉnh hơn. Kết luận: **ngang nhau**, giữ Liên hoàn.
+
+### 11.3 Khoảng cách giữa 2 lần dịch chuyển (`farmtelegap`, khu 16, 6 đoạn xen kẽ)
+
+| `farmtelegap` | Tiềm năng/phút (2 đoạn) | Tổng | Lần hồi sinh mình ra đòn | Lần hồi sinh mình trúng |
+|---|---|---|---|---|
+| 800 ms | 355 k, 561 k | **458 k** | 65 % | 40 % |
+| 400 ms | 659 k, 575 k | **617 k** | 69 % | 46 % |
+| 200 ms | 503 k, 556 k | **529 k** | 71 % | 45 % |
+
+- 400 ms hơn 800 ms ở cả 2 cặp (+35 % tổng, phần lớn ở cặp đầu); 200 ms không hơn 400 ms.
+- Quái sống trung vị khoảng 590 ms sau khi hồi sinh ở khu 2: chờ 800 ms giữa 2 lần dịch chuyển làm lỡ nhiều quái. Ở
+  lượt 00:13, 42 % lần hồi sinh mình không ra đòn.
+- Vòng TDLT của game dịch chuyển tối đa mỗi 20 khung: 800 ms ở tg 60, 200 ms ở tg 90. `farmtelegap` < 800 được đánh
+  dấu ngoài cơ chế; khi đã dùng tg 90 thì 400 ms vẫn chậm hơn vòng của game ở tốc độ đó. Chưa đổi mặc định.
+
+### 11.4 Sự cố
+
+- 00:42–01:07 và 01:28–01:49: server báo "Hệ thống đang quá tải", rồi "Máy chủ tắt hoặc mất sóng"; tự đăng nhập lại
+  mỗi 30 s cho tới khi vào được.
+- Lượt 00:42 (vào game lúc 01:07 sau khi slot bị đóng và nạp lại): Tàn sát không chạy suốt 20 phút (`farm.*` rỗng)
+  dù manager báo đã áp nhóm mod. Lượt sau vào bình thường thì chạy đúng; chưa tái hiện được. Driver giờ ghi thêm
+  `hook.pending`, `hook.seq`, `hook.error`, `hook.modResult` mỗi dòng benchmark.
