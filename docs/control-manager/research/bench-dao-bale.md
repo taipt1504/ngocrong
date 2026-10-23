@@ -42,3 +42,25 @@ Hai cột khác nhau cả khu lẫn nhóm mod, nên không so trực tiếp đư
 - Thêm chỉ số: sát thương mình gây mỗi phút, số quái mình gây đòn cuối.
 - Mỗi lượt chỉ đổi một biến, cùng khu: (a) mặc định, (b) `farmcontest`, (c) Liên hoàn, (d) `farmfreeze`.
 - Chạy bản đã sửa lỗi kẹt nhặt đồ.
+
+## Lượt 2: A/B theo khu và tuỳ chọn (cùng ngày, 08:36–09:08)
+
+Một phiên đăng nhập, 6 trường hợp nối tiếp, mỗi trường hợp khoảng 5 phút, đều có TDLT, dịch chuyển, Liên hoàn (trừ C),
+bản đã sửa lỗi kẹt nhặt đồ. "Quái/phút" là quái mình gây sát thương rồi chết.
+
+| Trường hợp | Quái/phút | Sát thương/phút | Sức mạnh tăng | Rảnh TB | Người/khu |
+|---|---|---|---|---|---|
+| UC1 khu đông (khu 18, ở lại) | 2,6 | 0,49 M | 69 k | 81 % | 6,1 |
+| UC2 khu vắng nhất một lần (khu 4) | 7,4 | 1,53 M | 374 k | 69 % | 5,3 |
+| UC3 tự đổi khu `farmhop` (4 → 3 sau 40 s, rảnh 80 %) | 11,1 | 2,20 M | 616 k | 62 % | 4,9 |
+| B: + `farmcontest` | 18,2 | 3,19 M | 1 078 k | 53 % | 4,9 |
+| C: tự chọn skill (không Liên hoàn) | 19,7 | 3,51 M | 1 184 k | 50 % | 4,7 |
+| D: + `farmfreeze` | 16,6 | 2,98 M | 1 049 k | 55 % | 4,6 |
+
+- `farmhop` chạy đúng: đổi khu một lần rồi ở lại khu 3 (không có khu nào vắng hơn ≥ 2 người).
+- Đòn cuối (đồ rơi của mình): 0–1 mỗi trường hợp.
+- D không thấy lần đóng băng nào trong các lần lấy mẫu (có thể nhân vật không có skill đóng băng trên thanh).
+- **Nhiễu theo thời gian:** số quái tăng dần đúng theo thứ tự chạy, số người trong khu giảm dần. B, C, D chạy cùng khu 3
+  liền nhau và chênh nhau trong khoảng ±10 %, không đủ để kết luận `farmcontest`, Liên hoàn hay `farmfreeze` tốt hơn.
+  UC1 → UC3 thì chênh nhiều lần (2,6 → 11,1 quái/phút), khớp với số người và độ rảnh: chọn khu là yếu tố lớn nhất.
+- Lượt sau nên chạy xen kẽ (ví dụ C, B, C, B, mỗi đoạn 3 phút, cùng khu) để tách ảnh hưởng thời gian.
