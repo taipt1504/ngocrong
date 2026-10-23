@@ -158,3 +158,27 @@ Capsule trong túi đã cất vào rương trước (còn 2 viên). Một máy d
   capsule) để kết luận.
 - Tỉ lệ capsule / quái mình hạ: lượt 6 khoảng 7 %, lượt này khoảng 12 % (3/25); cả hai trong khoảng 5–20 % của server
   lậu.
+
+## 8. Độ trễ của một đòn và tốc độ game (2026-10-23, 15:15–15:27)
+
+Luật (người dùng xác nhận): **đòn gây sát thương trúng quái còn sống** thì khi quái chết có khả năng ra capsule kì bí, và
+đòn đó cho tiềm năng / sức mạnh. Mục tiêu chung của mọi kiểu up: nhiều đòn trúng nhất, trên nhiều quái nhất.
+
+Đo trên Đảo Balê (khu 3–4, 3–6 người, có boss Thỏ đại ca từ 15:22), Liên hoàn, TDLT, `farmfast/survive/prepos/hop`:
+
+| Đoạn (trung vị) | Tốc game mặc định (`tg` 60, khung 40 ms, 23 FPS) | `tg` 90 (khung 10 ms, 82–85 FPS) |
+|---|---|---|
+| Ra đòn → gói tấn công (`farm.castMs`) | **528–600 ms** | **150–168 ms** |
+| Gói → exp (`farm.rttMs`) | 137 ms | 79–137 ms |
+| Quái hồi sinh → ra đòn (`farm.reactMs`) | 44–45 ms | 12–45 ms |
+
+- Phần lớn độ trễ nằm ở **hoạt ảnh ra đòn**: gói tấn công chỉ đi ở khung cuối của hoạt ảnh (khoảng 13 khung với Liên
+  hoàn). Tăng tốc game (`tg`) giảm khoảng 400 ms mỗi đòn, lớn hơn mọi thứ khác đo được; phản ứng khi quái hồi sinh đã
+  nhanh (< 50 ms).
+- Số đòn trúng / phút trong lượt này quá ít và nhiễu (boss, khu đông) để so A/B/C; cần lượt khác.
+- Nhân vật chết lúc 15:27 vì boss Thỏ đại ca (hồi sinh bằng ngọc tắt) → thêm: `farmhop` rời khu ngay khi có boss.
+
+Thay đổi theo số đo:
+- `farmsurvive` dùng độ trễ đo được (castMs + rttMs) thay vì 600 ms cố định.
+- `farmhop`: có boss trong khu thì sang khu khác ngay (không chờ 40 s, không cần khu vắng hơn).
+- `farmtelegap`: khoảng cách giữa 2 lần dịch chuyển (mặc định 800 ms như vòng TDLT của game).

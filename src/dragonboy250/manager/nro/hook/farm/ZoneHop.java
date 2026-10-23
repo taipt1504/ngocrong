@@ -99,8 +99,12 @@ final class ZoneHop {
       aliveSeenAt = now;
    }
 
-   /** @return true when a move to another zone was started */
-   static boolean tick(long now, boolean on) {
+   /**
+    * @param boss the name of a boss in the zone, or null: leave at once for any other zone (seen on Đảo Balê,
+    *             Vũ trụ 15: Thỏ đại ca killed the farming character in under 30 s)
+    * @return true when a move to another zone was started
+    */
+   static boolean tick(long now, boolean on, String boss) {
       if (TileMap.mapID != map || TileMap.zoneID != zone) {
          if (TileMap.mapID == map && zone >= 0) {
             leftAt.put(new Integer(zone), new Long(now));
@@ -126,12 +130,13 @@ final class ZoneHop {
       }
 
       int idle = idlePercent(now);
-      if (idle >= LIST_PERCENT && now - listAskedAt >= LIST_EVERY_MS && now - listGotAt >= LIST_EVERY_MS) {
+      if ((boss != null || idle >= LIST_PERCENT) && now - listAskedAt >= LIST_EVERY_MS && now - listGotAt >= LIST_EVERY_MS) {
          Service.gI().openUIZone(); // silent: only fills GameScr.zones
          listAskedAt = now;
       }
 
-      if (idle < HOP_PERCENT || now - zoneSince < MIN_STAY_MS || now - listGotAt > LIST_FRESH_MS || g.zones == null) {
+      if (boss == null && (idle < HOP_PERCENT || now - zoneSince < MIN_STAY_MS) || now - listGotAt > LIST_FRESH_MS
+         || g.zones == null) {
          return false;
       }
 
@@ -146,14 +151,16 @@ final class ZoneHop {
       }
 
       boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
-      int z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt, dead ? Integer.MIN_VALUE : MIN_GAIN);
+      int z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt,
+         dead || boss != null ? Integer.MIN_VALUE : MIN_GAIN);
       if (z < 0) {
          last = "ở lại (không khu nào vắng hơn " + MIN_GAIN + " người)";
          zoneSince = now; // judge again after another stay instead of every decision
          return false;
       }
 
-      last = "khu " + TileMap.zoneID + " → " + z + (dead ? " (không còn quái sống)" : " (rảnh " + idle + " %)");
+      last = "khu " + TileMap.zoneID + " → " + z
+         + (boss != null ? " (boss " + boss + ")" : dead ? " (không còn quái sống)" : " (rảnh " + idle + " %)");
       hops++;
       ZoneKeeper.join(z);
       return true;

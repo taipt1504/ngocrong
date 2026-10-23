@@ -329,7 +329,7 @@ public final class FarmEngine {
          return;
       }
 
-      if (ZoneHop.tick(now, hopZone)) {
+      if (ZoneHop.tick(now, hopZone, hopZone ? bossInZone() : null)) {
          state = "zone:" + ZoneKeeper.state();
          return;
       }
@@ -475,7 +475,10 @@ public final class FarmEngine {
       p.survive = survive;
       p.teleport = teleporting();
       p.tagMode = tagMode;
-      p.landLeadMs = LAND_LEAD_MS + (teleporting() ? Math.max(0L, teleGapMs - (System.currentTimeMillis() - lastTeleport)) : 0L);
+      long cast = median(castSamples, castCount);
+      long rtt = median(rttSamples, rttCount);
+      // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
+      p.landLeadMs = (cast > 0L && rtt > 0L ? cast + rtt : LAND_LEAD_MS) + (teleporting() ? Math.max(0L, teleGapMs - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
    }
 
@@ -644,6 +647,19 @@ public final class FarmEngine {
       if (seenDrops.size() > 500) {
          seenDrops.clear();
       }
+   }
+
+   /** A boss (named non-player char that is not a pet) in the zone, or null. */
+   private static String bossInZone() {
+      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+         Char c = (Char)GameScr.vCharInMap.elementAt(i);
+         if (c != null && c.charID <= 0 && !c.isPet && !c.isMiniPet && c.cName != null && c.cName.trim().length() > 0
+            && c.cName.charAt(0) != '$' && c.cName.charAt(0) != '#' && !c.cName.startsWith("Đệ tử")) {
+            return c.cName.trim();
+         }
+      }
+
+      return null;
    }
 
    private static void countWasted() {
