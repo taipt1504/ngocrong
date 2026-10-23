@@ -33,17 +33,17 @@ public final class StashTrip {
    private static String step = "IDLE";
    private static long stepAt;
    private static String state = "";
-   private static int moved;
    private static int pendingIndex = -1;
    private static int pendingQty;
    private static long lastMoveAt;
+   /** Items of the listed ids in the bag when the chest opened: the result is how many left the bag. */
+   private static int countAtOpen = -1;
 
    private StashTrip() {
    }
 
    public static void start(String itemIds) {
       ids = Values.parseIds(itemIds);
-      moved = 0;
       pendingIndex = -1;
       if (ids.length == 0) {
          state = "need:không có id item";
@@ -115,6 +115,7 @@ public final class StashTrip {
 
       if (step.equals("OPEN")) {
          if (boxOpen()) {
+            countAtOpen = countWanted(me.arrItemBag);
             go("MOVE");
             return;
          }
@@ -147,11 +148,10 @@ public final class StashTrip {
             Item it = bag != null && pendingIndex < bag.length ? bag[pendingIndex] : null;
             boolean done = it == null || !wanted(it) || it.quantity != pendingQty;
             if (!done) {
-               if (now - lastMoveAt > STEP_TIMEOUT_MS) end("ok:" + moved + " (rương không nhận thêm)");
+               if (now - lastMoveAt > STEP_TIMEOUT_MS) end(result(bag) + " (rương không nhận thêm)");
                return;
             }
 
-            moved++;
             pendingIndex = -1;
          }
 
@@ -170,8 +170,22 @@ public final class StashTrip {
             }
          }
 
-         end("ok:" + moved);
+         end(result(bag));
       }
+   }
+
+   /** "ok:N/M": N items moved to the chest out of M in the bag (the server may merge or reorder stacks). */
+   private static String result(Item[] bag) {
+      return "ok:" + Math.max(0, countAtOpen - countWanted(bag)) + "/" + countAtOpen;
+   }
+
+   private static int countWanted(Item[] bag) {
+      int n = 0;
+      for (int i = 0; bag != null && i < bag.length; i++) {
+         if (bag[i] != null && wanted(bag[i])) n += Math.max(1, bag[i].quantity);
+      }
+
+      return n;
    }
 
    private static boolean wanted(Item it) {
