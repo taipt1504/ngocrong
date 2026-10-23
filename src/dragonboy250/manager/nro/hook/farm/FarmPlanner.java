@@ -24,6 +24,8 @@ public final class FarmPlanner {
       public boolean superMob;
       /** Another player hit it in the last seconds: its drop would likely not be ours. */
       public boolean contested;
+      /** When other players will have killed it at their current damage rate (ms from now), or -1 when unknown. */
+      public long lifeMs = -1L;
 
       public MobView(int id, int x, int y, long hp, long maxHp, boolean alive) {
          this.id = id;
@@ -50,6 +52,11 @@ public final class FarmPlanner {
       public int radius = -1;
       public int centerX;
       public int centerY;
+      /** Leave mobs that die (lifeMs) before our hit can land: travel + landLeadMs. */
+      public boolean survive;
+      public long landLeadMs = 600L;
+      /** Under TDLT we teleport: no walking time before the hit. */
+      public boolean teleport;
    }
 
    private FarmPlanner() {
@@ -101,7 +108,7 @@ public final class FarmPlanner {
       boolean anyFree = false;
       for (int i = 0; i < mobs.size(); i++) {
          MobView m = (MobView)mobs.elementAt(i);
-         if (m.alive && m.hp > 0L && eligible(m, p)) {
+         if (m.alive && m.hp > 0L && eligible(m, p) && !diesFirst(m, myX, myY, p)) {
             if (m.id == currentId) {
                return m.id;
             }
@@ -171,6 +178,16 @@ public final class FarmPlanner {
       }
 
       return ((MobView)live.elementAt(best)).id;
+   }
+
+   /** survive: other players will have killed m before a hit we decide on now reaches the server. */
+   static boolean diesFirst(MobView m, int myX, int myY, Params p) {
+      if (!p.survive || m.lifeMs < 0L) {
+         return false;
+      }
+
+      int[] s = standPoint(m, myX, p.dx);
+      return m.lifeMs < p.landLeadMs + (p.teleport ? 0L : travelMs(myX, myY, s[0], s[1], p.speed));
    }
 
    /** Nothing to attack: the eligible dead mob that comes back first, to wait next to it; null when unknown. */

@@ -100,4 +100,22 @@ public class FarmPlannerTest {
       p.dmgPerHit = -1;
       assertEquals(3 * 500, FarmPlanner.killMs(mob(1, 0, 10), p));
    }
+
+   @Test
+   public void surviveSkipsMobsOthersKillBeforeOurHitLands() {
+      FarmPlanner.Params p = params();
+      p.survive = true;
+      p.teleport = true;
+      p.landLeadMs = 600L;
+      FarmPlanner.MobView dying = mob(1, 10, 1000);
+      dying.lifeMs = 300L; // others finish it in 0.3 s
+      FarmPlanner.MobView fresh = mob(2, 400, 1000);
+      assertEquals(2, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
+      assertEquals(2, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, 1, p)); // even the current target
+      dying.lifeMs = 5000L;
+      assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
+      p.survive = false;
+      dying.lifeMs = 300L;
+      assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
+   }
 }

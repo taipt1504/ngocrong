@@ -192,6 +192,12 @@ public final class ModCatalog {
         }
         l.add(on(bool("farmzone", "Đánh quái", "Tàn sát v2: sang khu vắng nhất", Tier.SAFE, false,
             "Khi bắt đầu và mỗi lần sang map; mở danh sách khu rồi gửi 1 yêu cầu, cách nhau ≥ 10 s như người chơi")));
+        l.add(bool("farmfast", "Đánh quái", "Tàn sát v2: phản ứng ngay khi quái hồi sinh", Tier.SAFE, false,
+            "Quyết định ngay khung hình quái sống lại thay vì đợi nhịp 150 ms: đòn đầu vào quái mới là cuộc đua"));
+        l.add(bool("farmsurvive", "Đánh quái", "Tàn sát v2: bỏ quái sắp chết dưới tay người khác", Tier.SAFE, false,
+            "Ước lượng tốc độ người khác đánh (2 s gần nhất); quái chết trước khi đòn của mình tới server thì bỏ"));
+        l.add(bool("farmprepos", "Đánh quái", "Tàn sát v2: đứng sẵn chỗ quái sắp hồi sinh (TDLT)", Tier.SAFE, false,
+            "Có TDLT: dịch chuyển tới chỗ quái hồi sinh khoảng 0,7 s trước giờ dự đoán, vẫn cách lần dịch chuyển trước ≥ 0,8 s"));
         l.add(bool("farmhop", "Đánh quái", "Tàn sát v2: tự đổi khu khi hết quái", Tier.SAFE, false,
             "30 s gần nhất ≥ 60 % thời gian không có quái để đánh: sang khu ít người nhất (ít hơn ≥ 2), ở mỗi khu ≥ 40 s, "
                 + "không quay lại khu vừa rời trong 3 phút; danh sách khu đọc ngầm khi rảnh ≥ 30 %"));
@@ -273,7 +279,7 @@ public final class ModCatalog {
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
-            "farm", "farmzone", "farmhop", "farmtele", "farmsuper", "farmcontest", "farmfreeze", "farmskill0", "farmskill1",
+            "farm", "farmzone", "farmhop", "farmfast", "farmsurvive", "farmprepos", "farmtele", "farmsuper", "farmcontest", "farmfreeze", "farmskill0", "farmskill1",
             "farmskill2", "kts"),
         new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
             "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),

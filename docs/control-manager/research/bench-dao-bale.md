@@ -32,10 +32,11 @@ Hai cột khác nhau cả khu lẫn nhóm mod, nên không so trực tiếp đư
 2. **Kẹt nhặt đồ:** một món rơi mà dịch chuyển không tới được trong tầm nhặt bị thử mãi (30–50 s một món, không đánh
    gì trong lúc đó), khoảng 18 % thời gian của lượt. Đã sửa: bỏ món đó sau 5 s và không thử lại trong map
    (`FarmEngine.PICK_GIVE_UP_MS`).
-3. **"Quái hạ" là số quái mình đã gây sát thương rồi chết** (`FarmEngine`: `hitByUs`, đòn cuối có thể của người
-   khác), tức đúng con số quyết định số capsule. Khu đông có 3 phút thêm 18 quái như vậy mà sức mạnh không tăng; khu
-   vắng sức mạnh tăng theo đợt (một lần +580 k). Chưa rõ server cộng sức mạnh theo đợt hay theo phần sát thương; cần
-   thêm số sát thương mình gây để so.
+3. **"Quái hạ" và "sát thương" bị thổi phồng:** FarmEngine coi mọi lần HP quái giảm trong 1,5 s sau đòn của mình là
+   đòn của mình, nên ở khu đông đòn của người khác cũng được tính. Sức mạnh / tiềm năng (server chỉ cộng cho đòn tới
+   khi quái còn sống) là cột đáng tin. Khu đông có 3 phút "hạ" thêm 18 quái mà sức mạnh không tăng: nhân vật chưa max
+   sức mạnh, nên rất có thể đòn của mình tới server khi quái đã chết, và những đòn đó cũng không được tính khi dò
+   capsule. Từ lượt 3 có số đo theo exp: `farm.landed` / `farm.wasted` / `farm.tags`.
 
 ## Lượt đo tiếp theo đề xuất
 
@@ -46,7 +47,8 @@ Hai cột khác nhau cả khu lẫn nhóm mod, nên không so trực tiếp đư
 ## Lượt 2: A/B theo khu và tuỳ chọn (cùng ngày, 08:36–09:08)
 
 Một phiên đăng nhập, 6 trường hợp nối tiếp, mỗi trường hợp khoảng 5 phút, đều có TDLT, dịch chuyển, Liên hoàn (trừ C),
-bản đã sửa lỗi kẹt nhặt đồ. "Quái/phút" là quái mình gây sát thương rồi chết.
+bản đã sửa lỗi kẹt nhặt đồ. "Quái/phút" và "Sát thương/phút" bị thổi phồng (xem nhận xét 3 ở trên); cột sức mạnh
+là cột đáng tin.
 
 | Trường hợp | Quái/phút | Sát thương/phút | Sức mạnh tăng | Rảnh TB | Người/khu |
 |---|---|---|---|---|---|
@@ -64,3 +66,28 @@ bản đã sửa lỗi kẹt nhặt đồ. "Quái/phút" là quái mình gây s�
   liền nhau và chênh nhau trong khoảng ±10 %, không đủ để kết luận `farmcontest`, Liên hoàn hay `farmfreeze` tốt hơn.
   UC1 → UC3 thì chênh nhiều lần (2,6 → 11,1 quái/phút), khớp với số người và độ rảnh: chọn khu là yếu tố lớn nhất.
 - Lượt sau nên chạy xen kẽ (ví dụ C, B, C, B, mỗi đoạn 3 phút, cùng khu) để tách ảnh hưởng thời gian.
+
+## Lượt 3: đòn trúng thật và chiến thuật mới (09:20–09:41)
+
+Số đo theo exp: một đòn tính là trúng (`landed`) khi tiềm năng / sức mạnh tăng trong 0,8 s sau đòn (server gửi
+`PLAYER_UP_EXP` cho đòn tới khi quái còn sống); `wasted` là đòn không có exp; `tags` là số quái khác nhau có ít nhất
+một đòn trúng. Một phiên, khu vắng + `farmhop` + Liên hoàn, xen kẽ A (như cũ) và B (`farmfast` + `farmsurvive` +
+`farmprepos`), mỗi đoạn khoảng 2,8 phút. Thể lực luôn khoảng 9 950, không phải nguyên nhân.
+
+| Đoạn | Khu | Quái trúng/phút (tags) | Đòn trúng/phút | Đòn phí/phút | Tiềm năng/phút |
+|---|---|---|---|---|---|
+| A1 | 5 | 6,8 | 7,1 | 45,0 | 421 k |
+| B1 | 5 | 17,3 | 18,7 | 38,5 | 1 192 k |
+| A2 | 5 | 11,3 | 11,3 | 45,5 | 734 k |
+| B2 | 5 → 3 (`farmhop`) | 10,2 | 10,9 | 37,1 | 791 k |
+| A3 | 3 | 8,5 | 9,9 | 54,7 | 652 k |
+| B3 | 3 | 7,8 | 8,5 | 35,6 | 597 k |
+| **Tổng A** | | **8,9** | 9,5 | 48,5 | **606 k** |
+| **Tổng B** | | **11,8** | 12,7 | 37,1 | **860 k** |
+
+- Đòn phí rất nhiều: A chỉ 16 % số đòn có exp, B 26 %. Đòn phí khi quái < 30 % HP: A 77, B 55; khi quái đang bị người
+  khác đánh: A 30, B 7 (`farmsurvive` bỏ được phần lớn loại này).
+- B hơn A khoảng +32 % quái trúng/phút và +42 % tiềm năng/phút, nhưng phần lớn chênh lệch nằm ở cặp đầu; hai cặp sau
+  gần bằng nhau. Cần thêm cặp để chắc chắn.
+- Chưa chắc server gửi exp cho từng đòn: nếu server gộp exp của nhiều đòn Liên hoàn (hồi chiêu ngắn) thì "đòn phí" bị
+  đếm thừa. `farm.tags` và tiềm năng không bị ảnh hưởng.
