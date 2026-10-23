@@ -136,3 +136,25 @@ Một máy dò (379, hiệu lực 30 phút), Đảo Balê, Tàn sát v2 + TDLT +
   đặt `cskb=0`). Các lần tăng vẫn đếm được, nhưng nếu một lần mở trùng một lần nhận trong cùng 1 s thì bị đếm thiếu.
 - Để phân biệt: cần một lượt mà số quái đánh trúng lớn hơn hẳn số đòn cuối, ví dụ chế độ "chạm rồi đổi" (trúng một đòn
   rồi sang quái khác) ở khu đông.
+
+## 7. Test "chạm rồi đổi" (`farmtag`) với máy dò (2026-10-23, 14:21–14:56)
+
+Capsule trong túi đã cất vào rương trước (còn 2 viên). Một máy dò dùng ngay lúc bắt đầu, đo đủ 35 phút. `farmtag` +
+`farmzone` + `farmhop` + `farmfast` / `farmsurvive` / `farmprepos`, Liên hoàn. Mọi khu Đảo Balê có 4–5 người.
+
+| Số đo (35 phút) | Số |
+|---|---|
+| Capsule kì bí nhận | 3 |
+| Quái có đòn trúng (`tags`) | 26 |
+| Đòn cuối ước lượng (`lastHits`) | 25 |
+| Đòn trúng / đòn phí | 26 / 923 |
+| Tiềm năng | khoảng 1,6 M |
+| Đổi khu | 8 lần (khu 14, 4, 12, 9) |
+
+- `farmtag` ở khu đông **kém hơn nhiều** lượt trước (lượt 6: 116 quái trúng, 7,8 M tiềm năng / 28 phút): đánh cả quái
+  người khác đang đánh nên gần như mọi đòn tới sau khi quái chết (97 % đòn phí). Không dùng `farmtag` ở khu đông.
+- Vẫn chưa tách được hai luật (quái trúng ≈ đòn cuối). Một capsule tới lúc 14:40:15 khi đã hơn 2 phút không có đòn
+  nào có exp: hoặc capsule không cần đòn có exp của mình, hoặc có đòn trúng mà server không gửi exp. Mẫu quá ít (3
+  capsule) để kết luận.
+- Tỉ lệ capsule / quái mình hạ: lượt 6 khoảng 7 %, lượt này khoảng 12 % (3/25); cả hai trong khoảng 5–20 % của server
+  lậu.
