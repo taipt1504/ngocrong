@@ -212,6 +212,20 @@ public final class SlotController implements LoginTarget {
         }));
     }
 
+    /** Walk home and move every bag stack of these item ids into the chest (hook.item.StashTrip). */
+    public void stash(Collection<String> accountIds, String itemIds) {
+        List<String> ids = new ArrayList<>(accountIds);
+        worker.execute(() -> safely(() -> {
+            for (String id : ids) {
+                Session s = sessions.get(id);
+                if (s != null && s.state == AccountSession.State.IN_GAME) {
+                    link(s.slotId).post(loaders.get(s.slotId), "stash", itemIds);
+                    ManagerLog.info(s.account.label + ": về nhà cất " + itemIds + " vào rương.");
+                }
+            }
+        }));
+    }
+
     /** Auto map capsule use (Settings.capsuleMode, capsuleSaveHops); sent to the games in play now and at login. */
     public void setTravel(int mode, int saveHops) {
         capsuleMode = mode;
@@ -300,6 +314,9 @@ public final class SlotController implements LoginTarget {
             ManagerLog.warn(a.label + ": đang chạy, bỏ qua.");
             return;
         }
+        if (old != null && old.state == AccountSession.State.WAITING && old.slotId > 0 && retryInSlot(old)) {
+            return; // auto login kept the game loaded: log in again from its server list
+        }
         if (old != null && old.slotId > 0) {
             closeSlot(old.slotId, old.account); // retry after FAILED/DISCONNECTED: start from a fresh slot
         }
@@ -345,6 +362,25 @@ public final class SlotController implements LoginTarget {
         ManagerLog.info(a.label + " → slot " + s.slotId + (a.proxyId.isEmpty() ? "" : ", proxy " + a.proxyId)
             + ". Nạp game.");
         publish();
+    }
+
+    /**
+     * Auto login: the next attempt in the slot that is still loaded (its game waits offline on the server list, see
+     * scheduleRetry), instead of closing it and loading the jar again. False when the slot is no longer usable.
+     */
+    private boolean retryInSlot(Session old) {
+        SlotInfo si = slotInfo(old.slotId);
+        if (si == null || si.emu != SlotInfo.Emu.RUNNING) {
+            return false;
+        }
+        Session s = new Session(old.account, attempts.merge(old.account.id, 1, Integer::sum));
+        s.slotId = old.slotId;
+        s.state = AccountSession.State.READY;
+        s.deadline = System.currentTimeMillis() + LOAD_TIMEOUT_MS;
+        sessions.put(old.account.id, s);
+        ManagerLog.info(old.account.label + ": đăng nhập lại trong slot " + s.slotId + ", không nạp lại game.");
+        publish();
+        return true;
     }
 
     /** Swing thread. */
@@ -872,8 +908,14 @@ public final class SlotController implements LoginTarget {
         }
         if (s.slotId > 0) {
             link(s.slotId).cancel(loaders.get(s.slotId));
-            closeSlot(s.slotId, s.account);
-            s.slotId = 0;
+            if (keepsSlot(s)) {
+                // keep the game loaded: back to its server list, offline and quiet until the next attempt
+                Thread.sleep(300L); // the cancel clears the game's command queue on its next tick
+                link(s.slotId).post(loaders.get(s.slotId), "offline");
+            } else {
+                closeSlot(s.slotId, s.account);
+                s.slotId = 0;
+            }
         }
         long now = System.currentTimeMillis();
         s.retryAt = now + AutoLogin.delayMs(n, why, dropped);
@@ -883,6 +925,13 @@ public final class SlotController implements LoginTarget {
         ManagerLog.warn(s.account.label + ": " + why + " Tự đăng nhập lại lúc " + at + " (lần " + n + "/"
             + AutoLogin.MAX_RETRIES + ").");
         return true;
+    }
+
+    /** The slot's game got past loading (server list or later): a new attempt can start from it without a reload. */
+    private boolean keepsSlot(Session s) {
+        SlotInfo si = slotInfo(s.slotId);
+        return si != null && si.emu == SlotInfo.Emu.RUNNING && si.data.equals("ready")
+            && si.screen != SlotInfo.Screen.UNKNOWN && si.screen != SlotInfo.Screen.SPLASH;
     }
 
     /** Auto login accounts logging in now: each one dials the server on its own. */

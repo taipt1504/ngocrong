@@ -118,4 +118,16 @@ public class FarmPlannerTest {
       dying.lifeMs = 300L;
       assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
    }
+
+   @Test
+   public void tagModeMovesOnAfterOneLandedHit() {
+      FarmPlanner.Params p = params();
+      p.tagMode = true;
+      FarmPlanner.MobView hit = mob(1, 10, 1000);
+      hit.tagged = true;
+      FarmPlanner.MobView fresh = mob(2, 400, 1000);
+      assertEquals(2, FarmPlanner.chooseTarget(list(hit, fresh), 0, 300, 1, p));
+      fresh.tagged = true;
+      assertEquals(1, FarmPlanner.chooseTarget(list(hit, fresh), 0, 300, 1, p)); // nothing new: finish the current one
+   }
 }

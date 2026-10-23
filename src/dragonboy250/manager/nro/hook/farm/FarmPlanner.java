@@ -26,6 +26,8 @@ public final class FarmPlanner {
       public boolean contested;
       /** When other players will have killed it at their current damage rate (ms from now), or -1 when unknown. */
       public long lifeMs = -1L;
+      /** One of our hits on this spawn already landed (exp-confirmed). */
+      public boolean tagged;
 
       public MobView(int id, int x, int y, long hp, long maxHp, boolean alive) {
          this.id = id;
@@ -57,6 +59,8 @@ public final class FarmPlanner {
       public long landLeadMs = 600L;
       /** Under TDLT we teleport: no walking time before the hit. */
       public boolean teleport;
+      /** Touch mode: one landed hit per mob, then the next untagged one (count of mobs damaged, not kills). */
+      public boolean tagMode;
    }
 
    private FarmPlanner() {
@@ -109,7 +113,7 @@ public final class FarmPlanner {
       for (int i = 0; i < mobs.size(); i++) {
          MobView m = (MobView)mobs.elementAt(i);
          if (m.alive && m.hp > 0L && eligible(m, p) && !diesFirst(m, myX, myY, p)) {
-            if (m.id == currentId) {
+            if (m.id == currentId && !(p.tagMode && m.tagged)) {
                return m.id;
             }
 
@@ -122,6 +126,25 @@ public final class FarmPlanner {
          for (int i = live.size() - 1; i >= 0; i--) {
             if (((MobView)live.elementAt(i)).contested) {
                live.removeElementAt(i);
+            }
+         }
+      }
+
+      if (p.tagMode) {
+         boolean anyUntagged = false;
+         for (int i = 0; i < live.size(); i++) {
+            anyUntagged |= !((MobView)live.elementAt(i)).tagged;
+         }
+
+         for (int i = live.size() - 1; anyUntagged && i >= 0; i--) {
+            if (((MobView)live.elementAt(i)).tagged) {
+               live.removeElementAt(i);
+            }
+         }
+
+         if (!anyUntagged && currentId >= 0) {
+            for (int i = 0; i < live.size(); i++) {
+               if (((MobView)live.elementAt(i)).id == currentId) return currentId; // nothing new: finish it
             }
          }
       }

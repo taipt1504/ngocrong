@@ -36,6 +36,10 @@ Kiểm thật với tính năng đã làm (2026-10-23, Vũ trụ 15):
 | Người dùng bấm Thoát, xoá tài khoản hoặc tự đóng slot | Dừng hẳn |
 | Đệ đạt mục tiêu sức mạnh (`petgoalm`) | Thoát và không đăng nhập lại, như trước |
 
+- **Giữ slot giữa các lần thử** (từ 2026-10-23): khi game trong slot đã qua bước nạp (tới màn chọn server hoặc xa
+  hơn), manager không đóng slot. Game được đưa về màn chọn server, ngắt kết nối và không tự gọi server trong lúc chờ
+  (lệnh `offline` của hook giữ `ServerListScreen.timeReconnect`); tới giờ thì gửi đăng nhập lại ngay trong slot đó,
+  không nạp lại jar. Slot chỉ bị đóng và nạp lại khi game chưa nạp xong hoặc slot hỏng.
 - Khoảng chờ giữa các lần: 30 s, 1 phút, 2 phút, 5 phút, sau đó 10 phút mỗi lần. Tối đa 50 lần liền (khoảng 8 giờ),
   rồi dừng.
 - Ở trong game liên tục 10 phút thì bộ đếm về 0: lần rớt sau lại bắt đầu từ 20 s.

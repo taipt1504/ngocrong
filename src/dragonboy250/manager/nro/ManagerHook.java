@@ -15,6 +15,7 @@ import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
 import nro.hook.item.DropQueue;
 import nro.hook.item.SellTrip;
+import nro.hook.item.StashTrip;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
@@ -59,6 +60,11 @@ public final class ManagerHook {
    private static final Vector queue = new Vector();
    private static volatile Hashtable snapshot;
    private static volatile boolean cancelRequested;
+   /**
+    * Auto login keeps the slot between two attempts ("offline"): stay on the server list, connection closed, the
+    * game's own 5 s reconnect held off, until the next "login".
+    */
+   private static boolean holdOffline;
    /** Set by the first manager command: from then on the features that fight the manager stay off. */
    private static volatile boolean managed;
    private static String error = "";
@@ -113,6 +119,13 @@ public final class ManagerHook {
          guard();
       }
 
+      if (holdOffline) {
+         ServerListScreen.timeReconnect = System.currentTimeMillis() + 60000L; // no dialing while waiting
+         if (Session_ME.gI() != null && Session_ME.gI().isConnected()) {
+            Session_ME.gI().close();
+         }
+      }
+
       if (!queue.isEmpty()) {
          String[] cmd = (String[])queue.elementAt(0);
          boolean done;
@@ -162,6 +175,7 @@ public final class ManagerHook {
             TdltKeeper.tick();
             DropQueue.tick();
             SellTrip.tick();
+            StashTrip.tick();
          } catch (Throwable t) {
             error = "items: " + t;
          }
@@ -375,6 +389,21 @@ public final class ManagerHook {
          return download();
       }
 
+      if ("offline".equals(cmd[0])) {
+         loginStep = 0;
+         GameCanvas.endDlg();
+         if (Session_ME.gI() != null) {
+            Session_ME.gI().close();
+         }
+
+         if (GameCanvas.currentScreen != GameCanvas.serverScreen) {
+            GameCanvas.serverScreen.switchToMe();
+         }
+
+         holdOffline = true;
+         return true;
+      }
+
       if ("goto".equals(cmd[0])) {
          if (!inGame()) {
             return false;
@@ -382,6 +411,15 @@ public final class ManagerHook {
 
          gotoMap = Integer.parseInt(cmd[1]);
          gotoState = "";
+         return true;
+      }
+
+      if ("stash".equals(cmd[0])) {
+         if (!inGame()) {
+            return false;
+         }
+
+         StashTrip.start(cmd.length > 1 ? cmd[1] : "");
          return true;
       }
 
@@ -460,6 +498,7 @@ public final class ManagerHook {
       }
 
       if (loginStep == 0) {
+         holdOffline = false;
          int idx = -1;
          for (int i = 0; i < ServerListScreen.nameServer.length; i++) {
             if (serverName.equals(ServerListScreen.nameServer[i])) {
@@ -576,6 +615,7 @@ public final class ManagerHook {
          BeanKeeper.report(h);
          TdltKeeper.report(h);
          SellTrip.report(h);
+         StashTrip.report(h);
          DropQueue.report(h);
          Reviver.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));

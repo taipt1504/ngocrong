@@ -95,6 +95,8 @@ public final class FarmEngine {
    private static boolean survive;
    /** Under TDLT, stand on the spawn point of the next respawn just before it comes back. */
    private static boolean prepos;
+   /** Touch mode (FarmPlanner.Params.tagMode). */
+   private static boolean tagMode;
    private static boolean decideNow;
    /** The skill last cast directly (freeze, buffs, charges), when, and skill template id -> blocked until (ms). */
    private static Skill pendingCast;
@@ -451,6 +453,7 @@ public final class FarmEngine {
       p.centerY = TaiptMod.tanSatCenterY;
       p.survive = survive;
       p.teleport = teleporting();
+      p.tagMode = tagMode;
       p.landLeadMs = LAND_LEAD_MS + (teleporting() ? Math.max(0L, TELEPORT_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
    }
@@ -633,7 +636,9 @@ public final class FarmEngine {
          FarmPlanner.MobView mv = new FarmPlanner.MobView(m.mobId, m.xFirst, m.yFirst, m.hp, m.maxHp, alive(m));
          mv.superMob = m.levelBoss > 0;
          if (t != null) {
-            mv.contested = !contest && t.otherHitAt > 0L && now - t.otherHitAt < CONTESTED_MS;
+            // touch mode: a mob others are hitting still counts once we land a hit, so it is not left to them
+            mv.contested = !contest && !tagMode && t.otherHitAt > 0L && now - t.otherHitAt < CONTESTED_MS;
+            mv.tagged = t.tagged;
             if (!mv.alive && t.diedAt > 0L && respawn > 0L) {
                mv.respawnAt = t.diedAt + respawn;
             }
@@ -944,7 +949,7 @@ public final class FarmEngine {
    }
 
    public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmhop", "farmcontest", "farmfreeze", "farmfast",
-      "farmsurvive", "farmprepos",
+      "farmsurvive", "farmprepos", "farmtag",
       "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
@@ -955,6 +960,7 @@ public final class FarmEngine {
       if (key.equals("farmfast")) return Values.bool(fast);
       if (key.equals("farmsurvive")) return Values.bool(survive);
       if (key.equals("farmprepos")) return Values.bool(prepos);
+      if (key.equals("farmtag")) return Values.bool(tagMode);
       if (key.equals("farm")) return Values.bool(enabled);
       if (key.equals("farmtele")) return Values.bool(teleport);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
@@ -980,6 +986,8 @@ public final class FarmEngine {
          survive = on;
       } else if (key.equals("farmprepos")) {
          prepos = on;
+      } else if (key.equals("farmtag")) {
+         tagMode = on;
       } else if (key.equals("farm")) {
          setEnabled(on);
       } else if (key.equals("farmtele")) {
