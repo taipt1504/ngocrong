@@ -225,6 +225,8 @@ public final class FarmEngine {
       /** Other players' damage since otherWindowAt, to estimate how fast they kill it. */
       long otherWindowAt = -1L;
       long otherWindowDmg;
+      /** We stopped the client-side walk of this mob while the server shows it as chocolate (pinChocolate). */
+      boolean pinned;
       /** Re-arms of the stock auto-fire on it without a cast in between, and how long it is skipped after too many. */
       int clicksNoFire;
       /** Own casts on it since its HP last dropped, and its HP at the first of them. */
@@ -451,6 +453,14 @@ public final class FarmEngine {
       }
 
       checkPendingCast(now);
+      if (pendingCast != null && me.skillPaint != null && now - pendingCastAt < CAST_CHECK_MS) {
+         // a direct cast (freeze...) sends its attack at the end of its animation, as the skill selected on the server
+         // then: selecting the farm skill before that made the server hit with it instead, so the freeze never landed
+         state = "cast-wait:" + pendingCast.template.name;
+         decideNow = quick;
+         return;
+      }
+
       if (freeze && pendingCast == null) {
          Skill fz = freezeSkill(me, mob, now);
          if (fz != null) {
@@ -518,6 +528,23 @@ public final class FarmEngine {
       }
 
       state = "attack:" + id;
+   }
+
+   /**
+    * Biến Sôcôla (18) turns the mob into chocolate on the server (CHAGE_MOD_BODY: Mob.changBody) and stops it, but the
+    * client keeps walking it (Mob.update looks at isFreez, sleep, blind, hold and isDontMove, not at the body): the mob
+    * looked unfrozen. Hold it in place while the body is changed.
+    */
+   private static void pinChocolate(Mob m, Track t) {
+      if (m.changBody && !t.pinned) {
+         t.pinned = true;
+         m.isDontMove = true;
+         if (TRACE) trace(System.currentTimeMillis(), "FROZEN mob=" + m.mobId + " body=" + m.smallBody);
+      } else if (!m.changBody && t.pinned) {
+         t.pinned = false;
+         m.isDontMove = false;
+         if (TRACE) trace(System.currentTimeMillis(), "UNFROZEN mob=" + m.mobId);
+      }
    }
 
    /** HP lost (drops only, beans ignored) over the last DMG_WINDOW_MS; samples at most every 100 ms. */
@@ -741,6 +768,7 @@ public final class FarmEngine {
          }
 
          boolean nowAlive = alive(m);
+         pinChocolate(m, t);
          if (nowAlive && !m.isMobMe) {
             ZoneHop.mobAlive(now);
          }
@@ -1162,6 +1190,8 @@ public final class FarmEngine {
 
       pendingCast = s;
       pendingCastAt = now;
+      if (TRACE) trace(now, "CAST skill=" + s.template.id + " mob=" + mob.mobId + " paint=" + (me.skillPaint != null)
+         + " used=" + (s.lastTimeUseThisSkill >= now - 5L));
    }
 
    /** A cast the game did not carry out (KI, map, animation, not learned) blocks that skill for a while. */
@@ -1201,7 +1231,7 @@ public final class FarmEngine {
 
    /** A ready freeze skill for a target in reach that is not stopped yet, or null. */
    private static Skill freezeSkill(Char me, Mob mob, long now) {
-      if (mob.isFreez || mob.blindEff || mob.sleepEff || mob.holdEffID != 0 || !inReach(me, mob)) {
+      if (mob.isFreez || mob.blindEff || mob.sleepEff || mob.holdEffID != 0 || mob.changBody || !inReach(me, mob)) {
          return null;
       }
 
