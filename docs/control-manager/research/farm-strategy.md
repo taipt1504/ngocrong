@@ -567,3 +567,19 @@ hết lượt.
     khoảng 360 ms) lẫn khoảng cách dịch chuyển (400 ms).
 - Thử tiếp (lượt 82): V3F = V3Q với `farmtelegap` 200 và `farmskill1` = "17,3,2". Skill có hồi chiêu riêng, nên khi
   Liên hoàn đang hồi thì đánh bằng skill khác. Với `farmquick`, đổi skill rồi đánh ngay ở khung hình kế tiếp.
+
+### 14.10 Lượt 82 (2026-10-25 05:26–05:47): V3F (`farmtelegap` 200, skill 17, 3, 2) và V3Q
+
+Khu đông. Những lần đã bắn mà thua: đòn đầu gửi đi 4–5 ms sau khi quái sống, tức thua vì đường truyền, không phải vì
+bận con khác.
+
+| | V3Q | V3F |
+|---|---|---|
+| trúng | **36 %** | 32 % |
+| tiềm năng/phút | **649 k** | 505 k |
+| khoảng giữa 2 đòn (trung vị) | 613–1 068 ms | 152–155 ms |
+| đòn phí mỗi phút | 39 | 100 |
+
+- V3F bắn nhiều gấp khoảng 3 lần nhưng phần lớn đòn bằng skill 3 và 2 không có exp. Kết luận: không dùng nhiều skill
+  xoay vòng. `farmskill1` giữ "17".
+- Lượt sau thử riêng `farmtelegap` 200 với một skill (V3G).
