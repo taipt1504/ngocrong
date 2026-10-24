@@ -243,6 +243,10 @@ public final class ManagerHook {
       AutoReconnect.isAutoReconnect = false;
       LagChecker.enabled = false;
       AutoExitOnPetPower.isEnabled = false;
+      // the stock client quits once gameTick passes 10 000 frames and nobody pressed a key for 20 s while the login
+      // screen shows (GameCanvas.update); at a fast game speed that is a few minutes in, so a relogin in the same slot
+      // closed the game half-way (lượt 79, 03:26: "slot 1 đã đóng", no retry after). Nobody presses keys here.
+      GameCanvas.lastTimePress = System.currentTimeMillis();
    }
 
    /** The manager says this slot is not on screen: paint about once a second instead of every frame. */

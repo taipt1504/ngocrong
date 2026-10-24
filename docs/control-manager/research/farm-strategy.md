@@ -520,3 +520,13 @@ hết lượt.
   mất sóng" lúc 03:16. Sửa: trong game mà 60 s không nhận được gì (`Session_ME.recvByteCount` không đổi) thì hook đóng
   kết nối, để manager tự đăng nhập lại ngay.
 - `farmhop` rời khu 5 vì boss "Sói hẹc quyn", rồi khu 6 (94 %, 87 %, 84 %) → về 5.
+
+### 14.7 Lượt 79 (2026-10-25 03:21–03:45)
+
+- Chỉ chạy được 3 phút: V3Q + hop trúng **86 %** ở khu 2 (trần 97 %). Sau đó `farmhop` rời khu vì boss "Ở dơ", rồi mất
+  kết nối lúc 03:25.
+- Lần đăng nhập lại trong cùng slot làm game tự thoát ("slot 1 đã đóng"), nên không thử lại nữa và các đoạn sau trống.
+  - Nguyên nhân: client gốc thoát khi `gameTick` > 10 000 khung và 20 s không bấm phím trong lúc đang ở màn đăng nhập
+    (`GameCanvas.update`).
+  - Ở tg 100 khung rất ngắn, nên sau vài phút trong game, lần đăng nhập lại nào cũng chạm luật này.
+  - Sửa: hook giữ `GameCanvas.lastTimePress` luôn mới, vì manager điều khiển và không ai bấm phím.
