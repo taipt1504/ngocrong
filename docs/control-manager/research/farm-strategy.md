@@ -293,3 +293,62 @@ Liên hoàn thắng cả 3 cặp ở đây; ở mục 10.3 Đấm Demon nhỉnh 
 - Lượt 00:42 (vào game lúc 01:07 sau khi slot bị đóng và nạp lại): Tàn sát không chạy suốt 20 phút (`farm.*` rỗng)
   dù manager báo đã áp nhóm mod. Lượt sau vào bình thường thì chạy đúng; chưa tái hiện được. Driver giờ ghi thêm
   `hook.pending`, `hook.seq`, `hook.error`, `hook.modResult` mỗi dòng benchmark.
+
+## 12. Mục tiêu "trúng ≥ 70 % lần quái hồi sinh" (2026-10-24, 07:57–09:27, Vũ trụ 15, Đảo Balê)
+
+Số đo: lần hồi sinh có ít nhất một đòn trúng của mình (có exp) ÷ mọi lần hồi sinh trong khu (dòng `LIVE`/`DIE`/`EXP`
+của trace). Trace giờ có thêm `STATE` (mỗi lần `farm.state` đổi), `TELE` và toạ độ điểm hồi sinh trong `LIVE`.
+
+### 12.1 Mất ở đâu (trace lượt 62–66, khoảng 4 000 lần hồi sinh, tg 90)
+
+| Nhóm | Tỉ lệ |
+|---|---|
+| Trúng | 37–43 % |
+| Có ra đòn nhưng quái chết trước khi đòn tới | 15–27 % |
+| Không ra đòn: đang đánh con khác | 9–23 % |
+| Không ra đòn: đang chờ (`wait`, `tele-wait`), bỏ qua vì `farmcontest`/`farmsurvive` | 18–22 % |
+
+- Thời gian hồi sinh dao động lớn (cùng một con: khoảng giữa 50 % là 430–1 070 ms), không thấy nhịp server cố định:
+  không đoán trước được đúng lúc quái sống lại.
+- Người khác đánh đòn đầu trung vị 180–205 ms sau khi mình thấy quái sống lại; đòn của mình tới server sau khoảng
+  ra đòn → gói (160 ms ở tg 90) + RTT (140–180 ms).
+- `farmsurvive` ước lượng sai: coi một đòn lớn là tốc độ đều nên đoán quái còn 5–60 ms, thật ra còn sống trung vị
+  300–400 ms (người khác đánh theo nhịp hồi chiêu của họ).
+
+### 12.2 Mô phỏng lại trên trace (tham số đo được, một mục tiêu, ưu tiên quái mới hồi sinh, đổi con sau đòn trúng)
+
+| Cấu hình | Tỉ lệ trúng ước lượng |
+|---|---|
+| tg 60, cách 800 ms giữa 2 lần dịch chuyển (trong cơ chế) | 4–57 % (khu đông dưới 35 %) |
+| tg 90, 400 ms | 64–84 % |
+| tg 90, 200 ms | 64–84 % |
+| gói đi ngay khi ra đòn | 74–89 % |
+
+Trong cơ chế (tg 60) không đạt 70 % ở khu đông. 70 % chỉ có thể khi độ trễ ngắn và khu không có người nhanh hơn mình.
+
+### 12.3 Đo live
+
+- **Chế độ chạm (`farmtag` + `farmcontest`, bỏ `farmsurvive`/`farmprepos`) và cấu hình cũ: như nhau** (29 % / 28 %,
+  khu thay đổi; lượt 67 ở khu 16 cả hai 11–14 %). Không đổi.
+- Lượt 67, khu 16: từ 08:12 có người hạ quái trung vị 200 ms sau khi hồi sinh (đòn đầu 95 ms): mọi cấu hình chỉ trúng
+  6–21 %. Không thuật toán nào thắng được độ trễ đó với tg 90.
+- **`farmhop` lấy mốc 70 % (thử rồi bỏ)**: không khu nào đạt 70 %, khu tốt nhất (18) 45–50 %, nên nhân vật đi thử khu
+  mới mỗi phút rồi quay về 18: 0,33–0,38 M/phút tiềm năng, kém ở yên. Đã hoàn lại mốc 30 %.
+- **tg 100 và tg 90** (khu 18, `farmtelegap` 200, 3 cặp xen kẽ):
+
+| Đoạn | tg 90 | tg 100 |
+|---|---|---|
+| cặp 1 | 46 % | **63 %** |
+| cặp 2 (có người nhanh vào khu) | 8 %, 6 % | **20 %** |
+| cặp 3 | 6 % | **50 %** |
+| tổng | 21 %, 229 k/phút | **44 %, 487 k/phút** |
+
+  Ra đòn → gói: 175 ms (tg 90) → 54 ms (tg 100). tg 100 thắng mọi cặp, khoảng 2,1 lần tiềm năng. Cao nhất 63 % một
+  đoạn, chưa tới 70 %. tg > 60 nằm ngoài cơ chế; tg 100 tốn CPU hơn (khung không nghỉ).
+
+### 12.4 Kết luận
+
+- Phần lớn lần hồi sinh mất là do người khác đánh nhanh hơn, không phải do chọn mục tiêu: chỉ có rút độ trễ (tg) hoặc
+  chọn khu/map ít người nhanh mới tăng được tỉ lệ.
+- Còn lại trong tay thuật toán: 18–22 % lần hồi sinh không ra đòn vì chờ / dịch chuyển; sửa `farmsurvive` theo nhịp
+  đòn của người khác.

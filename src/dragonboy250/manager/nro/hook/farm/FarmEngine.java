@@ -178,6 +178,7 @@ public final class FarmEngine {
    private static final Hashtable pickSkipped = new Hashtable();
    private static int pickSkippedMap = -1;
    private static String state = "";
+   private static String tracedState = "";
    /**
     * Research trace (-Dnro.farmtrace=true): one stdout line per own cast, attack packet, exp, HP change, death and
     * respawn, to tell from a log whether the server pays exp per hit or per kill.
@@ -305,6 +306,15 @@ public final class FarmEngine {
       if (!enabled) {
          return;
       }
+
+      decide();
+      if (TRACE && !state.equals(tracedState)) {
+         tracedState = state;
+         trace(System.currentTimeMillis(), "STATE " + state);
+      }
+   }
+
+   private static void decide() {
 
       // one decision maker: the mod's tàn sát, auto attack, auto pick and the stock TDLT loop stay out of the way
       AutoTanSat.isEnabled = false;
@@ -632,7 +642,7 @@ public final class FarmEngine {
                targetId = -1;
             }
          } else if (!t.alive && nowAlive) {
-            if (TRACE) trace(now, "LIVE mob=" + m.mobId + " hp=" + m.hp);
+            if (TRACE) trace(now, "LIVE mob=" + m.mobId + " hp=" + m.hp + " at=" + m.xFirst + "," + m.yFirst);
             ZoneHop.spawned();
             t.hitByUs = false;
             t.tagged = false;
@@ -971,6 +981,7 @@ public final class FarmEngine {
       me.currentMovePoint = null;
       Service.gI().charMove();
       lastTeleport = now;
+      if (TRACE) trace(now, "TELE " + x + "," + y);
    }
 
    /**
