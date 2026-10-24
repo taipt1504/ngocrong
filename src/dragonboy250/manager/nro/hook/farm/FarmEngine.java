@@ -88,6 +88,15 @@ public final class FarmEngine {
    private static final int EAT_PCT = 20;
    /** The game's bean cooldown (10 s) and a little more. */
    private static final long BEAN_GRACE_MS = 12000L;
+   /**
+    * Danger: the HP lost in the last DMG_WINDOW_MS, lost twice more, would kill. Then eat a bean at once instead of at
+    * 20 %, or rest when there is none: in a zone with few players every mob attacks us (lượt 76, khu 15: 381 k → 0 in
+    * 40 s with beans eaten at 20 %, 4 deaths in 12 min, about 45 s dead each time; a bean gave about 250 k).
+    */
+   private static final long DMG_WINDOW_MS = 10000L;
+   private static final long[] hpAt = new long[128];
+   private static final long[] hpSeen = new long[128];
+   private static int hpHead;
    /** Rest point candidates: this far left and right of each mob's spawn point, on its level. */
    private static final int[] REST_OFFSETS_PX = {150, 300, 450};
 
@@ -354,8 +363,10 @@ public final class FarmEngine {
       // never let the stock focus land on a player: the stock auto-fire would then send player attacks (-60)
       me.charFocus = null;
 
-      // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown
-      if (!BeanKeeper.eats() && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull))) {
+      // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown. Also
+      // earlier when the damage of the last 10 s, twice more, would kill (DMG_WINDOW_MS)
+      boolean danger = me.cHP <= 2L * recentDamage(me.cHP, now);
+      if (!BeanKeeper.eats() && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull) || danger)) {
          GameScr.gI().doUseHP();
       }
 
@@ -367,7 +378,7 @@ public final class FarmEngine {
       long hpPct = me.cHPFull > 0L ? me.cHP * 100L / me.cHPFull : 100L;
       lowSince = hpPct >= EAT_PCT ? -1L : lowSince < 0L ? now : lowSince;
       boolean noHeal = !BeanKeeper.canEat(me) || lowSince > 0L && now - lowSince > BEAN_GRACE_MS;
-      resting = hpPct < RESUME_PCT && (resting || hpPct < REST_PCT && noHeal);
+      resting = hpPct < RESUME_PCT && (resting || (hpPct < REST_PCT || danger) && noHeal);
       if (resting) {
          rest(me, now, hpPct);
          return;
@@ -502,6 +513,29 @@ public final class FarmEngine {
       }
 
       state = "attack:" + id;
+   }
+
+   /** HP lost (drops only, beans ignored) over the last DMG_WINDOW_MS; samples at most every 100 ms. */
+   private static long recentDamage(long hp, long now) {
+      int last = (hpHead - 1 + hpAt.length) % hpAt.length;
+      if (now - hpAt[last] >= 100L) {
+         hpAt[hpHead] = now;
+         hpSeen[hpHead] = hp;
+         hpHead = (hpHead + 1) % hpAt.length;
+      }
+
+      long lost = 0L;
+      for (int k = 1; k < hpAt.length; k++) {
+         int i = (hpHead - 1 - k + hpAt.length) % hpAt.length;
+         int j = (i + 1) % hpAt.length;
+         if (hpAt[i] == 0L || now - hpAt[i] > DMG_WINDOW_MS) {
+            break;
+         }
+
+         lost += Math.max(0L, hpSeen[i] - hpSeen[j]);
+      }
+
+      return lost;
    }
 
    /** Close enough to fire without the stock walk: within the skill's reach, as doFire measures it (dx - 20). */

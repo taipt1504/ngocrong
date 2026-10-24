@@ -476,3 +476,22 @@ so sánh không đổi khu.
   - Lượt 73: khu 3 trần 89 % → thử khu 18 (79 %) → quay về 3 → thử 11 (72 %) → quay về.
   - Lượt 74: khu 19 trần 91 % → thử khu 4 (55 %) → quay về.
   - Mỗi lần thử mất một phút ở khu kém hơn. Sửa: giữ khu khi trần ≥ 85 % (trước là 95 %).
+
+### 14.4 Lượt 76 (2026-10-25 02:01–02:22): V3Q kèm `farmhop`, xen với V2
+
+`farmhop` giữ khu từ trần 85 % (`d120c93`): khu 3 → 11 → 3 (85 %, ở lại) → 15. Khu 15 có trần 93–100 % và được giữ tới
+hết lượt.
+
+| Đoạn (300 s V3Q + hop, 150 s V2) | V3Q + hop | V2 (đứng ở khu V3Q vừa chọn) |
+|---|---|---|
+| 1 (khu 3, 11, 3) | 65 % | 73 % |
+| 2 (khu 15, chết 3 lần) | 70 % | 71 % |
+| 3 (khu 15) | **94 %** | 77 % |
+| tổng | 75 %, 1 700 k/phút | 74 %, 1 351 k/phút |
+
+- Ở khu ít người, đoạn 3 đạt **94 %**, sát mục tiêu 95 %.
+- V2 cũng cao vì đứng ngay trong khu V3Q đã chọn, nên đây chưa phải so sánh công bằng giữa hai cấu hình.
+- **Chết 4 lần trong 12 phút** ở khu 15, mỗi lần khoảng 45 s:
+  - Khu ít người nên mọi quái đánh mình; HP mất 100–250 k mỗi 10 s.
+  - Đậu được ăn ở 20 % (mỗi hạt khoảng 250 k) vẫn không kịp, 5 hạt mất trong 12 phút.
+  - Sửa: khi HP mất trong 10 s qua, nếu mất thêm 2 lần như vậy, sẽ hết, thì ăn đậu ngay. Hết đậu thì đứng nghỉ xa quái.
