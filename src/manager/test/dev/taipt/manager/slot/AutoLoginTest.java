@@ -17,11 +17,9 @@ public class AutoLoginTest {
     }
 
     @Test
-    public void overloadAnswersKeepTheConnection() {
-        assertTrue(AutoLogin.keepsConnection("Hệ thống đang quá tải, vui lòng thử lại sau ít phút."));
-        assertTrue(AutoLogin.keepsConnection("Vui lòng chờ một lát nữa [1000]"));
-        assertFalse(AutoLogin.keepsConnection("Máy chủ tắt hoặc mất sóng [2]"));
-        assertFalse(AutoLogin.keepsConnection(""));
+    public void overloadIsRetriedSooner() {
+        assertEquals(5_000L, AutoLogin.delayMs(3, "Game báo: Hệ thống đang quá tải, vui lòng thử lại sau ít phút.", false));
+        assertEquals(30_000L, AutoLogin.delayMs(3, "Game báo: Vui lòng chờ một lát nữa [1000]", false));
     }
 
     @Test

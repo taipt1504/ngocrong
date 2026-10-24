@@ -24,6 +24,12 @@ public final class AutoLogin {
      * đang quá tải" for minutes and lets one through at some point; growing pauses only came in later).
      */
     private static final long RETRY_MS = 30_000L;
+    /**
+     * Pause after "Hệ thống đang quá tải": the server lets a login through when a place frees up, so trying more often
+     * gets in sooner. It hangs up about 4 s after that answer and ignores a second login on the same connection
+     * (Vũ trụ 15, 2026-10-25), so every try is a new connection. Each try is one login alert for the account (Telegram).
+     */
+    private static final long OVERLOAD_RETRY_MS = 5_000L;
     /** Maintenance usually lasts tens of minutes or more: never retry sooner than this. */
     private static final long MAINTENANCE_MS = 300_000L;
     /** Attempts in a row before giving up (about four hours at 30 s). */
@@ -38,15 +44,6 @@ public final class AutoLogin {
     private static final String[] MAINTENANCE = {"bao tri", "maintenance"};
 
     private AutoLogin() {
-    }
-
-    /**
-     * The server's answers to a login that leave the connection open and are worth sending the login again on it:
-     * "Hệ thống đang quá tải..." and "Vui lòng chờ một lát nữa [N]" (Vũ trụ 15, 2026-10-24).
-     */
-    static boolean keepsConnection(String dialog) {
-        String d = fold(dialog);
-        return d.contains("qua tai") || d.contains("cho mot lat");
     }
 
     /** Whether a failure with this reason may be retried. */
@@ -66,7 +63,7 @@ public final class AutoLogin {
                 return Math.max(d, MAINTENANCE_MS);
             }
         }
-        return d;
+        return r.contains("qua tai") ? OVERLOAD_RETRY_MS : d;
     }
 
     /** Lower case, accents and đ removed: server texts come with and without diacritics. */

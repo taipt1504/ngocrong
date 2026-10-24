@@ -22,8 +22,6 @@ public final class SlotInfo {
     /** Manager-paced dialing of the current login: dials so far; connect-to-key time of the admitted dial, -1. */
     public final int dials;
     public final int keyMs;
-    /** Logins sent again on the same connection after "Hệ thống đang quá tải" (ManagerHook.reloginMs). */
-    public final int relogins;
     public final String server;
     public final String charName;
     public final String map;
@@ -88,7 +86,6 @@ public final class SlotInfo {
         this.connected = "true".equals(s.get("connected"));
         this.dials = num(s.get("dials"));
         this.keyMs = s.containsKey("keyMs") ? num(s.get("keyMs")) : -1;
-        this.relogins = num(s.get("relogins"));
         this.server = str(s.get("server"));
         this.charName = str(s.get("char"));
         this.map = str(s.get("map"));

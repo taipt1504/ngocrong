@@ -88,27 +88,23 @@ lần. Mỗi lần thử, slot đứng ở màn chọn server và kết nối l�
     giữa hai lần thử, manager gửi lại "offline" (tối đa 5 s một lần) để đưa game về màn chọn server.
 - Quá tải là giới hạn phía server, client không vượt được. Manager thử lại mỗi 30 s, tối đa 500 lần.
 
-## 6. Giữ kết nối khi server báo quá tải (2026-10-25)
+## 6. Đăng nhập khi server quá tải (2026-10-25)
 
 Một lần đăng nhập vào server đông phải qua hai cửa:
 
-1. **Có key:** server nhận kết nối TCP nhưng không trả key exchange. Manager gọi lại mỗi `dialMs`. Ngày
-   2026-10-24, một lần thử phải gọi 201 lần trong 6 phút mới có key.
-2. **Vào game:** có key thì gửi đăng nhập. Server xác thực tài khoản (lúc này có thông báo đăng nhập "ok" qua
-   Telegram), rồi có thể trả "Hệ thống đang quá tải, vui lòng thử lại sau ít phút." hoặc "Vui lòng chờ một lát nữa
-   [N]". **Kết nối vẫn mở** (snapshot: `SERVER_LIST connected` kèm hộp thoại).
+1. **Có key:** server nhận kết nối TCP nhưng không trả key exchange. Manager gọi lại mỗi `dialMs`. Ngày 2026-10-24
+   có lần phải gọi 201 lần trong 6 phút. Tối 2026-10-25 thì key về sau 90–350 ms.
+2. **Vào game:** có key thì gửi đăng nhập. Server xác thực tài khoản (thông báo "ok" qua Telegram), rồi trả "Hệ thống
+   đang quá tải, vui lòng thử lại sau ít phút." 1,2–4 s sau.
 
-Trước đây manager coi hộp thoại đó là lỗi: đóng kết nối, chờ 30 s, rồi qua lại cửa 1. Từ bản này:
+**Thử giữ kết nối và gửi lại đăng nhập (không dùng được, đã bỏ):**
+- Hook gửi lại đăng nhập trên cùng kết nối (`LoginScr.doLogin()`, như bấm "Đăng nhập" lần nữa), 2 s sau hộp thoại.
+- Kết quả: server không trả lời lần gửi thứ hai và **đóng kết nối khoảng 4 s sau hộp thoại quá tải** (3 991, 4 331,
+  3 985 ms; 4 lần gửi lại ở 00:18–00:21 đều không có trả lời). Không giữ được kết nối.
 
-- Hook (`ManagerHook.relogin`) giữ kết nối. `RELOGIN_MS` (2 s) sau hộp thoại, nó đóng hộp thoại rồi gọi
-  `LoginScr.doLogin()`, đúng như người chơi bấm "Đăng nhập" lại: gói đăng nhập gốc, gửi trên kết nối đang mở.
-  - Với "chờ một lát" (có vẻ là giới hạn tần suất) thì chờ gấp 3 lần.
-  - Snapshot có `relogins`. Log có các dòng `[login] <ms> ...`: gửi đăng nhập, hộp thoại, gửi lại, kết thúc.
-- Manager (`SlotController.holdConnection`) không coi hai hộp thoại đó là lỗi khi kết nối còn mở. Nó báo mỗi phút
-  "server quá tải, giữ kết nối, đã gửi lại N lần".
-  - Không có lần gửi lại mới trong 45 s, hoặc quá `BUSY_WAIT_MS` (20 phút): thất bại theo đường cũ (đóng, chờ
-    30 s, gọi lại).
-  - Mất kết nối: cũng theo đường cũ.
-- Mỗi lần gửi lại là một thông báo đăng nhập trên Telegram: khoảng 6 thông báo mỗi phút khi server quá tải.
-- Chưa đo được: kết nối sống bao lâu sau hộp thoại quá tải, và server có trả lời lần đăng nhập thứ hai trên cùng kết
-  nối không. Sẽ đo bằng các dòng `[login]` ở lượt chạy tới.
+**Cách dùng:** thử lại sớm hơn sau "quá tải".
+- Chỗ trống mở ra khi có người thoát, nên càng thử dày càng sớm vào được.
+- Sau "Hệ thống đang quá tải", lần thử kế tiếp cách 5 s (`AutoLogin.OVERLOAD_RETRY_MS`), thay vì 30 s. Một vòng
+  (5 s chờ hộp thoại, 5 s nghỉ, gọi và đăng nhập) khoảng 11 s, trước đây khoảng 37 s.
+- "Vui lòng chờ một lát nữa [N]" có vẻ là giới hạn tần suất của server, nên vẫn chờ 30 s.
+- Mỗi lần thử là một thông báo đăng nhập trên Telegram: khoảng 5–6 thông báo mỗi phút khi server quá tải.
