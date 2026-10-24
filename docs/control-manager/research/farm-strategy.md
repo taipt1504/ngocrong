@@ -428,3 +428,31 @@ cho chính con quái đó (`verify.py`, `segrace.py`). Cách đếm phụ theo H
   V3Q). Chưa rõ nguyên nhân.
 - **`farmhop` theo trần:** khu 11, 3, 18 có trần 72–89 %, không khu nào tới 95 %, nên đổi qua lại 4 lần trong 5 phút.
 - Máy ngủ khi chạy bằng pin làm hỏng lượt đầu (đoạn 150 s kéo dài 16–49 phút). Từ lượt này chạy dưới `caffeinate -i`.
+
+### 14.1 Lượt 74 (2026-10-25 00:53–01:15, khu đông, sau bản sửa quái 5)
+
+Đăng nhập: 93 lần thử trong khoảng 30 phút (server quá tải, thử lại 5 s). Sau 4 phút `farmhop`, xen kẽ V3Q, V2
+3 cặp, cùng khu (khoảng 2 người nhưng đánh nhanh: trần đo được 50–68 %).
+
+| Cặp | V2 | V3Q |
+|---|---|---|
+| 1 | 30 % | 33 % |
+| 2 | 20 % | 43 % |
+| 3 | 23 % | 47 % |
+| tổng | 25 %, 436 k/phút | **40 %, 847 k/phút** |
+
+- V3Q thắng cả 3 cặp: tỉ lệ trúng khoảng 1,6 lần, tiềm năng khoảng 1,9 lần.
+- Quái 5 được đánh (16/53 lần hồi sinh). Lượt này không có người chơi id 5 trong khu, nên V2 cũng đánh được nó.
+- Vẫn còn quái bị khoá vì 8 đòn không giảm HP (`NOPICK blocked` 251 lần ở V3Q).
+- `farmhop` theo trần: khu 3 (69 %) → 19 → 4 (55 %) → 19 (91 % lúc đo). Sau đó khu 19 đông lên. Trần thay đổi theo
+  người vào ra, nên một lần đo 60 s chưa đủ để giữ khu.
+
+### 14.2 So với mục tiêu
+
+| Khu | Mục tiêu | V2 | V3Q | Trần đo được |
+|---|---|---|---|---|
+| Ít người (lượt 73) | ≥ 95 % | 55 % (62 % không tính quái 5) | 61 % (71 %) | 93–95 % |
+| Đông (lượt 74) | ≥ 80 % | 25 % | 40 % | 50–68 % |
+
+Chưa đạt. Ở khu đông, trần đo được đã dưới 80 %, nên không chọn mục tiêu nào đạt được. Ở khu ít người còn cách trần
+khoảng 24 điểm. Phần mất còn lại là thua đua dù đã bắn (lost-fired 20–30 % số lần hồi sinh) và quái bị khoá.
