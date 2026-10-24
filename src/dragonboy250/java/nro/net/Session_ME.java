@@ -88,41 +88,32 @@ public final class Session_ME implements ISession {
    }
 
    public synchronized void doSendMessage(Message msg) {
-      System.out.println("DO SEND MSG: " + msg.command);
       byte[] abyte = msg.getData();
 
       try {
+         // the whole message in one write: byte-by-byte writes went out as several TCP segments
+         int n = abyte != null ? abyte.length : 0;
+         byte[] out = new byte[3 + n];
          if (this.getKeyComplete) {
-            byte b0 = this.writeKey(msg.command);
-            this.dos.writeByte(b0);
+            out[0] = this.writeKey(msg.command);
+            if (abyte != null) { // a message without data sends its length 0 unencrypted, as before
+               out[1] = this.writeKey((byte)(n >> 8));
+               out[2] = this.writeKey((byte)n);
+            }
+            for (int j = 0; j < n; j++) {
+               out[3 + j] = this.writeKey(abyte[j]);
+            }
          } else {
-            this.dos.writeByte(msg.command);
+            out[0] = msg.command;
+            out[1] = (byte)(n >> 8);
+            out[2] = (byte)n;
+            if (n > 0) {
+               System.arraycopy(abyte, 0, out, 3, n);
+            }
          }
 
-         if (abyte != null) {
-            int i = abyte.length;
-            if (this.getKeyComplete) {
-               byte b1 = this.writeKey((byte)(i >> 8));
-               this.dos.writeByte(b1);
-               byte b2 = this.writeKey((byte)i);
-               this.dos.writeByte(b2);
-            } else {
-               this.dos.writeShort(i);
-            }
-
-            if (this.getKeyComplete) {
-               for (int j = 0; j < abyte.length; j++) {
-                  abyte[j] = this.writeKey(abyte[j]);
-               }
-            }
-
-            this.dos.write(abyte);
-            this.sendByteCount += 5 + abyte.length;
-         } else {
-            this.dos.writeShort(0);
-            this.sendByteCount += 5;
-         }
-
+         this.dos.write(out);
+         this.sendByteCount += 5 + n;
          this.dos.flush();
       } catch (IOException ioexception) {
          ioexception.printStackTrace();
@@ -131,8 +122,14 @@ public final class Session_ME implements ISession {
 
    public final void sendMessage(Message message) {
       sendMessageCount++;
-      this.sender.addMessage(message);
-      System.out.println("SEND MSG: " + message.command);
+      // at once when nothing waits, instead of at the sender thread's next 10 ms poll; same order either way
+      synchronized (this.sender.sendingMessage) {
+         if (this.getKeyComplete && this.connected && this.sender.sendingMessage.isEmpty()) {
+            this.doSendMessage(message);
+         } else {
+            this.sender.addMessage(message);
+         }
+      }
    }
 
    public static byte readKey(Session_ME session, byte value) {

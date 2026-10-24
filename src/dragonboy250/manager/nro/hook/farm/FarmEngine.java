@@ -585,21 +585,6 @@ public final class FarmEngine {
          || quick && teleInZone && Math.abs(me.cx - mob.xFirst) <= dx && Math.abs(me.cy - mob.yFirst) <= dy;
    }
 
-   /**
-    * GameScr.isMeCanAttackMob without its char lookup by mob index: findCharInMap(mob.mobId) takes a player whose
-    * char id equals the mob's index for the mob, so one player with a small id hides a mob for good (Đảo Balê, Vũ trụ
-    * 15, 2026-10-24: mob 5 never attacked, 1 spawn in 7). The stock fire refuses such a mob too; only farmquick sends
-    * its own packet, so only farmquick uses this.
-    */
-   private static boolean canAttack(Mob m) {
-      if (!quick) {
-         return GameScr.isMeCanAttackMob(m);
-      }
-
-      Char me = Char.myCharz();
-      return me.cTypePk == 5 || !me.isAttacPlayerStatus() && (me.mobMe == null || !m.equals(me.mobMe));
-   }
-
    private static boolean acceptable(Vector views, int mobId, FarmPlanner.Params p) {
       for (int i = 0; i < views.size(); i++) {
          FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
@@ -865,7 +850,7 @@ public final class FarmEngine {
          }
 
          Track t = (Track)tracks.get(new Integer(m.mobId));
-         String why = m.isMobMe ? "mine" : !canAttack(m) ? "noattack"
+         String why = m.isMobMe ? "mine" : !GameScr.isMeCanAttackMob(m) ? "noattack"
             : t != null && t.blockedUntil > now ? "blocked" : !wantedMob(m) ? "unwanted"
             : nearWaypoint(m.xFirst, m.yFirst) ? "exit" : "view";
          if (why.equals("view")) {
@@ -964,7 +949,7 @@ public final class FarmEngine {
       for (int i = 0; i < GameScr.vMob.size(); i++) {
          Mob m = (Mob)GameScr.vMob.elementAt(i);
          Track t = (Track)tracks.get(new Integer(m.mobId));
-         if (m.isMobMe || !canAttack(m)) {
+         if (m.isMobMe || !GameScr.isMeCanAttackMob(m)) {
             continue;
          }
 

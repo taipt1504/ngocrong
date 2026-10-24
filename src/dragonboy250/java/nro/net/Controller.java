@@ -2076,7 +2076,6 @@ public final class Controller implements IMessageHandler {
       GameCanvas.debugSession.removeAllElements();
 
       try {
-         System.out.println("Receive message cmd " + msg.command);
          Res.outz("cmd= " + msg.command);
          Controller2.readMessage(msg);
          label4972:
@@ -5515,8 +5514,8 @@ public final class Controller implements IMessageHandler {
                   return;
                }
 
-               if (i13 > 1L) {
-                  mob10.setInjure();
+               if (i13 > 1L && mob10.status != 0 && mob10.status != 1) {
+                  mob10.setInjure(); // not on a dead mob: the hurt status made it look alive with 1 HP until it respawned
                }
 
                boolean flag4 = msg.reader().readBoolean();

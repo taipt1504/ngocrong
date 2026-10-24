@@ -24,9 +24,15 @@ public final class Sender implements Runnable {
          try {
             if (this.session.getKeyComplete) {
                while (this.sendingMessage.size() > 0) {
-                  Message message = (Message)this.sendingMessage.elementAt(0);
-                  this.sendingMessage.removeElementAt(0);
-                  Session_ME.accessDoSendMessage(this.session, message);
+                  synchronized (this.sendingMessage) { // Session_ME.sendMessage sends directly only when empty
+                     if (this.sendingMessage.isEmpty()) {
+                        break;
+                     }
+
+                     Message message = (Message)this.sendingMessage.elementAt(0);
+                     Session_ME.accessDoSendMessage(this.session, message);
+                     this.sendingMessage.removeElementAt(0);
+                  }
                }
             }
 

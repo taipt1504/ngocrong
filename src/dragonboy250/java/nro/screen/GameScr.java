@@ -2488,7 +2488,9 @@ public final class GameScr extends mScreen implements IChatable {
          return false;
       } else {
          Char c0;
-         if ((c0 = findCharInMap(mob.mobId)) == null) {
+         // only a pet mob (mobMe) carries its owner's char id as mobId; for a map mob the index matched any player
+         // with that id and hid the mob (Đảo Balê, Vũ trụ 15: mob 5 never attacked while char 5 was in the zone)
+         if (!mob.isMobMe || (c0 = findCharInMap(mob.mobId)) == null) {
             return true;
          } else {
             return c0.cTypePk == 5 ? true : Char.myCharz().isMeCanAttackOtherPlayer(c0);
