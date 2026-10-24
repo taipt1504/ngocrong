@@ -60,6 +60,8 @@ public final class ManagerHook {
    private static final Vector queue = new Vector();
    private static volatile Hashtable snapshot;
    private static volatile boolean cancelRequested;
+   /** The queued commands the pending cancel drops: only those queued before it, never a later "offline". */
+   private static Vector cancelDrop = new Vector();
    /**
     * Auto login keeps the slot between two attempts ("offline"): stay on the server list, connection closed, the
     * game's own 5 s reconnect held off, until the next "login".
@@ -94,12 +96,25 @@ public final class ManagerHook {
     */
    public static void post(String[] cmd) {
       managed = true;
-      queue.addElement(cmd);
+      synchronized (queue) {
+         queue.addElement(cmd);
+      }
    }
 
-   /** Drops queued commands and any login half-way (server picked, waiting for the connection) at the next tick. */
+   /**
+    * Drops the commands queued so far and any login half-way (server picked, waiting for the connection) at the next
+    * tick. A command posted after this call stays: the manager sends "offline" right behind a cancel, and when the game
+    * ticked only after both, the old wholesale clear dropped it too; the game then kept redialing and went to the
+    * login screen, where the next attempt waited 60 s for the server list (Vũ trụ 15, 2026-10-24, 13 of 25 attempts).
+    */
    public static void cancel() {
-      cancelRequested = true;
+      synchronized (queue) {
+         for (int i = 0; i < queue.size(); i++) {
+            cancelDrop.addElement(queue.elementAt(i));
+         }
+
+         cancelRequested = true;
+      }
    }
 
    /** Latest state built by tick(), or null until the game has ticked. Keys: see buildSnapshot(). */
@@ -109,8 +124,15 @@ public final class ManagerHook {
 
    public static void tick() {
       if (cancelRequested) {
-         cancelRequested = false;
-         queue.removeAllElements();
+         synchronized (queue) {
+            for (int i = 0; i < cancelDrop.size(); i++) {
+               queue.removeElement(cancelDrop.elementAt(i));
+            }
+
+            cancelDrop.removeAllElements();
+            cancelRequested = false;
+         }
+
          loginStep = 0;
          connectedSince = 0L;
       }
@@ -139,7 +161,7 @@ public final class ManagerHook {
          }
 
          if (done) {
-            queue.removeElementAt(0);
+            queue.removeElement(cmd);
             seq++;
             lastSnapshotAt = 0L;
          }

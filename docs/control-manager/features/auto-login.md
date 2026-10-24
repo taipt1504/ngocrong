@@ -70,3 +70,20 @@ nhóm mod hay giới hạn số lần, và giành quyền đăng nhập với ma
 Nhóm mod (Tàn sát v2, TDLT, đậu, đệ...) được áp lại mỗi lần vào game. Vì thế treo đệ chạy tiếp sau khi server bảo
 trì xong mà không cần làm gì, trong giới hạn 500 lần thử. Trong thời gian bảo trì manager thử lại 5 phút một
 lần. Mỗi lần thử, slot đứng ở màn chọn server và kết nối lại 5 s một lần, như người chơi chờ server mở.
+
+## 5. "Hệ thống đang quá tải" và lần thử bị treo 60 s (2026-10-24)
+
+- Vũ trụ 15, từ khoảng 18:00: server nhận tài khoản và mật khẩu, nhưng khi vào game thì trả `DIALOG_MESSAGE` (-26)
+  "Hệ thống đang quá tải, vui lòng thử lại sau ít phút." khoảng 5–7 s sau lệnh đăng nhập. Thông báo đăng nhập kiểu
+  "tài khoản --> Ngọc Rồng - sv22 - IP: ok" mà người dùng nhận qua Telegram khớp từng lần gửi đăng nhập của manager
+  (19:20:19, 19:22:28, 19:23:07, 19:27:22...). "ok" là bước xác thực tài khoản, chưa phải vào game. IP trong đó là
+  IP public của máy chơi. Client và manager không có mã Telegram nào (đã quét mã nguồn và cả ba jar), nên thông báo
+  này đến từ phía server hoặc tài khoản. Mỗi lần thử đăng nhập lại sinh một thông báo.
+- **Lỗi đã sửa:** 13 trên 25 lần thử treo 60 s ("Quá 60 s chưa tới màn chọn server") rồi mới thử lại.
+  - Sau mỗi lần thất bại, manager gửi `cancel` rồi "offline". `cancel` của hook xoá cả hàng đợi ở khung hình kế tiếp.
+    Khi game chưa kịp chạy khung nào giữa hai lệnh, "offline" bị xoá theo.
+  - Hậu quả: game tiếp tục tự gọi lại server mỗi 5 s, rồi chuyển sang màn đăng nhập. Lần thử sau chờ màn chọn server
+    tới hết 60 s.
+  - Sửa: `cancel` chỉ bỏ những lệnh đã có trong hàng đợi lúc gọi. Ngoài ra, khi game đứng ở màn đăng nhập (offline)
+    giữa hai lần thử, manager gửi lại "offline" (tối đa 5 s một lần) để đưa game về màn chọn server.
+- Quá tải là giới hạn phía server, client không vượt được. Manager thử lại mỗi 30 s, tối đa 500 lần.

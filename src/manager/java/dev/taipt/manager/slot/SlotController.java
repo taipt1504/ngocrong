@@ -80,6 +80,9 @@ public final class SlotController implements LoginTarget {
     private final Map<Integer, Object[]> renderSent = new HashMap<>();
 
     /** Mutable session, poll thread only. */
+    /** Pause between two "offline" nudges of a game stuck on its login screen. */
+    private static final long NUDGE_MS = 5_000L;
+
     private static final class Session {
         final Account account;
         final int attempt;
@@ -89,6 +92,8 @@ public final class SlotController implements LoginTarget {
         long postedAt;
         int postedSeq;
         String dialogAtPost = "";
+        /** Last "offline" sent to bring the game back from its login screen to the server list. */
+        long nudgedAt;
         boolean downloadRequested;
         int lastPercent = -1;
         int missing;
@@ -572,6 +577,12 @@ public final class SlotController implements LoginTarget {
                         s.lastPercent = slot.percent;
                         s.deadline = now + LOAD_TIMEOUT_MS; // still downloading: keep waiting
                     }
+                } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.LOGIN && !slot.connected
+                    && now - s.nudgedAt >= NUDGE_MS) {
+                    // the game left the server list between two attempts (after "Hệ thống đang quá tải"): the login
+                    // command starts from the server list, so bring it back instead of waiting out LOAD_TIMEOUT_MS
+                    s.nudgedAt = now;
+                    link(s.slotId).post(loaders.get(s.slotId), "offline");
                 } else if (now > s.deadline) {
                     fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa tới màn chọn server.");
                 } else if (st == AccountSession.State.LOADING && slot.emu == SlotInfo.Emu.RUNNING) {
