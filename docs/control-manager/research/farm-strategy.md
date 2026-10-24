@@ -583,3 +583,38 @@ bận con khác.
 - V3F bắn nhiều gấp khoảng 3 lần nhưng phần lớn đòn bằng skill 3 và 2 không có exp. Kết luận: không dùng nhiều skill
   xoay vòng. `farmskill1` giữ "17".
 - Lượt sau thử riêng `farmtelegap` 200 với một skill (V3G).
+
+### 14.11 Lượt 83 (2026-10-25 05:48–06:09): `farmtelegap` 200 (V3G) và 400 (V3Q)
+
+Các đoạn so sánh rơi vào khu có người hạ quái rất nhanh: V3Q 10 %, V3G 7 %. Đoạn `farmhop` trước đó, ở các khu khác,
+được 38 %. `farmtelegap` 200 không hơn 400. Giữ 400.
+
+## 15. Cấu hình khuyến nghị sau lượt 73–83
+
+Cho farm có TDLT, nhân vật Namek, Đảo Balê. Các tuỳ chọn ngoài cơ chế người dùng đã chấp nhận ngày 2026-10-24.
+
+| Key | Giá trị | Lý do |
+|---|---|---|
+| `tg` | 100 | ra đòn → gói 49 ms (tg 90: 140–175 ms) |
+| `farmquick` | 1 | bỏ animation; đánh được quái bị client gốc giấu (quái 5, lượt 73) |
+| `farmtag` | 1 | chạm mỗi quái mới trước; khu ít người 86–94 % (lượt 76, 79) |
+| `farmsuper` | 1 | siêu quái khoảng 7 % số lần hồi sinh |
+| `farmtelegap` | 400 | 200 không hơn (lượt 83) |
+| `farmhop` | 1 | chọn khu theo trần: lợi nhất ở giờ đông |
+| `farmskill1` | 17 | xoay 3 skill làm kém đi (lượt 82) |
+| `farmfast`, `farmsurvive`, `farmprepos` | 1 | như trước |
+
+Kết quả so với V2 (mặc định cũ, tg 100):
+
+| Lượt | Khu | V2 | V3 |
+|---|---|---|---|
+| 74 | đông, trần 50–68 % | 25 % | 40 % |
+| 76, 79 | ít người, trần 93–100 % | 71–77 % | 86–94 % (đoạn tốt nhất) |
+| 73–81, cả lượt | lẫn lộn | 25–74 % | 28–75 % |
+
+- **Tiềm năng/phút của V3 gấp 1,2–1,9 lần V2 trong mọi lượt.**
+- Giới hạn còn lại không thuộc thuật toán:
+  - **Đường truyền:** ở khu đông, những lần đã bắn mà thua đều gửi đòn đầu 4–5 ms sau khi quái sống.
+  - **Người trong khu:** trần thay đổi theo người vào ra, có lúc dưới 50 %.
+- Mục tiêu 80 % ở khu đông không đạt được ở phía client. Mục tiêu 95 % ở khu ít người đạt sát (94 %) khi `farmhop`
+  tìm được khu trần ≥ 93 %.
