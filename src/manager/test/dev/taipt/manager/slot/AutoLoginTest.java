@@ -17,6 +17,13 @@ public class AutoLoginTest {
     }
 
     @Test
+    public void aServerMissingFromTheListIsRetriedLater() {
+        String why = "Server \"Vũ trụ 15\" không có trong danh sách server của game.";
+        assertTrue(AutoLogin.retryable(why));
+        assertEquals(300_000L, AutoLogin.delayMs(1, why, false));
+    }
+
+    @Test
     public void overloadIsRetriedSooner() {
         assertEquals(5_000L, AutoLogin.delayMs(3, "Game báo: Hệ thống đang quá tải, vui lòng thử lại sau ít phút.", false));
         assertEquals(30_000L, AutoLogin.delayMs(3, "Game báo: Vui lòng chờ một lát nữa [1000]", false));
@@ -29,7 +36,6 @@ public class AutoLoginTest {
         assertFalse(AutoLogin.retryable("Mất kết nối (game báo: Tài khoản đã đăng nhập ở nơi khác)."));
         assertFalse(AutoLogin.retryable("Proxy p1 không còn hoặc đang tắt; không đăng nhập bằng IP máy thay thế."));
         assertFalse(AutoLogin.retryable("Hết slot trống (tối đa 10)."));
-        assertFalse(AutoLogin.retryable("Server \"Vũ trụ 99\" không có trong danh sách server của game."));
     }
 
     @Test

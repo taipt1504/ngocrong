@@ -40,8 +40,12 @@ public final class AutoLogin {
     /** Reasons that are never retried, matched against the reason in lower case without accents. */
     private static final Pattern STOP = Pattern.compile("\\b(mat khau|password|khong ton tai|khong chinh xac"
         + "|sai tai khoan|khoa|bi cam|banned|noi khac|nguoi khac dang nhap|khong tim thay file game|proxy|het slot"
-        + "|khong co trong danh sach server|managerhook)\\b");
-    private static final String[] MAINTENANCE = {"bao tri", "maintenance"};
+        + "|managerhook)\\b");
+    /**
+     * Treated like maintenance (retried every 5 min): the server list the game got may lack the account's server for a
+     * while (2026-10-25 03:47, Vũ trụ 15 missing from a list of 22; the account was in game on it 20 minutes earlier).
+     */
+    private static final String[] MAINTENANCE = {"bao tri", "maintenance", "khong co trong danh sach server"};
 
     private AutoLogin() {
     }

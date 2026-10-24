@@ -920,7 +920,7 @@ public final class SlotController implements LoginTarget {
         }
         if (s.slotId > 0) {
             link(s.slotId).cancel(loaders.get(s.slotId));
-            if (keepsSlot(s)) {
+            if (keepsSlot(s) && !why.contains("danh sách server")) { // a new load fetches the server list again
                 // keep the game loaded: back to its server list, offline and quiet until the next attempt
                 Thread.sleep(300L); // the cancel clears the game's command queue on its next tick
                 link(s.slotId).post(loaders.get(s.slotId), "offline");
