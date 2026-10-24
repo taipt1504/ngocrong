@@ -51,8 +51,8 @@ public class ZoneHopTest {
    @Test
    public void staysInAZoneWhoseCeilingIsHighEnough() {
       int[] num = {6, 1, 1, 1, 1};
-      assertEquals(-1, ZoneHop.decide(0, 96, 20, new Hashtable(), 1000L, ZONES, num, MAX, new Hashtable()));
-      assertEquals(-1, ZoneHop.decide(0, 10, 5, new Hashtable(), 1000L, ZONES, num, MAX, new Hashtable())); // too few deaths
+      assertEquals(-1, ZoneHop.decide(0, 96, 20, new Hashtable(), 1000L, ZONES, num, MAX, new Hashtable(), true));
+      assertEquals(-1, ZoneHop.decide(0, 10, 5, new Hashtable(), 1000L, ZONES, num, MAX, new Hashtable(), true)); // too few deaths
    }
 
    @Test
@@ -63,9 +63,9 @@ public class ZoneHopTest {
       known.put(new Integer(2), new long[] {50L, 0L, 20L, 10L});
       known.put(new Integer(4), new long[] {40L, 0L, 20L, 8L});
       int[] num = {4, 4, 4, 4, 4};
-      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, new Hashtable()));
+      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
       // every zone judged, none 10 points better: stay
-      assertEquals(-1, ZoneHop.decide(0, 85, 20, known, 1000L, ZONES, num, MAX, new Hashtable()));
+      assertEquals(-1, ZoneHop.decide(0, 85, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
    }
 
    @Test
@@ -76,7 +76,8 @@ public class ZoneHopTest {
       left.put(new Integer(4), new Long(0L));
       int[] num = {6, 5, 1, 3, 0};
       // zone 2 judged (not 10 points better), zone 4 just left: the emptiest of 1 and 3
-      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left));
+      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, true));
+      assertEquals(-1, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false)); // tried one lately
    }
 
    @Test
@@ -84,10 +85,10 @@ public class ZoneHopTest {
       Hashtable known = new Hashtable();
       known.put(new Integer(3), new long[] {99L, 0L, 20L, 20L});
       int[] num = {4, 1, 12, 4, 12};
-      assertEquals(3, ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable()));
+      assertEquals(3, ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
       // stale: zone 3 is just another unjudged zone, the emptiest one wins
-      assertEquals(1, ZoneHop.decide(0, 50, 20, known, ZoneHop.KNOWN_MS + 1L, ZONES, num, MAX, new Hashtable()));
+      assertEquals(1, ZoneHop.decide(0, 50, 20, known, ZoneHop.KNOWN_MS + 1L, ZONES, num, MAX, new Hashtable(), true));
       num[3] = 12; // full
-      assertEquals(1, ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable()));
+      assertEquals(1, ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
    }
 }

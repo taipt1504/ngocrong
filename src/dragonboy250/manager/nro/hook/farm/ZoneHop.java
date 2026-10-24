@@ -43,6 +43,11 @@ final class ZoneHop {
    /** A known zone must have a ceiling this many points higher to go back to it. */
    static final int BETTER_POINTS = 10;
    /**
+    * Try a zone not judged yet at most this often: when every zone is crowded (Đảo Balê, Vũ trụ 15, 04:35-04:55, ceilings
+    * 34-84 %) a try every minute moved 12 times in 20 minutes, each move with its own wait and worse zones half the time.
+    */
+   static final long EXPLORE_GAP_MS = 180000L;
+   /**
     * No mob alive in the zone for this long: move even to a zone that is not emptier of players (seen on Đảo Balê,
     * Vũ trụ 15: zone 4 with nobody else in it and no live mob for 5 minutes).
     */
@@ -71,6 +76,7 @@ final class ZoneHop {
    private static int bucketDeaths;
    private static int bucketWinnable;
    private static int hops;
+   private static long exploredAt = -EXPLORE_GAP_MS;
    private static String last = "";
 
    private ZoneHop() {
@@ -82,6 +88,7 @@ final class ZoneHop {
       map = -1;
       zone = -1;
       hops = 0;
+      exploredAt = -EXPLORE_GAP_MS;
       last = "";
       leftAt.clear();
       known.clear();
@@ -215,7 +222,12 @@ final class ZoneHop {
 
          int ceil = deaths > 0 ? winnable * 100 / deaths : 0;
          known.put(new Integer(TileMap.zoneID), new long[] {ceil, now, bucketDeaths, bucketWinnable});
-         z = decide(TileMap.zoneID, ceil, deaths, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt);
+         z = decide(TileMap.zoneID, ceil, deaths, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt,
+            now - exploredAt >= EXPLORE_GAP_MS);
+         long[] target = z >= 0 ? (long[])known.get(new Integer(z)) : null;
+         if (z >= 0 && (target == null || now - target[1] > KNOWN_MS)) {
+            exploredAt = now;
+         }
          why = "trần " + ceil + " % (" + winnable + "/" + deaths + "), trúng " + bucketTags + "/" + bucketSpawns
             + " lần hồi sinh, " + rate / 1000L + " k/phút";
          newBucket(now);
@@ -246,7 +258,7 @@ final class ZoneHop {
     * @param known zone id (Integer) -> long[] {ceiling %, when measured, deaths, winnable deaths}
     */
    static int decide(int here, int ceil, int deaths, Hashtable known, long now, int[] zones, int[] num, int[] max,
-      Hashtable left) {
+      Hashtable left, boolean mayExplore) {
       if (deaths < MIN_SPAWNS || ceil >= GOOD_PERCENT) {
          return -1;
       }
@@ -269,6 +281,10 @@ final class ZoneHop {
 
       if (best >= 0 && bestCeil >= ceil + BETTER_POINTS) {
          return best;
+      }
+
+      if (!mayExplore) {
+         return -1;
       }
 
       for (Enumeration e = left.keys(); e.hasMoreElements(); ) {

@@ -530,3 +530,21 @@ hết lượt.
     (`GameCanvas.update`).
   - Ở tg 100 khung rất ngắn, nên sau vài phút trong game, lần đăng nhập lại nào cũng chạm luật này.
   - Sửa: hook giữ `GameCanvas.lastTimePress` luôn mới, vì manager điều khiển và không ai bấm phím.
+
+### 14.8 Lượt 80 (2026-10-25 04:33–04:57)
+
+- Lần chạy đầu (03:47) không đăng nhập được: danh sách 22 server game nhận về không có Vũ trụ 15, manager coi là lỗi
+  không thử lại và đứng chờ 45 phút. Sửa (`ed5e4a5`): thử lại mỗi 5 phút, nạp lại game để lấy danh sách mới.
+- Giờ đông (04:35–04:55): trần các khu 34–92 %, boss (Xinbatô, Ăn trộm) liên tục.
+
+| Đoạn | V3Q + hop | V2 |
+|---|---|---|
+| 1 | 50 % | 25 % (nghỉ 67 lần hồi sinh) |
+| 2 | 39 % | 33 % |
+| 3 | 30 % | 55 % |
+| tổng | 40 %, 924 k/phút | 37 %, 556 k/phút |
+
+- Không chết. Lần mất kết nối nào cũng vào lại được (không còn "slot đã đóng").
+- `farmhop` đổi khu 12 lần trong 20 phút: khu nào cũng dưới 85 %, nên phút nào cũng thử một khu mới, và một nửa số lần
+  khu mới kém hơn. Sửa: thử khu chưa đo tối đa 3 phút một lần; giữa các lần thử chỉ quay về khu đã đo tốt hơn
+  10 điểm.
