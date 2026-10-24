@@ -17,7 +17,7 @@ import nro.screen.GameScr;
  *   (cast + round trip) or got a hit of ours. A mob others kill faster than that cannot be won by any target choice
  *   (tansat-v3-design.md section 3), so the ceiling is what the zone allows, measured without having to win.
  *   Counted over the last two buckets in the zone; the numbers of each zone visited are kept for 10 min.
- * - After a bucket with at least 8 deaths: stay when the ceiling is at least 95 %. Else go to a known zone whose
+ * - After a bucket with at least 8 deaths: stay when the ceiling is at least 85 %. Else go to a known zone whose
  *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
  * - Leave at once for a boss, or after 45 s without a live mob.
@@ -35,8 +35,11 @@ final class ZoneHop {
    static final long BUCKET_MS = 60000L;
    static final long KNOWN_MS = 600000L;
    static final int MIN_SPAWNS = 8;
-   /** A zone with this ceiling is kept. */
-   static final int GOOD_PERCENT = 95;
+   /**
+    * A zone with this ceiling is kept. At 95 % it left zones of 89-91 % to try others of 55-79 % and came back a
+    * minute later (lượt 73-75, Đảo Balê, Vũ trụ 15, at night): every try costs a minute in a worse zone.
+    */
+   static final int GOOD_PERCENT = 85;
    /** A known zone must have a ceiling this many points higher to go back to it. */
    static final int BETTER_POINTS = 10;
    /**

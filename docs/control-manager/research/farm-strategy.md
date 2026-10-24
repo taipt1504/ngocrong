@@ -456,3 +456,23 @@ cho chính con quái đó (`verify.py`, `segrace.py`). Cách đếm phụ theo H
 
 Chưa đạt. Ở khu đông, trần đo được đã dưới 80 %, nên không chọn mục tiêu nào đạt được. Ở khu ít người còn cách trần
 khoảng 24 điểm. Phần mất còn lại là thua đua dù đã bắn (lost-fired 20–30 % số lần hồi sinh) và quái bị khoá.
+
+### 14.3 Lượt 75 (2026-10-25 01:28–01:48, sau bản sửa đổi khu và quái 1 HP)
+
+Khu rất đông: trần đo được khoảng 50 %. Lý do là đoạn `farmhop` gặp boss "Ăn trộm" nên chuyển sang khu 19, và các đoạn
+so sánh không đổi khu.
+
+| Cặp | V2 | V3Q |
+|---|---|---|
+| 1 | 21 % | 24 % |
+| 2 | 32 % | 30 % |
+| 3 | 22 % | 31 % |
+| tổng | 25 %, 364 k/phút | 28 %, 703 k/phút |
+
+- Không còn quái bị khoá (`NOPICK blocked` 0, lượt 74 là 251).
+- Ở khu trần 50 %, tỉ lệ trúng gần như bằng nhau, nhưng tiềm năng vẫn khoảng 1,9 lần.
+- Đoạn `farmhop` trước đó (khu 11, 3, 9) trúng 45 %. Ở khu đông, chọn khu quan trọng hơn chọn quái.
+- **`farmhop` bỏ khu tốt:**
+  - Lượt 73: khu 3 trần 89 % → thử khu 18 (79 %) → quay về 3 → thử 11 (72 %) → quay về.
+  - Lượt 74: khu 19 trần 91 % → thử khu 4 (55 %) → quay về.
+  - Mỗi lần thử mất một phút ở khu kém hơn. Sửa: giữ khu khi trần ≥ 85 % (trước là 95 %).
