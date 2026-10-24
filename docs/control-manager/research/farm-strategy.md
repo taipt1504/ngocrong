@@ -548,3 +548,22 @@ hết lượt.
 - `farmhop` đổi khu 12 lần trong 20 phút: khu nào cũng dưới 85 %, nên phút nào cũng thử một khu mới, và một nửa số lần
   khu mới kém hơn. Sửa: thử khu chưa đo tối đa 3 phút một lần; giữa các lần thử chỉ quay về khu đã đo tốt hơn
   10 điểm.
+
+### 14.9 Lượt 81 (2026-10-25 04:59–05:23): thử khu mới tối đa 3 phút một lần
+
+| Đoạn | V3Q + hop | V2 |
+|---|---|---|
+| 1 | 54 % | 60 % |
+| 2 (nghỉ 38 lần hồi sinh) | 45 % | 66 % |
+| 3 (khu 3, trần khoảng 92 %) | **65 %** | 43 % |
+| tổng | 56 %, 990 k/phút | 56 %, 814 k/phút |
+
+- `farmhop` đổi khu 4 lần, giữ khu 3 suốt 8 phút cuối.
+- Không chết, mất kết nối một lần và vào lại sau 1 phút.
+- **Vì sao V3Q còn cách trần khoảng 30 điểm (đoạn 3):**
+  - Những lần trúng: đòn đầu gửi đi 4–19 ms sau khi quái sống.
+  - Những lần đã bắn mà thua: đòn đầu gửi đi trung vị 222 ms sau khi quái sống.
+  - Tức là quái hồi sinh đúng lúc nhân vật đang bận con khác, vì mỗi đòn phải chờ cả hồi chiêu (Liên hoàn
+    khoảng 360 ms) lẫn khoảng cách dịch chuyển (400 ms).
+- Thử tiếp (lượt 82): V3F = V3Q với `farmtelegap` 200 và `farmskill1` = "17,3,2". Skill có hồi chiêu riêng, nên khi
+  Liên hoàn đang hồi thì đánh bằng skill khác. Với `farmquick`, đổi skill rồi đánh ngay ở khung hình kế tiếp.

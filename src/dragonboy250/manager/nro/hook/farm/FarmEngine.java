@@ -479,6 +479,7 @@ public final class FarmEngine {
       if (me.myskill != skill) {
          GameScr.gI().doSelectSkill(skill, true); // sends the skill select once; fire comes on a later tick
          state = "skill:" + skill.template.name;
+         decideNow = quick; // farmquick: the attack on the next frame, with the other skill's own cooldown
          return;
       }
 
