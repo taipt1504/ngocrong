@@ -495,3 +495,20 @@ hết lượt.
   - Khu ít người nên mọi quái đánh mình; HP mất 100–250 k mỗi 10 s.
   - Đậu được ăn ở 20 % (mỗi hạt khoảng 250 k) vẫn không kịp, 5 hạt mất trong 12 phút.
   - Sửa: khi HP mất trong 10 s qua, nếu mất thêm 2 lần như vậy, sẽ hết, thì ăn đậu ngay. Hết đậu thì đứng nghỉ xa quái.
+
+### 14.5 Lượt 77 (2026-10-25 02:28–02:52): ăn đậu sớm
+
+| Đoạn | V3Q + hop | V2 |
+|---|---|---|
+| 1 (khu 2, rồi 3) | 66 % | 56 % |
+| 2 (khu 3) | 73 % | 46 % (nghỉ 31 lần hồi sinh) |
+| 3 (khu 3, hết đậu) | 49 % (nghỉ 88 lần hồi sinh) | 62 % |
+| tổng | **63 %, 1 207 k/phút** | 55 %, 668 k/phút |
+
+- **Không chết lần nào** (lượt 76 chết 4 lần).
+- **Đậu hết:** đầu lượt còn 2 hạt, cuối lượt 0 (lượt 76 đầu lượt có 9 hạt). Từ đoạn 3, không còn đậu nên nhân vật
+  phải nghỉ.
+- Nghỉ quá sớm: luật "mất thêm 2 lần như 10 s qua thì hết" cho nghỉ từ 61–74 % HP. HP hồi theo từng nấc (236 k đứng
+  30 s rồi lên 279 k, rồi đầy), nên nhân vật đứng không gần nửa thời gian. Sửa: khi hết đậu, chỉ nghỉ khi mất thêm
+  **một** lần như 10 s qua là còn dưới 10 %. Luật "2 lần" chỉ dùng để quyết định ăn đậu sớm.
+- `farmhop`: khu 2 (93 %, 89 %, rồi 74 %) → khu 3, ở lại 18 phút với trần 86–97 %. Không còn đổi khu qua lại.

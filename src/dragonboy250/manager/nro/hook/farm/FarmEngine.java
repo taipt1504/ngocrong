@@ -365,7 +365,8 @@ public final class FarmEngine {
 
       // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown. Also
       // earlier when the damage of the last 10 s, twice more, would kill (DMG_WINDOW_MS)
-      boolean danger = me.cHP <= 2L * recentDamage(me.cHP, now);
+      long lost = recentDamage(me.cHP, now);
+      boolean danger = me.cHP <= 2L * lost;
       if (!BeanKeeper.eats() && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull) || danger)) {
          GameScr.gI().doUseHP();
       }
@@ -378,7 +379,10 @@ public final class FarmEngine {
       long hpPct = me.cHPFull > 0L ? me.cHP * 100L / me.cHPFull : 100L;
       lowSince = hpPct >= EAT_PCT ? -1L : lowSince < 0L ? now : lowSince;
       boolean noHeal = !BeanKeeper.canEat(me) || lowSince > 0L && now - lowSince > BEAN_GRACE_MS;
-      resting = hpPct < RESUME_PCT && (resting || (hpPct < REST_PCT || danger) && noHeal);
+      // without beans rest only when one more window like the last would leave under 10 %: at "twice" it rested from
+      // 74 % HP and stood idle half of the time (lượt 77, no beans left)
+      boolean deadly = me.cHP <= lost + me.cHPFull / 10L;
+      resting = hpPct < RESUME_PCT && (resting || (hpPct < REST_PCT || deadly) && noHeal);
       if (resting) {
          rest(me, now, hpPct);
          return;
