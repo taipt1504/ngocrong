@@ -390,6 +390,7 @@ public final class FarmEngine {
       int id = FarmPlanner.chooseTarget(views, me.cx, me.cy, targetId, p);
       ZoneHop.sample(now, id < 0);
       if (id < 0) {
+         if (TRACE) traceNoPick(views, now);
          targetId = -1;
          waitForRespawn(me, views, p, now);
          return;
@@ -540,6 +541,8 @@ public final class FarmEngine {
             Track et = (Track)tracks.get(new Integer(expFireTarget));
             if (et != null) {
                et.landedAt = now;
+               et.blockedUntil = -1L; // our hits reach it after all (the server lagged on them)
+               et.firesNoDamage = 0;
                if (!et.tagged) {
                   et.tagged = true;
                   tags++;
@@ -650,6 +653,7 @@ public final class FarmEngine {
             t.otherWindowAt = -1L;
             t.aliveAt = now;
             t.castAt = false;
+            t.firesNoDamage = 0; // casts at the last spawn that others killed first are no sign of an immune mob
             if (fast) {
                decideNow = true;
             }
@@ -702,6 +706,32 @@ public final class FarmEngine {
       if (seenDrops.size() > 500) {
          seenDrops.clear();
       }
+   }
+
+   /** No target although the game has live mobs: why each of them was left out. */
+   private static void traceNoPick(Vector views, long now) {
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; i < GameScr.vMob.size(); i++) {
+         Mob m = (Mob)GameScr.vMob.elementAt(i);
+         if (!alive(m)) {
+            continue;
+         }
+
+         Track t = (Track)tracks.get(new Integer(m.mobId));
+         String why = m.isMobMe ? "mine" : !GameScr.isMeCanAttackMob(m) ? "noattack"
+            : t != null && t.blockedUntil > now ? "blocked" : !wantedMob(m) ? "unwanted"
+            : nearWaypoint(m.xFirst, m.yFirst) ? "exit" : "view";
+         if (why.equals("view")) {
+            for (int k = 0; k < views.size(); k++) {
+               FarmPlanner.MobView v = (FarmPlanner.MobView)views.elementAt(k);
+               if (v.id == m.mobId) why = "view(alive=" + v.alive + ",hp=" + v.hp + ",super=" + v.superMob + ")";
+            }
+         }
+
+         b.append(' ').append(m.mobId).append(':').append(why);
+      }
+
+      if (b.length() > 0) trace(now, "NOPICK" + b);
    }
 
    /** A new pick: the live mobs farmsurvive judged as dying before our hit lands, and whether the pick is one. */

@@ -389,3 +389,15 @@ Theo số đòn còn lại (HP / đòn lớn nhất của người khác), xác 
 - Bản mới bằng hoặc hơn trong cả 3 cặp, nhưng chênh 1 điểm: trong mức nhiễu. Bản cũ ở lượt 69 (tg 100) được 44 %.
 - `farmsurvive` không còn làm hại, nhưng cũng không đưa tỉ lệ lên 70 %. Giới hạn vẫn là độ trễ so với người chơi khác
   (mục 12.4).
+
+### 13.4 Quái sống mà không ra đòn (lượt 70–71)
+
+- Lượt 70: 113 lần hồi sinh sống ≥ 300 ms mà không ra đòn; nhân vật dịch chuyển đi chờ con khác.
+- **Lỗi khoá quái nhầm (đã sửa):** sau 8 đòn mà HP không giảm, quái bị bỏ 30 s (dành cho quái đánh không tới). Nhưng
+  thua người khác 8 lần liền trên một con cũng đếm như vậy, vì quái chết chứ không giảm HP. Khoảng 10 % số lần không ra
+  đòn ở lượt 69–70 rơi vào các lần khoá này. Giờ bộ đếm về 0 khi quái hồi sinh. Một đòn có exp cũng gỡ khoá: ở lượt 71,
+  server bỏ qua 9 đòn trong 3 s rồi đòn thứ 10 hạ quái, nhưng con đó vẫn bị khoá 30 s.
+- Trace `NOPICK <id>:<lý do>` khi không chọn được mục tiêu dù game có quái sống. Lượt 71: `mine` (quái của mình) 332,
+  siêu quái bỏ qua vì `farmsuper` = 0 là 254, `blocked` 37 (2 lần khoá, đều là lỗi trên).
+- Lượt 71 (tg 100, `farmsurvive` mới, 6,5 phút): trúng 69 % lần hồi sinh, 1,23 M/phút. Quái sống trung vị khoảng 1,4 s,
+  so với 0,2–0,5 s ở lượt 70: lúc đó trong khu ít người đánh nhanh. Không so được trực tiếp với lượt 70.
