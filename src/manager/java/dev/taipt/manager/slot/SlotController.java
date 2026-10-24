@@ -60,10 +60,11 @@ public final class SlotController implements LoginTarget {
     /** A dialog that appears this long after the login command, before the game screen, is taken as the error. */
     private static final long DIALOG_GRACE_MS = 5_000;
     /**
-     * Auto login: after "Hệ thống đang quá tải" the game sends the login again on the same connection this often
-     * (ManagerHook.reloginMs). Each login is one account login alert on the server side (the user gets them on Telegram).
+     * Auto login: after "Hệ thống đang quá tải" the game sends the login again on the same connection this long after
+     * the answer (ManagerHook.reloginMs). The server closes the connection about 4 s after that answer (Vũ trụ 15,
+     * 2026-10-25: 3 991, 4 331, 3 985 ms). Each login is one account login alert on the server side (Telegram).
      */
-    private static final long RELOGIN_MS = 10_000;
+    private static final long RELOGIN_MS = 2_000;
     /** No new relogin for this long while the overload answer stays: the attempt is stuck, fail it the normal way. */
     private static final long RELOGIN_STUCK_MS = 3 * RELOGIN_MS + 15_000;
     /** Polls in a row without the game screen before an in-game account counts as disconnected. */
@@ -104,6 +105,8 @@ public final class SlotController implements LoginTarget {
         /** Relogins on the same connection seen so far, and when the count last went up (or the hold started). */
         int reloginsSeen;
         long reloginProgressAt;
+        /** The server answered "quá tải" on this attempt's connection. */
+        boolean overloadHeld;
         boolean downloadRequested;
         int lastPercent = -1;
         int missing;
@@ -614,8 +617,10 @@ public final class SlotController implements LoginTarget {
                     walkBack(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
-                } else if (s.account.autoLogin && slot.connected && AutoLogin.keepsConnection(slot.dialog)
-                    && now - s.postedAt > DIALOG_GRACE_MS) {
+                } else if (s.overloadHeld && !slot.connected) {
+                    // the server hangs up about 4 s after its answer: retry now instead of waiting out the deadline
+                    fail(s, "Server quá tải, đã đóng kết nối (gửi lại đăng nhập " + s.reloginsSeen + " lần).");
+                } else if (s.account.autoLogin && slot.connected && AutoLogin.keepsConnection(slot.dialog)) {
                     holdConnection(s, slot, now);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
                     && now - s.postedAt > DIALOG_GRACE_MS) {
@@ -849,6 +854,7 @@ public final class SlotController implements LoginTarget {
      */
     /** The server answered "quá tải" and the game keeps the connection, sending the login again (RELOGIN_MS). */
     private void holdConnection(Session s, SlotInfo slot, long now) throws Exception {
+        s.overloadHeld = true;
         if (s.reloginProgressAt == 0L || slot.relogins > s.reloginsSeen) {
             s.reloginsSeen = slot.relogins;
             s.reloginProgressAt = now;

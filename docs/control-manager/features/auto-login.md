@@ -87,3 +87,28 @@ lần. Mỗi lần thử, slot đứng ở màn chọn server và kết nối l�
   - Sửa: `cancel` chỉ bỏ những lệnh đã có trong hàng đợi lúc gọi. Ngoài ra, khi game đứng ở màn đăng nhập (offline)
     giữa hai lần thử, manager gửi lại "offline" (tối đa 5 s một lần) để đưa game về màn chọn server.
 - Quá tải là giới hạn phía server, client không vượt được. Manager thử lại mỗi 30 s, tối đa 500 lần.
+
+## 6. Giữ kết nối khi server báo quá tải (2026-10-25)
+
+Một lần đăng nhập vào server đông phải qua hai cửa:
+
+1. **Có key:** server nhận kết nối TCP nhưng không trả key exchange. Manager gọi lại mỗi `dialMs`. Ngày
+   2026-10-24, một lần thử phải gọi 201 lần trong 6 phút mới có key.
+2. **Vào game:** có key thì gửi đăng nhập. Server xác thực tài khoản (lúc này có thông báo đăng nhập "ok" qua
+   Telegram), rồi có thể trả "Hệ thống đang quá tải, vui lòng thử lại sau ít phút." hoặc "Vui lòng chờ một lát nữa
+   [N]". **Kết nối vẫn mở** (snapshot: `SERVER_LIST connected` kèm hộp thoại).
+
+Trước đây manager coi hộp thoại đó là lỗi: đóng kết nối, chờ 30 s, rồi qua lại cửa 1. Từ bản này:
+
+- Hook (`ManagerHook.relogin`) giữ kết nối. `RELOGIN_MS` (2 s) sau hộp thoại, nó đóng hộp thoại rồi gọi
+  `LoginScr.doLogin()`, đúng như người chơi bấm "Đăng nhập" lại: gói đăng nhập gốc, gửi trên kết nối đang mở.
+  - Với "chờ một lát" (có vẻ là giới hạn tần suất) thì chờ gấp 3 lần.
+  - Snapshot có `relogins`. Log có các dòng `[login] <ms> ...`: gửi đăng nhập, hộp thoại, gửi lại, kết thúc.
+- Manager (`SlotController.holdConnection`) không coi hai hộp thoại đó là lỗi khi kết nối còn mở. Nó báo mỗi phút
+  "server quá tải, giữ kết nối, đã gửi lại N lần".
+  - Không có lần gửi lại mới trong 45 s, hoặc quá `BUSY_WAIT_MS` (20 phút): thất bại theo đường cũ (đóng, chờ
+    30 s, gọi lại).
+  - Mất kết nối: cũng theo đường cũ.
+- Mỗi lần gửi lại là một thông báo đăng nhập trên Telegram: khoảng 6 thông báo mỗi phút khi server quá tải.
+- Chưa đo được: kết nối sống bao lâu sau hộp thoại quá tải, và server có trả lời lần đăng nhập thứ hai trên cùng kết
+  nối không. Sẽ đo bằng các dòng `[login]` ở lượt chạy tới.
