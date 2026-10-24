@@ -512,3 +512,11 @@ hết lượt.
   30 s rồi lên 279 k, rồi đầy), nên nhân vật đứng không gần nửa thời gian. Sửa: khi hết đậu, chỉ nghỉ khi mất thêm
   **một** lần như 10 s qua là còn dưới 10 %. Luật "2 lần" chỉ dùng để quyết định ăn đậu sớm.
 - `farmhop`: khu 2 (93 %, 89 %, rồi 74 %) → khu 3, ở lại 18 phút với trần 86–97 %. Không còn đổi khu qua lại.
+
+### 14.6 Lượt 78 (2026-10-25 02:55–03:16)
+
+- Chỉ có đoạn đầu dùng được: V3Q + hop 70 %, V2 71 %. Nghỉ chiếm 17 lần hồi sinh, trước là 88. Không chết.
+- Từ 03:02 game không nhận được byte nào trong 14 phút. HP và quái đứng yên, cho tới khi game báo "Máy chủ tắt hoặc
+  mất sóng" lúc 03:16. Sửa: trong game mà 60 s không nhận được gì (`Session_ME.recvByteCount` không đổi) thì hook đóng
+  kết nối, để manager tự đăng nhập lại ngay.
+- `farmhop` rời khu 5 vì boss "Sói hẹc quyn", rồi khu 6 (94 %, 87 %, 84 %) → về 5.

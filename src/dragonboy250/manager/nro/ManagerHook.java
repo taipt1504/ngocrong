@@ -86,6 +86,13 @@ public final class ManagerHook {
    private static long upSince;
    private static int dials;
    private static long keyMs = -1L;
+   /**
+    * In game with nothing received for STALL_MS: the connection is dead without the game noticing (lượt 78, 03:02-03:16:
+    * no byte for 14 minutes, then "Máy chủ tắt hoặc mất sóng"). Closing it lets the manager's auto login start at once.
+    */
+   private static final long STALL_MS = 60000L;
+   private static int recvSeen = -1;
+   private static long recvSeenAt;
 
    private ManagerHook() {
    }
@@ -168,6 +175,7 @@ public final class ManagerHook {
       }
 
       if (inGame()) {
+         watchStall();
          countMyDrops();
          try {
             gotoStep();
@@ -574,6 +582,22 @@ public final class ManagerHook {
       loginStep = 0;
       GameCanvas.serverScreen.perform(3, null);
       return true;
+   }
+
+   private static void watchStall() {
+      Session_ME session = Session_ME.gI();
+      long now = System.currentTimeMillis();
+      if (session == null || !session.isConnected() || session.recvByteCount != recvSeen) {
+         recvSeen = session != null ? session.recvByteCount : -1;
+         recvSeenAt = now;
+         return;
+      }
+
+      if (now - recvSeenAt >= STALL_MS) {
+         System.out.println("[login] " + now + " nothing received for " + (now - recvSeenAt) + " ms in game: closing");
+         recvSeenAt = now;
+         session.close();
+      }
    }
 
    /** One step of manager-paced dialing (see dialMs); the game's own redial is held off meanwhile. */
