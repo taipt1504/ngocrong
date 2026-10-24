@@ -60,6 +60,12 @@ public class TaiptMod {
    public static int backgroundColor = -1;
    public static int charSpeed = 8;
    public static long gameSpeedDelay = 40L;
+   /**
+    * Đóng băng quái (key dbq): mobs stand on their spawn point on this client. Mob movement is client side only (no
+    * mob move message; a miss snaps a mob back to xFirst), so this changes nothing on the server: the mobs still
+    * attack. It keeps the screen and the farm's aim on where the server has them.
+    */
+   public static boolean freezeMobs;
    public static long xmapDelay = 1000L;
    public static XmapSetupForm xmapSettings = new XmapSetupForm();
    public static AddServerForm serverListSettings = new AddServerForm();

@@ -1,5 +1,6 @@
 package nro.model;
 
+import nro.mod.TaiptMod;
 import javax.microedition.lcdui.Image;
 import nro.GameCanvas;
 import nro.effect.EffecMn;
@@ -183,7 +184,12 @@ public class Mob implements IMapObject {
             return;
          }
 
-         if (this.isDontMove || this.isWind) {
+         if (this.isDontMove || this.isWind || TaiptMod.freezeMobs) {
+            if (TaiptMod.freezeMobs && !this.isMobMe) {
+               this.x = this.xFirst;
+               this.y = this.yFirst;
+            }
+
             this.checkFrameTick(this.stand);
             return;
          }

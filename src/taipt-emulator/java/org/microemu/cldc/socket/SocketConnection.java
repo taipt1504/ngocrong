@@ -139,11 +139,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection 
 
       switch (option) {
          case 0:
-            if (this.socket.getTcpNoDelay()) {
-               return 1;
-            }
-
-            return 0;
+            return this.socket.getTcpNoDelay() ? 0 : 1; // MIDP DELAY: 0 = Nagle off
          case 1:
             if ((option = (byte)this.socket.getSoLinger()) == -1) {
                return 0;
@@ -185,14 +181,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection 
 
       switch (option) {
          case 0:
-            boolean flag1;
-            if (value == 0) {
-               flag1 = false;
-            } else {
-               flag1 = true;
-            }
-
-            this.socket.setTcpNoDelay(flag1);
+            this.socket.setTcpNoDelay(value == 0); // MIDP DELAY: 0 = no small-buffer delay (Nagle off)
             return;
          case 1:
             if (value < 0) {
