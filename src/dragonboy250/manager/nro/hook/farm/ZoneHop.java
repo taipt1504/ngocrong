@@ -13,13 +13,13 @@ import nro.screen.GameScr;
  * section 10: on Đảo Balê, Vũ trụ 15, one zone paid 3.2 M power + potential a minute and others 0.05-0.5 M; the number
  * of players and the share of time without a live mob did not tell them apart).
  *
- * - Each zone is judged on 60 s buckets: exp gained (our landed hits) per minute, and how many of the respawns we
- *   landed a hit on, each over the last two buckets in the zone (one bucket swings 1.4-7 M a minute in the same zone).
- *   The numbers of each zone visited are kept for 10 min.
- * - After a bucket: go back to a known zone that paid at least 1.5 times this one. Else, when we landed a hit on fewer
- *   than 30 % of at least 8 respawns (others take the mobs first) and no known zone did better, try the zone with the
- *   fewest players among the zones not judged yet and not left in the last 3 min. Trying zones costs: on Đảo Balê a
- *   tour of 4 other zones paid 0.9 M a minute against 2.4 M for staying in the best one.
+ * - Each zone is judged on 60 s buckets by its ceiling: the share of mobs that died that lived longer than our lead
+ *   (cast + round trip) or got a hit of ours. A mob others kill faster than that cannot be won by any target choice
+ *   (tansat-v3-design.md section 3), so the ceiling is what the zone allows, measured without having to win.
+ *   Counted over the last two buckets in the zone; the numbers of each zone visited are kept for 10 min.
+ * - After a bucket with at least 8 deaths: stay when the ceiling is at least 95 %. Else go to a known zone whose
+ *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
+ *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
  * - Leave at once for a boss, or after 45 s without a live mob.
  * - The zone list is read in the background, silently (no panel), at most every 15 s, from 10 s before a bucket ends.
  *   The move itself goes through ZoneKeeper (one request, ≥ 10 s apart, as a player). Game thread only.
@@ -34,10 +34,11 @@ final class ZoneHop {
    static final long AVOID_MS = 180000L;
    static final long BUCKET_MS = 60000L;
    static final long KNOWN_MS = 600000L;
-   /** A known zone must pay this many times the current one (in tenths) to go back to it. */
-   static final int BETTER_TENTHS = 15;
    static final int MIN_SPAWNS = 8;
-   static final int RACE_PERCENT = 30;
+   /** A zone with this ceiling is kept. */
+   static final int GOOD_PERCENT = 95;
+   /** A known zone must have a ceiling this many points higher to go back to it. */
+   static final int BETTER_POINTS = 10;
    /**
     * No mob alive in the zone for this long: move even to a zone that is not emptier of players (seen on Đảo Balê,
     * Vũ trụ 15: zone 4 with nobody else in it and no live mob for 5 minutes).
@@ -58,12 +59,14 @@ final class ZoneHop {
    /** Zone id (Integer) -> when we left it, this map. */
    private static final Hashtable leftAt = new Hashtable();
    private static long aliveSeenAt;
-   /** Zone id (Integer) -> long[] {exp per minute, when measured, tags, respawns} of the last bucket, this map. */
+   /** Zone id (Integer) -> long[] {ceiling %, when measured, deaths, winnable deaths} of the last bucket, this map. */
    private static final Hashtable known = new Hashtable();
    private static long bucketAt;
    private static long bucketExp;
    private static int bucketSpawns;
    private static int bucketTags;
+   private static int bucketDeaths;
+   private static int bucketWinnable;
    private static int hops;
    private static String last = "";
 
@@ -94,6 +97,15 @@ final class ZoneHop {
    /** A respawned mob got its first landed hit of ours. */
    static void tagged() {
       bucketTags++;
+   }
+
+   /**
+    * A mob of the zone died.
+    * @param winnable it lived longer than our lead, or a hit of ours landed on it
+    */
+   static void died(boolean winnable) {
+      bucketDeaths++;
+      if (winnable) bucketWinnable++;
    }
 
    /** One farm decision: idle = no mob to attack, waiting for a respawn. */
@@ -190,18 +202,19 @@ final class ZoneHop {
       } else {
          long elapsed = Math.max(1L, now - bucketAt);
          long rate = bucketExp * 60000L / elapsed;
-         int tags = bucketTags;
-         int spawns = bucketSpawns;
+         int deaths = bucketDeaths;
+         int winnable = bucketWinnable;
          long[] before = (long[])known.get(new Integer(TileMap.zoneID));
          if (before != null && now - before[1] <= KNOWN_MS) {
-            rate = (rate + before[0]) / 2L; // two buckets: one swings too much
-            tags += (int)before[2];
-            spawns += (int)before[3];
+            deaths += (int)before[2]; // two buckets: one swings too much
+            winnable += (int)before[3];
          }
 
-         known.put(new Integer(TileMap.zoneID), new long[] {rate, now, bucketTags, bucketSpawns});
-         z = decide(TileMap.zoneID, rate, spawns, tags, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt);
-         why = rate / 1000L + " k/phút, trúng " + tags + "/" + spawns + " lần hồi sinh";
+         int ceil = deaths > 0 ? winnable * 100 / deaths : 0;
+         known.put(new Integer(TileMap.zoneID), new long[] {ceil, now, bucketDeaths, bucketWinnable});
+         z = decide(TileMap.zoneID, ceil, deaths, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt);
+         why = "trần " + ceil + " % (" + winnable + "/" + deaths + "), trúng " + bucketTags + "/" + bucketSpawns
+            + " lần hồi sinh, " + rate / 1000L + " k/phút";
          newBucket(now);
       }
 
@@ -221,18 +234,22 @@ final class ZoneHop {
       bucketExp = 0L;
       bucketSpawns = 0;
       bucketTags = 0;
+      bucketDeaths = 0;
+      bucketWinnable = 0;
    }
 
    /**
-    * After a bucket in zone here that paid rate exp per minute and in which we landed a hit on tags of spawns respawns:
-    * the zone to move to, or -1.
-    * @param known zone id (Integer) -> long[] {exp per minute, when measured, tags, respawns}
+    * After a bucket in zone here whose ceiling was ceil % over deaths deaths: the zone to move to, or -1.
+    * @param known zone id (Integer) -> long[] {ceiling %, when measured, deaths, winnable deaths}
     */
-   static int decide(int here, long rate, int spawns, int tags, Hashtable known, long now, int[] zones, int[] num,
-      int[] max, Hashtable left) {
+   static int decide(int here, int ceil, int deaths, Hashtable known, long now, int[] zones, int[] num, int[] max,
+      Hashtable left) {
+      if (deaths < MIN_SPAWNS || ceil >= GOOD_PERCENT) {
+         return -1;
+      }
+
       int best = -1;
-      long bestRate = 0L;
-      boolean wonElsewhere = false;
+      long bestCeil = -1L;
       Hashtable judged = new Hashtable();
       for (int i = 0; i < zones.length; i++) {
          long[] k = (long[])known.get(new Integer(zones[i]));
@@ -241,22 +258,17 @@ final class ZoneHop {
          }
 
          judged.put(new Integer(zones[i]), Boolean.TRUE);
-         wonElsewhere |= k.length > 3 && k[3] >= MIN_SPAWNS && k[2] * 100L >= k[3] * RACE_PERCENT;
-         if (num[i] < max[i] && k[0] > bestRate) {
+         if (num[i] < max[i] && k[2] >= MIN_SPAWNS && k[0] > bestCeil) {
             best = zones[i];
-            bestRate = k[0];
+            bestCeil = k[0];
          }
       }
 
-      if (best >= 0 && bestRate * 10L >= rate * BETTER_TENTHS && bestRate > rate) {
+      if (best >= 0 && bestCeil >= ceil + BETTER_POINTS) {
          return best;
       }
 
-      if (spawns < MIN_SPAWNS || tags * 100 >= spawns * RACE_PERCENT || wonElsewhere) {
-         return -1;
-      }
-
-      for (java.util.Enumeration e = left.keys(); e.hasMoreElements(); ) {
+      for (Enumeration e = left.keys(); e.hasMoreElements(); ) {
          judged.put(e.nextElement(), Boolean.TRUE);
       }
 

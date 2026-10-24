@@ -21,6 +21,7 @@ import nro.model.Skill;
 import nro.model.SkillTemplate;
 import nro.net.Service;
 import nro.screen.GameScr;
+import nro.util.MyVector;
 
 /**
  * Tàn sát v2 (docs/control-manager/TANSAT.md): chooses which mob to kill next and lets the stock client do the
@@ -73,6 +74,8 @@ public final class FarmEngine {
    private static final long RATE_WINDOW_MS = 2000L;
    /** Time from deciding on a mob to our hit reaching the server (teleport, cast, round trip), for farmsurvive. */
    private static final long LAND_LEAD_MS = 600L;
+   /** farmquick waits this much past the skill's cooldown, so network jitter never brings two attacks closer. */
+   private static final long QUICK_MARGIN_MS = 30L;
    /** farmprepos: teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    /**
@@ -111,6 +114,13 @@ public final class FarmEngine {
    private static int[] mobFilter = new int[0];
    /** Touch mode (FarmPlanner.Params.tagMode). */
    private static boolean tagMode;
+   /**
+    * farmquick: send the attack packet as soon as the skill is cooled down and the mob is in reach, without the cast
+    * animation (49 ms at tg 100, 140-175 ms at tg 90). Outside the game's mechanics; the packet is the stock one.
+    */
+   private static boolean quick;
+   /** When the last farmquick attack went out, until observe() books it as a fire. */
+   private static long quickSentAt = -1L;
    private static boolean decideNow;
    private static boolean resting;
    private static long lowSince = -1L;
@@ -412,6 +422,7 @@ public final class FarmEngine {
          me.currentMovePoint = null;
          if (now - lastTeleport < teleGapMs) {
             state = "tele-wait:" + id;
+            decideNow = quick; // farmquick: teleport on the frame the gap ends, not at the next decision step
             return;
          }
 
@@ -449,6 +460,24 @@ public final class FarmEngine {
       if (me.myskill != skill) {
          GameScr.gI().doSelectSkill(skill, true); // sends the skill select once; fire comes on a later tick
          state = "skill:" + skill.template.name;
+         return;
+      }
+
+      if (quick && inReach(me, mob)) {
+         GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
+         me.mobFocus = mob;
+         if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS) {
+            state = "cd:" + id;
+            decideNow = true; // fire on the frame the cooldown ends
+            return;
+         }
+
+         skill.lastTimeUseThisSkill = now; // what the stock cast stamps; observe() books it as a fire
+         MyVector v = new MyVector("vMob");
+         v.addElement(mob);
+         Service.gI().sendPlayerAttack(v, new MyVector(""), 1);
+         quickSentAt = now;
+         state = "attack:" + id;
          return;
       }
 
@@ -517,11 +546,16 @@ public final class FarmEngine {
       p.survive = survive;
       p.teleport = teleporting();
       p.tagMode = tagMode;
+      // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
+      p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, teleGapMs - (System.currentTimeMillis() - lastTeleport)) : 0L);
+      return p;
+   }
+
+   /** From deciding on a mob to our hit reaching the server: cast and round trip, both measured. */
+   private static long leadMs() {
       long cast = median(castSamples, castCount);
       long rtt = median(rttSamples, rttCount);
-      // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
-      p.landLeadMs = (cast > 0L && rtt > 0L ? cast + rtt : LAND_LEAD_MS) + (teleporting() ? Math.max(0L, teleGapMs - (System.currentTimeMillis() - lastTeleport)) : 0L);
-      return p;
+      return cast >= 0L && rtt > 0L ? cast + rtt : LAND_LEAD_MS;
    }
 
    /** Damage, deaths, respawns and other players' hits, from the HP values the server keeps sending. */
@@ -581,6 +615,15 @@ public final class FarmEngine {
          expFireTarget = mc.mobFocus != null ? mc.mobFocus.mobId : -1;
          if (TRACE) trace(now, "FIRE mob=" + expFireTarget + " skill=" + sk.template.id + " hp="
             + (mc.mobFocus != null ? mc.mobFocus.hp + "/" + mc.mobFocus.maxHp : "-"));
+         if (quickSentAt > 0L) {
+            // farmquick: the packet left when the skill was stamped, with no cast animation before it
+            expFireAt = quickSentAt;
+            sentAt = quickSentAt;
+            if (TRACE) trace(now, "SENT mob=" + expFireTarget);
+            add(castSamples, castCount++, 0L);
+            quickSentAt = -1L;
+         }
+
          Track xt = (Track)tracks.get(new Integer(expFireTarget));
          if (xt != null && !xt.castAt) {
             xt.castAt = true;
@@ -634,6 +677,7 @@ public final class FarmEngine {
          if (t.alive && !nowAlive) {
             t.diedAt = now;
             if (TRACE) trace(now, "DIE mob=" + m.mobId);
+            ZoneHop.died(t.tagged || t.aliveAt > 0L && now - t.aliveAt > leadMs());
             if (t.hitByUs) {
                kills++; // we took part; the last hit (and the drop) may still be someone else's: see "drops"
             }
@@ -1185,7 +1229,7 @@ public final class FarmEngine {
    }
 
    public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmhop", "farmcontest", "farmfreeze", "farmfast",
-      "farmsurvive", "farmprepos", "farmtag", "farmtelegap", "farmmobs",
+      "farmsurvive", "farmprepos", "farmtag", "farmquick", "farmtelegap", "farmmobs",
       "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
@@ -1197,6 +1241,7 @@ public final class FarmEngine {
       if (key.equals("farmsurvive")) return Values.bool(survive);
       if (key.equals("farmprepos")) return Values.bool(prepos);
       if (key.equals("farmtag")) return Values.bool(tagMode);
+      if (key.equals("farmquick")) return Values.bool(quick);
       if (key.equals("farmtelegap")) return String.valueOf(teleGapMs);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
       if (key.equals("farm")) return Values.bool(enabled);
@@ -1237,6 +1282,8 @@ public final class FarmEngine {
          prepos = on;
       } else if (key.equals("farmtag")) {
          tagMode = on;
+      } else if (key.equals("farmquick")) {
+         quick = on;
       } else if (key.equals("farm")) {
          setEnabled(on);
       } else if (key.equals("farmtele")) {
