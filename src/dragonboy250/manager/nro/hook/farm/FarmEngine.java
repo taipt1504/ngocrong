@@ -121,6 +121,10 @@ public final class FarmEngine {
    private static boolean quick;
    /** When the last farmquick attack went out, until observe() books it as a fire. */
    private static long quickSentAt = -1L;
+   /** Map and zone the mob tracks belong to; a teleport was made in them (the server knows where we stand). */
+   private static int trackedMap = -1;
+   private static int trackedZone = -1;
+   private static boolean teleInZone;
    private static boolean decideNow;
    private static boolean resting;
    private static long lowSince = -1L;
@@ -505,10 +509,14 @@ public final class FarmEngine {
       Skill s = me.myskill;
       int dx = s != null ? Math.max(24, s.dx - 20) : 24;
       int dy = s != null ? Math.max(24, s.dy) : 24;
+      if (quick && teleporting() && !teleInZone) {
+         return false; // first teleport in this zone before a packet attack: the server must know where we stand
+      }
+
       return Math.abs(me.cx - mob.x) <= dx && Math.abs(me.cy - mob.y) <= dy
          // farmquick: mobs only wander on the client (no mob move message; a miss snaps them back to xFirst), so
          // standing at the spawn point is in reach too, instead of a new teleport every time the mob steps away
-         || quick && Math.abs(me.cx - mob.xFirst) <= dx && Math.abs(me.cy - mob.yFirst) <= dy;
+         || quick && teleInZone && Math.abs(me.cx - mob.xFirst) <= dx && Math.abs(me.cy - mob.yFirst) <= dy;
    }
 
    /**
@@ -578,6 +586,16 @@ public final class FarmEngine {
 
    /** Damage, deaths, respawns and other players' hits, from the HP values the server keeps sending. */
    private static void observe(long now) {
+      if (TileMap.mapID != trackedMap || TileMap.zoneID != trackedZone) {
+         // mob indexes mean other mobs in another zone: the old tracks made a live mob there look like a fresh respawn
+         // and kept firing at it from where we stood in the old zone (lượt 74: 9 casts, no damage, then blocked)
+         trackedMap = TileMap.mapID;
+         trackedZone = TileMap.zoneID;
+         tracks.clear();
+         targetId = -1;
+         teleInZone = false;
+      }
+
       Char mc = Char.myCharz();
       long exp = mc.cPower + mc.cTiemNang;
       if (lastExpSeen >= 0L && exp > lastExpSeen) {
@@ -1087,6 +1105,7 @@ public final class FarmEngine {
       me.currentMovePoint = null;
       Service.gI().charMove();
       lastTeleport = now;
+      teleInZone = true;
       if (TRACE) trace(now, "TELE " + x + "," + y);
    }
 
@@ -1211,8 +1230,12 @@ public final class FarmEngine {
       return false;
    }
 
+   /**
+    * A MOB_HP for a mob that already died gives it HP 1 and the hurt status (setInjure), so it looks alive with 1 HP
+    * until the next respawn; the server ignores hits on it (lượt 73: 14 of 17 blocked mobs, 51 false respawns).
+    */
    private static boolean alive(Mob m) {
-      return m.status != 0 && m.status != 1 && m.hp > 0L;
+      return m.status != 0 && m.status != 1 && m.hp > 0L && !(m.hp == 1L && m.maxHp > 1L);
    }
 
    private static Mob findMob(int id) {
