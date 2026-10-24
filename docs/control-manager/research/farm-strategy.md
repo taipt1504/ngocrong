@@ -352,3 +352,40 @@ Trong cơ chế (tg 60) không đạt 70 % ở khu đông. 70 % chỉ có thể 
   chọn khu/map ít người nhanh mới tăng được tỉ lệ.
 - Còn lại trong tay thuật toán: 18–22 % lần hồi sinh không ra đòn vì chờ / dịch chuyển; sửa `farmsurvive` theo nhịp
   đòn của người khác.
+
+## 13. `farmsurvive` với tg 100 (2026-10-24, 11:36–12:15, Vũ trụ 15, Đảo Balê)
+
+### 13.1 Dự đoán "người khác hạ quái trước khi đòn mình tới" đúng khoảng một nửa
+
+Chạy lại trace lượt 66–69: mỗi lần người khác đánh trúng một con quái, dự đoán nó có chết trong L ms không (L = ra đòn
++ RTT, 220 ms ở tg 100), so với lúc nó chết thật.
+
+| Mô hình | Lần bỏ quái đúng (lượt 67 / 68 / 69) |
+|---|---|
+| hiện tại: HP còn / tốc sát thương 2 s (tối thiểu 300 ms) | 77 % / 59 % / 56 % |
+| rời rạc: số đòn còn × khoảng cách đòn trung vị của khu | 73 % / 56 % / 53 % |
+
+Theo số đòn còn lại (HP / đòn lớn nhất của người khác), xác suất chết trong 220 ms: còn 1 đòn 58–63 %, còn 2 đòn
+33–42 %, còn ≥ 3 đòn 16–28 %. Không nhóm nào đủ chắc để bỏ quái. Mô hình rời rạc không tốt hơn, nên giữ mô hình cũ.
+
+### 13.2 Sửa: chỉ ưu tiên, không bỏ hẳn
+
+- Quái được dự đoán chết trước chỉ bị xếp sau. Nếu không còn quái nào khác, đánh con sống lâu nhất theo dự đoán thay vì
+  đứng chờ hồi sinh.
+- Không bao giờ bỏ mục tiêu đang đánh vì `farmsurvive`.
+- Trace `SURV pick=<id> lead=<ms> dying <id>[*]:<lifeMs> ...` khi đổi mục tiêu mà có quái bị đoán chết trước
+  (`*` = vẫn chọn nó).
+
+### 13.3 Benchmark lượt 70 (tg 100, `farmtelegap` 200, cùng khu sau 4 phút `farmhop`, 3 cặp xen kẽ)
+
+| Cặp | `farmsurvive` mới | tắt |
+|---|---|---|
+| 1 | 40 % | 36 % |
+| 2 | 43 % | 43 % |
+| 3 | 48 % | 47 % |
+| tổng | **43 %, 499 k/phút** | 42 %, 482 k/phút |
+
+- 94 lần đổi mục tiêu có quái bị đoán chết trước; khoảng 60 lần chỉ còn quái đó và vẫn đánh.
+- Bản mới bằng hoặc hơn trong cả 3 cặp, nhưng chênh 1 điểm: trong mức nhiễu. Bản cũ ở lượt 69 (tg 100) được 44 %.
+- `farmsurvive` không còn làm hại, nhưng cũng không đưa tỉ lệ lên 70 %. Giới hạn vẫn là độ trễ so với người chơi khác
+  (mục 12.4).

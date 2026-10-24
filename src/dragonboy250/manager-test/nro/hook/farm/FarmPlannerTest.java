@@ -112,12 +112,25 @@ public class FarmPlannerTest {
       dying.lifeMs = 300L; // others finish it in 0.3 s
       FarmPlanner.MobView fresh = mob(2, 400, 1000);
       assertEquals(2, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
-      assertEquals(2, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, 1, p)); // even the current target
+      assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, 1, p)); // the current target is kept
       dying.lifeMs = 5000L;
       assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
       p.survive = false;
       dying.lifeMs = 300L;
       assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
+   }
+
+   @Test
+   public void surviveStillAttacksWhenEveryLiveMobIsAboutToDie() {
+      FarmPlanner.Params p = params();
+      p.survive = true;
+      p.teleport = true;
+      p.landLeadMs = 600L;
+      FarmPlanner.MobView a = mob(1, 10, 1000);
+      a.lifeMs = 100L;
+      FarmPlanner.MobView b = mob(2, 400, 1000);
+      b.lifeMs = 300L;
+      assertEquals(2, FarmPlanner.chooseTarget(list(a, b), 0, 300, -1, p)); // the one that lives longest
    }
 
    @Test

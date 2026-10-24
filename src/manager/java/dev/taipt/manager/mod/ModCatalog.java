@@ -206,7 +206,8 @@ public final class ModCatalog {
         l.add(bool("farmfast", "Đánh quái", "Tàn sát v2: phản ứng ngay khi quái hồi sinh", Tier.SAFE, false,
             "Quyết định ngay khung hình quái sống lại thay vì đợi nhịp 150 ms: đòn đầu vào quái mới là cuộc đua"));
         l.add(bool("farmsurvive", "Đánh quái", "Tàn sát v2: bỏ quái sắp chết dưới tay người khác", Tier.SAFE, false,
-            "Ước lượng tốc độ người khác đánh (2 s gần nhất); quái chết trước khi đòn của mình tới server thì bỏ"));
+            "Ước lượng tốc độ người khác đánh (2 s gần nhất); quái chết trước khi đòn của mình tới server thì ưu tiên "
+                + "quái khác. Không còn quái khác hoặc đang đánh dở thì vẫn đánh (dự đoán chỉ đúng khoảng một nửa)"));
         l.add(bool("farmprepos", "Đánh quái", "Tàn sát v2: đứng sẵn chỗ quái sắp hồi sinh (TDLT)", Tier.SAFE, false,
             "Có TDLT: dịch chuyển tới chỗ quái hồi sinh khoảng 0,7 s trước giờ dự đoán, vẫn cách lần dịch chuyển trước ≥ 0,8 s"));
         l.add(bool("farmtag", "Đánh quái", "Tàn sát v2: chạm rồi đổi (dò capsule)", Tier.SAFE, false,

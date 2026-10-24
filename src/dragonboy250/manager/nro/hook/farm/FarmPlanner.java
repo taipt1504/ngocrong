@@ -110,16 +110,31 @@ public final class FarmPlanner {
    public static int chooseTarget(Vector mobs, int myX, int myY, int currentId, Params p) {
       Vector live = new Vector();
       boolean anyFree = false;
+      MobView doomed = null;
       for (int i = 0; i < mobs.size(); i++) {
          MobView m = (MobView)mobs.elementAt(i);
-         if (m.alive && m.hp > 0L && eligible(m, p) && !diesFirst(m, myX, myY, p)) {
+         if (m.alive && m.hp > 0L && eligible(m, p)) {
             if (m.id == currentId && !(p.tagMode && m.tagged)) {
                return m.id;
+            }
+
+            // survive only prefers: the prediction is right about half the time (farm-strategy.md section 13), so a
+            // mob others are about to kill still beats waiting for a respawn
+            if (diesFirst(m, myX, myY, p)) {
+               if (doomed == null || m.lifeMs > doomed.lifeMs) {
+                  doomed = m;
+               }
+
+               continue;
             }
 
             live.addElement(m);
             anyFree |= !m.contested;
          }
+      }
+
+      if (live.isEmpty() && doomed != null) {
+         return doomed.id;
       }
 
       if (anyFree) {

@@ -401,6 +401,7 @@ public final class FarmEngine {
       }
 
       if (id != targetId) {
+         if (TRACE && survive) traceSurvive(views, me, id, p, now);
          targetId = id;
          targetHpSeen = mob.hp;
       }
@@ -701,6 +702,19 @@ public final class FarmEngine {
       if (seenDrops.size() > 500) {
          seenDrops.clear();
       }
+   }
+
+   /** A new pick: the live mobs farmsurvive judged as dying before our hit lands, and whether the pick is one. */
+   private static void traceSurvive(Vector views, Char me, int id, FarmPlanner.Params p, long now) {
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; i < views.size(); i++) {
+         FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
+         if (m.alive && m.hp > 0L && FarmPlanner.diesFirst(m, me.cx, me.cy, p)) {
+            b.append(' ').append(m.id).append(m.id == id ? "*" : "").append(':').append(m.lifeMs);
+         }
+      }
+
+      if (b.length() > 0) trace(now, "SURV pick=" + id + " lead=" + p.landLeadMs + " dying" + b);
    }
 
    private static void trace(long now, String s) {
