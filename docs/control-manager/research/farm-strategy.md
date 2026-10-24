@@ -401,3 +401,30 @@ Theo số đòn còn lại (HP / đòn lớn nhất của người khác), xác 
   siêu quái bỏ qua vì `farmsuper` = 0 là 254, `blocked` 37 (2 lần khoá, đều là lỗi trên).
 - Lượt 71 (tg 100, `farmsurvive` mới, 6,5 phút): trúng 69 % lần hồi sinh, 1,23 M/phút. Quái sống trung vị khoảng 1,4 s,
   so với 0,2–0,5 s ở lượt 70: lúc đó trong khu ít người đánh nhanh. Không so được trực tiếp với lượt 70.
+
+## 14. Tàn sát v3 lần đầu (lượt 73, 2026-10-24 22:08–22:36, Vũ trụ 15, Đảo Balê, tg 100)
+
+Thiết kế: [`tansat-v3-design.md`](tansat-v3-design.md). Cách đếm "trúng": lần hồi sinh mà exp server trả về được ghi
+cho chính con quái đó (`verify.py`, `segrace.py`). Cách đếm phụ theo HP giảm sau gói của mình không dùng được ở khu
+đông, vì đòn người khác rơi cùng khung hình.
+
+Đầu lượt: 5 phút `farmhop` theo trần. Sau đó 3 cấu hình × 3 đoạn 2,5 phút, xen kẽ, cùng khu (khoảng 2 người):
+
+| Cấu hình | Trúng | Không tính quái 5 | Trần đo được | Tiềm năng/phút |
+|---|---|---|---|---|
+| V2 (như cũ, `farmtelegap` 200) | 55 % | 62 % | 94 % | 925 k |
+| V3 (`farmtag`, `farmsuper`, `farmtelegap` 400) | 60 % | 69 % | 93 % | 1 472 k |
+| V3Q (V3 + `farmquick`) | 61 % | 71 % | 95 % | 1 377 k |
+
+- **Quái 5 không bị đánh lần nào** (0 trên 157 lần hồi sinh, khoảng 1/7 số lần).
+  - Nguyên nhân: `GameScr.isMeCanAttackMob` gọi `findCharInMap(mob.mobId)`, tức tìm người chơi có id bằng số thứ tự
+    của quái. Trong khu có một người chơi id 5, nên quái 5 bị coi như người đó và bị bỏ (`NOPICK 5:noattack` 1 047 lần).
+  - Đường đánh gốc (`doFire`) cũng từ chối quái này. Sửa (`d30cdc2`): `farmquick` tự kiểm tra quái, không dùng
+    phép tìm theo id đó.
+- `farmquick`: ra đòn → gói từ 49 ms xuống 0 ms. Nhưng RTT đo được tăng (152 → 200 ms), nên chỉ hơn V3 1–2 điểm.
+- **Dịch chuyển qua lại:** quái đi lang thang ở client, nhân vật dịch chuyển lại mỗi đòn (310 ↔ 338). Sửa: với
+  `farmquick`, đứng ở điểm hồi sinh cũng tính là trong tầm.
+- **Quái HP = 1:** quái có HP 1/300 000 mà đòn của mình không làm giảm, bị khoá sau 8 đòn (`blocked` 83–106 lần ở V3,
+  V3Q). Chưa rõ nguyên nhân.
+- **`farmhop` theo trần:** khu 11, 3, 18 có trần 72–89 %, không khu nào tới 95 %, nên đổi qua lại 4 lần trong 5 phút.
+- Máy ngủ khi chạy bằng pin làm hỏng lượt đầu (đoạn 150 s kéo dài 16–49 phút). Từ lượt này chạy dưới `caffeinate -i`.
