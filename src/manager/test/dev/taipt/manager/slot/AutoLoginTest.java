@@ -17,6 +17,14 @@ public class AutoLoginTest {
     }
 
     @Test
+    public void overloadAnswersKeepTheConnection() {
+        assertTrue(AutoLogin.keepsConnection("Hệ thống đang quá tải, vui lòng thử lại sau ít phút."));
+        assertTrue(AutoLogin.keepsConnection("Vui lòng chờ một lát nữa [1000]"));
+        assertFalse(AutoLogin.keepsConnection("Máy chủ tắt hoặc mất sóng [2]"));
+        assertFalse(AutoLogin.keepsConnection(""));
+    }
+
+    @Test
     public void accountAndSetupProblemsAreNotRetried() {
         assertFalse(AutoLogin.retryable("Game báo: Tài khoản hoặc mật khẩu không chính xác"));
         assertFalse(AutoLogin.retryable("Game báo: Tai khoan da bi khoa"));

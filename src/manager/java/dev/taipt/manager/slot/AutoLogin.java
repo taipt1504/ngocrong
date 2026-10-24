@@ -40,6 +40,15 @@ public final class AutoLogin {
     private AutoLogin() {
     }
 
+    /**
+     * The server's answers to a login that leave the connection open and are worth sending the login again on it:
+     * "Hệ thống đang quá tải..." and "Vui lòng chờ một lát nữa [N]" (Vũ trụ 15, 2026-10-24).
+     */
+    static boolean keepsConnection(String dialog) {
+        String d = fold(dialog);
+        return d.contains("qua tai") || d.contains("cho mot lat");
+    }
+
     /** Whether a failure with this reason may be retried. */
     static boolean retryable(String reason) {
         return !STOP.matcher(fold(reason)).find();

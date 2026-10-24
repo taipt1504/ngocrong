@@ -59,6 +59,13 @@ public final class SlotController implements LoginTarget {
     private static final long LOGIN_TIMEOUT_MS = 45_000;
     /** A dialog that appears this long after the login command, before the game screen, is taken as the error. */
     private static final long DIALOG_GRACE_MS = 5_000;
+    /**
+     * Auto login: after "Hệ thống đang quá tải" the game sends the login again on the same connection this often
+     * (ManagerHook.reloginMs). Each login is one account login alert on the server side (the user gets them on Telegram).
+     */
+    private static final long RELOGIN_MS = 10_000;
+    /** No new relogin for this long while the overload answer stays: the attempt is stuck, fail it the normal way. */
+    private static final long RELOGIN_STUCK_MS = 3 * RELOGIN_MS + 15_000;
     /** Polls in a row without the game screen before an in-game account counts as disconnected. */
     private static final int MISSING_POLLS = 3;
 
@@ -94,6 +101,9 @@ public final class SlotController implements LoginTarget {
         String dialogAtPost = "";
         /** Last "offline" sent to bring the game back from its login screen to the server list. */
         long nudgedAt;
+        /** Relogins on the same connection seen so far, and when the count last went up (or the hold started). */
+        int reloginsSeen;
+        long reloginProgressAt;
         boolean downloadRequested;
         int lastPercent = -1;
         int missing;
@@ -604,6 +614,9 @@ public final class SlotController implements LoginTarget {
                     walkBack(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
+                } else if (s.account.autoLogin && slot.connected && AutoLogin.keepsConnection(slot.dialog)
+                    && now - s.postedAt > DIALOG_GRACE_MS) {
+                    holdConnection(s, slot, now);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
                     && now - s.postedAt > DIALOG_GRACE_MS) {
                     fail(s, "Game báo: " + slot.dialog);
@@ -834,6 +847,29 @@ public final class SlotController implements LoginTarget {
      * drop) moves the deadline, up to AutoLogin.BUSY_WAIT_MS after the login command, so the attempt keeps waiting;
      * the 45 s limit only counts while the connection holds. A progress line every minute.
      */
+    /** The server answered "quá tải" and the game keeps the connection, sending the login again (RELOGIN_MS). */
+    private void holdConnection(Session s, SlotInfo slot, long now) throws Exception {
+        if (s.reloginProgressAt == 0L || slot.relogins > s.reloginsSeen) {
+            s.reloginsSeen = slot.relogins;
+            s.reloginProgressAt = now;
+        }
+        if (now - s.reloginProgressAt > RELOGIN_STUCK_MS) {
+            fail(s, "Game báo: " + slot.dialog + " (giữ kết nối, đã gửi lại " + slot.relogins + " lần, không gửi tiếp).");
+            return;
+        }
+        if (now - s.postedAt > AutoLogin.BUSY_WAIT_MS) {
+            fail(s, "Game báo: " + slot.dialog + " (giữ kết nối " + (now - s.postedAt) / 60_000 + " phút, đã gửi lại "
+                + slot.relogins + " lần).");
+            return;
+        }
+        s.deadline = Math.max(s.deadline, now + LOGIN_TIMEOUT_MS);
+        if (now - s.progressLogAt >= 60_000) {
+            s.progressLogAt = now;
+            ManagerLog.info(s.account.label + ": server quá tải, giữ kết nối, đã gửi lại đăng nhập " + slot.relogins
+                + " lần trong " + (now - s.postedAt) / 1000 + " s.");
+        }
+    }
+
     private void busyServer(Session s, SlotInfo slot, long now) {
         boolean dropped = s.wasConnected && !slot.connected;
         if (dropped) {
@@ -962,7 +998,7 @@ public final class SlotController implements LoginTarget {
         }
         String dial = s.account.autoLogin ? String.valueOf(dialMs) : "0"; // 0: the game's own pace
         if (!link(s.slotId).post(loaders.get(s.slotId), "login", s.account.username, s.account.password,
-            s.account.server, dial, String.valueOf(keyWaitMs))) {
+            s.account.server, dial, String.valueOf(keyWaitMs), s.account.autoLogin ? String.valueOf(RELOGIN_MS) : "0")) {
             fail(s, "Game trong slot " + s.slotId + " không có ManagerHook.");
             return;
         }

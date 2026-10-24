@@ -86,6 +86,18 @@ public final class ManagerHook {
    private static long upSince;
    private static int dials;
    private static long keyMs = -1L;
+   /**
+    * Keep the keyed connection through "Hệ thống đang quá tải" (docs/control-manager/features/auto-login.md section 6):
+    * the server answers the login with that dialog and leaves the socket open, so the login is sent again on the same
+    * connection every reloginMs (0 = off) instead of hanging up and dialing again, which on Vũ trụ 15 took up to 200
+    * dials before a key. "Vui lòng chờ một lát nữa" (a throttle) waits three intervals.
+    */
+   private static long reloginMs;
+   private static boolean loginActive;
+   private static Object dialogSeen;
+   private static long dialogSeenAt;
+   private static int relogins;
+   private static long lastReloginAt;
 
    private ManagerHook() {
    }
@@ -124,6 +136,7 @@ public final class ManagerHook {
 
    public static void tick() {
       if (cancelRequested) {
+         endLogin("cancel");
          synchronized (queue) {
             for (int i = 0; i < cancelDrop.size(); i++) {
                queue.removeElement(cancelDrop.elementAt(i));
@@ -139,6 +152,10 @@ public final class ManagerHook {
 
       if (managed) {
          guard();
+      }
+
+      if (loginActive) {
+         relogin();
       }
 
       if (holdOffline) {
@@ -404,6 +421,8 @@ public final class ManagerHook {
             keyWaitMs = Values.clamp(cmd[5], 1000, 60000);
          }
 
+         reloginMs = cmd.length >= 7 ? Values.clamp(cmd[6], 0, 600000) : 0L;
+
          return login(cmd[1], cmd[2], cmd[3]);
       }
 
@@ -413,6 +432,7 @@ public final class ManagerHook {
 
       if ("offline".equals(cmd[0])) {
          loginStep = 0;
+         endLogin("offline");
          GameCanvas.endDlg();
          if (Session_ME.gI() != null) {
             Session_ME.gI().close();
@@ -573,7 +593,69 @@ public final class ManagerHook {
 
       loginStep = 0;
       GameCanvas.serverScreen.perform(3, null);
+      loginActive = true;
+      relogins = 0;
+      dialogSeen = null;
+      loginLog("login sent, key after " + keyMs + " ms");
       return true;
+   }
+
+   /** While a login waits: send it again on the same connection after an overload answer (see reloginMs). */
+   private static void relogin() {
+      long now = System.currentTimeMillis();
+      Session_ME session = Session_ME.gI();
+      if (inGame() || GameCanvas.currentScreen == GameCanvas.selectCharScr) {
+         endLogin("in game after " + relogins + " relogins");
+         return;
+      }
+
+      if (session == null || !session.isConnected()) {
+         endLogin("connection closed after " + relogins + " relogins");
+         return;
+      }
+
+      Object dlg = GameCanvas.currentDialog;
+      String text = dlg != null && dlg == GameCanvas.msgdlg && GameCanvas.msgdlg.info != null
+         ? join(GameCanvas.msgdlg.info, " ").toLowerCase() : "";
+      boolean overload = text.indexOf("quá tải") >= 0;
+      boolean throttle = text.indexOf("chờ một lát") >= 0;
+      if (!overload && !throttle) {
+         return;
+      }
+
+      if (dlg != dialogSeen || dialogSeenAt < lastReloginAt) {
+         dialogSeen = dlg;
+         dialogSeenAt = now;
+         loginLog("dialog: " + text);
+      }
+
+      long wait = throttle ? 3L * reloginMs : reloginMs;
+      if (reloginMs <= 0L || now - dialogSeenAt < wait) {
+         return;
+      }
+
+      GameCanvas.endDlg();
+      if (GameCanvas.loginScr == null) {
+         GameCanvas.loginScr = new LoginScr();
+      }
+
+      GameCanvas.loginScr.doLogin(); // the stock "Đăng nhập" again: Service.login on the open connection
+      relogins++;
+      lastReloginAt = now;
+      dialogSeen = null;
+      loginLog("relogin " + relogins);
+   }
+
+   private static void endLogin(String why) {
+      if (loginActive) {
+         loginLog("end: " + why);
+      }
+
+      loginActive = false;
+   }
+
+   private static void loginLog(String s) {
+      System.out.println("[login] " + System.currentTimeMillis() + " " + s);
    }
 
    /** One step of manager-paced dialing (see dialMs); the game's own redial is held off meanwhile. */
@@ -618,6 +700,7 @@ public final class ManagerHook {
       h.put("connected", String.valueOf(Session_ME.gI() != null && Session_ME.gI().isConnected()));
       h.put("key", String.valueOf(Session_ME.gI() != null && Session_ME.gI().getKeyComplete));
       h.put("dials", String.valueOf(dials));
+      h.put("relogins", String.valueOf(relogins));
       h.put("keyMs", String.valueOf(keyMs));
       h.put("server", LoginScr.serverName != null ? LoginScr.serverName : "");
       if (screen.equals("IN_GAME")) {
