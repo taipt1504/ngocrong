@@ -34,6 +34,26 @@ Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối �
 Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `farmhop` (tự đổi khu), `farmrest` (nghỉ khi máu thấp, mặc định tắt), `farmmobs` (chọn quái),
 `farmsuper` (siêu quái), `dbq` (đóng băng quái), `farmskill0..2` (skill theo hành tinh), `kts` (bán kính).
 
+6. **Không còn menu mod trong game** (người dùng chốt 2026-10-25). Mọi tính năng mod chỉ bật, tắt và chỉnh từ Control
+   Manager; tính năng cũ đã có bản thay thế thì xoá khỏi source.
+   - Đã xoá khỏi client: menu mod (phím `m`, nút Menu), phím tắt và nút C/B/Z/J/K/L/G/S/X, lệnh chat (mọi dòng chat giờ
+     đi lên server như client gốc), ô nhập setting, các form thiết lập, mục "danh sách nhặt / auto skill" trong bảng đồ và
+     skill, menu Xmap, nút Auto ở danh sách khu và ở vòng quay ngọc rồng, chạm vào bảng boss / danh sách người.
+   - Đã xoá vì có bản thay: Tàn sát cũ và auto skill (`FarmEngine`), đậu (`BeanKeeper`), TDLT (`TdltKeeper`), bán / vứt
+     đồ (`SellTrip`, `DropQueue`), buff item và Porata (`BuffScheduler`, `PetKeeper`), thoát khi đệ đủ sức mạnh
+     (`petgoalm`), tự đánh gói tự dựng và đổi mục tiêu (`TargetKeeper`), tự đăng nhập, kiểm lag, hẹn giờ bật / tắt (manager
+     đăng nhập và giữ phiên), vào khu khi trống (`ZoneKeeper`).
+   - Đưa sang manager (key mới, hook `nro.hook.control.ModOptions`): boss (`bossnames`, `bosshp`, `bosszone`,
+     `bossmode`, `bossnotice`), Kaioken (`kokmode`, `koktarget`, `kokmove`, `kokmobs` theo loại quái), nhặt đồ
+     (`pickmode`, `pickmove`, `pickids`, `nopickids`), TTNL (`ttnlmode`, `ttnlpct`), hồi máu Namek (`ahsnm`,
+     `ahsnmmode`, `ahsnmpct`), cờ chống PK (`cflag`), auto chat (`atc`, `atcmode`, `atctext`, `atcdelay`), đi theo nhân vật
+     (`gsm`, `gsmname`), ẩn người / hiệu ứng TDHS (`annguoi`, `tdhs`), đánh khi đệ gọi theo sư phụ / đệ (`petcallhit`),
+     khoá vị trí (`kvt`), nền (`bg`, `bgpath`, `bgcolor`), dùng item theo danh sách (`itemlist`), nghỉ giữa bước đi map
+     (`xmapdelay`). Các key này không lưu RMS: manager là nơi giữ giá trị.
+   - Thao tác một lần (nút **Thao tác…** trên thanh công cụ, lệnh hook `act`, `nro.hook.control.Actions`): dùng capsule,
+     dùng bông tai, đổi khu, cộng tiềm năng (hỏi xác nhận), dừng cộng tiềm năng. Đi tới map vẫn là **Đi tới map…**.
+   - Chưa đưa sang: hẹn giờ bật / tắt game theo giờ (cũ chỉ chạy khi mod tự đăng nhập) cần làm ở phía manager.
+
 ## 1. Mục tiêu
 
 - Bật/tắt và chỉnh tham số tính năng mod của **nhiều tài khoản cùng lúc**, theo nhóm. Ví dụ có 6 tài khoản: 2 tài khoản dùng nhóm "Dò capsule" (tàn sát + nhặt + `amd` dùng Máy dò Capsule kì bí, để quái rơi Viên Capsule kì bí; **không** mở capsule), 4 tài khoản dùng nhóm "Farm" (tàn sát + nhặt + auto skill).
@@ -190,7 +210,7 @@ Chỉ các tính năng bật/tắt hoặc số đơn giản, áp từ xa đượ
 | | `kts` | F15 Bán kính tàn sát | số (-1 = không giới hạn) | an toàn | tâm = vị trí lúc áp |
 | | `ats` | F17 Auto skill | bật/tắt | an toàn | danh sách skill thuộc tài khoản |
 | | `ttnl` | F21 Auto TTNL | bật/tắt | an toàn | cần skill 8 trên thanh |
-| | `kok` | F31 Up đệ Kaioken | bật/tắt | an toàn | danh sách quái để trong game |
+| | `kok` | F31 Up đệ Kaioken | bật/tắt | an toàn | cách, loại quái: `kokmode`, `koktarget`, `kokmove`, `kokmobs` |
 | | `ak` | F18 Tự đánh mục tiêu đang chọn | bật/tắt | an toàn | qua `GameScr.auto` của client gốc |
 | | `keep`, `switch` | F20 Khoá mục tiêu, F19 Đổi mục tiêu | mục tiêu = tài khoản mình quản lý (charID) hoặc tên | đánh người: ngoài cơ chế nếu không được PK | `features/combat-boss.md` |
 | | `gsm` | F72 Khoá người (giảm sức mạnh) | cặp tài khoản A (bị) – B (đánh) trong nhóm | như trên | `features/combat-boss.md` |

@@ -16,6 +16,8 @@ và đẩy nhanh tiến trình chơi của người chơi.
 3. Mod tự nhận biết hoàn cảnh (ví dụ có TDLT thì dịch chuyển; không có thì đi bộ như client gốc để không lộ mod).
 4. Một việc, một setting (ví dụ chỉ một "Đóng băng quái").
 5. Đo theo kết quả người chơi muốn (Tàn sát: nhiều quái, nhiều tiềm năng nhất), có benchmark trước khi chốt.
+6. Không có menu mod trong game: mọi tính năng chỉ chỉnh từ Control Manager (key trong `ModCatalog` + hook
+   `ModControl`); tính năng cũ có bản thay thì xoá (MODS.md mục 0.6).
 
 ## Làm việc
 

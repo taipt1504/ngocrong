@@ -19,6 +19,9 @@ with fewer actions and progresses faster.
 4. One job, one setting.
 5. Measure the player's outcome (Tàn sát: kills and tiềm năng per minute, share of respawns hit) with interleaved
    live benchmarks before keeping a change.
+6. No in-game mod menu, hotkeys or chat commands: every feature is a manager key (`ModCatalog` + hook `ModControl`) or
+   a manager action (`act`, `nro.hook.control.Actions`). When a hook engine replaces an old mod feature, delete the
+   old class, its fields and its manager key instead of keeping both.
 
 ## Where code goes
 
