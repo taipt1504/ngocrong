@@ -2563,20 +2563,6 @@ public final class Panel implements IActionListener, IChatable {
                   }
                }
 
-               if (this.currItem != null) {
-                  String s = String.valueOf(this.currItem.template.id);
-                  if (Item.isInPickList(s)) {
-                     myvector.addElement(new Command("Xoá khỏi danh sách nhặt", this, 31002, this.currItem));
-                  } else {
-                     myvector.addElement(new Command("Thêm vào danh sách nhặt", this, 31001, this.currItem));
-                  }
-
-                  if (Item.isInNoPickList(s)) {
-                     myvector.addElement(new Command("Xoá khỏi danh sách không nhặt", this, 31004, this.currItem));
-                  } else {
-                     myvector.addElement(new Command("Thêm vào danh sách không nhặt", this, 31003, this.currItem));
-                  }
-               }
 
                GameCanvas.menu.startAt(myvector, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
                this.addItemDetail(this.currItem);
@@ -2726,12 +2712,6 @@ public final class Panel implements IActionListener, IChatable {
                                        myvector9.addElement(new Command(mResources.assignShortcut, this, 9003, skill.template));
                                     }
 
-                                    AutoTanSat.applyPendingSkills();
-                                    if (AutoTanSat.autoSkills.contains(skill)) {
-                                       myvector9.addElement(new Command("Xoá khỏi danh sách auto", this, 20001, skill));
-                                    } else {
-                                       myvector9.addElement(new Command("Thêm vào danh sách auto", this, 20001, skill));
-                                    }
                                  } else {
                                     skill1 = skilltemplate.skills[0];
                                     myvector9.addElement(new Command(mResources.learn, this, 9004, skill1));

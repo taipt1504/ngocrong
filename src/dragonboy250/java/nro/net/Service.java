@@ -645,7 +645,7 @@ public final class Service {
    }
 
    public final void chat(String text) {
-      if (!TaiptMod.getInstance().handleChatCommand(text)) {
+      {
          Message message = null;
 
          try {

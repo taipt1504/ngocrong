@@ -266,8 +266,6 @@ public class ModInfoOverlay {
          );
       }
 
-      TaiptMenu.gI().paintButtons(g);
-      ChatCommandMenu.paint(g);
    }
 
    public static String getFlagName(int flagId) {

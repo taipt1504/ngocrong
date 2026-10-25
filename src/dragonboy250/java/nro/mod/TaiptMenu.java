@@ -69,55 +69,6 @@ public class TaiptMenu implements IActionListener {
    }
 
    public void paintButtons(mGraphics g) {
-      if (XMap.isRunning) {
-         g.cachedTextures.setColor(16711680);
-         g.cachedTextures.fillRect(stopXmapX, stopXmapY, stopXmapW, stopXmapH);
-         g.cachedTextures.setColor(0);
-         g.cachedTextures.fillRect(stopXmapX + 1, stopXmapY + 1, stopXmapW - 2, stopXmapH - 2);
-         mFont.tahoma_7_white.drawStringBd(g, "Dừng Xmap", stopXmapX + stopXmapW / 2, stopXmapY + stopXmapH / 2 - 5, 2, mFont.tahoma_7_grey);
-      }
-
-      if (this.cmdOpenMenu != null) {
-         this.cmdOpenMenu.paint(g);
-      }
-
-      if (TaiptMod.hotkeyEnabled) {
-         if (this.cmdKeyJ != null) {
-            this.cmdKeyJ.paint(g);
-         }
-
-         if (this.cmdKeyK != null) {
-            this.cmdKeyK.paint(g);
-         }
-
-         if (this.cmdKeyL != null) {
-            this.cmdKeyL.paint(g);
-         }
-
-         if (this.cmdCapsule != null) {
-            this.cmdCapsule.paint(g);
-         }
-
-         if (this.cmdBongTai != null) {
-            this.cmdBongTai.paint(g);
-         }
-
-         if (this.cmdChangeZone != null) {
-            this.cmdChangeZone.paint(g);
-         }
-
-         if (this.cmdKeyG != null) {
-            this.cmdKeyG.paint(g);
-         }
-
-         if (this.cmdKeyS != null) {
-            this.cmdKeyS.paint(g);
-         }
-
-         if (this.cmdXmap != null) {
-            this.cmdXmap.paint(g);
-         }
-      }
    }
 
    public static TaiptMenu gI() {
@@ -725,60 +676,6 @@ public class TaiptMenu implements IActionListener {
 
       if (ModInfoOverlay.showBossNotice) {
          BossNotify.updateTouch();
-      }
-
-      if (XMap.isRunning
-         && GameCanvas.isPointerHoldIn(stopXmapX, stopXmapY, stopXmapW, stopXmapH)
-         && GameCanvas.isPointerJustRelease
-         && GameCanvas.isPointerClick) {
-         GameCanvas.isNewPointerPress = false;
-         GameScr.info1.addInfo("Dừng xmap", 0);
-         XMap.finish();
-         AutoMove.clearPath();
-         Char.myCharz().currentMovePoint = null;
-         GameCanvas.clearAllPointerEvent();
-      }
-
-      if (this.cmdOpenMenu != null && this.cmdOpenMenu.isPointerPressInside()) {
-         this.cmdOpenMenu.performAction();
-      }
-
-      if (TaiptMod.hotkeyEnabled) {
-         if (this.cmdKeyJ != null && this.cmdKeyJ.isPointerPressInside()) {
-            this.cmdKeyJ.performAction();
-         }
-
-         if (this.cmdKeyK != null && this.cmdKeyK.isPointerPressInside()) {
-            this.cmdKeyK.performAction();
-         }
-
-         if (this.cmdKeyL != null && this.cmdKeyL.isPointerPressInside()) {
-            this.cmdKeyL.performAction();
-         }
-
-         if (this.cmdCapsule != null && this.cmdCapsule.isPointerPressInside()) {
-            this.cmdCapsule.performAction();
-         }
-
-         if (this.cmdBongTai != null && this.cmdBongTai.isPointerPressInside()) {
-            this.cmdBongTai.performAction();
-         }
-
-         if (this.cmdChangeZone != null && this.cmdChangeZone.isPointerPressInside()) {
-            this.cmdChangeZone.performAction();
-         }
-
-         if (this.cmdKeyG != null && this.cmdKeyG.isPointerPressInside()) {
-            this.cmdKeyG.performAction();
-         }
-
-         if (this.cmdKeyS != null && this.cmdKeyS.isPointerPressInside()) {
-            this.cmdKeyS.performAction();
-         }
-
-         if (this.cmdXmap != null && this.cmdXmap.isPointerPressInside()) {
-            this.cmdXmap.performAction();
-         }
       }
    }
 
