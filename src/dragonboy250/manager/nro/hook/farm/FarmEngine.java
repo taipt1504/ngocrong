@@ -13,7 +13,6 @@ import nro.map.Waypoint;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoPick;
-import nro.mod.auto.AutoTanSat;
 import nro.model.Char;
 import nro.model.ItemMap;
 import nro.model.Mob;
@@ -318,8 +317,7 @@ public final class FarmEngine {
 
    private static void decide() {
 
-      // one decision maker: the mod's tàn sát, auto attack, auto pick and the stock TDLT loop stay out of the way
-      AutoTanSat.isEnabled = false;
+      // one decision maker: auto attack, auto pick and the stock TDLT loop stay out of the way
       AutoAttack.autoAttack = false;
       AutoPick.isAutoPick = false;
       GameScr.isAutoPlay = false;

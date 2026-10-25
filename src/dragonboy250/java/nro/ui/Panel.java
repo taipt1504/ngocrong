@@ -16,7 +16,6 @@ import nro.gfx.mGraphics;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoJoinZone;
-import nro.mod.auto.AutoTanSat;
 import nro.mod.auto.PetHelper;
 import nro.model.Archivement;
 import nro.model.Char;

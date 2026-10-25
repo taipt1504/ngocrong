@@ -8,7 +8,6 @@ import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
 import nro.mod.auto.AutoSkillExecutor;
-import nro.mod.auto.AutoTanSat;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
 import nro.mod.auto.BossZoneScanner;
@@ -26,7 +25,7 @@ import nro.util.Rms;
  */
 final class ModFlags {
    static final String[] KEYS = {
-      "ts", "kts", "ats", "ttnl", "kok",
+      "kts", "ttnl", "kok",
       "view1", "sb", "akb", "fb", "nb",
       "anhat", "x",
       "cskb", "anho",
@@ -38,9 +37,7 @@ final class ModFlags {
    }
 
    static String get(String key) {
-      if (key.equals("ts")) return Values.bool(AutoTanSat.isEnabled);
       if (key.equals("kts")) return String.valueOf(TaiptMod.tanSatRange);
-      if (key.equals("ats")) return Values.bool(AutoSkillExecutor.isAutoSkill);
       if (key.equals("ttnl")) return Values.bool(AutoSkillExecutor.isAutoTtnl);
       if (key.equals("kok")) return Values.bool(AutoKaioken.autoKaioken);
       if (key.equals("view1")) return Values.bool(ModInfoOverlay.showBossNotice);
@@ -71,16 +68,12 @@ final class ModFlags {
 
    static String set(String key, String value) {
       boolean on = Values.on(value);
-      if (key.equals("ts")) {
-         AutoTanSat.isEnabled = on;
-      } else if (key.equals("kts")) {
+      if (key.equals("kts")) {
          int n = Integer.parseInt(value);
          TaiptMod.tanSatRange = n > 0 ? n : -1;
          TaiptMod.tanSatCenterX = Char.myCharz().cx;
          TaiptMod.tanSatCenterY = Char.myCharz().cy;
          Rms.saveRMSString("RangeTanSat", String.valueOf(TaiptMod.tanSatRange));
-      } else if (key.equals("ats")) {
-         AutoSkillExecutor.isAutoSkill = on;
       } else if (key.equals("ttnl")) {
          AutoSkillExecutor.isAutoTtnl = on;
       } else if (key.equals("kok")) {

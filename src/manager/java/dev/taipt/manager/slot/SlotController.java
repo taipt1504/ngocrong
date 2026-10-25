@@ -810,7 +810,7 @@ public final class SlotController implements LoginTarget {
         if (now - s.petGoalSeenAt < 30_000L) {
             return false;
         }
-        link(s.slotId).post(loaders.get(s.slotId), "mod", "farm", "0", "ts", "0", "kok", "0", "ak", "0");
+        link(s.slotId).post(loaders.get(s.slotId), "mod", "farm", "0", "kok", "0", "ak", "0");
         Thread.sleep(2000L);
         ManagerLog.ok(s.account.label + ": đệ đủ sức mạnh (" + slot.petPower + " ≥ " + goal + "). Tắt auto và thoát.");
         petGoalReached.add(s.account.id);

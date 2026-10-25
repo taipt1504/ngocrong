@@ -112,12 +112,10 @@ public class AutoPick {
 
       if (isPicking && itemCount <= 0) {
          isPicking = false;
-         if (!AutoTanSat.isEnabled) {
-            if (TaiptMod.autoPickMoveType == 2) {
-               AutoMove.moveTo(returnX, returnY);
-            } else {
-               TaiptMod.teleportTo(returnX, returnY);
-            }
+         if (TaiptMod.autoPickMoveType == 2) {
+            AutoMove.moveTo(returnX, returnY);
+         } else {
+            TaiptMod.teleportTo(returnX, returnY);
          }
       }
    }

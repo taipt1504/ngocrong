@@ -61,7 +61,6 @@ public class AutoThread implements Runnable {
                AutoMasterBean.update();
                AutoPetBean.update();
                AutoSkillExecutor.updateAutoTtnl();
-               AutoSkillExecutor.updateAutoSkill();
                AutoAttack.updateAutoAttack();
                AutoSwitchTarget.update();
                AutoHealNamek.update();

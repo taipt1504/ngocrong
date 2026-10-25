@@ -66,12 +66,12 @@ public class ModCatalogTest {
     @Test
     public void applyArgsFollowCatalogOrderParametersFirstAndBufferBeforeItsBuff() {
         Map<String, String> v = new LinkedHashMap<>();
-        v.put("ts", "1");
+        v.put("ttnl", "1");
         v.put("acn", "1");
         v.put("acn.buf", "10");
-        v.put("ats", "1");
+        v.put("kok", "1");
         v.put("kts", "300");
-        assertEquals(Arrays.asList("kts", "300", "ats", "1", "ts", "1", "acn.buf", "10", "acn", "1"),
+        assertEquals(Arrays.asList("kts", "300", "ttnl", "1", "kok", "1", "acn.buf", "10", "acn", "1"),
             ModCatalog.applyArgs(v));
     }
 
@@ -79,7 +79,7 @@ public class ModCatalogTest {
     public void unmanagedKeysAreNotSentAndInvalidValuesAreDropped() {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("speed", "99");
-        v.put("ts", "yes");
+        v.put("ttnl", "yes");
         v.put("nope", "1");
         v.put("x", "120");
         assertEquals(Arrays.asList("x", "120"), ModCatalog.applyArgs(v));
@@ -111,7 +111,7 @@ public class ModCatalogTest {
         Path dir = tmp.getRoot().toPath().resolve("m");
         ManagerStore s = new ManagerStore(dir);
         Map<String, String> v = new LinkedHashMap<>();
-        v.put("ts", "1");
+        v.put("ttnl", "1");
         v.put("amd", "1");
         v.put("amd.buf", "7");
         v.put("kts", "300");
@@ -120,7 +120,7 @@ public class ModCatalogTest {
         s.saveProfiles(Arrays.asList(a, b));
         List<ModProfile> out = new ManagerStore(dir).loadProfiles();
         assertEquals(Arrays.asList(a, b), out);
-        assertEquals(Arrays.asList("kts", "ts", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
+        assertEquals(Arrays.asList("kts", "ttnl", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
     }
 
     @Test

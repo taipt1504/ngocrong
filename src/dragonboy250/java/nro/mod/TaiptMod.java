@@ -16,7 +16,6 @@ import nro.mod.auto.AutoSellItems;
 import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoSwitchTarget;
 import nro.mod.auto.AutoTDLT;
-import nro.mod.auto.AutoTanSat;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
 import nro.mod.auto.BossZoneScanner;
@@ -35,7 +34,6 @@ import nro.mod.form.AutoPorataSetupForm;
 import nro.mod.form.AutoSkillSetupForm;
 import nro.mod.form.AutoSwitchTargetSetupForm;
 import nro.mod.form.AutoTDLTSetupForm;
-import nro.mod.form.AutoTanSatSetupForm;
 import nro.mod.form.BackgroundSetupForm;
 import nro.mod.form.BuffDauSetupForm;
 import nro.mod.form.FilterItemSetupForm;
@@ -68,7 +66,6 @@ public class TaiptMod {
    public static AutoChatSetupForm autoChatSettings = new AutoChatSetupForm();
    public static long maintenanceReconnectAt = -1L;
    public static BuffDauSetupForm buffBeanSettings = new BuffDauSetupForm();
-   public static AutoTanSatSetupForm tanSatSettings = new AutoTanSatSetupForm();
    public static AutoPickSetupForm autoPickSettings = new AutoPickSetupForm();
    public static AutoPorataSetupForm porataSettings = new AutoPorataSetupForm();
    public static AutoSwitchTargetSetupForm switchTargetSettings = new AutoSwitchTargetSetupForm();
@@ -218,7 +215,6 @@ public class TaiptMod {
             AutoUseBuffItems.itemConfigList = Rms.loadRMSString("ItemConfig");
          }
 
-         AutoTanSat.loadAutoSkills();
       } catch (Exception exception) {
       }
    }
@@ -242,7 +238,7 @@ public class TaiptMod {
       KeepTarget.update();
       AutoUseBuffItems.update();
       if (!AutoMove.isMoving
-         && (AutoTanSat.isEnabled || XMap.isRunning || AutoKaioken.autoKaioken)
+         && (XMap.isRunning || AutoKaioken.autoKaioken)
          && (Char.myCharz().statusMe == 2 || Char.myCharz().statusMe == 4 || Char.myCharz().statusMe == 10)) {
          int i = Char.myCharz().cx + Char.myCharz().cdir * 24;
          if (TileMap.tileTypeAtPixel(Char.myCharz().cx, Char.myCharz().cy - 24) == 0
@@ -264,10 +260,6 @@ public class TaiptMod {
       }
 
       if (!XMap.isRunning && !GoBack.isGoingBack && !AutoSellItems.isActive) {
-         if (AutoTanSat.isEnabled && GameCanvas.gameTick % 20 == 0) {
-            AutoTanSat.update();
-         }
-
          if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
             AutoKaioken.update();
          }

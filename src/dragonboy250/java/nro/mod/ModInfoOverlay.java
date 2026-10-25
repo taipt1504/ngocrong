@@ -7,7 +7,6 @@ import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.map.TileMap;
 import nro.mod.auto.AutoPick;
-import nro.mod.auto.AutoTanSat;
 import nro.mod.auto.BossNotify;
 import nro.mod.auto.KeepTarget;
 import nro.model.Char;
@@ -140,20 +139,6 @@ public class ModInfoOverlay {
       Calendar calendar = nowGmt7();
       mFont.tahoma_7_yellow.drawString(g, "Time: " + calendar.get(11) + ":" + calendar.get(12) + ":" + calendar.get(13), 5, 90, 0, mFont.tahoma_7_grey);
       int i = 100;
-      if (AutoTanSat.isEnabled) {
-         if (GameCanvas.gameTick % 10 != 0
-            && GameCanvas.gameTick % 10 != 1
-            && GameCanvas.gameTick % 10 != 2
-            && GameCanvas.gameTick % 10 != 3
-            && GameCanvas.gameTick % 10 != 4) {
-            mFont.tahoma_7_yellow.drawString(g, "Tàn sát", 5, i, 0, mFont.tahoma_7_grey);
-         } else {
-            mFont.tahoma_7_red.drawString(g, "Tàn sát", 5, i, 0, mFont.tahoma_7_grey);
-         }
-
-         i += 10;
-      }
-
       i += 10;
       if (showUpInfo) {
          i = FarmStats.paint(g, 5, i);
@@ -248,19 +233,6 @@ public class ModInfoOverlay {
             Char.myCharz().cy - GameScr.cmy - TaiptMod.autoPickDistance,
             TaiptMod.autoPickDistance * 2,
             TaiptMod.autoPickDistance * 2,
-            0,
-            360
-         );
-      }
-
-      if (AutoTanSat.isEnabled && TaiptMod.tanSatRange != -1) {
-         g.setStrokeStyle(0);
-         g.setColor(16711680);
-         g.drawArc(
-            TaiptMod.tanSatCenterX - GameScr.cmx - TaiptMod.tanSatRange,
-            TaiptMod.tanSatCenterY - GameScr.cmy - TaiptMod.tanSatRange,
-            TaiptMod.tanSatRange * 2,
-            TaiptMod.tanSatRange * 2,
             0,
             360
          );

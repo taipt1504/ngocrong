@@ -208,8 +208,6 @@ public final class ModCatalog {
                 + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình; tắt Tàn sát cũ, "
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật. Bán kính = kts"));
         l.add(bool("gb", "Di chuyển", "Goback (về chỗ cũ khi chết)", Tier.SAFE, false, ""));
-        l.add(bool("ats", "Đánh quái", "Auto skill", Tier.SAFE, true, "Danh sách skill để trong game, theo từng tài khoản"));
-        l.add(bool("ts", "Đánh quái", "Tàn sát", Tier.SAFE, true, "Tự tắt nếu danh sách skill rỗng"));
         l.add(bool("ttnl", "Đánh quái", "Auto TTNL", Tier.SAFE, false, "Cần skill TTNL trên thanh"));
         l.add(bool("ak", "Mục tiêu", "Tự đánh mục tiêu đang chọn", Tier.SAFE, false,
             "Như bấm đánh hai lần trong game; không gửi gói đánh tự dựng"));
@@ -283,8 +281,7 @@ public final class ModCatalog {
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
             "farm", "farmhop", "farmrest", "farmmobs", "farmsuper", "dbq", "farmskill0", "farmskill1", "farmskill2", "kts"),
-        new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
-            "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),
+        new Component("ttnl", "Đánh quái", "Auto TTNL", "ttnl", "", "ttnl"),
         new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",
             "Như bấm đánh hai lần; có thể khoá mục tiêu theo tên.", "ak", "keep", "keepnames", "switch"),
         new Component("pick", "Item", "Nhặt đồ (bản mod)", "anhat", "", "anhat", "x"),
