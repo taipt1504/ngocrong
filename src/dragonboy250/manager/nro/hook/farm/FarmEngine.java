@@ -157,6 +157,8 @@ public final class FarmEngine {
    private static long syncSeen;
    /** Our latest quick attack, and the send whose exp was seen last (at landSeenAt): for PACE_EARLY_MS. */
    private static long lastQuickSend = -1L;
+   private static int lastQuickSkill = -1;
+   private static boolean skillsTraced;
    private static long landFor = -2L;
    private static long landSeenAt;
    private static long lastExpSeen = -1L;
@@ -335,6 +337,19 @@ public final class FarmEngine {
 
       long now = System.currentTimeMillis();
       observe(now);
+      if (TRACE && !skillsTraced) {
+         skillsTraced = true;
+         StringBuffer b = new StringBuffer("SKILLS");
+         for (int i = 0; i < GameScr.keySkill.length; i++) {
+            Skill k = GameScr.keySkill[i];
+            if (k != null) {
+               b.append(' ').append(k.template.id).append(":t").append(k.template.type).append(":cd").append(k.coolDown)
+                  .append(":dx").append(k.dx).append(":dmg").append(k.damage);
+            }
+         }
+
+         trace(now, b.toString());
+      }
       if (now - lastDecide < DECIDE_MS && !decideNow) {
          return;
       }
@@ -464,7 +479,7 @@ public final class FarmEngine {
       if (quick() && inReach(me, mob)) {
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
-         long paced = landFor == lastQuickSend ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
+         long paced = landFor == lastQuickSend && skill.template.id == lastQuickSkill ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
          if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS || now < paced) {
             state = "cd:" + id;
             decideNow = true; // fire on the frame the cooldown ends
@@ -477,6 +492,7 @@ public final class FarmEngine {
          Service.gI().sendPlayerAttack(v, new MyVector(""), 1);
          quickSentAt = now;
          lastQuickSend = now;
+         lastQuickSkill = skill.template.id;
          state = "attack:" + id;
          return;
       }
@@ -593,6 +609,7 @@ public final class FarmEngine {
          tracks.clear();
          targetId = -1;
          teleInZone = false;
+         skillsTraced = false;
       }
 
       Char mc = Char.myCharz();
@@ -1076,7 +1093,16 @@ public final class FarmEngine {
          }
       }
 
-      return waitFor != null ? waitFor : bestSkill(me, mob);
+      if (want.length == 0) {
+         // no list: any attack skill on the bar that is cooled down fires now (each skill has its own cooldown on the
+         // server, and one hit pays the same exp above a small damage, farm-strategy.md 19.1 and 23)
+         Skill r = bestSkill(me, mob, now);
+         if (r != null) {
+            return r;
+         }
+      }
+
+      return waitFor != null ? waitFor : bestSkill(me, mob, -1L);
    }
 
    /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
@@ -1156,7 +1182,8 @@ public final class FarmEngine {
       return null;
    }
 
-   private static Skill bestSkill(Char me, Mob mob) {
+   /** @param now only skills cooled down at this time, or -1 for any (the one to wait for) */
+   private static Skill bestSkill(Char me, Mob mob, long now) {
       Skill best = null;
       double bestRate = -1.0;
       boolean lowHp = me.cHPFull > 0L && me.cHP * 100L / me.cHPFull < 30L;
@@ -1171,7 +1198,7 @@ public final class FarmEngine {
             continue;
          }
 
-         if (me.cMP < manaCost(me, s)) {
+         if (me.cMP < manaCost(me, s) || now >= 0L && !ready(me, s, now)) {
             continue;
          }
 
@@ -1183,7 +1210,7 @@ public final class FarmEngine {
       }
 
       Skill cur = me.myskill;
-      if (best != null && cur != null && cur != best && cur.template.type == 1 && me.cMP >= 2L * manaCost(me, cur)
+      if (now < 0L && best != null && cur != null && cur != best && cur.template.type == 1 && me.cMP >= 2L * manaCost(me, cur)
          && Math.max(1, (int)cur.damage) / (double)Math.max(400, cur.coolDown) >= 0.7 * bestRate) {
          return cur; // close enough: not worth a skill-select packet and a stop of the auto-fire
       }
