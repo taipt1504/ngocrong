@@ -10,7 +10,8 @@ Bằng chứng (đọc từ source, kèm `file:line`): [`research/f01-f22.md`](r
 
 ## 0. Nguyên tắc mod (người dùng chốt ngày 2026-10-25)
 
-Dùng để audit và để xây mọi mod.
+Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối ưu thuật toán, giải thuật, cách implement ở phía client
+để tăng hiệu quả, bớt thao tác và đẩy nhanh tiến trình chơi của người chơi.
 
 1. **Được sửa code client game.** Mod không chỉ là hook trong Control Manager: được sửa thẳng source client
    (`src/dragonboy250/java/nro/...`) để đổi tính năng mặc định của game, miễn là giúp người chơi tốt hơn.

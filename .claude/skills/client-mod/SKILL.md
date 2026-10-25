@@ -7,6 +7,9 @@ description: Build, change or audit a game mod in this repo (Tàn sát/farm, aut
 
 ## Principles (docs/control-manager/MODS.md section 0)
 
+Modding a game means changing and optimizing the client's algorithms and implementation so the player gets more done
+with fewer actions and progresses faster.
+
 1. Changing the client game source (`src/dragonboy250/java/nro`) is allowed and preferred when it changes a game
    default for the better. Never: crafted packets the stock client never sends, sending data to third parties,
    breaking the user's account limits (no trading, selling, dropping, gem or gold spending unless asked).

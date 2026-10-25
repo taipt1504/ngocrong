@@ -5,6 +5,10 @@ Client Ngọc Rồng Online (decompiled J2ME, `src/dragonboy250/java`), emulator
 
 ## Nguyên tắc mod (người dùng chốt 2026-10-25, chi tiết: docs/control-manager/MODS.md mục 0)
 
+Mod game là thay đổi và tối ưu thuật toán, giải thuật, cách implement ở phía client để tăng hiệu quả, bớt thao tác
+và đẩy nhanh tiến trình chơi của người chơi.
+
+
 1. Được sửa thẳng code client game để đổi tính năng mặc định, miễn giúp người chơi tốt hơn; không chỉ hook trong
    Control Manager. Không làm gói tin tự chế, không gửi dữ liệu ra ngoài.
 2. Setting là tính năng chung mà người chơi thật sự chọn. Chiến lược tối ưu (ra đòn nhanh, phản ứng hồi sinh, đứng
