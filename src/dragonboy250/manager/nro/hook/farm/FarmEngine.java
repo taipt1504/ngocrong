@@ -81,6 +81,7 @@ public final class FarmEngine {
     */
    private static final int REST_PCT = 30;
    private static final int RESUME_PCT = 80;
+   private static final int RESUME_NO_BEAN_PCT = 50;
    private static final int EAT_PCT = 20;
    /** The game's bean cooldown (10 s) and a little more. */
    private static final long BEAN_GRACE_MS = 12000L;
@@ -337,7 +338,8 @@ public final class FarmEngine {
       // earlier when the damage of the last 10 s, twice more, would kill (DMG_WINDOW_MS)
       long lost = recentDamage(me.cHP, now);
       boolean danger = me.cHP <= 2L * lost;
-      if (!BeanKeeper.eats() && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull) || danger)) {
+      // no bean in the bag: doUseHP would only show "out of beans" every 10 s (the stock TDLT loop does that at 20 %)
+      if (!BeanKeeper.eats() && BeanKeeper.canEat(me) && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull) || danger)) {
          GameScr.gI().doUseHP();
       }
 
@@ -352,7 +354,8 @@ public final class FarmEngine {
       // without beans rest only when one more window like the last would leave under 10 %: at "twice" it rested from
       // 74 % HP and stood idle half of the time (lượt 77, no beans left)
       boolean deadly = me.cHP <= lost + me.cHPFull / 10L;
-      resting = hpPct < RESUME_PCT && (resting || (hpPct < REST_PCT || deadly) && noHeal);
+      // no bean to heal with: the natural regeneration is slow, so resume earlier; "deadly" rests again if needed
+      resting = hpPct < (BeanKeeper.canEat(me) ? RESUME_PCT : RESUME_NO_BEAN_PCT) && (resting || (hpPct < REST_PCT || deadly) && noHeal);
       if (resting) {
          rest(me, now, hpPct);
          return;
