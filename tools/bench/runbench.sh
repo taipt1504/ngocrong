@@ -5,6 +5,9 @@
 W=$1; H=$2; ST=$3; B=$4
 REPO=${0:A:h:h:h}
 cd $REPO
+# one run per work folder: two drivers on one account log each other out
+mkdir $W/.lock 2>/dev/null || { echo "already running in $W (remove $W/.lock if not)"; exit 1; }
+trap 'rm -rf $W/.lock' EXIT
 mkdir -p $W/driver
 cp tools/bench/Driver.java $W/driver/ && (cd $W/driver && javac -nowarn -cp $W/libs/manager.jar:$W/libs/emulator.jar Driver.java) || exit 1
 for i in $(seq 1 60); do
