@@ -254,7 +254,7 @@ public final class ModCatalog {
         l.add(bool("kok", "Đệ tử", "Up đệ Kaioken", Tier.SAFE, false, ""));
         l.add(bool("sz", "Di chuyển", "Về lại khu cũ sau khi mất kết nối", Tier.SAFE, false,
             "Sau khi tự đăng nhập lại và về tới map cũ, xin vào khu cũ như người chơi (tối đa 3 lần)"));
-        l.add(bool("checklag", "Di chuyển", "Kiểm lag: 60 s không lên tiềm năng thì đăng nhập lại", Tier.SAFE, false,
+        l.add(bool("checklag", "Di chuyển", "Kiểm lag: đang Tàn sát mà 60 s không lên tiềm năng thì đăng nhập lại", Tier.SAFE, false,
             "Ngắt kết nối để manager tự đăng nhập lại; cần bật tự đăng nhập. Mỗi lần là một lần đăng nhập"));
         l.add(bool("onoff", "Lịch", "Tắt / bật theo giờ", Tier.SAFE, false,
             "Tới giờ tắt thì thoát; hết giờ thì manager đăng nhập lại. Thoát bằng tay thì lịch không tự đăng nhập lại"));

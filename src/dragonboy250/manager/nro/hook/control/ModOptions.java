@@ -152,6 +152,7 @@ final class ModOptions {
          TaiptMod.xmapDelay = Values.clamp(value, 500, 10000);
       } else if (key.equals("checklag")) {
          checkLag = on;
+         tnSeenAt = System.currentTimeMillis();
          tnSeen = -1L;
       }
 
@@ -161,7 +162,8 @@ final class ModOptions {
    /** "gsm" by name: the id is learnt the first time the char is in the map with us (LockPlayer works by id). */
    static void tick() {
       long now = System.currentTimeMillis();
-      if (checkLag) {
+      if (checkLag && nro.hook.farm.FarmEngine.running()) {
+         // only while Tàn sát v2 runs: standing in town gains nothing and would relogin every minute
          long tn = Char.myCharz().cTiemNang;
          if (tn != tnSeen) {
             tnSeen = tn;
@@ -172,6 +174,8 @@ final class ModOptions {
             nro.net.Session_ME.gI().close();
             return;
          }
+      } else {
+         tnSeen = -1L; // a new start is timed from its first frame
       }
 
       if (LockPlayer.enabled && LockPlayer.lockedCharId == -1 && followName.length() > 0) {
