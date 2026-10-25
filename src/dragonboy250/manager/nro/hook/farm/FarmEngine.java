@@ -334,14 +334,8 @@ public final class FarmEngine {
       // never let the stock focus land on a player: the stock auto-fire would then send player attacks (-60)
       me.charFocus = null;
 
-      // what the stock TDLT loop does at <= 20 % HP or KI; doUseHP keeps the game's own 10 s bean cooldown. Also
-      // earlier when the damage of the last 10 s, twice more, would kill (DMG_WINDOW_MS)
+      // beans are the bean setting's job (BeanKeeper); the engine only reads the HP and rests when none will heal
       long lost = recentDamage(me.cHP, now);
-      boolean danger = me.cHP <= 2L * lost;
-      // no bean in the bag: doUseHP would only show "out of beans" every 10 s (the stock TDLT loop does that at 20 %)
-      if (!BeanKeeper.eats() && BeanKeeper.canEat(me) && (lowPercent(me.cHP, me.cHPFull) || lowPercent(me.cMP, me.cMPFull) || danger)) {
-         GameScr.gI().doUseHP();
-      }
 
       if (TripLock.busy()) {
          state = "trip:" + TripLock.owner(); // a sell/drop/refill trip owns the character
@@ -350,12 +344,13 @@ public final class FarmEngine {
 
       long hpPct = me.cHPFull > 0L ? me.cHP * 100L / me.cHPFull : 100L;
       lowSince = hpPct >= EAT_PCT ? -1L : lowSince < 0L ? now : lowSince;
-      boolean noHeal = !BeanKeeper.canEat(me) || lowSince > 0L && now - lowSince > BEAN_GRACE_MS;
+      boolean heals = BeanKeeper.eats() && BeanKeeper.canEat(me);
+      boolean noHeal = !heals || lowSince > 0L && now - lowSince > BEAN_GRACE_MS;
       // without beans rest only when one more window like the last would leave under 10 %: at "twice" it rested from
       // 74 % HP and stood idle half of the time (lượt 77, no beans left)
       boolean deadly = me.cHP <= lost + me.cHPFull / 10L;
-      // no bean to heal with: the natural regeneration is slow, so resume earlier; "deadly" rests again if needed
-      resting = hpPct < (BeanKeeper.canEat(me) ? RESUME_PCT : RESUME_NO_BEAN_PCT) && (resting || (hpPct < REST_PCT || deadly) && noHeal);
+      // no bean setting or no bean: the natural regeneration is slow, so resume earlier; "deadly" rests again if needed
+      resting = hpPct < (heals ? RESUME_PCT : RESUME_NO_BEAN_PCT) && (resting || (hpPct < REST_PCT || deadly) && noHeal);
       if (resting) {
          rest(me, now, hpPct);
          return;
@@ -1162,10 +1157,6 @@ public final class FarmEngine {
       }
 
       return best;
-   }
-
-   private static boolean lowPercent(long v, long full) {
-      return full > 0L && v * 100L / full <= 20L;
    }
 
    private static long manaCost(Char me, Skill s) {
