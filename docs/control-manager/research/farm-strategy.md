@@ -808,3 +808,20 @@ Chỉ đo được 3,2 phút (DEF) và 3,5 phút (ATK).
 Nhân vật vào game đã chết, 10 phút đầu ở nhà; 2 cặp đo được ở map 92 (MULTI 664/600 k, SINGLE 642/437 k), không kết
 luận được. Người dùng chốt: Tàn sát dùng một skill (người chơi thường chỉ đặt một skill), nên bỏ việc tự đổi skill;
 giữ trace `SKILLS` và sửa lỗi đếm đổi skill là một lần ra đòn.
+
+## 26. s95: bản cuối, một skill (Vũ trụ 4, map 92, 2026-10-26)
+
+Commit `125531e`: đánh chết quái mới đổi mục tiêu, gửi đòn ngay khi hết hồi chiêu + 30 ms, chờ theo nhịp server 100 ms,
+bỏ quái chết ngay. Skill 4 (hồi chiêu 500 ms), TDLT, tg 100, không đổi khu, 6 đoạn × 150 s, khoảng 3 người trong khu.
+
+| Số đo | Giá trị |
+|---|---|
+| TN/phút | 676 k (từng đoạn 495–803 k, ba đoạn sau 775–803 k) |
+| gói đánh được trả exp | 1 187 / 1 316 (90 %) |
+| trúng/phút | 80,7 |
+| đòn phí/phút | 9,3 |
+| khoảng gửi hai đòn | p10 531, p50 600, p90 727 ms |
+| chết | 0 |
+
+- Gói không được trả: 73 vì quái đã chết trước khi đòn tới (đệ hoặc người khác hạ), 56 vì tới sớm.
+- Map khác s91/s92 (map 93, một mình): chỉ so tương đối. Tỉ lệ gói được nhận giữ ở 90 % như G100 ở s91/s92.
