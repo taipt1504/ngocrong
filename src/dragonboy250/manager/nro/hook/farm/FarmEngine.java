@@ -11,7 +11,6 @@ import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.map.Waypoint;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoPick;
 import nro.model.Char;
 import nro.model.ItemMap;
@@ -318,7 +317,6 @@ public final class FarmEngine {
    private static void decide() {
 
       // one decision maker: auto attack, auto pick and the stock TDLT loop stay out of the way
-      AutoAttack.autoAttack = false;
       AutoPick.isAutoPick = false;
       GameScr.isAutoPlay = false;
 

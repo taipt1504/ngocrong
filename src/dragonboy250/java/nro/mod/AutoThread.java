@@ -9,7 +9,6 @@ import nro.mod.auto.AutoHealNamek;
 import nro.mod.auto.AutoOnOff;
 import nro.mod.auto.AutoReconnect;
 import nro.mod.auto.AutoSkillExecutor;
-import nro.mod.auto.AutoSwitchTarget;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
 import nro.mod.auto.BossZoneScanner;
@@ -54,8 +53,6 @@ public class AutoThread implements Runnable {
                BossZoneScanner.update();
                PetHelper.updateLockPosition();
                AutoSkillExecutor.updateAutoTtnl();
-               AutoAttack.updateAutoAttack();
-               AutoSwitchTarget.update();
                AutoHealNamek.update();
                AutoAttack.updateAttackBoss();
 

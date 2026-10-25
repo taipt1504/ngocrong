@@ -6,7 +6,6 @@ import nro.hook.core.TripLock;
 import nro.hook.core.Values;
 import nro.hook.farm.FarmEngine;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoAttack;
 import nro.mod.auto.KeepTarget;
 import nro.model.Char;
 import nro.model.IMapObject;
@@ -39,7 +38,6 @@ public final class TargetKeeper {
    }
 
    private static void configure() {
-      AutoAttack.autoAttack = false; // raw packets
       KeepTarget.target = null;
    }
 

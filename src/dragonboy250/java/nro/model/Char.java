@@ -27,7 +27,6 @@ import nro.gfx.mGraphics;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.map.Waypoint;
-import nro.mod.auto.AutoSwitchTarget;
 import nro.mod.auto.HideObjects;
 import nro.mod.auto.KeepTarget;
 import nro.mod.auto.PetFollow;
@@ -1857,7 +1856,7 @@ public class Char implements IMapObject {
    }
 
    public final void focusManualTo(Object objectz) {
-      if (KeepTarget.target == null && !AutoSwitchTarget.enabled) {
+      if (KeepTarget.target == null) {
          if (objectz instanceof Mob) {
             this.mobFocus = (Mob)objectz;
             this.deFocusNPC();
@@ -2041,7 +2040,7 @@ public class Char implements IMapObject {
    }
 
    public void clearFocus(int index) {
-      if (KeepTarget.target == null && !AutoSwitchTarget.enabled) {
+      if (KeepTarget.target == null) {
          if (index == 0) {
             this.deFocusNPC();
             this.charFocus = null;
@@ -4729,7 +4728,7 @@ public class Char implements IMapObject {
    }
 
    public final void findNextFocusByKey() {
-      if (KeepTarget.target == null && !AutoSwitchTarget.enabled) {
+      if (KeepTarget.target == null) {
          if (myCharz().skillPaint == null && myCharz().arr == null && myCharz().dart == null && myCharz().skillInfoPaint() == null || this.focus.size() != 0) {
             this.focus.removeAllElements();
             int i = 0;
@@ -5187,7 +5186,7 @@ public class Char implements IMapObject {
    }
 
    public void searchFocus() {
-      if (KeepTarget.target == null && !AutoSwitchTarget.enabled) {
+      if (KeepTarget.target == null) {
          if (myCharz().skillPaint != null || myCharz().arr != null || myCharz().dart != null) {
             this.timeFocusToMob = 200;
          } else if (this.timeFocusToMob > 0) {

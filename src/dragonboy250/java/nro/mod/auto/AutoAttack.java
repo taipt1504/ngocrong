@@ -13,40 +13,6 @@ public class AutoAttack {
    public static long[] lastSkillUseTimes = new long[10];
    public static long lastBossTeleportTime;
    public static boolean autoAttackBoss;
-   public static boolean autoAttack;
-
-   public static void updateAutoAttack() {
-      try {
-         if (!autoAttack
-            || Char.isLoadingMap
-            || TaiptMod.isMeDead()
-            || Char.myCharz().myskill.template.type == 3
-            || Char.myCharz().myskill.template.id == 10
-            || Char.myCharz().myskill.template.id == 11
-            || Char.myCharz().myskill.paintCanNotUseSkill) {
-            return;
-         }
-
-         int i = getCurrentSkillSlot();
-         if (i >= 0 && i < lastSkillUseTimes.length && System.currentTimeMillis() - lastSkillUseTimes[i] > getSkillDelay(Char.myCharz().myskill)) {
-            if (GameScr.isMeCanAttackMob(Char.myCharz().mobFocus) && Res.abs(Char.myCharz().mobFocus.x - Char.myCharz().cx) < Char.myCharz().myskill.dx * 1.5) {
-               Char.myCharz().myskill.lastTimeUseThisSkill = System.currentTimeMillis();
-               attackMobFocus();
-               lastSkillUseTimes[i] = System.currentTimeMillis();
-               return;
-            }
-
-            if (Char.myCharz().charFocus != null
-               && Char.myCharz().isMeCanAttackOtherPlayer(Char.myCharz().charFocus)
-               && Res.abs(Char.myCharz().charFocus.cx - Char.myCharz().cx) < Char.myCharz().myskill.dx * 1.5) {
-               Char.myCharz().myskill.lastTimeUseThisSkill = System.currentTimeMillis();
-               attackCharFocus();
-               lastSkillUseTimes[i] = System.currentTimeMillis();
-            }
-         }
-      } catch (Exception exception) {
-      }
-   }
 
    public static int getCurrentSkillSlot() {
       Skill[] askill = GameCanvas.isTouch ? GameScr.onScreenSkill : GameScr.keySkill;
