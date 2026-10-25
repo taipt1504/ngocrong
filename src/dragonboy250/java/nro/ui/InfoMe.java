@@ -3,7 +3,6 @@ package nro.ui;
 import nro.GameCanvas;
 import nro.gfx.SmallImage;
 import nro.gfx.mGraphics;
-import nro.mod.auto.AutoOnOff;
 import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.model.InfoItem;
@@ -74,7 +73,6 @@ public final class InfoMe {
             XMap.finish();
          }
 
-         AutoOnOff.checkMaintenanceNotice(s);
          s = Res.changeString(s);
          if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
             if (this.info.infoWaitToShow.size() > 10) {

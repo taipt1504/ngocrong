@@ -6,8 +6,6 @@ import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoChat;
 import nro.mod.auto.AutoFlag;
 import nro.mod.auto.AutoHealNamek;
-import nro.mod.auto.AutoOnOff;
-import nro.mod.auto.AutoReconnect;
 import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
@@ -45,7 +43,6 @@ public class AutoThread implements Runnable {
          try {
             if (this.canRun()) {
                Char.myCharz().cspeed = TaiptMod.charSpeed;
-               AutoOnOff.updateAutoOff();
                AutoChat.update();
                PetHelper.updateAttackOnPetCall();
                AutoFlag.update();
@@ -55,10 +52,6 @@ public class AutoThread implements Runnable {
                AutoSkillExecutor.updateAutoTtnl();
                AutoHealNamek.update();
                AutoAttack.updateAttackBoss();
-
-               if (AutoReconnect.isReturnZone && AutoReconnect.lastMapId == TileMap.mapID && AutoReconnect.lastZoneId != TileMap.zoneID) {
-                  Service.gI().requestChangeZone(AutoReconnect.lastZoneId);
-               }
 
                if (TaiptMod.autoOpenMysteryCapsule && System.currentTimeMillis() - TaiptMod.lastOpenCapsuleTime >= 300L) {
                   int k = Item.findBagIndexByTemplateId((short)380);
@@ -71,9 +64,6 @@ public class AutoThread implements Runnable {
                   }
                }
 
-               if (LagChecker.enabled) {
-                  LagChecker.update();
-               }
             }
             LockPlayer.update();
          } catch (Exception exception1) {

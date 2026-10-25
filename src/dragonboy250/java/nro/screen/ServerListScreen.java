@@ -10,8 +10,6 @@ import nro.TaiptMidlet;
 import nro.effect.EffectManager;
 import nro.gfx.mFont;
 import nro.gfx.mGraphics;
-import nro.mod.auto.AutoOnOff;
-import nro.mod.auto.AutoReconnect;
 import nro.model.Char;
 import nro.net.Service;
 import nro.net.Session_ME;
@@ -115,10 +113,6 @@ public final class ServerListScreen extends mScreen implements IActionListener {
    }
 
    public final void update() {
-      if (AutoReconnect.isAutoReconnect) {
-         AutoOnOff.updateAutoOn();
-      }
-
       if (waitToLogin) {
          if (++tWaitToLogin == 50) {
             GameCanvas.serverScreen.selectServer();

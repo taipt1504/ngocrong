@@ -20,12 +20,10 @@ import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
 import nro.map.TileMap;
-import nro.mod.LagChecker;
 import nro.mod.ModInfoOverlay;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.AutoKaioken;
-import nro.mod.auto.AutoReconnect;
 import nro.mod.auto.BossZoneScanner;
 import nro.mod.auto.PetHelper;
 import nro.model.Char;
@@ -234,12 +232,10 @@ public final class ManagerHook {
    }
 
    /**
-    * Keeps off the mod features that would take login or the game loop away from the manager
-    * (docs/control-manager/MODS.md 2.5): auto reconnect, lag check logout, exit at pet power.
+    * Keeps the game loop with the manager (docs/control-manager/MODS.md 2.5): the stock idle quit must not close a
+    * managed game.
     */
    private static void guard() {
-      AutoReconnect.isAutoReconnect = false;
-      LagChecker.enabled = false;
       // the stock client quits once gameTick passes 10 000 frames and nobody pressed a key for 20 s while the login
       // screen shows (GameCanvas.update); at a fast game speed that is a few minutes in, so a relogin in the same slot
       // closed the game half-way (lượt 79, 03:26: "slot 1 đã đóng", no retry after). Nobody presses keys here.

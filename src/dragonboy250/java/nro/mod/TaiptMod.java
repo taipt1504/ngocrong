@@ -9,7 +9,6 @@ import nro.mod.auto.AutoHealNamek;
 import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
-import nro.mod.auto.AutoReconnect;
 import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
@@ -23,7 +22,6 @@ import nro.mod.auto.ReduceGraphics;
 import nro.mod.form.AttackBossSetupForm;
 import nro.mod.form.AutoChatSetupForm;
 import nro.mod.form.AutoKaiokenSetupForm;
-import nro.mod.form.AutoOnOffSetupForm;
 import nro.mod.form.AutoPickSetupForm;
 import nro.mod.form.AutoSkillSetupForm;
 import nro.mod.form.BackgroundSetupForm;
@@ -53,12 +51,10 @@ public class TaiptMod {
    public static long xmapDelay = 1000L;
    public static XmapSetupForm xmapSettings = new XmapSetupForm();
    public static AutoChatSetupForm autoChatSettings = new AutoChatSetupForm();
-   public static long maintenanceReconnectAt = -1L;
    public static AutoPickSetupForm autoPickSettings = new AutoPickSetupForm();
    public static AutoKaiokenSetupForm kaiokenSettings = new AutoKaiokenSetupForm();
    public static AutoSkillSetupForm ttnlSettings = new AutoSkillSetupForm();
    public static AttackBossSetupForm bossSettings = new AttackBossSetupForm();
-   public static AutoOnOffSetupForm autoOnOffSettings = new AutoOnOffSetupForm();
    public static BackgroundSetupForm backgroundSettings = new BackgroundSetupForm();
    public static int autoPickDistance = 150;
    public static String noMobZoneList;
@@ -78,33 +74,25 @@ public class TaiptMod {
    public static boolean autoOpenMysteryCapsule;
    public static byte autoChatType;
    public static byte bossZoneOrder;
-   public static int offHour;
    public static byte xmapMoveType;
-   public static String lagZoneList;
    public static int tanSatCenterX;
    public static byte autoPickMode;
    public static String mobHpRange;
-   public static int onMinute;
    public static byte attackBossMode;
    public static int autoChatDelay;
    public static String ignoreItemIds;
-   public static int onHour;
    public static long lastOpenCapsuleTime;
-   public static byte autoOnOffMode;
    public static byte tanSatMoveType;
    public static String bossNames;
    public static byte ttnlMode;
-   public static int offMinute;
    public static int bossHpLimit;
    public static byte changeZoneNoMobMode;
-   public static byte changeZoneLagMode;
    public static byte kaiokenTargetMode;
    public static byte namekReviveMode;
    public static String pickItemIds;
    public static byte kaiokenMode;
    public static byte filterBossNoticeMode;
    public static int ttnlHpMpPercent;
-   public static byte offMode;
 
    public static int findGroundY(int x) {
       int i = 50;
@@ -167,9 +155,6 @@ public class TaiptMod {
             xmapDelay = Long.parseLong(Rms.loadRMSString("DelayXmap"));
          }
 
-         if (Rms.loadRMSString("DelayLogin") != null) {
-            AutoReconnect.delayLogin = Integer.parseInt(Rms.loadRMSString("DelayLogin"));
-         }
 
          if (Rms.loadRMSString("ItemConfig") != null) {
             AutoUseBuffItems.itemConfigList = Rms.loadRMSString("ItemConfig");
