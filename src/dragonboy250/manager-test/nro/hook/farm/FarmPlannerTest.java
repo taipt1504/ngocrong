@@ -154,4 +154,34 @@ public class FarmPlannerTest {
       assertArrayEquals(new int[] {700, 300}, FarmPlanner.restPoint(mobs, cand));
       assertNull(FarmPlanner.restPoint(mobs, new int[0][]));
    }
+
+   @Test
+   public void underTeleportTheHitThatPaysMostWins() {
+      FarmPlanner.Params p = params();
+      p.teleport = true;
+      p.tagMode = true;
+      p.payHp = 500;
+      FarmPlanner.MobView left = mob(1, 10, 100); // what others left: pays a fifth
+      FarmPlanner.MobView fresh = mob(2, 900, 1000);
+      assertEquals(2, FarmPlanner.chooseTarget(list(left, fresh), 0, 300, -1, p));
+      // all tagged: not "finish the current one" but the one still paying in full
+      left.tagged = true;
+      fresh.tagged = true;
+      assertEquals(2, FarmPlanner.chooseTarget(list(left, fresh), 0, 300, 1, p));
+      // both pay in full: keep the current one, then the nearest
+      FarmPlanner.MobView near = mob(3, 50, 600);
+      near.tagged = true;
+      assertEquals(2, FarmPlanner.chooseTarget(list(near, fresh), 0, 300, 2, p));
+      assertEquals(3, FarmPlanner.chooseTarget(list(near, fresh), 0, 300, -1, p));
+   }
+
+   @Test
+   public void payHpFromCappedExp() {
+      // s87-like: hits of 150-260 k pay 48 k, small hits pay about 0.3 per HP, one 5x bonus hit
+      long[] dmg = {263000, 250000, 200000, 160000, 263000, 20000, 60000, 30000, 40000, 50000, 263000};
+      long[] exp = {48000, 47000, 48000, 46000, 240000, 6000, 18000, 9000, 12000, 15000, 48000};
+      long t = FarmPlanner.payHp(dmg, exp, dmg.length);
+      assertTrue(t > 140000 && t < 170000);
+      assertEquals(-1, FarmPlanner.payHp(dmg, exp, 4));
+   }
 }

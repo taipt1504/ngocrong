@@ -128,6 +128,10 @@ public final class FarmEngine {
    private static int targetId = -1;
    private static long targetHpSeen = -1L;
    private static final long[] dmgSamples = new long[8];
+   /** Our landed hits: the HP each took and the exp it paid (FarmPlanner.payHp). */
+   private static final long[] payDmg = new long[64];
+   private static final long[] payExp = new long[64];
+   private static int payCount;
    private static int dmgCount;
    private static final long[] respawnSamples = new long[16];
    private static int respawnCount;
@@ -234,6 +238,7 @@ public final class FarmEngine {
          picks = 0;
          tracks.clear();
          dmgCount = 0;
+         payCount = 0;
          respawnCount = 0;
          targetId = -1;
       }
@@ -262,6 +267,7 @@ public final class FarmEngine {
       h.put("farm.kph", String.valueOf(kills * 3600000L / hours));
       h.put("farm.respawnMs", String.valueOf(median(respawnSamples, respawnCount)));
       h.put("farm.dmg", String.valueOf(median(dmgSamples, dmgCount)));
+      h.put("farm.payHp", String.valueOf(FarmPlanner.payHp(payDmg, payExp, payCount)));
       h.put("farm.mobs", mobCounts);
       h.put("farm.dmgTotal", String.valueOf(dmgTotal));
       h.put("farm.landed", String.valueOf(landed));
@@ -560,6 +566,7 @@ public final class FarmEngine {
       // tag first, built in: the first paid hit of a spawn is worth about 48 k, a hit on what others left about 10 k
       // (tansat-audit.md 1.1, 1.2); with no untagged mob alive the current one is finished
       p.tagMode = true;
+      p.payHp = FarmPlanner.payHp(payDmg, payExp, payCount);
       // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
       p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, TELE_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
@@ -577,6 +584,10 @@ public final class FarmEngine {
       if (TileMap.mapID != trackedMap || TileMap.zoneID != trackedZone) {
          // mob indexes mean other mobs in another zone: the old tracks made a live mob there look like a fresh respawn
          // and kept firing at it from where we stood in the old zone (lượt 74: 9 casts, no damage, then blocked)
+         if (TileMap.mapID != trackedMap) {
+            payCount = 0; // other mobs, other exp cap
+         }
+
          trackedMap = TileMap.mapID;
          trackedZone = TileMap.zoneID;
          tracks.clear();
@@ -597,6 +608,13 @@ public final class FarmEngine {
             }
 
             Track et = (Track)tracks.get(new Integer(expFireTarget));
+            Mob em = findMob(expFireTarget);
+            if (et != null && em != null && et.lastHp > em.hp) {
+               // the HP message of our hit comes in the same frame as the exp (trace: same ms)
+               add(payDmg, payCount, et.lastHp - em.hp);
+               add(payExp, payCount++, exp - lastExpSeen);
+            }
+
             if (et != null) {
                et.landedAt = now;
                et.blockedUntil = -1L; // our hits reach it after all (the server lagged on them)
