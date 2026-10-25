@@ -56,7 +56,6 @@ public final class BuffScheduler {
       }
 
       ENABLED[i] = on;
-      modFlag(i, false); // the scheduler is the only user of this item while the manager manages it
    }
 
    private static boolean isEnabled(int i) {
@@ -117,18 +116,6 @@ public final class BuffScheduler {
       }
 
       return false;
-   }
-
-   private static void modFlag(int i, boolean v) {
-      switch (i) {
-         case 0: AutoUseBuffItems.isAutoCuongNo = v; break;
-         case 1: AutoUseBuffItems.isAutoBoHuyet = v; break;
-         case 2: AutoUseBuffItems.isAutoBoKhi = v; break;
-         case 3: AutoUseBuffItems.isAutoGiapXen = v; break;
-         case 4: AutoUseBuffItems.isAutoAnDanh = v; break;
-         case 5: AutoUseBuffItems.isAutoKhauTrang = v; break;
-         default: AutoUseBuffItems.isAutoMayDo = v; break;
-      }
    }
 
    /** A buff key, or a buff key + ".buf" (its buffer in seconds). */

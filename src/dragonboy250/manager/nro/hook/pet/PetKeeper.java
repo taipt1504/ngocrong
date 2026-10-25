@@ -6,7 +6,6 @@ import java.util.Random;
 import nro.hook.core.Values;
 import nro.hook.farm.FarmEngine;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.PetHelper;
 import nro.model.Char;
 import nro.model.Item;
@@ -51,10 +50,6 @@ public final class PetKeeper {
    private static void configure() {
       if (answerCall) {
          PetHelper.isAttackOnPetCall = false; // the mod's path answers any speaker
-      }
-
-      if (keepFused) {
-         AutoUseBuffItems.isAutoPorata = false; // the mod re-uses the earring periodically, which splits the fusion
       }
    }
 

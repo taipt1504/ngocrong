@@ -26,7 +26,6 @@ import nro.mod.TaiptMod;
 import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoReconnect;
-import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.BossZoneScanner;
 import nro.mod.auto.PetHelper;
 import nro.model.Char;
@@ -298,8 +297,7 @@ public final class ManagerHook {
          Service.gI().openUIZone();
       }
 
-      boolean modPetFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo
-         || AutoUseBuffItems.isAutoPorata || BeanKeeper.wantsPetHp();
+      boolean modPetFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo || BeanKeeper.wantsPetHp();
       PetKeeper.pollPetInfo(now, modPetFeature);
    }
 

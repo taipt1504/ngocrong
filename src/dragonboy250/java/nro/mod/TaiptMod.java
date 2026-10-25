@@ -26,7 +26,6 @@ import nro.mod.form.AutoChatSetupForm;
 import nro.mod.form.AutoKaiokenSetupForm;
 import nro.mod.form.AutoOnOffSetupForm;
 import nro.mod.form.AutoPickSetupForm;
-import nro.mod.form.AutoPorataSetupForm;
 import nro.mod.form.AutoSkillSetupForm;
 import nro.mod.form.AutoSwitchTargetSetupForm;
 import nro.mod.form.BackgroundSetupForm;
@@ -58,7 +57,6 @@ public class TaiptMod {
    public static AutoChatSetupForm autoChatSettings = new AutoChatSetupForm();
    public static long maintenanceReconnectAt = -1L;
    public static AutoPickSetupForm autoPickSettings = new AutoPickSetupForm();
-   public static AutoPorataSetupForm porataSettings = new AutoPorataSetupForm();
    public static AutoSwitchTargetSetupForm switchTargetSettings = new AutoSwitchTargetSetupForm();
    public static AutoKaiokenSetupForm kaiokenSettings = new AutoKaiokenSetupForm();
    public static AutoSkillSetupForm ttnlSettings = new AutoSkillSetupForm();
@@ -96,23 +94,19 @@ public class TaiptMod {
    public static String ignoreItemIds;
    public static int onHour;
    public static long lastOpenCapsuleTime;
-   public static int petStatusAfterFusion;
    public static byte autoOnOffMode;
    public static byte tanSatMoveType;
    public static String bossNames;
    public static byte ttnlMode;
    public static int offMinute;
-   public static byte porataMode;
    public static int bossHpLimit;
    public static byte changeZoneNoMobMode;
    public static long switchTargetDelay;
    public static byte changeZoneLagMode;
    public static byte kaiokenTargetMode;
-   public static int porataDelay;
    public static byte namekReviveMode;
    public static String pickItemIds;
    public static byte kaiokenMode;
-   public static int porataHpMpPercent;
    public static byte filterBossNoticeMode;
    public static int ttnlHpMpPercent;
    public static byte offMode;
@@ -254,29 +248,6 @@ public class TaiptMod {
          Service.gI().wakeUpFromDead();
       }
 
-      if (AutoUseBuffItems.isAutoPorata && GameCanvas.gameTick % 10 == 0) {
-         switch (petStatusAfterFusion) {
-            case 0:
-               if (Char.myPetz().petStatus != 0) {
-                  Service.gI().petStatus((byte)0);
-               }
-               break;
-            case 1:
-               if (Char.myPetz().petStatus != 1) {
-                  Service.gI().petStatus((byte)1);
-               }
-               break;
-            case 2:
-               if (Char.myPetz().petStatus != 2) {
-                  Service.gI().petStatus((byte)2);
-               }
-               break;
-            case 3:
-               if (Char.myPetz().petStatus != 3) {
-                  Service.gI().petStatus((byte)3);
-               }
-         }
-      }
    }
 
    public static void teleportTo(int x, int y) {
