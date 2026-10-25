@@ -10,7 +10,6 @@ import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoTDLT;
 import nro.model.Char;
 import nro.model.Item;
 import nro.model.ItemTime;
@@ -63,7 +62,6 @@ public final class TdltKeeper {
    }
 
    private static void configure() {
-      AutoTDLT.isEnabled = false; // one TDLT keeper
    }
 
    private static String state() {

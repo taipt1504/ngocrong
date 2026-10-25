@@ -4,13 +4,9 @@ import nro.GameCanvas;
 import nro.map.TileMap;
 import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoChat;
-import nro.mod.auto.AutoDropFilteredItems;
-import nro.mod.auto.AutoExitOnPetPower;
 import nro.mod.auto.AutoFlag;
 import nro.mod.auto.AutoHealNamek;
-import nro.mod.auto.AutoMasterBean;
 import nro.mod.auto.AutoOnOff;
-import nro.mod.auto.AutoPetBean;
 import nro.mod.auto.AutoReconnect;
 import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoSwitchTarget;
@@ -54,12 +50,9 @@ public class AutoThread implements Runnable {
                AutoChat.update();
                PetHelper.updateAttackOnPetCall();
                AutoFlag.update();
-               AutoExitOnPetPower.update();
                AvoidBoss.update();
                BossZoneScanner.update();
                PetHelper.updateLockPosition();
-               AutoMasterBean.update();
-               AutoPetBean.update();
                AutoSkillExecutor.updateAutoTtnl();
                AutoAttack.updateAutoAttack();
                AutoSwitchTarget.update();
@@ -83,10 +76,6 @@ public class AutoThread implements Runnable {
 
                if (LagChecker.enabled) {
                   LagChecker.update();
-               }
-
-               if (TaiptMod.filterItemEnabled && TaiptMod.filterItemAction == 1) {
-                  AutoDropFilteredItems.useListedBagItems();
                }
             }
             LockPlayer.update();

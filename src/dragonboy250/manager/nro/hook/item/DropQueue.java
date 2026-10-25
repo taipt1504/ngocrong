@@ -42,7 +42,6 @@ public final class DropQueue {
 
    private static void setEnabled(boolean on) {
       enabled = on;
-      TaiptMod.filterItemEnabled = false;
       pendingIndex = -1;
    }
 

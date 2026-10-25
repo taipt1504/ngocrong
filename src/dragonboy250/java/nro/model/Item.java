@@ -212,18 +212,6 @@ public final class Item {
       }
    }
 
-   public static boolean isInSellList(String idText) {
-      String[] astring = NinjaUtil.split(TaiptMod.filterItemIds, ";");
-
-      for (int i = 0; i < astring.length; i++) {
-         if (idText.equals(astring[i])) {
-            return true;
-         }
-      }
-
-      return false;
-   }
-
    public static void removeFromPickList(String idText) {
       if (idText != null) {
          String[] astring = NinjaUtil.split(TaiptMod.pickItemIds, ";");

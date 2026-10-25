@@ -33,24 +33,20 @@ public class GoBack {
       } else if (!XMap.isRunning) {
          if (savedMapId != -1
             && TileMap.mapID != savedMapId
-            && !AutoSellItems.isActive
-            && !AutoTDLT.isRefilling
             && System.currentTimeMillis() - lastXmapTime > 5000L) {
             isGoingBack = true;
             XMap.start(savedMapId);
             lastXmapTime = System.currentTimeMillis();
          }
 
-         if (!isGoingBack && !AutoSellItems.isDone && !AutoTDLT.refillDone) {
-            if (!AutoSellItems.isActive && !isGoingBack && !AutoTDLT.isRefilling) {
-               if (savedMapId == -1) {
-                  savedMapId = TileMap.mapID;
-                  savedZoneId = TileMap.zoneID;
-                  lastXmapTime = System.currentTimeMillis();
-               } else if (TileMap.mapID == savedMapId) {
-                  savedZoneId = TileMap.zoneID;
-                  lastXmapTime = System.currentTimeMillis();
-               }
+         if (!isGoingBack) {
+            if (savedMapId == -1) {
+               savedMapId = TileMap.mapID;
+               savedZoneId = TileMap.zoneID;
+               lastXmapTime = System.currentTimeMillis();
+            } else if (TileMap.mapID == savedMapId) {
+               savedZoneId = TileMap.zoneID;
+               lastXmapTime = System.currentTimeMillis();
             }
          } else {
             if (TileMap.mapID == savedMapId) {
@@ -59,9 +55,6 @@ public class GoBack {
                      Service.gI().requestChangeZone(savedZoneId);
                   } else {
                      isGoingBack = false;
-                     AutoSellItems.isDone = false;
-                     AutoSellItems.isActive = false;
-                     AutoTDLT.refillDone = false;
                   }
 
                   lastActionTime = System.currentTimeMillis();

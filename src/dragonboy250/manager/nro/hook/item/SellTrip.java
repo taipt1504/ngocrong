@@ -59,7 +59,6 @@ public final class SellTrip {
       }
 
       enabled = on;
-      TaiptMod.filterItemEnabled = false; // the mod's shop-less sell / unscoped auto-confirm stays off
    }
 
    private static String state() {

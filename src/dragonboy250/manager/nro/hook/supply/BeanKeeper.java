@@ -10,7 +10,6 @@ import nro.hook.core.Values;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoPean;
 import nro.model.Char;
 import nro.model.ClanMessage;
 import nro.model.Item;
@@ -32,7 +31,6 @@ import nro.ui.Menu;
  * - Ask the clan (xindau): only in a clan, with few beans, no open request of ours, every 5 min + jitter.
  * - Donate (chodau): only to requests of other players named by the manager (own accounts), from the box, with a
  *   reserve, one at a time, capped per session. The mod donates to its own request every 0.8 s.
- * The mod's AutoMasterBean / AutoPetBean / AutoPean stay off on manager slots.
  */
 public final class BeanKeeper {
    private static final long REQUEST_PEAN_MS = 12000L;
@@ -70,12 +68,9 @@ public final class BeanKeeper {
    private BeanKeeper() {
    }
 
-   private static void configure() {
-      TaiptMod.masterBeanMode = 0;
-      TaiptMod.petBeanMode = 1; // the mod's flag is inverted: 1 = off
-      AutoPean.isAutoRequest = false;
-      AutoPean.isAutoDonate = false;
-      AutoPean.isAutoHarvest = false;
+   /** Whether eating watches the pet's HP: the pet's info must then be polled. */
+   public static boolean wantsPetHp() {
+      return eat && petPct > 0;
    }
 
    private static String state() {
@@ -87,7 +82,6 @@ public final class BeanKeeper {
          return;
       }
 
-      configure();
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       int bag = beans(me.arrItemBag);
@@ -364,8 +358,7 @@ public final class BeanKeeper {
       }
 
       if (key.equals("eatbean") || key.equals("thudau") || key.equals("xindau") || key.equals("chodau")) {
-         configure();
-      }
+         }
 
       return "ok";
    }

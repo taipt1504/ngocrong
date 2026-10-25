@@ -4755,11 +4755,7 @@ public final class Panel implements IActionListener, IChatable {
       (itemobject = new ItemObject()).type = itemAction;
       itemobject.id = index;
       itemobject.where = where;
-      if (TaiptMod.filterItemEnabled && TaiptMod.filterItemAction == 1) {
-         Service.gI().useItem((byte)(itemobject.type != 0 ? 2 : 3), where, index, (short)-1);
-      } else {
-         GameCanvas.startYesNoDlg(info, new Command(mResources.YES, this, 2004, itemobject), new Command(mResources.NO, this, 4005, null));
-      }
+      GameCanvas.startYesNoDlg(info, new Command(mResources.YES, this, 2004, itemobject), new Command(mResources.NO, this, 4005, null));
    }
 
    public final void openTabClanIcon() {
