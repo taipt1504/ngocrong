@@ -159,6 +159,7 @@ public final class FarmEngine {
    private static long lastQuickSend = -1L;
    private static int lastQuickSkill = -1;
    private static boolean skillsTraced;
+   private static int lastFireSkill = -1;
    private static long landFor = -2L;
    private static long landSeenAt;
    private static long lastExpSeen = -1L;
@@ -665,6 +666,12 @@ public final class FarmEngine {
       sentSeen = mc.hasSendAttack;
 
       Skill sk = mc.myskill;
+      if (sk != null && sk.template.id != lastFireSkill) {
+         // another skill selected: its own older stamp is no cast (s94 counted every switch to skill 5 as one)
+         lastFireSkill = sk.template.id;
+         lastFireSeen = sk.lastTimeUseThisSkill;
+      }
+
       if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen && Controller.cooldownSyncAt != syncSeen) {
          // not a cast: the server's UPDATE_COOLDOWN (Controller) moved the stamp back to its own remaining time. It
          // comes after an attack the server refused as too early (Vũ trụ 4, s90: 235 of 344 missed attacks)
