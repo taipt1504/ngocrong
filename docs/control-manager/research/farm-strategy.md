@@ -802,3 +802,9 @@ Chỉ đo được 3,2 phút (DEF) và 3,5 phút (ATK).
 - Cặp sạch duy nhất (trước 03:05, khu 0): DEF 567 k, ATK 459 k.
 - Ở cả hai chế độ đệ vẫn đánh quái (59 và 33 lần HP giảm cỡ đòn của đệ): Bảo vệ không làm đệ đứng yên.
 - Cần chạy lại khi khu yên.
+
+## 25. s94: một skill hay đổi skill (Vũ trụ 4, 2026-10-26) — bỏ
+
+Nhân vật vào game đã chết, 10 phút đầu ở nhà; 2 cặp đo được ở map 92 (MULTI 664/600 k, SINGLE 642/437 k), không kết
+luận được. Người dùng chốt: Tàn sát dùng một skill (người chơi thường chỉ đặt một skill), nên bỏ việc tự đổi skill;
+giữ trace `SKILLS` và sửa lỗi đếm đổi skill là một lần ra đòn.

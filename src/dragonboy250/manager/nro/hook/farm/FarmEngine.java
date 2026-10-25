@@ -1100,16 +1100,7 @@ public final class FarmEngine {
          }
       }
 
-      if (want.length == 0) {
-         // no list: any attack skill on the bar that is cooled down fires now (each skill has its own cooldown on the
-         // server, and one hit pays the same exp above a small damage, farm-strategy.md 19.1 and 23)
-         Skill r = bestSkill(me, mob, now);
-         if (r != null) {
-            return r;
-         }
-      }
-
-      return waitFor != null ? waitFor : bestSkill(me, mob, -1L);
+      return waitFor != null ? waitFor : bestSkill(me, mob);
    }
 
    /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
@@ -1189,8 +1180,7 @@ public final class FarmEngine {
       return null;
    }
 
-   /** @param now only skills cooled down at this time, or -1 for any (the one to wait for) */
-   private static Skill bestSkill(Char me, Mob mob, long now) {
+   private static Skill bestSkill(Char me, Mob mob) {
       Skill best = null;
       double bestRate = -1.0;
       boolean lowHp = me.cHPFull > 0L && me.cHP * 100L / me.cHPFull < 30L;
@@ -1205,7 +1195,7 @@ public final class FarmEngine {
             continue;
          }
 
-         if (me.cMP < manaCost(me, s) || now >= 0L && !ready(me, s, now)) {
+         if (me.cMP < manaCost(me, s)) {
             continue;
          }
 
@@ -1217,7 +1207,7 @@ public final class FarmEngine {
       }
 
       Skill cur = me.myskill;
-      if (now < 0L && best != null && cur != null && cur != best && cur.template.type == 1 && me.cMP >= 2L * manaCost(me, cur)
+      if (best != null && cur != null && cur != best && cur.template.type == 1 && me.cMP >= 2L * manaCost(me, cur)
          && Math.max(1, (int)cur.damage) / (double)Math.max(400, cur.coolDown) >= 0.7 * bestRate) {
          return cur; // close enough: not worth a skill-select packet and a stop of the auto-fire
       }
