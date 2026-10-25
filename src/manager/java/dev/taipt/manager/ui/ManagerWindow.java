@@ -183,6 +183,9 @@ public final class ManagerWindow extends JFrame {
         JButton gotoMap = new JButton("Đi tới map…", Icons.icon(Icons.MAP, 16));
         gotoMap.addActionListener(e -> gotoMapChosen());
         bar.add(gotoMap);
+        JButton actions = new JButton("Thao tác…");
+        actions.addActionListener(e -> actionsMenu(actions));
+        bar.add(actions);
         search.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { filter(); }
             public void removeUpdate(DocumentEvent e) { filter(); }
@@ -633,6 +636,39 @@ public final class ManagerWindow extends JFrame {
             slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
         }
         slots.gotoMap(ids, mapId);
+    }
+
+    /** One-shot player actions (what the mod's in-game buttons did) for the chosen accounts that are in game. */
+    private void actionsMenu(JButton anchor) {
+        JPopupMenu m = new JPopupMenu();
+        add(m, "Dùng capsule (mở danh sách map trong game)", () -> actChosen("capsule", "", "dùng capsule"));
+        add(m, "Dùng bông tai Porata", () -> actChosen("earring", "", "dùng bông tai"));
+        add(m, "Đổi khu…", () -> {
+            String z = JOptionPane.showInputDialog(this, "Đổi sang khu số:", "Đổi khu", JOptionPane.PLAIN_MESSAGE);
+            if (z != null && z.trim().matches("\\d{1,2}")) actChosen("zone", z.trim(), "đổi sang khu " + z.trim());
+        });
+        add(m, "Cộng tiềm năng…", () -> {
+            String[] stats = {"HP", "KI", "Sức đánh", "Giáp"};
+            Object pick = JOptionPane.showInputDialog(this, "Cộng toàn bộ tiềm năng vào (không hoàn lại được):",
+                "Cộng tiềm năng", JOptionPane.WARNING_MESSAGE, null, stats, stats[0]);
+            for (int i = 0; i < stats.length; i++) {
+                if (stats[i].equals(pick)) actChosen("uppoint", String.valueOf(i), "cộng tiềm năng vào " + stats[i]);
+            }
+        });
+        add(m, "Dừng cộng tiềm năng", () -> actChosen("uppoint", "-1", "dừng cộng tiềm năng"));
+        m.show(anchor, 0, anchor.getHeight());
+    }
+
+    private void actChosen(String action, String arg, String logText) {
+        List<String> ids = new ArrayList<>();
+        for (Account a : chosenAccounts()) {
+            if (session(a).state == AccountSession.State.IN_GAME) ids.add(a.id);
+        }
+        if (ids.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Chọn tài khoản đang trong game trước.");
+            return;
+        }
+        slots.act(ids, action, arg, logText);
     }
 
     private void applyModsToChosen() {

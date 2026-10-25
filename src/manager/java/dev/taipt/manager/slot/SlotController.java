@@ -217,6 +217,24 @@ public final class SlotController implements LoginTarget {
         }));
     }
 
+    /** A one-shot player action on each account in game (hook.control.Actions: capsule, earring, zone N, uppoint S). */
+    public void act(Collection<String> accountIds, String action, String arg, String logText) {
+        List<String> ids = new ArrayList<>(accountIds);
+        worker.execute(() -> safely(() -> {
+            for (String id : ids) {
+                Session s = sessions.get(id);
+                if (s != null && s.state == AccountSession.State.IN_GAME) {
+                    if (arg.isEmpty()) {
+                        link(s.slotId).post(loaders.get(s.slotId), "act", action);
+                    } else {
+                        link(s.slotId).post(loaders.get(s.slotId), "act", action, arg);
+                    }
+                    ManagerLog.info(s.account.label + ": " + logText + ".");
+                }
+            }
+        }));
+    }
+
     /** Walk home and move every bag stack of these item ids into the chest (hook.item.StashTrip). */
     public void stash(Collection<String> accountIds, String itemIds) {
         List<String> ids = new ArrayList<>(accountIds);

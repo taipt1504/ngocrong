@@ -20,7 +20,7 @@ public final class ModControl {
    /** Every key the hook implements, reported to the manager as "modKeys". */
    public static final String[] KEYS = concat(new String[][] {
       FarmEngine.KEYS, Reviver.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
-      SellTrip.KEYS, DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS});
+      SellTrip.KEYS, DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS});
 
    private ModControl() {
    }
@@ -41,6 +41,7 @@ public final class ModControl {
       if (Values.contains(SellTrip.KEYS, k)) return SellTrip.get(key);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.get(key);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.get(key);
+      if (Values.contains(ModOptions.KEYS, k)) return ModOptions.get(key);
       return ModFlags.get(key);
    }
 
@@ -57,7 +58,13 @@ public final class ModControl {
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.set(key, value);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.set(key, value);
       if (Values.contains(ModFlags.KEYS, k)) return ModFlags.set(key, value);
+      if (Values.contains(ModOptions.KEYS, k)) return ModOptions.set(key, value);
       return "err:unknown key";
+   }
+
+   /** Per-frame work of the mod settings (game thread, in game). */
+   public static void tick() {
+      ModOptions.tick();
    }
 
    private static String base(String key) {

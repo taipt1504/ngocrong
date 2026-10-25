@@ -5,6 +5,7 @@ import java.util.Vector;
 
 import nro.hook.combat.Reviver;
 import nro.hook.combat.TargetKeeper;
+import nro.hook.control.Actions;
 import nro.hook.control.ModControl;
 import nro.hook.core.Bench;
 import nro.hook.core.Travel;
@@ -202,6 +203,7 @@ public final class ManagerHook {
             DropQueue.tick();
             SellTrip.tick();
             StashTrip.tick();
+            ModControl.tick();
          } catch (Throwable t) {
             error = "items: " + t;
          }
@@ -438,6 +440,11 @@ public final class ManagerHook {
          gotoMap = Integer.parseInt(cmd[1]);
          gotoState = "";
          return true;
+      }
+
+      if ("act".equals(cmd[0])) {
+         // one-shot player actions from the manager (they replace the mod's in-game buttons and chat commands)
+         return inGame() && cmd.length > 1 && Actions.run(cmd[1], cmd.length > 2 ? cmd[2] : "");
       }
 
       if ("stash".equals(cmd[0])) {

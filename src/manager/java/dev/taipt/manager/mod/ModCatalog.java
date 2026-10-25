@@ -162,6 +162,41 @@ public final class ModCatalog {
             false, "", "Chỉ khi túi đầy; không vứt ở map 21–23"));
         l.add(num("dropfree", "Bán / vứt đồ", "Vứt đồ: vứt khi còn ≤ N ô trống", 0, 20, "0", "", ""));
         l.add(num("dropmax", "Bán / vứt đồ", "Vứt đồ: tối đa mỗi phiên", 0, 500, "50", "", ""));
+        l.add(new Feature("bossnames", "Boss", "Tên boss theo dõi, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "", Tier.SAFE,
+            false, false, "", "Dùng cho thông báo, dò khu, tấn công và focus boss"));
+        l.add(num("bosshp", "Boss", "Tấn công boss theo tên khi HP ≤", 1, Integer.MAX_VALUE, "1", "", ""));
+        l.add(choice("bosszone", "Boss", "Dò khu tìm boss theo thứ tự", "0", "", "0|Từ trên xuống", "1|Từ dưới lên",
+            "2|Ngẫu nhiên"));
+        l.add(choice("bossmode", "Boss", "Tấn công boss", "0", "", "0|Mọi boss", "1|Theo tên và HP"));
+        l.add(choice("kokmode", "Đệ tử", "Up đệ Kaioken: cách", "0", "", "0|Nhảy lên xuống", "1|Di chuyển tới quái"));
+        l.add(choice("koktarget", "Đệ tử", "Up đệ Kaioken: tới quái", "0", "", "0|Mọi quái", "1|Loại quái chỉ định"));
+        l.add(choice("kokmove", "Đệ tử", "Up đệ Kaioken: kiểu di chuyển", "0", "", "0|Chạy bộ", "1|Dịch chuyển", "2|A*"));
+        l.add(new Feature("kokmobs", "Đệ tử", "Up đệ Kaioken: id loại quái chỉ định", Type.TEXT, 0, 0, "", Tier.SAFE, false,
+            false, "", "Id loại quái như ở \"chỉ đánh các loại quái\" của Tàn sát"));
+        l.add(choice("petcallhit", "Đệ tử", "Khi đệ gọi, đánh", "0", "Đánh quái gần nhất là \"Đánh 1 quái khi đệ gọi\"",
+            "0|Không", "1|Sư phụ", "2|Đệ tử"));
+        l.add(choice("pickmode", "Nhặt đồ", "Nhặt", "0", "", "0|Mọi món", "1|Theo id"));
+        l.add(choice("pickmove", "Nhặt đồ", "Tới chỗ đồ bằng", "0", "", "0|Chạy bộ", "1|Dịch chuyển", "2|A*"));
+        l.add(new Feature("pickids", "Nhặt đồ", "Id item nhặt (khi nhặt theo id)", Type.TEXT, 0, 0, "76, 188, 189, 190",
+            Tier.SAFE, false, false, "", ""));
+        l.add(new Feature("nopickids", "Nhặt đồ", "Id item không nhặt", Type.TEXT, 0, 0, "342, 343, 344, 345", Tier.SAFE,
+            false, false, "", ""));
+        l.add(choice("ttnlmode", "Đánh quái", "Auto TTNL: dùng khi", "0", "", "0|Hết hồi chiêu", "1|HP hoặc KI ≤ %"));
+        l.add(num("ttnlpct", "Đánh quái", "Auto TTNL: % HP/KI", 1, 99, "50", "", ""));
+        l.add(choice("ahsnmmode", "Hồi máu Namek", "Hồi máu khi", "0", "", "0|Hết hồi chiêu", "1|HP hoặc KI ≤ %"));
+        l.add(num("ahsnmpct", "Hồi máu Namek", "% HP/KI", 1, 99, "50", "", ""));
+        l.add(choice("atcmode", "Auto chat", "Kênh", "0", "", "0|Chat trong map", "1|Chat thế giới (≥ 5 ngọc)"));
+        l.add(new Feature("atctext", "Auto chat", "Nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "", Tier.SAFE,
+            false, false, "", "Gửi lần lượt từng câu"));
+        l.add(num("atcdelay", "Auto chat", "Mỗi câu cách (ms)", 1000, 3600000, "6000", "", ""));
+        l.add(new Feature("gsmname", "Đi theo", "Tên nhân vật đi theo", Type.NAMES, 0, 0, "", Tier.SAFE, false, false, "",
+            "Nhận ra khi gặp nhân vật đó trong map lần đầu"));
+        l.add(new Feature("bgpath", "Hiển thị", "Ảnh nền: đường dẫn file", Type.NAMES, 0, 0, "", Tier.SAFE, false, false, "",
+            "Ảnh PNG trên máy"));
+        l.add(num("bgcolor", "Hiển thị", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
+        l.add(new Feature("itemlist", "Item", "Dùng item theo danh sách: id-hiệu ứng, cách nhau bằng dấu phẩy", Type.NAMES, 0,
+            0, "", Tier.CONSUMES, false, false, "", "Ví dụ 381-2754: dùng item 381 khi không có hiệu ứng 2754"));
+        l.add(num("xmapdelay", "Di chuyển", "Đi map: nghỉ giữa hai bước (ms)", 500, 10000, "1000", "", ""));
         // switches; farm options before farm itself
         l.add(bool("petcall", "Đệ tử", "Đánh 1 quái khi đệ gọi \"sao sư phụ\"", Tier.SAFE, false,
             "Chỉ nghe đệ của mình; cũng đánh 1 lần nếu 15–25 phút chưa đánh; bỏ qua khi đang tàn sát"));
@@ -214,7 +249,18 @@ public final class ModCatalog {
         l.add(bool("switch", "Mục tiêu", "Đổi lần lượt giữa các tên sau mỗi đòn", Tier.SAFE, false, ""));
         l.add(bool("keep", "Mục tiêu", "Khoá mục tiêu theo tên", Tier.SAFE, false,
             "Đánh người chỉ khi game cho phép (cờ PK); không có thì chờ"));
-        l.add(bool("kok", "Đệ tử", "Up đệ Kaioken", Tier.SAFE, false, "Danh sách quái để trong game"));
+        l.add(bool("kok", "Đệ tử", "Up đệ Kaioken", Tier.SAFE, false, ""));
+        l.add(bool("ahsnm", "Hồi máu Namek", "Tự hồi máu bằng skill Namek", Tier.SAFE, false, "Cần skill hồi máu (7)"));
+        l.add(bool("cflag", "Sinh tồn", "Treo cờ chống PK", Tier.SAFE, false,
+            "Bật cờ khi không ai trong map có cờ, bỏ cờ khi có người treo cờ"));
+        l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
+        l.add(bool("gsm", "Đi theo", "Đi theo nhân vật (giảm sức mạnh)", Tier.SAFE, false,
+            "Dịch chuyển tới nhân vật bằng Yardrat và focus vào đó; có người lạ trong map thì đứng đánh quái gần nhất"));
+        l.add(bool("kvt", "Đệ tử", "Khoá vị trí (chỗ đứng lúc áp)", Tier.SAFE, false, ""));
+        l.add(bool("annguoi", "Nhẹ máy", "Ẩn người chơi khác", Tier.SAFE, false, ""));
+        l.add(bool("tdhs", "Nhẹ máy", "Ẩn hiệu ứng Thái dương hạ san", Tier.SAFE, false, ""));
+        l.add(bool("bossnotice", "Boss", "Chỉ thông báo boss có tên trong danh sách", Tier.SAFE, false, ""));
+        l.add(bool("bg", "Hiển thị", "Ảnh nền riêng", Tier.SAFE, false, ""));
         l.add(bool("view1", "Boss", "Thông báo boss", Tier.SAFE, false, ""));
         l.add(bool("sb", "Boss", "Dò khu tìm boss", Tier.SAFE, true, "Tự tắt khi tìm thấy"));
         l.add(bool("akb", "Boss", "Tấn công boss", Tier.SAFE, false, ""));
@@ -275,18 +321,19 @@ public final class ModCatalog {
     }
 
     public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
-        "Đánh quái", "Item", "Đậu & TDLT", "Đệ tử", "Boss & sinh tồn", "Nhẹ máy & hiển thị"));
+        "Đánh quái", "Item", "Đậu & TDLT", "Đệ tử", "Boss & sinh tồn", "Nhẹ máy & hiển thị", "Khác"));
 
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
             "farm", "farmhop", "farmrest", "farmmobs", "farmsuper", "dbq", "farmskill0", "farmskill1", "farmskill2", "kts"),
-        new Component("ttnl", "Đánh quái", "Auto TTNL", "ttnl", "", "ttnl"),
+        new Component("ttnl", "Đánh quái", "Auto TTNL", "ttnl", "", "ttnl", "ttnlmode", "ttnlpct"),
         new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",
             "Như bấm đánh hai lần; có thể khoá mục tiêu theo tên.", "ak", "keep", "keepnames", "switch"),
-        new Component("pick", "Item", "Nhặt đồ (bản mod)", "anhat", "", "anhat", "x"),
+        new Component("pick", "Item", "Nhặt đồ", "anhat", "Không chạy khi Tàn sát v2 bật (Tàn sát tự nhặt đồ của mình).",
+            "anhat", "x", "pickmode", "pickmove", "pickids", "nopickids"),
         new Component("buff", "Item", "Item buff", null,
-            "Dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.", "amd", "acn", "abh", "abk", "agx", "aad", "akt"),
+            "Dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.", "amd", "acn", "abh", "abk", "agx", "aad", "akt", "itemlist"),
         new Component("capsule", "Item", "Capsule kì bí và nho", null, "", "cskb", "anho"),
         new Component("sell", "Item", "Bán đồ khi túi đầy", "sell",
             "Đi bộ tới shop làng nhà, bán từng món, quay lại. Không bao giờ bán đồ sao/+N/set.",
@@ -298,14 +345,21 @@ public final class ModCatalog {
         new Component("tdlt", "Đậu & TDLT", "TDLT (tự động luyện tập)", "tdlt",
             "TDLT cho phép Tàn sát v2 dịch chuyển tới quái như vòng tự đánh của game.",
             "tdlt", "tdltbuy", "tdltmin", "tdltrefill", "tdltmax"),
-        new Component("pet", "Đệ tử", "Đệ tử", null, "", "petmode", "petcall", "porata", "kok", "petgoalm"),
-        new Component("boss", "Boss & sinh tồn", "Boss", null, "", "view1", "sb", "akb", "fb", "nb"),
+        new Component("pet", "Đệ tử", "Đệ tử", null, "", "petmode", "petcall", "petcallhit", "porata", "petgoalm", "kvt"),
+        new Component("kaioken", "Đệ tử", "Up đệ Kaioken", "kok", "", "kok", "kokmode", "koktarget", "kokmove", "kokmobs"),
+        new Component("boss", "Boss & sinh tồn", "Boss", null, "", "bossnames", "view1", "bossnotice", "sb", "bosszone", "akb",
+            "bossmode", "bosshp", "fb", "nb"),
+        new Component("namek", "Boss & sinh tồn", "Hồi máu Namek", "ahsnm", "", "ahsnm", "ahsnmmode", "ahsnmpct"),
+        new Component("flag", "Boss & sinh tồn", "Cờ chống PK", "cflag", "", "cflag"),
         new Component("revive", "Boss & sinh tồn", "Hồi sinh bằng ngọc", "ahs", "", "ahs", "ahsmax"),
-        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "speed", "tg"),
+        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "speed", "tg", "xmapdelay"),
         new Component("light", "Nhẹ máy & hiển thị", "Nhẹ máy", null, "Nên bật khi chạy nhiều slot.",
-            "xdh", "anquai", "anitem", "fx", "td"),
+            "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "td"),
         new Component("views", "Nhẹ máy & hiển thị", "Bảng thông tin trong game", null, "",
-            "view2", "view3", "view4", "view5", "view6")));
+            "view2", "view3", "view4", "view5", "view6"),
+        new Component("background", "Nhẹ máy & hiển thị", "Nền", null, "", "bg", "bgpath", "bgcolor"),
+        new Component("chat", "Khác", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
+        new Component("follow", "Khác", "Đi theo nhân vật", "gsm", "", "gsm", "gsmname")));
 
     public static List<Component> components() {
         return COMPONENTS;
@@ -370,6 +424,12 @@ public final class ModCatalog {
     private static Feature timed(String key, String label, String note) {
         return new Feature(key, "Item buff", label, Type.BOOL, 0, 1, "1", Tier.CONSUMES, false, true,
             "dùng sau khi hết hiệu lực + đệm + 0–3 s", note);
+    }
+
+    private static Feature choice(String key, String section, String label, String def, String note, String... options) {
+        Feature f = new Feature(key, section, label, Type.ENUM, 0, options.length - 1, def, Tier.SAFE, false, false, "", note);
+        f.options = options;
+        return f;
     }
 
     private static Feature num(String key, String section, String label, int min, int max, String def,

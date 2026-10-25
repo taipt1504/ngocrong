@@ -1,0 +1,54 @@
+package nro.hook.control;
+
+import nro.hook.core.Values;
+import nro.hook.core.ZoneKeeper;
+import nro.mod.auto.AutoUpPotential;
+import nro.model.Item;
+import nro.net.Service;
+import nro.screen.GameScr;
+
+/**
+ * One-shot player actions sent by the Control Manager ("act" command), in place of the mod's in-game buttons, hotkeys
+ * and chat commands: use a capsule, use the Porata earring, change zone, add potential points. Each does what the
+ * player's own tap does. Game thread only, in game.
+ */
+public final class Actions {
+   private Actions() {
+   }
+
+   /** @return false when the action is unknown */
+   public static boolean run(String name, String arg) {
+      if (name.equals("capsule")) {
+         useFirst(new short[] {193, 194}, "Không có Capsule"); // opens the game's own map list
+      } else if (name.equals("earring")) {
+         useFirst(new short[] {454, 921}, "Không có Bông tai");
+      } else if (name.equals("zone")) {
+         ZoneKeeper.join(Values.clamp(arg, 0, 99));
+      } else if (name.equals("uppoint")) {
+         int stat = Values.clamp(arg, -1, 3); // 0 HP, 1 KI, 2 sức đánh, 3 giáp; -1 stops
+         if (stat < 0) {
+            AutoUpPotential.isRunning = false;
+         } else if (!AutoUpPotential.isRunning) {
+            AutoUpPotential.statType = stat;
+            AutoUpPotential.isRunning = true;
+            new AutoUpPotential().start();
+         }
+      } else {
+         return false;
+      }
+
+      return true;
+   }
+
+   private static void useFirst(short[] templates, String none) {
+      for (int i = 0; i < templates.length; i++) {
+         int index = Item.findBagIndexByTemplateId(templates[i]);
+         if (index != -1) {
+            Service.gI().useItem((byte)0, (byte)1, (byte)index, (short)-1);
+            return;
+         }
+      }
+
+      GameScr.info1.addInfo(none, 0);
+   }
+}
