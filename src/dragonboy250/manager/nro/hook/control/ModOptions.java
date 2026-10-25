@@ -27,8 +27,16 @@ final class ModOptions {
       "pickmode", "pickmove", "pickids", "nopickids",
       "ttnlmode", "ttnlpct", "ahsnm", "ahsnmmode", "ahsnmpct",
       "cflag", "atc", "atcmode", "atctext", "atcdelay", "gsm", "gsmname",
-      "annguoi", "tdhs", "petcallhit", "kvt", "bg", "bgpath", "bgcolor", "itemlist", "xmapdelay"
+      "annguoi", "tdhs", "petcallhit", "kvt", "bg", "bgpath", "bgcolor", "itemlist", "xmapdelay", "checklag",
+      // done by the manager (back to the old zone after a drop, on/off schedule): only echoed here
+      "sz", "onoff", "offat", "onat"
    };
+
+   /** "checklag" (the mod's LagChecker): no potential gained for this long counts as a stuck connection. */
+   private static final long LAG_MS = 60000L;
+   private static boolean checkLag;
+   private static long tnSeen = -1L;
+   private static long tnSeenAt;
 
    /**
     * The last value the manager set per key, reported back as is: nothing in game changes these settings any more
@@ -142,6 +150,9 @@ final class ModOptions {
          AutoUseBuffItems.itemConfigList = list(value);
       } else if (key.equals("xmapdelay")) {
          TaiptMod.xmapDelay = Values.clamp(value, 500, 10000);
+      } else if (key.equals("checklag")) {
+         checkLag = on;
+         tnSeen = -1L;
       }
 
       return "ok";
@@ -149,6 +160,20 @@ final class ModOptions {
 
    /** "gsm" by name: the id is learnt the first time the char is in the map with us (LockPlayer works by id). */
    static void tick() {
+      long now = System.currentTimeMillis();
+      if (checkLag) {
+         long tn = Char.myCharz().cTiemNang;
+         if (tn != tnSeen) {
+            tnSeen = tn;
+            tnSeenAt = now;
+         } else if (now - tnSeenAt >= LAG_MS) {
+            // what the mod did: drop the connection; the manager's auto login logs in again
+            tnSeen = -1L;
+            nro.net.Session_ME.gI().close();
+            return;
+         }
+      }
+
       if (LockPlayer.enabled && LockPlayer.lockedCharId == -1 && followName.length() > 0) {
          for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
             Char c = (Char)GameScr.vCharInMap.elementAt(i);

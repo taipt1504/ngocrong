@@ -196,6 +196,8 @@ public final class ModCatalog {
         l.add(num("bgcolor", "Hiển thị", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
         l.add(new Feature("itemlist", "Item", "Dùng item theo danh sách: id-hiệu ứng, cách nhau bằng dấu phẩy", Type.NAMES, 0,
             0, "", Tier.CONSUMES, false, false, "", "Ví dụ 381-2754: dùng item 381 khi không có hiệu ứng 2754"));
+        l.add(num("offat", "Lịch", "Tắt lúc (giờ phút, ví dụ 2330)", 0, 2359, "2330", "", "Giờ Việt Nam"));
+        l.add(num("onat", "Lịch", "Bật lại lúc (giờ phút, ví dụ 600)", 0, 2359, "600", "", "Có thể qua nửa đêm"));
         l.add(num("xmapdelay", "Di chuyển", "Đi map: nghỉ giữa hai bước (ms)", 500, 10000, "1000", "", ""));
         // switches; farm options before farm itself
         l.add(bool("petcall", "Đệ tử", "Đánh 1 quái khi đệ gọi \"sao sư phụ\"", Tier.SAFE, false,
@@ -250,6 +252,12 @@ public final class ModCatalog {
         l.add(bool("keep", "Mục tiêu", "Khoá mục tiêu theo tên", Tier.SAFE, false,
             "Đánh người chỉ khi game cho phép (cờ PK); không có thì chờ"));
         l.add(bool("kok", "Đệ tử", "Up đệ Kaioken", Tier.SAFE, false, ""));
+        l.add(bool("sz", "Di chuyển", "Về lại khu cũ sau khi mất kết nối", Tier.SAFE, false,
+            "Sau khi tự đăng nhập lại và về tới map cũ, xin vào khu cũ như người chơi (tối đa 3 lần)"));
+        l.add(bool("checklag", "Di chuyển", "Kiểm lag: 60 s không lên tiềm năng thì đăng nhập lại", Tier.SAFE, false,
+            "Ngắt kết nối để manager tự đăng nhập lại; cần bật tự đăng nhập. Mỗi lần là một lần đăng nhập"));
+        l.add(bool("onoff", "Lịch", "Tắt / bật theo giờ", Tier.SAFE, false,
+            "Tới giờ tắt thì thoát; hết giờ thì manager đăng nhập lại. Thoát bằng tay thì lịch không tự đăng nhập lại"));
         l.add(bool("ahsnm", "Hồi máu Namek", "Tự hồi máu bằng skill Namek", Tier.SAFE, false, "Cần skill hồi máu (7)"));
         l.add(bool("cflag", "Sinh tồn", "Treo cờ chống PK", Tier.SAFE, false,
             "Bật cờ khi không ai trong map có cờ, bỏ cờ khi có người treo cờ"));
@@ -353,14 +361,15 @@ public final class ModCatalog {
         new Component("namek", "Boss & sinh tồn", "Hồi máu Namek", "ahsnm", "", "ahsnm", "ahsnmmode", "ahsnmpct"),
         new Component("flag", "Boss & sinh tồn", "Cờ chống PK", "cflag", "", "cflag"),
         new Component("revive", "Boss & sinh tồn", "Hồi sinh bằng ngọc", "ahs", "", "ahs", "ahsmax"),
-        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "speed", "tg", "xmapdelay"),
+        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "sz", "checklag", "speed", "tg", "xmapdelay"),
         new Component("light", "Nhẹ máy & hiển thị", "Nhẹ máy", null, "Nên bật khi chạy nhiều slot.",
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "td"),
         new Component("views", "Nhẹ máy & hiển thị", "Bảng thông tin trong game", null, "",
             "view2", "view3", "view4", "view5", "view6"),
         new Component("background", "Nhẹ máy & hiển thị", "Nền", null, "", "bg", "bgpath", "bgcolor"),
         new Component("chat", "Khác", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
-        new Component("follow", "Khác", "Đi theo nhân vật", "gsm", "", "gsm", "gsmname")));
+        new Component("follow", "Khác", "Đi theo nhân vật", "gsm", "", "gsm", "gsmname"),
+        new Component("schedule", "Khác", "Lịch tắt / bật", "onoff", "", "onoff", "offat", "onat")));
 
     public static List<Component> components() {
         return COMPONENTS;

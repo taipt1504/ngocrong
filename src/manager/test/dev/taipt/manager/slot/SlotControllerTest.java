@@ -40,4 +40,18 @@ public class SlotControllerTest {
     public void noEmptySlotAtTheLimitMeansNone() {
         assertEquals(0, SlotController.pickSlot(ids(10), new HashSet<>(), 5));
     }
+
+    @Test
+    public void scheduleWindowMayCrossMidnight() {
+        assertEquals(23 * 60 + 30, SlotController.hm("2330"));
+        assertEquals(6 * 60, SlotController.hm("600"));
+        assertEquals(-1, SlotController.hm("2460"));
+        int off = SlotController.hm("2330");
+        int on = SlotController.hm("600");
+        org.junit.Assert.assertTrue(SlotController.inWindow(off, on, 23 * 60 + 45));
+        org.junit.Assert.assertTrue(SlotController.inWindow(off, on, 3 * 60));
+        org.junit.Assert.assertFalse(SlotController.inWindow(off, on, 12 * 60));
+        org.junit.Assert.assertTrue(SlotController.inWindow(SlotController.hm("100"), SlotController.hm("500"), 2 * 60));
+        org.junit.Assert.assertFalse(SlotController.inWindow(off, off, 0));
+    }
 }

@@ -667,6 +667,7 @@ public final class ManagerHook {
          DropQueue.report(h);
          Reviver.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
+         h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
          h.put("zone.state", ZoneKeeper.state());
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
          h.put("stat.mydrops", String.valueOf(myDrops));

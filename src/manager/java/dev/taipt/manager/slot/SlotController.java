@@ -125,6 +125,10 @@ public final class SlotController implements LoginTarget {
         long retryAt;
         /** In game: current map id, and since when the account is in game. */
         int mapId = -1;
+        int zone = -1;
+        /** "sz": tries so far to get back to the zone held before a drop, and when the last one was sent. */
+        int zoneAsks;
+        long zoneAskedAt;
         long inGameSince;
         /** Auto map: the goto state last logged ("ok:5", "need:..."), the capsule landing list last saved. */
         String gotoLogged = "";
@@ -150,6 +154,10 @@ public final class SlotController implements LoginTarget {
     /** Auto login, poll thread only: attempts in a row per account, and the map to walk back to after a drop. */
     private final Map<String, Integer> retries = new HashMap<>();
     private final Map<String, Integer> returnMap = new HashMap<>();
+    /** "sz": the map and zone the account held when it dropped, poll thread only. */
+    private final Map<String, int[]> returnZone = new HashMap<>();
+    /** "onoff": accounts the schedule logged out, to log in again when their off time ends; poll thread only. */
+    private final Map<String, Account> scheduledOff = new LinkedHashMap<>();
     private final Set<String> knownServers = new LinkedHashSet<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -215,6 +223,20 @@ public final class SlotController implements LoginTarget {
                 }
             }
         }));
+    }
+
+    /** "map [mapId] khu z, x,y" of an account in game, or "" (from the last poll). */
+    public String position(String accountId) {
+        Session s = sessions.get(accountId);
+        if (s == null || s.state != AccountSession.State.IN_GAME) {
+            return "";
+        }
+        for (SlotInfo i : current) {
+            if (i.slotId == s.slotId) {
+                return i.map + " [" + i.mapId + "] khu " + i.zone + ", " + i.pos;
+            }
+        }
+        return "";
     }
 
     /** A one-shot player action on each account in game (hook.control.Actions: capsule, earring, zone N, uppoint S). */
@@ -301,13 +323,18 @@ public final class SlotController implements LoginTarget {
         worker.execute(() -> safely(() -> {
             retries.remove(a.id);
             returnMap.remove(a.id);
+            returnZone.remove(a.id);
+            scheduledOff.remove(a.id);
             doLogin(a);
         }));
     }
 
     /** Closes the account's slot and forgets the session. */
     public void logout(String accountId) {
-        worker.execute(() -> safely(() -> doLogout(accountId)));
+        worker.execute(() -> safely(() -> {
+            scheduledOff.remove(accountId); // logged out by hand: the schedule does not bring it back
+            doLogout(accountId);
+        }));
     }
 
     /**
@@ -437,6 +464,7 @@ public final class SlotController implements LoginTarget {
     private void doLogout(String accountId) throws Exception {
         retries.remove(accountId);
         returnMap.remove(accountId);
+        returnZone.remove(accountId);
         Session s = sessions.remove(accountId);
         if (s == null) {
             return;
@@ -554,8 +582,65 @@ public final class SlotController implements LoginTarget {
                 doLogin(s.account);
             }
         }
+        for (Account a : new ArrayList<>(scheduledOff.values())) {
+            if (!offNow(modValues.apply(a.id), now)) {
+                scheduledOff.remove(a.id);
+                ManagerLog.info(a.label + ": hết giờ tắt theo lịch, đăng nhập lại.");
+                doLogin(a);
+            }
+        }
         shareOwners();
         publish();
+    }
+
+    /**
+     * "sz" (the mod's "Về lại khu cũ"): after a drop and relogin, once back in the map it held, asks for the old zone
+     * like a player (at most 3 times, 15 s apart). Forgets it once there, or after the tries.
+     */
+    private void zoneBack(Session s, SlotInfo slot, long now) {
+        int[] back = returnZone.get(s.account.id);
+        if (slot.mapId != back[0] || slot.zone < 0) {
+            return; // walkBack still on its way
+        }
+        if (slot.zone == back[1] || s.zoneAsks >= 3) {
+            returnZone.remove(s.account.id);
+            s.zone = slot.zone;
+            return;
+        }
+        if (now - s.zoneAskedAt >= 15_000L) {
+            s.zoneAsks++;
+            s.zoneAskedAt = now;
+            link(s.slotId).post(loaders.get(s.slotId), "act", "zone", String.valueOf(back[1]));
+            ManagerLog.info(s.account.label + ": về lại khu " + back[1] + " như trước khi mất kết nối.");
+        }
+    }
+
+    /** "onoff": whether now (Vietnam time) is in the account's off window "offat".."onat" (HHMM, may cross midnight). */
+    static boolean offNow(Map<String, String> values, long now) {
+        if (!"1".equals(values.get("onoff"))) {
+            return false;
+        }
+        java.time.ZonedDateTime t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        return inWindow(hm(values.get("offat")), hm(values.get("onat")), t.getHour() * 60 + t.getMinute());
+    }
+
+    static boolean inWindow(int off, int on, int nowMin) {
+        if (off < 0 || on < 0 || off == on) {
+            return false;
+        }
+        return off < on ? nowMin >= off && nowMin < on : nowMin >= off || nowMin < on;
+    }
+
+    /** HHMM (e.g. 2230) as minutes of the day, -1 when not a time. */
+    static int hm(String v) {
+        try {
+            int n = Integer.parseInt(v.trim());
+            int h = n / 100;
+            int m = n % 100;
+            return h < 24 && m < 60 ? h * 60 + m : -1;
+        } catch (RuntimeException e) {
+            return -1;
+        }
     }
 
     private void advance(Session s, SlotInfo slot) throws Exception {
@@ -644,6 +729,17 @@ public final class SlotController implements LoginTarget {
                     s.charName = slot.charName;
                     s.map = slot.map;
                     s.mapId = slot.mapId;
+                    if (returnZone.containsKey(s.account.id)) {
+                        zoneBack(s, slot, now);
+                    } else {
+                        s.zone = slot.zone;
+                    }
+                    if (offNow(modValues.apply(s.account.id), now)) {
+                        scheduledOff.put(s.account.id, s.account);
+                        ManagerLog.info(s.account.label + ": tới giờ tắt theo lịch, thoát.");
+                        doLogout(s.account.id);
+                        return;
+                    }
                     if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
                         retries.remove(s.account.id);
                     }
@@ -655,6 +751,9 @@ public final class SlotController implements LoginTarget {
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
                     if (s.account.autoLogin && s.mapId >= 0) {
                         returnMap.put(s.account.id, s.mapId);
+                        if ("1".equals(modValues.apply(s.account.id).get("sz")) && s.zone >= 0) {
+                            returnZone.put(s.account.id, new int[] {s.mapId, s.zone});
+                        }
                     }
                     if (!scheduleRetry(s, why, true)) {
                         ManagerLog.warn(s.account.label + ": " + why + " (slot " + s.slotId + "). Không tự đăng nhập lại.");

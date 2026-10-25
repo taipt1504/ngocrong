@@ -27,6 +27,10 @@ public final class SlotInfo {
     public final String map;
     /** TileMap.mapID in game, else -1. */
     public final int mapId;
+    /** Zone in game, -1 when unknown. */
+    public final int zone;
+    /** In game: the character's position "x,y", or "". */
+    public final String pos;
     public final String dialog;
     public final String error;
     public final int seq;
@@ -90,6 +94,8 @@ public final class SlotInfo {
         this.charName = str(s.get("char"));
         this.map = str(s.get("map"));
         this.mapId = s.containsKey("mapId") ? num(s.get("mapId")) : -1;
+        this.zone = s.containsKey("zone") ? num(s.get("zone")) : -1;
+        this.pos = str(s.get("pos"));
         this.dialog = str(s.get("dialog"));
         this.error = str(s.get("error"));
         this.seq = num(s.get("seq"));

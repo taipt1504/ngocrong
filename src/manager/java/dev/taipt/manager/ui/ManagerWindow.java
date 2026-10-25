@@ -656,6 +656,25 @@ public final class ManagerWindow extends JFrame {
             }
         });
         add(m, "Dừng cộng tiềm năng", () -> actChosen("uppoint", "-1", "dừng cộng tiềm năng"));
+        m.addSeparator();
+        add(m, "Đi bộ tới toạ độ…", () -> {
+            String xy = JOptionPane.showInputDialog(this, "Toạ độ x y (xem bằng \"Xem toạ độ\"):", "Đi tới toạ độ",
+                JOptionPane.PLAIN_MESSAGE);
+            if (xy != null && xy.trim().matches("\\d+[ ,]+\\d+")) {
+                String[] p = xy.trim().split("[ ,]+");
+                actChosen("move", p[0] + "," + p[1], "đi bộ tới " + p[0] + ", " + p[1]);
+            }
+        });
+        add(m, "Tới mục tiêu đang chọn trong game", () -> actChosen("focus", "", "tới mục tiêu đang chọn"));
+        add(m, "Xem toạ độ", () -> {
+            StringBuilder b = new StringBuilder();
+            for (Account a : chosenAccounts()) {
+                String p = slots.position(a.id);
+                b.append(a.label).append(": ").append(p.isEmpty() ? "không trong game" : p).append('\n');
+            }
+            JOptionPane.showMessageDialog(this, b.length() == 0 ? "Chọn tài khoản trước." : b.toString(), "Toạ độ",
+                JOptionPane.INFORMATION_MESSAGE);
+        });
         m.show(anchor, 0, anchor.getHeight());
     }
 
