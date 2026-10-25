@@ -71,6 +71,14 @@ public final class FarmEngine {
    private static final long LAND_LEAD_MS = 600L;
    /** A quick attack waits this much past the skill's cooldown, so network jitter never brings two attacks closer. */
    private static final long QUICK_MARGIN_MS = 30L;
+   /**
+    * The server times a skill's cooldown from when it handled the last attack, not from when we sent it, and on
+    * Vũ trụ 4 it handles them 54-445 ms after the send (s90). An attack sent less than 150 ms after the previous one's
+    * exp showed up was taken 34 % of the time, 250 ms or more 66-71 % (farm-strategy.md section 21). So the next attack
+    * also waits until coolDown - PACE_EARLY_MS after the previous one's exp was seen. Only ever later than the stock
+    * client, never sooner.
+    */
+   private static long PACE_EARLY_MS = 250L;
    /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    /**
@@ -146,6 +154,10 @@ public final class FarmEngine {
    /** Server cooldown corrections (UPDATE_COOLDOWN): each one is an attack the server refused as too early. */
    private static int cdSyncs;
    private static long syncSeen;
+   /** Our latest quick attack, and the send whose exp was seen last (at landSeenAt): for PACE_EARLY_MS. */
+   private static long lastQuickSend = -1L;
+   private static long landFor = -2L;
+   private static long landSeenAt;
    private static long lastExpSeen = -1L;
    /** The cast waiting for its exp: when, on which mob, whether it was low (< 30 % HP) or contested then. */
    private static long expFireAt = -1L;
@@ -451,7 +463,8 @@ public final class FarmEngine {
       if (quick() && inReach(me, mob)) {
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
-         if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS) {
+         long paced = PACE_EARLY_MS >= 0L && landFor == lastQuickSend ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
+         if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS || now < paced) {
             state = "cd:" + id;
             decideNow = true; // fire on the frame the cooldown ends
             return;
@@ -462,6 +475,7 @@ public final class FarmEngine {
          v.addElement(mob);
          Service.gI().sendPlayerAttack(v, new MyVector(""), 1);
          quickSentAt = now;
+         lastQuickSend = now;
          state = "attack:" + id;
          return;
       }
@@ -588,6 +602,8 @@ public final class FarmEngine {
             + (sentAt > 0L ? now - sentAt : -1L) + " mob=" + expFireTarget);
          if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
             landed++;
+            landSeenAt = now;
+            landFor = sentAt;
             if (sentAt >= expFireAt) {
                add(rttSamples, rttCount++, now - sentAt);
             }
