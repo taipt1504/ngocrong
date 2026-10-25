@@ -19,6 +19,11 @@ và đẩy nhanh tiến trình chơi của người chơi.
 
 ## Làm việc
 
+- Graph codebase (understand-anything): `.understand-anything/knowledge-graph.json` (934 nút, 2 634 cạnh, 12 tầng, tour
+  13 bước; 404 file của client game, hook, manager, `tools/`, `docs/`, bỏ emulator và `decompiled/`). Xem bằng
+  `/understand-dashboard`; cập nhật bằng `/understand` (chỉ phân tích lại file đổi). Bộ công cụ mod:
+  `docs/modding/toolkit.md`.
+
 - Build: `./gradlew -q build` → `build/libs/{game,manager,emulator}.jar`. Test: `./gradlew -q test`.
 - Code hook: class version 49, không lambda, dùng `Vector`/`Hashtable`. Manager: Java 8.
 - `docs/account.md` là tài khoản test, không commit, không đưa tên tài khoản, mật khẩu, tên nhân vật vào commit/doc.
