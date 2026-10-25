@@ -787,3 +787,18 @@ Cùng điều kiện mục 22, 3 nhóm × 3 đoạn 150 s.
 - Tiềm năng như nhau trong mức nhiễu (từng đoạn 553–954 k ở mọi nhóm). Số đòn trúng và lần hạ quái tăng nhẹ khi X
   nhỏ, đòn phí giảm. Đã tới ngưỡng: giữ X = 100 ms trong code.
 - Trần lý thuyết với hồi chiêu 500 ms là 113 đòn/phút; còn khoảng 20 % là thời gian chờ server và quái do đệ hạ trước.
+
+## 24. s93: đệ tử Bảo vệ và Tấn công (Vũ trụ 4, 2026-10-26) — không kết luận được
+
+Chờ theo nhịp server 100 ms, xen kẽ 4 cặp × 150 s. Từ 03:05 có 2 người lạ vào map, nhân vật bị chuyển sang khu 4 (engine
+không đổi khu: không có `STATE zone`, `farmhop` tắt), rồi chết 14 lần trong 15 phút, HP tối đa từ 412 k xuống 244 k.
+Chỉ đo được 3,2 phút (DEF) và 3,5 phút (ATK).
+
+| Nhóm | TN/phút | trúng/phút | đòn phí/phút |
+|---|---|---|---|
+| DEF (Bảo vệ) | 483 k | 86,2 | 8,5 |
+| ATK (Tấn công) | 387 k | 79,1 | 16,0 |
+
+- Cặp sạch duy nhất (trước 03:05, khu 0): DEF 567 k, ATK 459 k.
+- Ở cả hai chế độ đệ vẫn đánh quái (59 và 33 lần HP giảm cỡ đòn của đệ): Bảo vệ không làm đệ đứng yên.
+- Cần chạy lại khi khu yên.
