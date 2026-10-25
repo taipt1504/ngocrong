@@ -644,3 +644,16 @@ Bản client có `cea773d` (TCP_NODELAY) và `9bb17bd` (mỗi gói một lần g
 - `dbq` không làm khác tỉ lệ trúng (50 % so với 48 %, trong mức nhiễu). Tiềm năng thấp hơn ở các đoạn của nó vì có ít
   lần hồi sinh hơn (80, 67 so với 113–128), do người trong khu. `dbq` là tính năng hiển thị (quái đứng yên) chứ không
   phải để tăng tỉ lệ trúng.
+
+## 17. Step86: bản setting rút gọn (61c000d), Đảo Balê, Vũ trụ 15 (2026-10-25)
+
+Hai nhóm xen kẽ, 3 đoạn mỗi nhóm: `NEW` (`farmhop=1`, `farmsuper=1`, skill 17, tg 100, TDLT) và `NOHOP` (cùng, `farmhop=0`).
+
+| | phút | TN/phút | trúng/phút | tag/phút | đòn phí/phút |
+|---|---|---|---|---|---|
+| NEW | 5,9 | 1 113 k | 37,6 | 33,0 | 31,3 |
+| NOHOP | 4,5 | 1 001 k | 36,3 | 31,7 | 40,1 |
+
+- Từng đoạn dao động 338 k tới 1 458 k trong cùng một nhóm: chênh 11 % giữa hai nhóm nằm trong nhiễu, chưa kết luận được `farmhop`.
+- Bản rút gọn chạy đúng: dịch chuyển, đánh nhanh và đổi khu (khu 11 → 0, trần 81 %) hoạt động không cần setting cũ; không có lỗi.
+- Đòn phí ít hơn khi đổi khu (31 so với 40 mỗi phút).
