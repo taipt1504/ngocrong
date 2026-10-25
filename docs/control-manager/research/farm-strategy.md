@@ -618,3 +618,29 @@ Kết quả so với V2 (mặc định cũ, tg 100):
   - **Người trong khu:** trần thay đổi theo người vào ra, có lúc dưới 50 %.
 - Mục tiêu 80 % ở khu đông không đạt được ở phía client. Mục tiêu 95 % ở khu ít người đạt sát (94 %) khi `farmhop`
   tìm được khu trần ≥ 93 %.
+
+## 16. Sửa client: tắt Nagle, gửi gói một lần, `dbq` (lượt 85, 2026-10-25 06:47–07:10)
+
+Bản client có `cea773d` (TCP_NODELAY) và `9bb17bd` (mỗi gói một lần ghi, gửi ngay khi hàng đợi trống, sửa
+`isMeCanAttackMob` và quái chết 1 HP). Chưa có bản rút gọn setting (`61c000d`).
+
+**Gửi → exp (RTT đo được):**
+
+| | p10 | p25 | trung vị | p75 | p90 |
+|---|---|---|---|---|---|
+| lượt 81, 83 | 69–77 | 99–100 | 118–129 | 169–183 | 206–238 |
+| lượt 85 | **50** | **65** | **100** | **114** | 244 |
+
+- Trung vị giảm khoảng 20–30 ms, p25 khoảng 35 ms. p90 không đổi: phần đuôi là phía server.
+
+**Khu đông** (quái sống trung vị 103 ms, chỉ 56 % sống quá 100 ms):
+
+| Đoạn | V3Q | V3D (V3Q + `dbq`) |
+|---|---|---|
+| tổng | 48 %, 1 021 k/phút | 50 %, 758 k/phút |
+| đoạn `farmhop` trước đó | 59 % (khu khác) | |
+
+- Trúng 48 % ở khu có trung vị đời quái 103 ms. Lượt 70 (lead khoảng 205 ms) ở khu tương tự chỉ được 40–43 %.
+- `dbq` không làm khác tỉ lệ trúng (50 % so với 48 %, trong mức nhiễu). Tiềm năng thấp hơn ở các đoạn của nó vì có ít
+  lần hồi sinh hơn (80, 67 so với 113–128), do người trong khu. `dbq` là tính năng hiển thị (quái đứng yên) chứ không
+  phải để tăng tỉ lệ trúng.
