@@ -102,38 +102,6 @@ public class ModInfoOverlay {
       return Calendar.getInstance().get(1);
    }
 
-   public static void updateCharListTouch() {
-      int i = 0;
-      int b0 = 105;
-
-      for (int j = 0; j < GameScr.vCharInMap.size(); j++) {
-         Char c0 = (Char)GameScr.vCharInMap.elementAt(j);
-         if (c0 != null
-            && !c0.cName.equals("")
-            && !c0.isPet
-            && !c0.isMiniPet
-            && !c0.cName.startsWith("$")
-            && !c0.cName.startsWith("#")
-            && !c0.cName.equals("Trọng tài")) {
-            int k = GameCanvas.w - 150;
-            int l = b0 - 5;
-            short short1 = 150;
-            byte b1 = 10;
-            if (GameCanvas.isPointerHoldIn(k, l, 150, 10) && GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick) {
-               GameCanvas.isNewPointerPress = false;
-               Char.myCharz().charFocus = c0;
-               TaiptMod.teleportTo(c0.cx, c0.cy);
-               Char.myCharz().currentMovePoint = null;
-               GameCanvas.clearAllPointerEvent();
-               break;
-            }
-
-            b0 += 10;
-            i++;
-         }
-      }
-   }
-
    public static void paintModInfo(mGraphics g) {
       mFont.tahoma_7_yellow.drawString(g, TileMap.mapName + " [" + TileMap.mapID + "] - Khu: " + TileMap.zoneID, 5, 80, 0, mFont.tahoma_7_grey);
       Calendar calendar = nowGmt7();

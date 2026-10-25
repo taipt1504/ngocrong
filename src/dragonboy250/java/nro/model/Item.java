@@ -4,7 +4,6 @@ import nro.GameCanvas;
 import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.mod.TaiptMod;
-import nro.mod.form.AutoPickSetupForm;
 import nro.util.MyVector;
 import nro.util.NinjaUtil;
 
@@ -84,18 +83,6 @@ public final class Item {
       return -1;
    }
 
-   public static void addToNoPickList(String idText) {
-      if (idText != null && !idText.trim().equals("") && !isInNoPickList(idText)) {
-         if (TaiptMod.ignoreItemIds != null && !TaiptMod.ignoreItemIds.trim().equals("")) {
-            TaiptMod.ignoreItemIds = TaiptMod.ignoreItemIds.trim() + ";" + idText.trim();
-         } else {
-            TaiptMod.ignoreItemIds = idText.trim();
-         }
-
-         AutoPickSetupForm.save();
-      }
-   }
-
    public static boolean isInPickList(String idText) {
       if (TaiptMod.pickItemIds != null && idText != null && !idText.equals("")) {
          String[] astring = NinjaUtil.split(TaiptMod.pickItemIds, ";");
@@ -114,27 +101,6 @@ public final class Item {
 
    public final void getCompare() {
       this.compare = GameCanvas.panel.getCompare(this);
-   }
-
-   public static void removeFromNoPickList(String idText) {
-      if (idText != null) {
-         String[] astring = NinjaUtil.split(TaiptMod.ignoreItemIds, ";");
-         String s = "";
-
-         for (int i = 0; i < astring.length; i++) {
-            String s1 = astring[i].trim();
-            if (!s1.equals("") && !s1.equals(idText.trim())) {
-               s = s + s1 + ";";
-            }
-         }
-
-         if (s.endsWith(";")) {
-            s = s.substring(0, s.length() - 1);
-         }
-
-         TaiptMod.ignoreItemIds = s;
-         AutoPickSetupForm.save();
-      }
    }
 
    public final void setPartTemp(int head, int body, int leg, int bag) {
@@ -198,39 +164,6 @@ public final class Item {
       }
 
       return false;
-   }
-
-   public static void addToPickList(String idText) {
-      if (idText != null && !idText.trim().equals("") && !isInPickList(idText)) {
-         if (TaiptMod.pickItemIds != null && !TaiptMod.pickItemIds.trim().equals("")) {
-            TaiptMod.pickItemIds = TaiptMod.pickItemIds.trim() + ";" + idText.trim();
-         } else {
-            TaiptMod.pickItemIds = idText.trim();
-         }
-
-         AutoPickSetupForm.save();
-      }
-   }
-
-   public static void removeFromPickList(String idText) {
-      if (idText != null) {
-         String[] astring = NinjaUtil.split(TaiptMod.pickItemIds, ";");
-         String s = "";
-
-         for (int i = 0; i < astring.length; i++) {
-            String s1 = astring[i].trim();
-            if (!s1.equals("") && !s1.equals(idText.trim())) {
-               s = s + s1 + ";";
-            }
-         }
-
-         if (s.endsWith(";")) {
-            s = s.substring(0, s.length() - 1);
-         }
-
-         TaiptMod.pickItemIds = s;
-         AutoPickSetupForm.save();
-      }
    }
 
    public static Item findBagItemByTemplateId(short templateId) {

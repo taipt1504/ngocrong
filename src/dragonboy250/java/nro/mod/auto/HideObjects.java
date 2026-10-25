@@ -5,13 +5,13 @@ import nro.model.Char;
 import nro.screen.GameScr;
 
 public class HideObjects {
-   public static boolean hideChar = TaiptMod.loadRmsBool("RemoveChar");
+   public static boolean hideChar;
    public static boolean hideMob = TaiptMod.loadRmsBool("RemoveMob");
    public static boolean hideItem = TaiptMod.loadRmsBool("RemoveItem");
    public static boolean hideAura = TaiptMod.loadRmsBool("SuperEff");
    public static boolean hideBombQckk = TaiptMod.loadRmsBool("BombQCKK");
    public static boolean hideFusion = TaiptMod.loadRmsBool("Fusion");
-   public static boolean hideTdhs = TaiptMod.loadRmsBool("TDHS");
+   public static boolean hideTdhs;
 
    public static void clearItemMap() {
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {

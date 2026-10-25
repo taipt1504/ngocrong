@@ -19,13 +19,6 @@ import nro.mod.auto.KeepTarget;
 import nro.mod.auto.LockPlayer;
 import nro.mod.auto.PetHelper;
 import nro.mod.auto.ReduceGraphics;
-import nro.mod.form.AttackBossSetupForm;
-import nro.mod.form.AutoChatSetupForm;
-import nro.mod.form.AutoKaiokenSetupForm;
-import nro.mod.form.AutoPickSetupForm;
-import nro.mod.form.AutoSkillSetupForm;
-import nro.mod.form.BackgroundSetupForm;
-import nro.mod.form.XmapSetupForm;
 import nro.mod.xmap.AutoMove;
 import nro.mod.xmap.XMap;
 import nro.model.Char;
@@ -38,7 +31,6 @@ import nro.util.Rms;
 
 public class TaiptMod {
    public static int tanSatRange = -1;
-   public static boolean hotkeyEnabled = loadRmsBool("HotKey");
    public static int backgroundColor = -1;
    public static int charSpeed = 8;
    public static long gameSpeedDelay = 40L;
@@ -49,25 +41,14 @@ public class TaiptMod {
     */
    public static boolean freezeMobs;
    public static long xmapDelay = 1000L;
-   public static XmapSetupForm xmapSettings = new XmapSetupForm();
-   public static AutoChatSetupForm autoChatSettings = new AutoChatSetupForm();
-   public static AutoPickSetupForm autoPickSettings = new AutoPickSetupForm();
-   public static AutoKaiokenSetupForm kaiokenSettings = new AutoKaiokenSetupForm();
-   public static AutoSkillSetupForm ttnlSettings = new AutoSkillSetupForm();
-   public static AttackBossSetupForm bossSettings = new AttackBossSetupForm();
-   public static BackgroundSetupForm backgroundSettings = new BackgroundSetupForm();
    public static int autoPickDistance = 150;
-   public static String noMobZoneList;
-   public static int namekReviveHpMpPercent;
-   public static boolean unusedFlag;
+   public static int namekReviveHpMpPercent = 50;
    public static byte kaiokenMoveType;
    public static boolean autoRevive;
-   public static String autoChatContent;
-   public static int avoidSuperMobMode;
-   public static byte tanSatMode;
-   public static String backgroundImagePath;
-   public static byte quickCapsuleMode;
-   public static byte backgroundMode;
+   public static String autoChatContent = "";
+   public static String backgroundImagePath = "";
+   public static byte quickCapsuleMode = 1;
+   public static byte backgroundMode = 1;
    public static byte autoPickMoveType;
    public static TaiptMod instance;
    public static int tanSatCenterY;
@@ -77,22 +58,19 @@ public class TaiptMod {
    public static byte xmapMoveType;
    public static int tanSatCenterX;
    public static byte autoPickMode;
-   public static String mobHpRange;
    public static byte attackBossMode;
-   public static int autoChatDelay;
-   public static String ignoreItemIds;
+   public static int autoChatDelay = 6000;
+   public static String ignoreItemIds = "342;343;344;345";
    public static long lastOpenCapsuleTime;
-   public static byte tanSatMoveType;
-   public static String bossNames;
+   public static String bossNames = "";
    public static byte ttnlMode;
-   public static int bossHpLimit;
-   public static byte changeZoneNoMobMode;
+   public static int bossHpLimit = 1;
    public static byte kaiokenTargetMode;
    public static byte namekReviveMode;
-   public static String pickItemIds;
+   public static String pickItemIds = "76;188;189;190";
    public static byte kaiokenMode;
-   public static byte filterBossNoticeMode;
-   public static int ttnlHpMpPercent;
+   public static byte filterBossNoticeMode = 1;
+   public static int ttnlHpMpPercent = 50;
 
    public static int findGroundY(int x) {
       int i = 50;
@@ -144,20 +122,6 @@ public class TaiptMod {
 
          if (Rms.loadRMSString("SpeedGame") != null) {
             gameSpeedDelay = Long.parseLong(Rms.loadRMSString("SpeedGame"));
-         }
-
-         if (Rms.loadRMSString("ColorBG") != null) {
-            backgroundColor = Integer.parseInt(Rms.loadRMSString("ColorBG"));
-         }
-
-
-         if (Rms.loadRMSString("DelayXmap") != null) {
-            xmapDelay = Long.parseLong(Rms.loadRMSString("DelayXmap"));
-         }
-
-
-         if (Rms.loadRMSString("ItemConfig") != null) {
-            AutoUseBuffItems.itemConfigList = Rms.loadRMSString("ItemConfig");
          }
 
       } catch (Exception exception) {

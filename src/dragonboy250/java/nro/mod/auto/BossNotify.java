@@ -128,30 +128,6 @@ public class BossNotify {
       }
    }
 
-   public static void updateTouch() {
-      for (int i = 0; i < listBoss.size(); i++) {
-         int j = GameCanvas.w - 150;
-         int k = i * 10 + 50;
-         short short1 = 150;
-         byte b0 = 10;
-         if (GameCanvas.isPointerHoldIn(j, k, 150, 10) && GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick) {
-            GameCanvas.isNewPointerPress = false;
-            BossInfo bossinfo = (BossInfo)listBoss.elementAt(i);
-            int l = findMapIdByName(bossinfo.mapName);
-            if (l != -1) {
-               GameScr.info1.addInfo("Xmap đến: " + bossinfo.mapName, 0);
-               XMap.start(l);
-            } else {
-               GameScr.info1.addInfo("Không tìm thấy ID Map!", 0);
-            }
-
-            Char.myCharz().currentMovePoint = null;
-            GameCanvas.clearAllPointerEvent();
-            break;
-         }
-      }
-   }
-
    public static int findMapIdByName(String mapName) {
       if (mapName != null && !mapName.equals("")) {
          String s = mapName.toLowerCase().trim();

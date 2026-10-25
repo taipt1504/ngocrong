@@ -11,7 +11,8 @@ import nro.util.MyVector;
 import nro.util.Res;
 
 public class AutoKaioken {
-   public static MyVector targetMobIds = new MyVector("vMob");
+   /** Mob template ids for "Quái chỉ định" (kaiokenTargetMode 1), set by the Control Manager. */
+   public static int[] targetTemplates = new int[0];
    public static boolean autoKaioken;
    public static long lastJumpTime;
 
@@ -67,7 +68,7 @@ public class AutoKaioken {
             && mob1.hp > 0L
             && !mob1.isMobMe
             && !mob1.checkIsBoss()
-            && (TaiptMod.kaiokenTargetMode == 0 || TaiptMod.kaiokenTargetMode == 1 && targetMobIds.contains(new Integer(mob1.mobId)))) {
+            && (TaiptMod.kaiokenTargetMode == 0 || TaiptMod.kaiokenTargetMode == 1 && isTarget(mob1.templateId))) {
             int k = Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy);
             if (i > k) {
                i = k;
@@ -79,13 +80,13 @@ public class AutoKaioken {
       return mob;
    }
 
-   public static void toggleTargetMob(Mob mob) {
-      if (targetMobIds.contains(new Integer(mob.mobId))) {
-         targetMobIds.removeElement(new Integer(mob.mobId));
-         GameScr.info1.addInfo("Đã xóa quái ở vị trí " + mob.mobId + " khỏi danh sách di chuyển", 0);
-      } else {
-         targetMobIds.addElement(new Integer(mob.mobId));
-         GameScr.info1.addInfo("Đã thêm quái ở vị trí " + mob.mobId + " vào danh sách di chuyển", 0);
+   private static boolean isTarget(int templateId) {
+      for (int i = 0; i < targetTemplates.length; i++) {
+         if (targetTemplates[i] == templateId) {
+            return true;
+         }
       }
+
+      return false;
    }
 }

@@ -2830,14 +2830,6 @@ public final class GameScr extends mScreen implements IChatable {
 
    public final void updateKey() {
       if (!Controller.isStopReadMessage && !Char.myCharz().isTeleport && !Char.myCharz().isSkillSpecial) {
-         if (ModInfoOverlay.showCharsInMap) {
-            ModInfoOverlay.updateCharListTouch();
-         }
-
-         if (ModInfoOverlay.showBossNotice) {
-            BossNotify.updateTouch();
-         }
-
          if (!InfoDlg.isLock) {
             label1129:
             if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && !this.isNotPaintTouchControl()) {
