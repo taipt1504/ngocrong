@@ -173,7 +173,7 @@ public final class ModCatalog {
         l.add(choice("kokmove", "Đệ tử", "Up đệ Kaioken: kiểu di chuyển", "0", "", "0|Chạy bộ", "1|Dịch chuyển", "2|A*"));
         l.add(new Feature("kokmobs", "Đệ tử", "Up đệ Kaioken: id loại quái chỉ định", Type.TEXT, 0, 0, "", Tier.SAFE, false,
             false, "", "Id loại quái như ở \"chỉ đánh các loại quái\" của Tàn sát"));
-        l.add(choice("petcallhit", "Đệ tử", "Khi đệ gọi, đánh", "0", "Đánh quái gần nhất là \"Đánh 1 quái khi đệ gọi\"",
+        l.add(choice("petcallhit", "Đệ tử", "Khi đệ gọi, đánh", "0", "Không có tác dụng khi \"Đánh 1 quái khi đệ gọi\" đang bật (nó trả lời tiếng gọi trước)",
             "0|Không", "1|Sư phụ", "2|Đệ tử"));
         l.add(choice("pickmode", "Nhặt đồ", "Nhặt", "0", "", "0|Mọi món", "1|Theo id"));
         l.add(choice("pickmove", "Nhặt đồ", "Tới chỗ đồ bằng", "0", "", "0|Chạy bộ", "1|Dịch chuyển", "2|A*"));
@@ -256,7 +256,8 @@ public final class ModCatalog {
         l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
         l.add(bool("gsm", "Đi theo", "Đi theo nhân vật (giảm sức mạnh)", Tier.SAFE, false,
             "Dịch chuyển tới nhân vật bằng Yardrat và focus vào đó; có người lạ trong map thì đứng đánh quái gần nhất"));
-        l.add(bool("kvt", "Đệ tử", "Khoá vị trí (chỗ đứng lúc áp)", Tier.SAFE, false, ""));
+        l.add(bool("kvt", "Đệ tử", "Khoá vị trí (chỗ đứng lúc áp)", Tier.SAFE, false,
+            "Lấy lại chỗ đứng mỗi lần áp mod hoặc đăng nhập lại, như bán kính tàn sát"));
         l.add(bool("annguoi", "Nhẹ máy", "Ẩn người chơi khác", Tier.SAFE, false, ""));
         l.add(bool("tdhs", "Nhẹ máy", "Ẩn hiệu ứng Thái dương hạ san", Tier.SAFE, false, ""));
         l.add(bool("bossnotice", "Boss", "Chỉ thông báo boss có tên trong danh sách", Tier.SAFE, false, ""));

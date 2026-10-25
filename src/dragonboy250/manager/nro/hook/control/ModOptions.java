@@ -30,6 +30,11 @@ final class ModOptions {
       "annguoi", "tdhs", "petcallhit", "kvt", "bg", "bgpath", "bgcolor", "itemlist", "xmapdelay"
    };
 
+   /**
+    * The last value the manager set per key, reported back as is: nothing in game changes these settings any more
+    * (no menu, no chat command), and the manager compares the text it sent.
+    */
+   private static final java.util.Hashtable values = new java.util.Hashtable();
    /** Name of the char "gsm" follows, until it is seen in a map and its id is known. */
    private static String followName = "";
 
@@ -37,10 +42,12 @@ final class ModOptions {
    }
 
    static String get(String key) {
-      return "";
+      Object v = values.get(key);
+      return v != null ? (String)v : "";
    }
 
    static String set(String key, String value) {
+      values.put(key, value);
       boolean on = Values.on(value);
       if (key.equals("bossnames")) {
          TaiptMod.bossNames = list(value);

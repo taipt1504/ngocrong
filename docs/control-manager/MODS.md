@@ -52,7 +52,9 @@ Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `f
      (`xmapdelay`). Các key này không lưu RMS: manager là nơi giữ giá trị.
    - Thao tác một lần (nút **Thao tác…** trên thanh công cụ, lệnh hook `act`, `nro.hook.control.Actions`): dùng capsule,
      dùng bông tai, đổi khu, cộng tiềm năng (hỏi xác nhận), dừng cộng tiềm năng. Đi tới map vẫn là **Đi tới map…**.
-   - Chưa đưa sang: hẹn giờ bật / tắt game theo giờ (cũ chỉ chạy khi mod tự đăng nhập) cần làm ở phía manager.
+   - Chưa đưa sang (cần làm ở phía manager nếu còn dùng): hẹn giờ bật / tắt game theo giờ; về lại khu cũ sau khi đăng
+     nhập lại (`sz`); kiểm lag rồi đổi khu (`checklag`, khác `farmhop`); lệnh di chuyển tay (`g`, `xy`, `sm`/`mv`).
+   - Lệnh chat cũ (`ts`, `xmap`...) gõ trong game giờ là chat công khai lên server.
 
 ## 1. Mục tiêu
 

@@ -469,6 +469,10 @@ public final class CrackBallScr extends mScreen implements IActionListener {
    }
 
    public void doClickSkill(int index) {
+      if (index == 2) {
+         return; // where the mod's auto button was: no action
+      }
+
       this.indexSkillSelect = index;
       if (index == 0) {
          if (this.step < 2) {
