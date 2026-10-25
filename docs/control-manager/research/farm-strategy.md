@@ -657,3 +657,16 @@ Hai nhóm xen kẽ, 3 đoạn mỗi nhóm: `NEW` (`farmhop=1`, `farmsuper=1`, sk
 - Từng đoạn dao động 338 k tới 1 458 k trong cùng một nhóm: chênh 11 % giữa hai nhóm nằm trong nhiễu, chưa kết luận được `farmhop`.
 - Bản rút gọn chạy đúng: dịch chuyển, đánh nhanh và đổi khu (khu 11 → 0, trần 81 %) hoạt động không cần setting cũ; không có lỗi.
 - Đòn phí ít hơn khi đổi khu (31 so với 40 mỗi phút).
+
+## 18. Step87: chờ sau hồi chiêu 0 / 30 / 60 ms (2026-10-25)
+
+Một lần đăng nhập, khu 14 (Đảo Balê, Vũ trụ 15), `farmhop=0`, 3 đoạn 150 s mỗi nhóm xen kẽ. Biên tạm `farmqm` chỉ có trong bản build đo, không nằm trong repo.
+
+| chờ | TN/phút | trúng/phút | đòn phí/phút |
+|---|---|---|---|
+| 0 ms | 896 k | 27,3 | 26,4 |
+| 30 ms (hiện tại) | 1 253 k | 36,2 | 21,1 |
+| 60 ms | 1 142 k | 32,0 | 26,2 |
+
+- Từng đoạn dao động nhiều (608 k tới 1 790 k), nhưng 0 ms thấp nhất ở 2 trong 3 đoạn và có nhiều đòn phí hơn: hợp với giả thuyết server bỏ đòn tới sớm quá dung sai.
+- 60 ms không hơn 30 ms. Giữ `QUICK_MARGIN_MS` = 30.
