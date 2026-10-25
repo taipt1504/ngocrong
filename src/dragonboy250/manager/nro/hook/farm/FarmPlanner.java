@@ -173,7 +173,7 @@ public final class FarmPlanner {
          return -1;
       }
 
-      if (p.teleport) {
+      if (p.teleport && p.tagMode) {
          return mostPaid(live, myX, myY, currentId, p);
       }
 

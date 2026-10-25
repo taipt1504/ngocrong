@@ -1,5 +1,6 @@
 package nro.hook.farm;
 
+import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -36,6 +37,8 @@ public final class FarmEngine {
    private static final long DECIDE_MS = 150L;
    /** A mob whose HP dropped while we were not attacking it counts as contested for this long. */
    private static final long CONTESTED_MS = 4000L;
+   /** Other players hitting the zone's mobs this recently make it a race for first hits (tag first). */
+   private static final long OTHERS_MS = 10000L;
    /**
     * Time between two teleports under TDLT. The stock auto-play moves once per 20 frames (0.8 s at the stock speed);
     * 400 ms paid as well as 200 ms (farm-strategy.md 14.11).
@@ -559,13 +562,27 @@ public final class FarmEngine {
       p.centerX = TaiptMod.tanSatCenterX;
       p.centerY = TaiptMod.tanSatCenterY;
       p.teleport = teleporting();
-      // tag first, built in: the first paid hit of a spawn is worth about 48 k, a hit on what others left about 10 k
-      // (tansat-audit.md 1.1, 1.2); with no untagged mob alive the current one is finished
-      p.tagMode = true;
+      // tag first only while other players hit the zone's mobs: then the first paid hit of a spawn is worth about 48 k
+      // and what others leave about 10 k (tansat-audit.md 1.1, 1.2). Alone in the zone a damaged mob only waits for
+      // us: leaving it costs a teleport and lets every touched mob hit back (Vũ trụ 4, s90: tag first 282 k a minute
+      // and a death in each segment, finishing the target 706 k and none)
+      p.tagMode = othersHitting(System.currentTimeMillis());
       p.payHp = FarmPlanner.payHp(payDmg, payExp, payCount);
       // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
       p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, TELE_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
+   }
+
+   /** Another player damaged a mob of this zone in the last OTHERS_MS. */
+   private static boolean othersHitting(long now) {
+      for (Enumeration e = tracks.elements(); e.hasMoreElements(); ) {
+         Track t = (Track)e.nextElement();
+         if (t.otherHitAt > 0L && now - t.otherHitAt < OTHERS_MS) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    /** From deciding on a mob to our hit reaching the server: cast and round trip, both measured. */

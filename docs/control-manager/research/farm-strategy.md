@@ -714,3 +714,19 @@ server trả exp. Script: `tools/bench/spawnpts.py`, `firewin.py`, `expperhit.py
    đăng nhập (trí nhớ 10 phút hiện chỉ trong một phiên).
 4. **Sửa tài liệu cũ:** mục 12 và `tansat-v3-design.md` mục 2.1 ghi thời gian hồi sinh 430–1 070 ms; đúng là độ lệch của
    thời gian hồi sinh trung vị 5,6 s.
+
+## 20. s90: thuật toán mới và cũ trên Vũ trụ 4 (2026-10-26)
+
+Tài khoản Vũ trụ 4, map 93, một mình trong khu, TDLT, tg 100, skill 4 (tầm 42 × 18), quái 250 k máu, đòn của mình
+khoảng 28–60 k (5–9 đòn một con). Xen kẽ 4 cặp × 150 s, cùng một lần đăng nhập.
+
+| | TN/phút | trúng/phút | đòn phí/phút | chết |
+|---|---|---|---|---|
+| NEW (chạm trước + chọn đòn trả nhiều nhất) | 282 k | 39,9 | 54,4 | mỗi đoạn |
+| OLD (đánh tới chết) | 706 k | 79,8 | 42,3 | không |
+
+- Exp mỗi đòn cũng bão hoà ở đây: khoảng 10 k cho mọi đòn từ 20 k sát thương trở lên. Thước đo vẫn là số đòn được trả.
+- Một mình trong khu, chạm trước làm hỏng: mỗi đòn một con khác, dịch chuyển liên tục (400 ms mỗi lần), quái bị chạm
+  đều đánh lại nên chết mỗi đoạn, và số đòn trúng giảm một nửa.
+- Sửa (cùng commit với mục này): chỉ chạm trước khi có người khác đánh quái trong khu trong 10 s gần nhất; một mình thì
+  giữ mục tiêu tới khi chết như bản cũ. Chưa đo lại; cần một lượt ở khu đông (Vũ trụ 15) để kiểm phần chạm trước.
