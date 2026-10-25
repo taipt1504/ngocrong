@@ -1,0 +1,45 @@
+---
+name: client-mod
+description: Build, change or audit a game mod in this repo (Tàn sát/farm, auto login, freeze, any Control Manager feature) - the mod principles, where code goes (client source, hook, manager), how to trace and benchmark it live on a test account. Use when asked to add or improve a mod, review mod settings, or measure a mod.
+---
+
+# Client mod
+
+## Principles (docs/control-manager/MODS.md section 0)
+
+1. Changing the client game source (`src/dragonboy250/java/nro`) is allowed and preferred when it changes a game
+   default for the better. Never: crafted packets the stock client never sends, sending data to third parties,
+   breaking the user's account limits (no trading, selling, dropping, gem or gold spending unless asked).
+2. Settings are only player choices. Strategies that make the mod best (speed, timing, positioning) are built in.
+3. Detect the situation instead of asking (e.g. TDLT active → teleport and quick attacks; none → walk and fire like the
+   stock client).
+4. One job, one setting.
+5. Measure the player's outcome (Tàn sát: kills and tiềm năng per minute, share of respawns hit) with interleaved
+   live benchmarks before keeping a change.
+
+## Where code goes
+
+| Layer | Path | Notes |
+|---|---|---|
+| Client game | `src/dragonboy250/java/nro` | decompiled J2ME; network `net/` (Session_ME, Controller, Service), mobs `model/Mob.java`, screens `screen/` |
+| In-game hook | `src/dragonboy250/manager/nro/hook` | class version 49, no lambdas, Vector/Hashtable; keys via `ModControl` |
+| Manager | `src/manager/java` | Java 8; settings catalog `mod/ModCatalog.java` must list the same keys as the hook |
+| Emulator | `src/taipt-emulator/java` | MIDP runtime (sockets, proxy) |
+
+Build `./gradlew -q build`, test `./gradlew -q test`.
+
+## Live benchmark (tools/bench)
+
+1. Copy `build/libs/*.jar` to `WORK/libs` (WORK = scratch folder).
+2. `python3 tools/bench/mkbench.py WORK homeN stepN "Vũ trụ 15" --group A farm=1,tdlt=1,tg=100 --group B ... --order goto=94 A:150 B:150 B:150 A:150`
+3. `caffeinate -i tools/bench/runbench.sh WORK homeN stepN 2` (account block 2 of `docs/account.md`; retries login
+   until in game; deletes cred and home after). Run in the background; never print account data.
+4. Analyse `WORK/stepN.log` (`-Dnro.farmtrace=true` traces: LIVE, DIE, HP, FIRE, SENT, EXP, TELE, STATE, NOPICK):
+   - `segrace.py LOG`: per segment respawns hit (exp booked to the mob), fired, why not fired;
+   - `seg.py LOG`: tiềm năng per minute per arm; `verify.py LOG`: hit share, ceiling, cast and round trip;
+   - `budget.py LOG...`, `simtag.py H LEAD LOG...`: latency budget and scheduling simulation on real traces.
+5. Interleave arms in the same zone; one pair proves nothing (zones swing 20-60 points within minutes). Write results
+   to `docs/control-manager/research/farm-strategy.md`.
+
+Rules: test accounts only, safe group values (see mkbench), fresh home per run, keep the Mac awake (`caffeinate -i`,
+lid open), no push without the user.

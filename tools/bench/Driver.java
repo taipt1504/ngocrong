@@ -1,0 +1,311 @@
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Window;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.util.List;
+
+import javax.imageio.ImageIO;
+import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPasswordField;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+
+/** Scripted UI driver for the Control Manager (test tool, not shipped). Steps come from a file, one per line. */
+public class Driver {
+    static File shots;
+
+    public static void main(String[] a) throws Exception {
+        shots = new File(a[1]);
+        shots.mkdirs();
+        List<String> steps = Files.readAllLines(new File(a[0]).toPath());
+        Class.forName("dev.taipt.manager.Launcher").getMethod("main", String[].class).invoke(null, (Object) new String[] {a[2]});
+        JFrame w = null;
+        while (w == null) {
+            Thread.sleep(200);
+            w = (JFrame) find("TaiPT.DEV Control Manager");
+        }
+        Thread.sleep(1500);
+        try {
+            for (String line : steps) {
+                if (line.trim().isEmpty() || line.startsWith("#")) continue;
+                String[] s = line.trim().split("\\|");
+                System.out.println("[driver] " + s[0] + (s.length > 1 ? " " + s[1] : ""));
+                step(w, s);
+            }
+        } catch (Throwable t) {
+            t.printStackTrace(System.out);
+        } finally {
+            System.exit(0);
+        }
+    }
+
+    static void step(JFrame w, String[] s) throws Exception {
+        switch (s[0]) {
+            case "wait": Thread.sleep(Long.parseLong(s[1]) * 1000); break;
+            case "shot": shot(w, s[1]); break;
+            case "shotmain": shot((Window) find("TaiPT.DEV"), s[1]); break;
+            case "add": click(w, "Thêm tài khoản", false); fill(s[1], s[2], s[3], s[4]); break;
+            case "addfile": {
+                List<String> c = Files.readAllLines(new File(s[2]).toPath());
+                click(w, "Thêm tài khoản", false);
+                fill(s[1], c.get(0), c.get(1), s[3]);
+                break;
+            }
+            case "edit": select(w, s[1]); click(w, "Sửa", false); relabel(s[2]); break;
+            case "delete": select(w, s[1]); click(w, "Xoá", false); okDialog(); break;
+            case "login": select(w, s[1]); click(w, "Đăng nhập", true); break;
+            case "logout": select(w, s[1]); click(w, "Thoát", false); okDialog(); break;
+            case "check": select(w, s[1]); onEdt(() -> { JTable t = table(w); t.setValueAt(true, t.getSelectedRow(), 0); }); break;
+            case "loginall": click(w, s.length > 1 ? s[1] : "Đăng nhập tất cả", false); okDialog(); break;
+            case "assign": select(w, s[1]); click(w, "Gán nhóm mod…", false); pickCombo(s[2]); break;
+            case "dumpmods": onEdt(() -> { JTable t = table(w); for (int r = 0; r < t.getRowCount(); r++) System.out.println("[row] " + t.getValueAt(r, 1) + " | " + t.getValueAt(r, 6) + " | " + str(t.getValueAt(r, 8))); }); break;
+            case "goto": {
+                Object slots = field(w, "slots");
+                java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
+                String id = null;
+                for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
+                slots.getClass().getMethod("gotoMap", java.util.Collection.class, int.class).invoke(slots, java.util.Collections.singletonList(id), Integer.parseInt(s[2]));
+                break;
+            }
+            case "group": onEdt(() -> { javax.swing.JList<?> l = list(w); for (int i = 0; i < l.getModel().getSize(); i++) if (String.valueOf(l.getModel().getElementAt(i)).equals(s[1])) l.setSelectedIndex(i); }); break;
+            case "press": click(w, s[1], true); break;
+            case "tab": onEdt(() -> tabs(w).setSelectedIndex(Integer.parseInt(s[1]))); break;
+            case "drop": org.microemu.app.util.ProxyManager.getInstance().triggerSlotReconnect(Integer.parseInt(s[1])); break;
+            case "dumplog": System.out.println(text(w)); break;
+            case "stash": {
+                Object slots = field(w, "slots");
+                java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
+                String id = null;
+                for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
+                slots.getClass().getMethod("stash", java.util.Collection.class, String.class).invoke(slots, java.util.Collections.singletonList(id), s[2]);
+                break;
+            }
+            case "bench": bench(w, Integer.parseInt(s[1]), Integer.parseInt(s[2])); break;
+            case "waitgame": {
+                java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
+                String id = null;
+                for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
+                long end = System.currentTimeMillis() + Long.parseLong(s[2]) * 1000L;
+                while (true) {
+                    Object se = ((java.util.Map<?, ?>) field(w, "sessions")).get(id);
+                    String st = se == null ? "" : String.valueOf(se.getClass().getField("state").get(se));
+                    if (st.equals("IN_GAME")) { System.out.println("[driver] in game"); break; }
+                    if (System.currentTimeMillis() > end) {
+                        System.out.println("[driver] not in game after " + s[2] + " s (" + st + "), stopping");
+                        try { select(w, s[1]); click(w, "Thoát", false); okDialog(); Thread.sleep(5000); } finally { System.exit(3); }
+                    }
+                    Thread.sleep(2000);
+                }
+                break;
+            }
+            default: throw new IllegalArgumentException(s[0]);
+        }
+        Thread.sleep(400);
+    }
+
+    static final String[] BENCH = {"sec", "fps", "zone", "zoneChanges", "players", "mobs", "ground", "powerGain",
+        "tnGain", "pos", "npcs", "others", "task", "gate", "stash", "capsuleBag", "hp", "deaths", "capsules", "capsuleGain", "detector", "tdlt", "beans"};
+    static final String[] FARM = {"state", "kills", "kph", "picks", "drops", "dmg", "dmgTotal", "landed", "wasted", "wastedLow", "wastedContested", "expOrphan", "tags", "lastHits", "capDrops", "castMs", "rttMs", "reactMs", "idle", "hops", "hop", "respawnMs", "fires", "clicks"};
+    static boolean benchHeader;
+
+    /** Prints one CSV row per in-game slot every period seconds, for seconds. */
+    static void bench(JFrame w, int seconds, int period) throws Exception {
+        if (!benchHeader) {
+            benchHeader = true;
+            System.out.println("[bench] time,slot,mapId," + String.join(",", BENCH) + ",farm." + String.join(",farm.", FARM)
+                + ",tdltOnStock,buffs,gems,stamina,hook.pending,hook.seq,hook.error,hook.modResult");
+        }
+        long end = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < end) {
+            for (Object si : (java.util.List<?>) field(w, "slotInfos")) {
+                java.util.Map<?, ?> b = (java.util.Map<?, ?>) si.getClass().getField("bench").get(si);
+                if (b.isEmpty()) continue;
+                java.util.Map<?, ?> f = (java.util.Map<?, ?>) si.getClass().getField("farm").get(si);
+                StringBuilder row = new StringBuilder("[bench] ").append(new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date()))
+                    .append(',').append(si.getClass().getField("slotId").get(si)).append(',').append(si.getClass().getField("mapId").get(si));
+                for (String k : BENCH) row.append(',').append(String.valueOf(b.get(k)).replace(',', ';'));
+                for (String k : FARM) row.append(',').append(String.valueOf(f.get(k)).replace(',', ';'));
+                row.append(',').append(si.getClass().getField("tdlt").get(si));
+                row.append(',').append(String.valueOf(si.getClass().getField("buff").get(si)).replace(',', ';'));
+                row.append(',').append(si.getClass().getField("gems").get(si));
+                row.append(',').append(si.getClass().getField("stamina").get(si));
+                for (String k : new String[] {"pending", "seq", "error", "modResult"})
+                    row.append(',').append(String.valueOf(si.getClass().getField(k).get(si)).replace(',', ';'));
+                System.out.println(row);
+            }
+            Thread.sleep(period * 1000L);
+        }
+    }
+
+    static Window find(String titlePrefix) {
+        for (Window x : Window.getWindows()) {
+            String t = x instanceof JFrame ? ((JFrame) x).getTitle() : x instanceof JDialog ? ((JDialog) x).getTitle() : null;
+            if (x.isShowing() && t != null && t.startsWith(titlePrefix)) return x;
+        }
+        return null;
+    }
+
+    static JDialog dialog() throws Exception {
+        for (int i = 0; i < 50; i++) {
+            for (Window x : Window.getWindows()) {
+                if (x instanceof JDialog && x.isShowing()) return (JDialog) x;
+            }
+            Thread.sleep(100);
+        }
+        throw new IllegalStateException("no dialog");
+    }
+
+    static void click(Container root, String text, boolean exact) throws Exception {
+        onEdtLater(() -> {
+            AbstractButton b = button(root, text);
+            if (b == null) throw new IllegalStateException("no button " + text);
+            b.doClick();
+        });
+        Thread.sleep(300);
+    }
+
+    static AbstractButton button(Container c, String text) {
+        for (Component k : c.getComponents()) {
+            if (k instanceof AbstractButton && text.equals(((AbstractButton) k).getText())) return (AbstractButton) k;
+            if (k instanceof Container) {
+                AbstractButton b = button((Container) k, text);
+                if (b != null) return b;
+            }
+        }
+        return null;
+    }
+
+    static JTable table(Container c) {
+        for (Component k : c.getComponents()) {
+            if (k instanceof JTable && ((JTable) k).getColumnCount() == 10) return (JTable) k;
+            if (k instanceof Container) {
+                JTable t = table((Container) k);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
+    static String text(Container c) {
+        StringBuilder b = new StringBuilder();
+        for (Component k : c.getComponents()) {
+            if (k instanceof javax.swing.JTextArea) b.append(((javax.swing.JTextArea) k).getText());
+            else if (k instanceof Container) b.append(text((Container) k));
+        }
+        return b.toString();
+    }
+
+    static void select(JFrame w, String label) throws Exception {
+        onEdt(() -> {
+            JTable t = table(w);
+            for (int r = 0; r < t.getRowCount(); r++) {
+                if (label.equals(t.getValueAt(r, 1))) { t.setRowSelectionInterval(r, r); return; }
+            }
+            throw new IllegalStateException("no row " + label);
+        });
+    }
+
+    static void fill(String label, String user, String pass, String server) throws Exception {
+        JDialog d = dialog();
+        onEdt(() -> {
+            set(d, "label", label);
+            set(d, "username", user);
+            ((JPasswordField) field(d, "password")).setText(pass);
+            ((JComboBox<?>) field(d, "server")).getEditor().setItem(server);
+            if (Boolean.getBoolean("autologin")) ((javax.swing.JCheckBox) field(d, "autoLogin")).setSelected(true);
+            button(d.getContentPane(), "Lưu").doClick();
+        });
+    }
+
+    static void relabel(String label) throws Exception {
+        JDialog d = dialog();
+        onEdt(() -> { set(d, "label", label); button(d.getContentPane(), "Lưu").doClick(); });
+    }
+
+    static void okDialog() throws Exception {
+        JDialog d = dialog();
+        onEdt(() -> {
+            AbstractButton ok = button(d.getContentPane(), "OK");
+            if (ok == null) ok = button(d.getContentPane(), "Đồng ý");
+            if (ok == null) throw new IllegalStateException("no OK in " + d.getTitle());
+            ok.doClick();
+        });
+    }
+
+    static javax.swing.JTabbedPane tabs(Container c) {
+        for (Component k : c.getComponents()) {
+            if (k instanceof javax.swing.JTabbedPane) return (javax.swing.JTabbedPane) k;
+            if (k instanceof Container) { javax.swing.JTabbedPane t = tabs((Container) k); if (t != null) return t; }
+        }
+        return null;
+    }
+
+    static javax.swing.JList<?> list(Container c) {
+        for (Component k : c.getComponents()) {
+            if (k instanceof javax.swing.JList) return (javax.swing.JList<?>) k;
+            if (k instanceof Container) { javax.swing.JList<?> t = list((Container) k); if (t != null) return t; }
+        }
+        return null;
+    }
+
+    static String str(Object v) {
+        if (v instanceof Object[]) { Object[] a = (Object[]) v; return a[0] + (a.length > 3 ? " {" + a[3] + "}" : ""); }
+        return String.valueOf(v);
+    }
+
+    static void pickCombo(String text) throws Exception {
+        JDialog d = dialog();
+        onEdt(() -> {
+            JComboBox<?> c = combo(d.getContentPane());
+            for (int i = 0; i < c.getItemCount(); i++) if (String.valueOf(c.getItemAt(i)).equals(text)) c.setSelectedIndex(i);
+            button(d.getContentPane(), "OK").doClick();
+        });
+    }
+
+    static JComboBox<?> combo(Container c) {
+        for (Component k : c.getComponents()) {
+            if (k instanceof JComboBox) return (JComboBox<?>) k;
+            if (k instanceof Container) { JComboBox<?> x = combo((Container) k); if (x != null) return x; }
+        }
+        return null;
+    }
+
+    static void set(Object o, String f, String v) { ((JTextField) field(o, f)).setText(v); }
+
+    static Object field(Object o, String name) {
+        try {
+            Field f = o.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static void shot(Window w, String name) throws Exception {
+        BufferedImage[] img = {null};
+        onEdt(() -> {
+            img[0] = new BufferedImage(w.getWidth(), w.getHeight(), BufferedImage.TYPE_INT_RGB);
+            w.paint(img[0].getGraphics());
+        });
+        ImageIO.write(img[0], "png", new File(shots, name + ".png"));
+    }
+
+    interface R { void run() throws Exception; }
+
+    static void onEdt(R r) throws Exception {
+        SwingUtilities.invokeAndWait(() -> { try { r.run(); } catch (Exception e) { throw new RuntimeException(e); } });
+    }
+
+    static void onEdtLater(R r) {
+        SwingUtilities.invokeLater(() -> { try { r.run(); } catch (Exception e) { e.printStackTrace(); } });
+    }
+}
