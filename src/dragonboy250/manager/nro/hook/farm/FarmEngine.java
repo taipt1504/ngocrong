@@ -38,8 +38,11 @@ public final class FarmEngine {
    private static final long DECIDE_MS = 150L;
    /** A mob whose HP dropped while we were not attacking it counts as contested for this long. */
    private static final long CONTESTED_MS = 4000L;
-   /** The stock auto-play under TDLT moves at most once per 20 frames (~0.8 s); farmtelegap may shorten it. */
-   private static long teleGapMs = 800L;
+   /**
+    * Time between two teleports under TDLT. The stock auto-play moves once per 20 frames (0.8 s at the stock speed);
+    * 400 ms paid as well as 200 ms (farm-strategy.md 14.11).
+    */
+   private static final long TELE_GAP_MS = 400L;
    private static final int PICK_REACH_PX = 120;
    /**
     * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
@@ -56,11 +59,6 @@ public final class FarmEngine {
    private static final int UNREACHABLE_CLICKS = 4;
    private static final long UNREACHABLE_MS = 30000L;
    private static final int NO_DAMAGE_FIRES = 8;
-   /**
-    * Skills that stop a mob, first found wins: Thái Dương Hạ San (6, stuns around), Thôi miên (22), Trói (23), Biến
-    * Sôcôla (18, Namek; the game shows no mob state for it, so only its cooldown limits it).
-    */
-   private static final int[] FREEZE_SKILLS = {6, 22, 23, 18};
    /** A directly cast skill whose cast did not go through in this long is left alone for CAST_BLOCK_MS. */
    private static final long CAST_CHECK_MS = 1500L;
    private static final long CAST_BLOCK_MS = 60000L;
@@ -70,13 +68,11 @@ public final class FarmEngine {
     * minutes of "hits" without power gain).
     */
    private static final long LAND_MS = 800L;
-   /** Other players' damage on a mob is averaged over this long to predict when it dies. */
-   private static final long RATE_WINDOW_MS = 2000L;
-   /** Time from deciding on a mob to our hit reaching the server (teleport, cast, round trip), for farmsurvive. */
+   /** Time from deciding on a mob to our hit reaching the server (cast, round trip) until both are measured. */
    private static final long LAND_LEAD_MS = 600L;
-   /** farmquick waits this much past the skill's cooldown, so network jitter never brings two attacks closer. */
+   /** A quick attack waits this much past the skill's cooldown, so network jitter never brings two attacks closer. */
    private static final long QUICK_MARGIN_MS = 30L;
-   /** farmprepos: teleport to a mob's spawn point this long before its predicted respawn. */
+   /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    /**
     * Under this HP % with no bean to eat, or still under the 20 % eating mark BEAN_GRACE_MS after reaching it, the farm
@@ -101,34 +97,12 @@ public final class FarmEngine {
    private static final int[] REST_OFFSETS_PX = {150, 300, 450};
 
    private static boolean enabled;
-   /** Teleport to mobs while TDLT is active (in game mechanics); walking otherwise. */
-   private static boolean teleport = true;
    private static boolean attackSuper;
-   /** Move to the least crowded zone when farming starts and after each map change (crowds take the last hits). */
-   private static boolean pickZone = true;
-   private static int zoneCheckedMap = -1;
    /** Move on when this zone has run out of mobs for us (ZoneHop). */
    private static boolean hopZone;
-   /** Also attack mobs other players are hitting (crowded zones: fight for the last hit instead of leaving). */
-   private static boolean contest;
-   /** Stop the target with a freeze skill when one is ready (FREEZE_SKILLS). */
-   private static boolean freeze;
-   /** Decide at once when a mob respawns instead of at the next DECIDE_MS step (the first hit on a fresh mob is a race). */
-   private static boolean fast;
-   /** Skip mobs other players will kill before our hit lands (their damage rate over RATE_WINDOW_MS). */
-   private static boolean survive;
-   /** Under TDLT, stand on the spawn point of the next respawn just before it comes back. */
-   private static boolean prepos;
    /** Mob template ids to attack; empty = every mob (farmmobs). */
    private static int[] mobFilter = new int[0];
-   /** Touch mode (FarmPlanner.Params.tagMode). */
-   private static boolean tagMode;
-   /**
-    * farmquick: send the attack packet as soon as the skill is cooled down and the mob is in reach, without the cast
-    * animation (49 ms at tg 100, 140-175 ms at tg 90). Outside the game's mechanics; the packet is the stock one.
-    */
-   private static boolean quick;
-   /** When the last farmquick attack went out, until observe() books it as a fire. */
+   /** When the last quick() attack (see quick()) went out, until observe() books it as a fire. */
    private static long quickSentAt = -1L;
    /** Map and zone the mob tracks belong to; a teleport was made in them (the server knows where we stand). */
    private static int trackedMap = -1;
@@ -222,11 +196,6 @@ public final class FarmEngine {
       /** When this spawn came alive, and whether we cast at it since. */
       long aliveAt = -1L;
       boolean castAt;
-      /** Other players' damage since otherWindowAt, to estimate how fast they kill it. */
-      long otherWindowAt = -1L;
-      long otherWindowDmg;
-      /** We stopped the client-side walk of this mob while the server shows it as chocolate (pinChocolate). */
-      boolean pinned;
       /** Re-arms of the stock auto-fire on it without a cast in between, and how long it is skipped after too many. */
       int clicksNoFire;
       /** Own casts on it since its HP last dropped, and its HP at the first of them. */
@@ -264,7 +233,6 @@ public final class FarmEngine {
          dmgCount = 0;
          respawnCount = 0;
          targetId = -1;
-         zoneCheckedMap = -1;
       }
 
       if (!on && enabled) {
@@ -390,11 +358,6 @@ public final class FarmEngine {
          return;
       }
 
-      if (pickZone && zoneCheckedMap != TileMap.mapID) {
-         zoneCheckedMap = TileMap.mapID;
-         ZoneKeeper.leastCrowded();
-      }
-
       if (ZoneKeeper.busy()) {
          state = "zone:" + ZoneKeeper.state();
          return;
@@ -433,7 +396,6 @@ public final class FarmEngine {
       }
 
       if (id != targetId) {
-         if (TRACE && survive) traceSurvive(views, me, id, p, now);
          targetId = id;
          targetHpSeen = mob.hp;
       }
@@ -441,9 +403,9 @@ public final class FarmEngine {
       if (teleporting() && !inReach(me, mob)) {
          // under TDLT never walk (the stock fire walks to dx - 20 of the mob): stand still until the next teleport
          me.currentMovePoint = null;
-         if (now - lastTeleport < teleGapMs) {
+         if (now - lastTeleport < TELE_GAP_MS) {
             state = "tele-wait:" + id;
-            decideNow = quick; // farmquick: teleport on the frame the gap ends, not at the next decision step
+            decideNow = quick(); // farmquick: teleport on the frame the gap ends, not at the next decision step
             return;
          }
 
@@ -457,17 +419,8 @@ public final class FarmEngine {
          // a direct cast (freeze...) sends its attack at the end of its animation, as the skill selected on the server
          // then: selecting the farm skill before that made the server hit with it instead, so the freeze never landed
          state = "cast-wait:" + pendingCast.template.name;
-         decideNow = quick;
+         decideNow = quick();
          return;
-      }
-
-      if (freeze && pendingCast == null) {
-         Skill fz = freezeSkill(me, mob, now);
-         if (fz != null) {
-            cast(me, mob, fz, now);
-            state = "freeze:" + fz.template.name;
-            return;
-         }
       }
 
       Skill skill = chooseSkill(me, mob, now);
@@ -489,11 +442,11 @@ public final class FarmEngine {
       if (me.myskill != skill) {
          GameScr.gI().doSelectSkill(skill, true); // sends the skill select once; fire comes on a later tick
          state = "skill:" + skill.template.name;
-         decideNow = quick; // farmquick: the attack on the next frame, with the other skill's own cooldown
+         decideNow = quick(); // farmquick: the attack on the next frame, with the other skill's own cooldown
          return;
       }
 
-      if (quick && inReach(me, mob)) {
+      if (quick() && inReach(me, mob)) {
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
          if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS) {
@@ -530,23 +483,6 @@ public final class FarmEngine {
       state = "attack:" + id;
    }
 
-   /**
-    * Biến Sôcôla (18) turns the mob into chocolate on the server (CHAGE_MOD_BODY: Mob.changBody) and stops it, but the
-    * client keeps walking it (Mob.update looks at isFreez, sleep, blind, hold and isDontMove, not at the body): the mob
-    * looked unfrozen. Hold it in place while the body is changed.
-    */
-   private static void pinChocolate(Mob m, Track t) {
-      if (m.changBody && !t.pinned) {
-         t.pinned = true;
-         m.isDontMove = true;
-         if (TRACE) trace(System.currentTimeMillis(), "FROZEN mob=" + m.mobId + " body=" + m.smallBody);
-      } else if (!m.changBody && t.pinned) {
-         t.pinned = false;
-         m.isDontMove = false;
-         if (TRACE) trace(System.currentTimeMillis(), "UNFROZEN mob=" + m.mobId);
-      }
-   }
-
    /** HP lost (drops only, beans ignored) over the last DMG_WINDOW_MS; samples at most every 100 ms. */
    private static long recentDamage(long hp, long now) {
       int last = (hpHead - 1 + hpAt.length) % hpAt.length;
@@ -575,21 +511,21 @@ public final class FarmEngine {
       Skill s = me.myskill;
       int dx = s != null ? Math.max(24, s.dx - 20) : 24;
       int dy = s != null ? Math.max(24, s.dy) : 24;
-      if (quick && teleporting() && !teleInZone) {
+      if (quick() && teleporting() && !teleInZone) {
          return false; // first teleport in this zone before a packet attack: the server must know where we stand
       }
 
       return Math.abs(me.cx - mob.x) <= dx && Math.abs(me.cy - mob.y) <= dy
          // farmquick: mobs only wander on the client (no mob move message; a miss snaps them back to xFirst), so
          // standing at the spawn point is in reach too, instead of a new teleport every time the mob steps away
-         || quick && teleInZone && Math.abs(me.cx - mob.xFirst) <= dx && Math.abs(me.cy - mob.yFirst) <= dy;
+         || quick() && teleInZone && Math.abs(me.cx - mob.xFirst) <= dx && Math.abs(me.cy - mob.yFirst) <= dy;
    }
 
    private static boolean acceptable(Vector views, int mobId, FarmPlanner.Params p) {
       for (int i = 0; i < views.size(); i++) {
          FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
          if (m.id == mobId) {
-            return m.alive && (contest || !m.contested) && FarmPlanner.eligible(m, p);
+            return m.alive && FarmPlanner.eligible(m, p);
          }
       }
 
@@ -620,11 +556,9 @@ public final class FarmEngine {
       p.radius = TaiptMod.tanSatRange;
       p.centerX = TaiptMod.tanSatCenterX;
       p.centerY = TaiptMod.tanSatCenterY;
-      p.survive = survive;
       p.teleport = teleporting();
-      p.tagMode = tagMode;
       // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
-      p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, teleGapMs - (System.currentTimeMillis() - lastTeleport)) : 0L);
+      p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, TELE_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
    }
 
@@ -753,7 +687,6 @@ public final class FarmEngine {
          }
 
          boolean nowAlive = alive(m);
-         pinChocolate(m, t);
          if (nowAlive && !m.isMobMe) {
             ZoneHop.mobAlive(now);
          }
@@ -782,13 +715,10 @@ public final class FarmEngine {
             ZoneHop.spawned();
             t.hitByUs = false;
             t.tagged = false;
-            t.otherWindowAt = -1L;
             t.aliveAt = now;
             t.castAt = false;
             t.firesNoDamage = 0; // casts at the last spawn that others killed first are no sign of an immune mob
-            if (fast) {
-               decideNow = true;
-            }
+            decideNow = true; // the first hit on a fresh mob is a race: decide on this frame
 
             if (t.diedAt > 0L) {
                add(respawnSamples, respawnCount++, now - t.diedAt);
@@ -807,13 +737,6 @@ public final class FarmEngine {
                if (m.mobId != targetId) {
                   t.otherHitAt = now;
                }
-
-               if (t.otherWindowAt < 0L || now - t.otherWindowAt > RATE_WINDOW_MS) {
-                  t.otherWindowAt = now;
-                  t.otherWindowDmg = 0L;
-               }
-
-               t.otherWindowDmg += d;
             }
          }
 
@@ -864,19 +787,6 @@ public final class FarmEngine {
       }
 
       if (b.length() > 0) trace(now, "NOPICK" + b);
-   }
-
-   /** A new pick: the live mobs farmsurvive judged as dying before our hit lands, and whether the pick is one. */
-   private static void traceSurvive(Vector views, Char me, int id, FarmPlanner.Params p, long now) {
-      StringBuffer b = new StringBuffer();
-      for (int i = 0; i < views.size(); i++) {
-         FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
-         if (m.alive && m.hp > 0L && FarmPlanner.diesFirst(m, me.cx, me.cy, p)) {
-            b.append(' ').append(m.id).append(m.id == id ? "*" : "").append(':').append(m.lifeMs);
-         }
-      }
-
-      if (b.length() > 0) trace(now, "SURV pick=" + id + " lead=" + p.landLeadMs + " dying" + b);
    }
 
    private static void trace(long now, String s) {
@@ -966,16 +876,9 @@ public final class FarmEngine {
          FarmPlanner.MobView mv = new FarmPlanner.MobView(m.mobId, m.xFirst, m.yFirst, m.hp, m.maxHp, alive(m));
          mv.superMob = m.levelBoss > 0;
          if (t != null) {
-            // touch mode: a mob others are hitting still counts once we land a hit, so it is not left to them
-            mv.contested = !contest && !tagMode && t.otherHitAt > 0L && now - t.otherHitAt < CONTESTED_MS;
             mv.tagged = t.tagged;
             if (!mv.alive && t.diedAt > 0L && respawn > 0L) {
                mv.respawnAt = t.diedAt + respawn;
-            }
-
-            if (mv.alive && t.otherWindowAt > 0L && now - t.otherWindowAt <= RATE_WINDOW_MS && t.otherWindowDmg > 0L) {
-               // HP left / other players' damage per ms: when they will have killed it without us
-               mv.lifeMs = m.hp * Math.max(300L, now - t.otherWindowAt) / t.otherWindowDmg;
             }
          }
 
@@ -1008,8 +911,8 @@ public final class FarmEngine {
       int[] s = FarmPlanner.standPoint(next, me.cx, p.dx);
       if (teleporting()) {
          me.currentMovePoint = null; // stand still; the teleport comes when it is back
-         if (prepos && next.respawnAt - now <= PREPOS_LEAD_MS && Math.abs(me.cx - s[0]) > 24
-            && now - lastTeleport >= teleGapMs) {
+         if (next.respawnAt - now <= PREPOS_LEAD_MS && Math.abs(me.cx - s[0]) > 24
+            && now - lastTeleport >= TELE_GAP_MS) {
             teleportTo(me, s[0], s[1], now); // be there when it comes back: the first hit decides who gets it
          }
       } else if (Math.abs(me.cx - s[0]) > 24 && me.currentMovePoint == null) {
@@ -1048,7 +951,7 @@ public final class FarmEngine {
       }
 
       if (teleporting()) {
-         if (now - lastTeleport >= teleGapMs) {
+         if (now - lastTeleport >= TELE_GAP_MS) {
             teleportTo(me, p[0], p[1], now);
          }
       } else if (me.currentMovePoint == null) {
@@ -1075,7 +978,7 @@ public final class FarmEngine {
                }
             } else if (teleporting()) {
                me.currentMovePoint = null;
-               if (now - lastTeleport >= teleGapMs) {
+               if (now - lastTeleport >= TELE_GAP_MS) {
                   teleportTo(me, it.x, it.y, now);
                }
             } else if (me.currentMovePoint == null) {
@@ -1146,9 +1049,18 @@ public final class FarmEngine {
       return waitFor != null ? waitFor : bestSkill(me, mob);
    }
 
-   /** Teleport mode: TDLT active and the option on; then the engine never walks. */
+   /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
    private static boolean teleporting() {
-      return teleport && GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended;
+      return GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended;
+   }
+
+   /**
+    * Under TDLT the attack packet goes out as soon as the skill is cooled down and the mob is in reach, without the cast
+    * animation (49 ms at tg 100, 140-175 ms at tg 90); the packet is the stock one. Without TDLT the stock fire, as a
+    * player would.
+    */
+   private static boolean quick() {
+      return teleporting();
    }
 
    private static void teleportTo(Char me, int x, int y, long now) {
@@ -1209,22 +1121,6 @@ public final class FarmEngine {
       for (int i = 0; i < GameScr.keySkill.length; i++) {
          Skill s = GameScr.keySkill[i];
          if (s != null && s.template.id == templateId) return s;
-      }
-
-      return null;
-   }
-
-   /** A ready freeze skill for a target in reach that is not stopped yet, or null. */
-   private static Skill freezeSkill(Char me, Mob mob, long now) {
-      if (mob.isFreez || mob.blindEff || mob.sleepEff || mob.holdEffID != 0 || mob.changBody || !inReach(me, mob)) {
-         return null;
-      }
-
-      for (int f = 0; f < FREEZE_SKILLS.length; f++) {
-         Skill s = findSkill(me, FREEZE_SKILLS[f]);
-         if (s != null && ready(me, s, now)) {
-            return s;
-         }
       }
 
       return null;
@@ -1323,34 +1219,22 @@ public final class FarmEngine {
       return c[n / 2];
    }
 
-   public static final String[] KEYS = {"farm", "farmtele", "farmsuper", "farmzone", "farmhop", "farmcontest", "farmfreeze", "farmfast",
-      "farmsurvive", "farmprepos", "farmtag", "farmquick", "farmtelegap", "farmmobs",
-      "farmskill0", "farmskill1", "farmskill2"};
+   /**
+    * The settings of Tàn sát: on, zone hop, which mobs, super mobs, skills. Everything else (teleport under TDLT,
+    * quick attacks, reacting to respawns, standing on the next spawn, fighting for contested mobs) is how the engine
+    * always plays (docs/control-manager/MODS.md, nguyên tắc mod). Freezing mobs is the separate dbq.
+    */
+   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
-      if (key.equals("farmcontest")) return Values.bool(contest);
-      if (key.equals("farmfreeze")) return Values.bool(freeze);
       if (key.equals("farmhop")) return Values.bool(hopZone);
-      if (key.equals("farmfast")) return Values.bool(fast);
-      if (key.equals("farmsurvive")) return Values.bool(survive);
-      if (key.equals("farmprepos")) return Values.bool(prepos);
-      if (key.equals("farmtag")) return Values.bool(tagMode);
-      if (key.equals("farmquick")) return Values.bool(quick);
-      if (key.equals("farmtelegap")) return String.valueOf(teleGapMs);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
-      if (key.equals("farm")) return Values.bool(enabled);
-      if (key.equals("farmtele")) return Values.bool(teleport);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
-      return Values.bool(pickZone);
+      return Values.bool(enabled);
    }
 
    public static String set(String key, String value) {
-      if (key.equals("farmtelegap")) {
-         teleGapMs = Values.clamp(value, 200, 2000);
-         return "ok";
-      }
-
       if (key.equals("farmmobs")) {
          mobFilter = Values.parseIds(value);
          targetId = -1;
@@ -1363,30 +1247,12 @@ public final class FarmEngine {
       }
 
       boolean on = Values.on(value);
-      if (key.equals("farmcontest")) {
-         contest = on;
-      } else if (key.equals("farmfreeze")) {
-         freeze = on;
-      } else if (key.equals("farmhop")) {
+      if (key.equals("farmhop")) {
          hopZone = on;
-      } else if (key.equals("farmfast")) {
-         fast = on;
-      } else if (key.equals("farmsurvive")) {
-         survive = on;
-      } else if (key.equals("farmprepos")) {
-         prepos = on;
-      } else if (key.equals("farmtag")) {
-         tagMode = on;
-      } else if (key.equals("farmquick")) {
-         quick = on;
-      } else if (key.equals("farm")) {
-         setEnabled(on);
-      } else if (key.equals("farmtele")) {
-         teleport = on;
       } else if (key.equals("farmsuper")) {
          attackSuper = on;
       } else {
-         pickZone = on;
+         setEnabled(on);
       }
 
       return "ok";

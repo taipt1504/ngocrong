@@ -102,12 +102,6 @@ public final class ModCatalog {
             if (key.equals("td")) {
                 return Integer.parseInt(value) < 40;
             }
-            if (key.equals("farmtelegap")) {
-                return Integer.parseInt(value) < 800; // the stock TDLT auto-play moves once per ~0.8 s
-            }
-            if (key.equals("farmquick")) {
-                return "1".equals(value); // the stock client always plays the cast animation first
-            }
             if (key.equals("tdltbuy")) {
                 return "1".equals(value); // no stock automation buys with gems
             }
@@ -191,45 +185,25 @@ public final class ModCatalog {
             false, "", "Đi bộ tới shop làng nhà, mở \"Cửa hàng\", bán từng món, rồi quay lại chỗ cũ"));
         l.add(new Feature("ahs", "Hồi sinh", "Hồi sinh bằng ngọc", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,
             "", "Một lần mỗi lần chết, sau 1,5–2,5 s, cần ≥ 2 ngọc; dừng khi đủ số lần tối đa"));
-        l.add(on(bool("farmtele", "Đánh quái", "Tàn sát v2: dịch chuyển tới quái khi có TDLT", Tier.SAFE, false,
-            "Chỉ dịch chuyển khi TDLT đang hiệu lực, như vòng tự đánh của game; không có TDLT thì đi bộ")));
         l.add(bool("farmsuper", "Đánh quái", "Tàn sát v2: đánh cả siêu quái", Tier.SAFE, false, ""));
-        l.add(bool("farmcontest", "Đánh quái", "Tàn sát v2: đánh cả quái người khác đang đánh", Tier.SAFE, false,
-            "Khu đông: tranh đòn kết liễu thay vì bỏ sang con khác (rơi đồ thuộc người đánh đòn cuối)"));
-        l.add(bool("dbq", "Đánh quái", "Đóng băng quái (mọi hành tinh)", Tier.SAFE, false,
-            "Quái đứng yên ở điểm sinh trên máy mình. Quái chỉ đi lại ở phía client; server vẫn cho quái đánh như thường"));
-        l.add(bool("farmfreeze", "Đánh quái", "Tàn sát v2: đóng băng quái", Tier.SAFE, false,
-            "Khi tới sát quái và skill sẵn sàng: Thái Dương Hạ San, Thôi miên, Trói hoặc Biến Sôcôla (skill phải có trên thanh)"));
+        l.add(bool("dbq", "Đánh quái", "Đóng băng quái", Tier.SAFE, false,
+            "Mọi quái đứng yên ở điểm sinh, mọi hành tinh, không cần skill. Quái chỉ đi lại ở phía client; server vẫn "
+                + "cho quái đánh như thường"));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("farmskill" + i, "Đánh quái", "Tàn sát v2: skill " + SkillNames.PLANETS[i] + " (theo thứ tự ưu tiên)",
                 Type.TEXT, 0, 0, i == 1 ? "17" : "", Tier.SAFE, false, false, "",
                 "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
                     + "skill không có trên thanh thì bỏ qua" + (i == 1 ? ". Mặc định Namek: Đấm Liên hoàn (17)" : "")));
         }
-        l.add(on(bool("farmzone", "Đánh quái", "Tàn sát v2: sang khu vắng nhất", Tier.SAFE, false,
-            "Khi bắt đầu và mỗi lần sang map; mở danh sách khu rồi gửi 1 yêu cầu, cách nhau ≥ 10 s như người chơi")));
-        l.add(bool("farmfast", "Đánh quái", "Tàn sát v2: phản ứng ngay khi quái hồi sinh", Tier.SAFE, false,
-            "Quyết định ngay khung hình quái sống lại thay vì đợi nhịp 150 ms: đòn đầu vào quái mới là cuộc đua"));
-        l.add(bool("farmsurvive", "Đánh quái", "Tàn sát v2: bỏ quái sắp chết dưới tay người khác", Tier.SAFE, false,
-            "Ước lượng tốc độ người khác đánh (2 s gần nhất); quái chết trước khi đòn của mình tới server thì ưu tiên "
-                + "quái khác. Không còn quái khác hoặc đang đánh dở thì vẫn đánh (dự đoán chỉ đúng khoảng một nửa)"));
-        l.add(bool("farmprepos", "Đánh quái", "Tàn sát v2: đứng sẵn chỗ quái sắp hồi sinh (TDLT)", Tier.SAFE, false,
-            "Có TDLT: dịch chuyển tới chỗ quái hồi sinh khoảng 0,7 s trước giờ dự đoán, vẫn cách lần dịch chuyển trước ≥ 0,8 s"));
-        l.add(bool("farmtag", "Đánh quái", "Tàn sát v2: chạm rồi đổi (dò capsule)", Tier.SAFE, false,
-            "Mỗi quái chỉ cần 1 đòn trúng (có exp) rồi sang quái chưa trúng; hết quái mới thì đánh nốt con đang nhắm"));
-        l.add(bool("farmquick", "Đánh quái", "Tàn sát v2: gửi đòn ngay, bỏ animation ra đòn", Tier.SAFE, false,
-            "Gửi gói đánh gốc ngay khi skill hồi xong và quái trong tầm, không chờ animation (khoảng 50 ms ở tg 100). "
-                + "Vẫn giữ hồi chiêu của skill. Ngoài cơ chế: client gốc luôn chờ animation"));
-        l.add(num("farmtelegap", "Đánh quái", "Tàn sát v2: khoảng cách giữa 2 lần dịch chuyển (ms)", 200, 2000, "800",
-            "trong cơ chế từ 800 ms (vòng tự đánh TDLT của game)", "Nhỏ hơn: tới quái mới nhanh hơn"));
         l.add(new Feature("farmmobs", "Đánh quái", "Tàn sát v2: chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
-        l.add(bool("farmhop", "Đánh quái", "Tàn sát v2: tự đổi khu khi hết quái", Tier.SAFE, false,
-            "30 s gần nhất ≥ 60 % thời gian không có quái để đánh: sang khu ít người nhất (ít hơn ≥ 2), ở mỗi khu ≥ 40 s, "
-                + "không quay lại khu vừa rời trong 3 phút; danh sách khu đọc ngầm khi rảnh ≥ 30 %"));
+        l.add(bool("farmhop", "Đánh quái", "Tàn sát v2: tự đổi khu", Tier.SAFE, false,
+            "Đổi khu khi hết quái sống 45 s, khi có boss, hoặc khi khu khác đánh được nhiều quái hơn (đo theo tỉ lệ quái "
+                + "sống đủ lâu để đòn của mình tới server). Thử khu mới tối đa 3 phút một lần, mỗi lần một yêu cầu như người chơi"));
         l.add(bool("farm", "Đánh quái", "Tàn sát v2", Tier.SAFE, false,
-            "Chọn quái theo đường đi + thời gian giết, đánh qua đường của client gốc, tự nhặt đồ của mình; "
-                + "tắt Tàn sát cũ, tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật. Bán kính = kts"));
+            "Đánh quái tới khi chết, ra đòn nhanh nhất có thể để gây nhiều sát thương nhất. Có TDLT thì dịch chuyển tới quái "
+                + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình; tắt Tàn sát cũ, "
+                + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật. Bán kính = kts"));
         l.add(bool("gb", "Di chuyển", "Goback (về chỗ cũ khi chết)", Tier.SAFE, false, ""));
         l.add(bool("ats", "Đánh quái", "Auto skill", Tier.SAFE, true, "Danh sách skill để trong game, theo từng tài khoản"));
         l.add(bool("ts", "Đánh quái", "Tàn sát", Tier.SAFE, true, "Tự tắt nếu danh sách skill rỗng"));
@@ -305,8 +279,7 @@ public final class ModCatalog {
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
-            "farm", "farmzone", "farmhop", "farmfast", "farmsurvive", "farmprepos", "farmtag", "farmquick", "farmtelegap", "farmmobs", "farmtele", "farmsuper", "farmcontest", "farmfreeze", "dbq", "farmskill0", "farmskill1",
-            "farmskill2", "kts"),
+            "farm", "farmhop", "farmmobs", "farmsuper", "dbq", "farmskill0", "farmskill1", "farmskill2", "kts"),
         new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
             "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),
         new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",

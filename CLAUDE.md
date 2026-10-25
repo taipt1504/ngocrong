@@ -1,0 +1,21 @@
+# nro-mod
+
+Client Ngọc Rồng Online (decompiled J2ME, `src/dragonboy250/java`), emulator (`src/taipt-emulator`), hook trong game
+(`src/dragonboy250/manager`) và Control Manager (`src/manager`).
+
+## Nguyên tắc mod (người dùng chốt 2026-10-25, chi tiết: docs/control-manager/MODS.md mục 0)
+
+1. Được sửa thẳng code client game để đổi tính năng mặc định, miễn giúp người chơi tốt hơn; không chỉ hook trong
+   Control Manager. Không làm gói tin tự chế, không gửi dữ liệu ra ngoài.
+2. Setting là tính năng chung mà người chơi thật sự chọn. Chiến lược tối ưu (ra đòn nhanh, phản ứng hồi sinh, đứng
+   sẵn, bỏ animation...) do mod tự làm, không thành setting.
+3. Mod tự nhận biết hoàn cảnh (ví dụ có TDLT thì dịch chuyển; không có thì đi bộ như client gốc để không lộ mod).
+4. Một việc, một setting (ví dụ chỉ một "Đóng băng quái").
+5. Đo theo kết quả người chơi muốn (Tàn sát: nhiều quái, nhiều tiềm năng nhất), có benchmark trước khi chốt.
+
+## Làm việc
+
+- Build: `./gradlew -q build` → `build/libs/{game,manager,emulator}.jar`. Test: `./gradlew -q test`.
+- Code hook: class version 49, không lambda, dùng `Vector`/`Hashtable`. Manager: Java 8.
+- `docs/account.md` là tài khoản test, không commit, không đưa tên tài khoản, mật khẩu, tên nhân vật vào commit/doc.
+- Push lên `origin` chỉ khi người dùng đồng ý.

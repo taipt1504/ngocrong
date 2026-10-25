@@ -8,6 +8,31 @@ Chưa chạy thật (sẽ tiêu ngọc, bán/vứt đồ hoặc cần điều ki
 
 Bằng chứng (đọc từ source, kèm `file:line`): [`research/f01-f22.md`](research/f01-f22.md), [`research/f23-f47.md`](research/f23-f47.md), [`research/f48-f73-infra.md`](research/f48-f73-infra.md). Mã `F..` theo [`docs/research/mod-features.md`](../research/mod-features.md).
 
+## 0. Nguyên tắc mod (người dùng chốt ngày 2026-10-25)
+
+Dùng để audit và để xây mọi mod.
+
+1. **Được sửa code client game.** Mod không chỉ là hook trong Control Manager: được sửa thẳng source client
+   (`src/dragonboy250/java/nro/...`) để đổi tính năng mặc định của game, miễn là giúp người chơi tốt hơn.
+   - Ví dụ đã làm: `dbq` cho quái đứng yên trong `Mob.update`; tắt Nagle và ghi mỗi gói một lần trong `mSocket` và
+     `Session_ME`; sửa `GameScr.isMeCanAttackMob`.
+   - Vẫn không làm: gói tin tự chế (gói server chưa bao giờ nhận từ client gốc), gửi thông tin ra ngoài, và những
+     giới hạn tài khoản người dùng đã đặt.
+2. **Setting là tính năng chung, không phải mẹo cho một tình huống.** Chỉ đưa ra setting những gì người chơi thật sự
+   chọn: bật hay tắt, chọn gì, ở đâu.
+   - Chiến lược để đạt kết quả tốt nhất (ra đòn nhanh, phản ứng khi quái hồi sinh, đứng sẵn chỗ quái sắp hồi sinh, bỏ
+     animation, tranh quái người khác đang đánh...) do mod tự làm, không phải setting.
+3. **Mod tự nhận biết hoàn cảnh** thay vì hỏi người dùng.
+   - Ví dụ: có TDLT thì dịch chuyển và gửi đòn ngay.
+   - Không có TDLT thì đi bộ và ra đòn như client gốc, để không lộ là client mod.
+4. **Một việc, một setting.** Ví dụ chỉ có một "Đóng băng quái": bật thì mọi quái đứng yên, mọi hành tinh, không cần
+   skill.
+5. **Đo theo kết quả người chơi muốn.** Với Tàn sát là đánh được nhiều quái nhất và nhận nhiều tiềm năng nhất. Mọi thay
+   đổi phải có số đo (benchmark xen kẽ cùng khu, `farm-strategy.md`).
+
+Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `farmhop` (tự đổi khu), `farmmobs` (chọn quái),
+`farmsuper` (siêu quái), `dbq` (đóng băng quái), `farmskill0..2` (skill theo hành tinh), `kts` (bán kính).
+
 ## 1. Mục tiêu
 
 - Bật/tắt và chỉnh tham số tính năng mod của **nhiều tài khoản cùng lúc**, theo nhóm. Ví dụ có 6 tài khoản: 2 tài khoản dùng nhóm "Dò capsule" (tàn sát + nhặt + `amd` dùng Máy dò Capsule kì bí, để quái rơi Viên Capsule kì bí; **không** mở capsule), 4 tài khoản dùng nhóm "Farm" (tàn sát + nhặt + auto skill).
