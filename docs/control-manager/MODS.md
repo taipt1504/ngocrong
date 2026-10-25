@@ -22,7 +22,7 @@ Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối �
 2. **Setting là tính năng chung, không phải mẹo cho một tình huống.** Chỉ đưa ra setting những gì người chơi thật sự
    chọn: bật hay tắt, chọn gì, ở đâu.
    - Chiến lược để đạt kết quả tốt nhất (ra đòn nhanh, phản ứng khi quái hồi sinh, đứng sẵn chỗ quái sắp hồi sinh, bỏ
-     animation, tranh quái người khác đang đánh...) do mod tự làm, không phải setting.
+     animation...) do mod tự làm, không phải setting.
 3. **Mod tự nhận biết hoàn cảnh** thay vì hỏi người dùng.
    - Ví dụ: có TDLT thì dịch chuyển và gửi đòn ngay.
    - Không có TDLT thì đi bộ và ra đòn như client gốc, để không lộ là client mod.
@@ -30,6 +30,15 @@ Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối �
    skill.
 5. **Đo theo kết quả người chơi muốn.** Với Tàn sát là đánh được nhiều quái nhất và nhận nhiều tiềm năng nhất. Mọi thay
    đổi phải có số đo (benchmark xen kẽ cùng khu, `farm-strategy.md`).
+
+**Lõi Tàn sát (người dùng chốt 2026-10-26):**
+
+- Tàn sát giúp người chơi tự đánh quái: chọn quái trong map để đánh, up tiềm năng, sức mạnh, farm vàng, item từ quái;
+  **phải đánh chết quái rồi mới chuyển mục tiêu mới** (không có "chạm một đòn rồi đổi").
+- Giảm tối đa độ trễ phía client từ lúc quyết định ra đòn tới lúc gói đánh quái được server chấp nhận: bỏ animation
+  skill và các chờ khác của client.
+- Xử lý nhanh gói thông tin quái từ server: quái đã chết thì không đánh, không gửi gói đánh nữa, chuyển mục tiêu ngay.
+- Tối ưu toạ độ nhân vật để chuyển mục tiêu nhanh nhất.
 
 Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `farmhop` (tự đổi khu), `farmrest` (nghỉ khi máu thấp, mặc định tắt), `farmmobs` (chọn quái),
 `farmsuper` (siêu quái), `dbq` (đóng băng quái), `farmskill0..2` (skill theo hành tinh), `kts` (bán kính).

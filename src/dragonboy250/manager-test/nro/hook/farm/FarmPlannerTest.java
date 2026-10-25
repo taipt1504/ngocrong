@@ -72,14 +72,6 @@ public class FarmPlannerTest {
    }
 
    @Test
-   public void avoidsContestedMobsUnlessNothingElseIsLeft() {
-      FarmPlanner.MobView c = mob(1, 110, 1000);
-      c.contested = true;
-      assertEquals(2, FarmPlanner.chooseTarget(list(c, mob(2, 900, 1000)), 100, 300, -1, params()));
-      assertEquals(1, FarmPlanner.chooseTarget(list(c), 100, 300, -1, params()));
-   }
-
-   @Test
    public void noLiveMobMeansNoTargetAndWaitForTheSoonestRespawn() {
       FarmPlanner.MobView a = mob(1, 100, 0);
       a.respawnAt = 5000;
@@ -103,49 +95,6 @@ public class FarmPlannerTest {
    }
 
    @Test
-   public void surviveSkipsMobsOthersKillBeforeOurHitLands() {
-      FarmPlanner.Params p = params();
-      p.survive = true;
-      p.teleport = true;
-      p.landLeadMs = 600L;
-      FarmPlanner.MobView dying = mob(1, 10, 1000);
-      dying.lifeMs = 300L; // others finish it in 0.3 s
-      FarmPlanner.MobView fresh = mob(2, 400, 1000);
-      assertEquals(2, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
-      assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, 1, p)); // the current target is kept
-      dying.lifeMs = 5000L;
-      assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
-      p.survive = false;
-      dying.lifeMs = 300L;
-      assertEquals(1, FarmPlanner.chooseTarget(list(dying, fresh), 0, 300, -1, p));
-   }
-
-   @Test
-   public void surviveStillAttacksWhenEveryLiveMobIsAboutToDie() {
-      FarmPlanner.Params p = params();
-      p.survive = true;
-      p.teleport = true;
-      p.landLeadMs = 600L;
-      FarmPlanner.MobView a = mob(1, 10, 1000);
-      a.lifeMs = 100L;
-      FarmPlanner.MobView b = mob(2, 400, 1000);
-      b.lifeMs = 300L;
-      assertEquals(2, FarmPlanner.chooseTarget(list(a, b), 0, 300, -1, p)); // the one that lives longest
-   }
-
-   @Test
-   public void tagModeMovesOnAfterOneLandedHit() {
-      FarmPlanner.Params p = params();
-      p.tagMode = true;
-      FarmPlanner.MobView hit = mob(1, 10, 1000);
-      hit.tagged = true;
-      FarmPlanner.MobView fresh = mob(2, 400, 1000);
-      assertEquals(2, FarmPlanner.chooseTarget(list(hit, fresh), 0, 300, 1, p));
-      fresh.tagged = true;
-      assertEquals(1, FarmPlanner.chooseTarget(list(hit, fresh), 0, 300, 1, p)); // nothing new: finish the current one
-   }
-
-   @Test
    public void restsFarthestFromEveryMob() {
       Vector mobs = new Vector();
       mobs.addElement(new FarmPlanner.MobView(1, 100, 300, 0L, 100L, false));
@@ -155,33 +104,4 @@ public class FarmPlannerTest {
       assertNull(FarmPlanner.restPoint(mobs, new int[0][]));
    }
 
-   @Test
-   public void underTeleportTheHitThatPaysMostWins() {
-      FarmPlanner.Params p = params();
-      p.teleport = true;
-      p.tagMode = true;
-      p.payHp = 500;
-      FarmPlanner.MobView left = mob(1, 10, 100); // what others left: pays a fifth
-      FarmPlanner.MobView fresh = mob(2, 900, 1000);
-      assertEquals(2, FarmPlanner.chooseTarget(list(left, fresh), 0, 300, -1, p));
-      // all tagged: not "finish the current one" but the one still paying in full
-      left.tagged = true;
-      fresh.tagged = true;
-      assertEquals(2, FarmPlanner.chooseTarget(list(left, fresh), 0, 300, 1, p));
-      // both pay in full: keep the current one, then the nearest
-      FarmPlanner.MobView near = mob(3, 50, 600);
-      near.tagged = true;
-      assertEquals(2, FarmPlanner.chooseTarget(list(near, fresh), 0, 300, 2, p));
-      assertEquals(3, FarmPlanner.chooseTarget(list(near, fresh), 0, 300, -1, p));
-   }
-
-   @Test
-   public void payHpFromCappedExp() {
-      // s87-like: hits of 150-260 k pay 48 k, small hits pay about 0.3 per HP, one 5x bonus hit
-      long[] dmg = {263000, 250000, 200000, 160000, 263000, 20000, 60000, 30000, 40000, 50000, 263000};
-      long[] exp = {48000, 47000, 48000, 46000, 240000, 6000, 18000, 9000, 12000, 15000, 48000};
-      long t = FarmPlanner.payHp(dmg, exp, dmg.length);
-      assertTrue(t > 140000 && t < 170000);
-      assertEquals(-1, FarmPlanner.payHp(dmg, exp, 4));
-   }
 }

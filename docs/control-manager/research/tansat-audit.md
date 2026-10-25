@@ -68,6 +68,9 @@
 
 ## 2. Thuật toán đề xuất (chờ s88 xác nhận trần)
 
+> **Đã bỏ (2026-10-26).** s90 (Vũ trụ 4) cho thấy chạm trước làm giảm một nửa số đòn trúng và chết mỗi đoạn; người
+> dùng chốt lõi Tàn sát là đánh chết quái rồi mới đổi mục tiêu (MODS.md mục 0). Phần dưới chỉ để tham khảo.
+
 Một lịch duy nhất, không setting mới, tự nhận hoàn cảnh (nguyên tắc 3 và 4).
 
 **Giá trị một đòn** lên quái `m` nếu gửi bây giờ:

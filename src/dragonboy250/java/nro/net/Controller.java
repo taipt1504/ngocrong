@@ -92,6 +92,9 @@ public final class Controller implements IMessageHandler {
    public static boolean isGetClientInfo = false;
    public static MyHashTable frameNewBoss = new MyHashTable("frame new boss");
    public static boolean isStopReadMessage;
+   /** Last UPDATE_COOLDOWN from the server for one of our skills: when, and the cooldown it said was left (ms). */
+   public static long cooldownSyncAt;
+   public static int cooldownSyncLeft;
    public static Controller me;
    public Message messWait;
    public float iconReceivedCount;
@@ -2595,6 +2598,8 @@ public final class Controller implements IMessageHandler {
                      Skill skill;
                      if ((skill = (Skill)Char.myCharz().vSkill.elementAt(j15)) != null && skill.skillId == short29 && k13 < skill.coolDown) {
                         skill.lastTimeUseThisSkill = System.currentTimeMillis() - (skill.coolDown - k13);
+                        cooldownSyncAt = System.currentTimeMillis(); // the farm engine tells it from a cast
+                        cooldownSyncLeft = k13;
                      }
                   }
                }

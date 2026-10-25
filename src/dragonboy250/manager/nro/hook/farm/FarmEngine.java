@@ -1,6 +1,5 @@
 package nro.hook.farm;
 
-import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -18,6 +17,7 @@ import nro.model.ItemMap;
 import nro.model.Mob;
 import nro.model.Skill;
 import nro.model.SkillTemplate;
+import nro.net.Controller;
 import nro.net.Service;
 import nro.screen.GameScr;
 import nro.util.MyVector;
@@ -37,8 +37,6 @@ public final class FarmEngine {
    private static final long DECIDE_MS = 150L;
    /** A mob whose HP dropped while we were not attacking it counts as contested for this long. */
    private static final long CONTESTED_MS = 4000L;
-   /** Other players hitting the zone's mobs this recently make it a race for first hits (tag first). */
-   private static final long OTHERS_MS = 10000L;
    /**
     * Time between two teleports under TDLT. The stock auto-play moves once per 20 frames (0.8 s at the stock speed);
     * 400 ms paid as well as 200 ms (farm-strategy.md 14.11).
@@ -129,10 +127,6 @@ public final class FarmEngine {
    private static int targetId = -1;
    private static long targetHpSeen = -1L;
    private static final long[] dmgSamples = new long[8];
-   /** Our landed hits: the HP each took and the exp it paid (FarmPlanner.payHp). */
-   private static final long[] payDmg = new long[64];
-   private static final long[] payExp = new long[64];
-   private static int payCount;
    private static int dmgCount;
    private static final long[] respawnSamples = new long[16];
    private static int respawnCount;
@@ -149,6 +143,9 @@ public final class FarmEngine {
    /** Deaths right after one of our exp-confirmed hits (likely our last hit), and Viên Capsule kì bí drops of ours. */
    private static int lastHits;
    private static int capDrops;
+   /** Server cooldown corrections (UPDATE_COOLDOWN): each one is an attack the server refused as too early. */
+   private static int cdSyncs;
+   private static long syncSeen;
    private static long lastExpSeen = -1L;
    /** The cast waiting for its exp: when, on which mob, whether it was low (< 30 % HP) or contested then. */
    private static long expFireAt = -1L;
@@ -231,6 +228,7 @@ public final class FarmEngine {
          rttCount = 0;
          reactCount = 0;
          capDrops = 0;
+         cdSyncs = 0;
          lastExpSeen = -1L;
          expFireAt = -1L;
          ZoneHop.reset();
@@ -239,7 +237,6 @@ public final class FarmEngine {
          picks = 0;
          tracks.clear();
          dmgCount = 0;
-         payCount = 0;
          respawnCount = 0;
          targetId = -1;
       }
@@ -268,7 +265,6 @@ public final class FarmEngine {
       h.put("farm.kph", String.valueOf(kills * 3600000L / hours));
       h.put("farm.respawnMs", String.valueOf(median(respawnSamples, respawnCount)));
       h.put("farm.dmg", String.valueOf(median(dmgSamples, dmgCount)));
-      h.put("farm.payHp", String.valueOf(FarmPlanner.payHp(payDmg, payExp, payCount)));
       h.put("farm.mobs", mobCounts);
       h.put("farm.dmgTotal", String.valueOf(dmgTotal));
       h.put("farm.landed", String.valueOf(landed));
@@ -282,6 +278,7 @@ public final class FarmEngine {
       h.put("farm.rttMs", String.valueOf(median(rttSamples, rttCount)));
       h.put("farm.reactMs", String.valueOf(median(reactSamples, reactCount)));
       h.put("farm.capDrops", String.valueOf(capDrops));
+      h.put("farm.cdsync", String.valueOf(cdSyncs));
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
       h.put("farm.hop", ZoneHop.last());
@@ -561,28 +558,7 @@ public final class FarmEngine {
       p.radius = TaiptMod.tanSatRange;
       p.centerX = TaiptMod.tanSatCenterX;
       p.centerY = TaiptMod.tanSatCenterY;
-      p.teleport = teleporting();
-      // tag first only while other players hit the zone's mobs: then the first paid hit of a spawn is worth about 48 k
-      // and what others leave about 10 k (tansat-audit.md 1.1, 1.2). Alone in the zone a damaged mob only waits for
-      // us: leaving it costs a teleport and lets every touched mob hit back (Vũ trụ 4, s90: tag first 282 k a minute
-      // and a death in each segment, finishing the target 706 k and none)
-      p.tagMode = othersHitting(System.currentTimeMillis());
-      p.payHp = FarmPlanner.payHp(payDmg, payExp, payCount);
-      // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
-      p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, TELE_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
-   }
-
-   /** Another player damaged a mob of this zone in the last OTHERS_MS. */
-   private static boolean othersHitting(long now) {
-      for (Enumeration e = tracks.elements(); e.hasMoreElements(); ) {
-         Track t = (Track)e.nextElement();
-         if (t.otherHitAt > 0L && now - t.otherHitAt < OTHERS_MS) {
-            return true;
-         }
-      }
-
-      return false;
    }
 
    /** From deciding on a mob to our hit reaching the server: cast and round trip, both measured. */
@@ -597,10 +573,6 @@ public final class FarmEngine {
       if (TileMap.mapID != trackedMap || TileMap.zoneID != trackedZone) {
          // mob indexes mean other mobs in another zone: the old tracks made a live mob there look like a fresh respawn
          // and kept firing at it from where we stood in the old zone (lượt 74: 9 casts, no damage, then blocked)
-         if (TileMap.mapID != trackedMap) {
-            payCount = 0; // other mobs, other exp cap
-         }
-
          trackedMap = TileMap.mapID;
          trackedZone = TileMap.zoneID;
          tracks.clear();
@@ -623,9 +595,9 @@ public final class FarmEngine {
             Track et = (Track)tracks.get(new Integer(expFireTarget));
             Mob em = findMob(expFireTarget);
             if (et != null && em != null && et.lastHp > em.hp) {
-               // the HP message of our hit comes in the same frame as the exp (trace: same ms)
-               add(payDmg, payCount, et.lastHp - em.hp);
-               add(payExp, payCount++, exp - lastExpSeen);
+               // our damage: the HP drop in the frame of our exp (the trace has both in the same ms). The first drop
+               // after a cast was often the pet's (Vũ trụ 4: pet 80-95 k, ours 25-40 k) or merged with it.
+               add(dmgSamples, dmgCount++, et.lastHp - em.hp);
             }
 
             if (et != null) {
@@ -659,7 +631,15 @@ public final class FarmEngine {
       sentSeen = mc.hasSendAttack;
 
       Skill sk = mc.myskill;
-      if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {
+      if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen && Controller.cooldownSyncAt != syncSeen) {
+         // not a cast: the server's UPDATE_COOLDOWN (Controller) moved the stamp back to its own remaining time. It
+         // comes after an attack the server refused as too early (Vũ trụ 4, s90: 235 of 344 missed attacks)
+         lastFireSeen = sk.lastTimeUseThisSkill;
+         syncSeen = Controller.cooldownSyncAt;
+         cdSyncs++;
+         if (TRACE) trace(now, "CDSYNC left=" + Controller.cooldownSyncLeft + " sinceSent="
+            + (sentAt > 0L ? now - sentAt : -1L));
+      } else if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {
          lastFireSeen = sk.lastTimeUseThisSkill;
          fires++;
          if (expFireAt > 0L) {
@@ -764,7 +744,6 @@ public final class FarmEngine {
             long d = t.lastHp - m.hp;
             t.firesNoDamage = 0;
             if (m.mobId == lastFireTarget && now - lastFireAt < 1500L) {
-               add(dmgSamples, dmgCount++, d); // the first drop after our own cast is our hit
                dmgTotal += d;
                t.hitByUs = true;
                lastFireTarget = -1;
@@ -911,7 +890,6 @@ public final class FarmEngine {
          FarmPlanner.MobView mv = new FarmPlanner.MobView(m.mobId, m.xFirst, m.yFirst, m.hp, m.maxHp, alive(m));
          mv.superMob = m.levelBoss > 0;
          if (t != null) {
-            mv.tagged = t.tagged;
             if (!mv.alive && t.diedAt > 0L && respawn > 0L) {
                mv.respawnAt = t.diedAt + respawn;
             }
@@ -1252,7 +1230,7 @@ public final class FarmEngine {
 
    /**
     * The settings of Tàn sát: on, zone hop, rest at low HP, which mobs, super mobs, skills. Everything else (teleport under TDLT,
-    * quick attacks, reacting to respawns, standing on the next spawn, fighting for contested mobs) is how the engine
+    * quick attacks, reacting to respawns, standing on the next spawn, killing a mob before the next) is how the engine
     * always plays (docs/control-manager/MODS.md, nguyên tắc mod). Freezing mobs is the separate dbq.
     */
    public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmrest", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};

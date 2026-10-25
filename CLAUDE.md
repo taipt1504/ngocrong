@@ -18,6 +18,8 @@ và đẩy nhanh tiến trình chơi của người chơi.
 5. Đo theo kết quả người chơi muốn (Tàn sát: nhiều quái, nhiều tiềm năng nhất), có benchmark trước khi chốt.
 6. Không có menu mod trong game: mọi tính năng chỉ chỉnh từ Control Manager (key trong `ModCatalog` + hook
    `ModControl`); tính năng cũ có bản thay thì xoá (MODS.md mục 0.6).
+7. Lõi Tàn sát: đánh chết quái rồi mới đổi mục tiêu; giảm tối đa trễ client tới lúc server chấp nhận gói đánh; quái
+   chết thì bỏ ngay, không gửi gói vào quái chết; toạ độ đứng để đổi mục tiêu nhanh nhất (MODS.md mục 0).
 
 ## Làm việc
 

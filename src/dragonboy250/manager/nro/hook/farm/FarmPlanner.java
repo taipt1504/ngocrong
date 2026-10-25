@@ -22,12 +22,6 @@ public final class FarmPlanner {
       /** Predicted respawn time (ms) of a dead mob, or -1 when unknown. */
       public long respawnAt = -1L;
       public boolean superMob;
-      /** Another player hit it in the last seconds: its drop would likely not be ours. */
-      public boolean contested;
-      /** When other players will have killed it at their current damage rate (ms from now), or -1 when unknown. */
-      public long lifeMs = -1L;
-      /** One of our hits on this spawn already landed (exp-confirmed). */
-      public boolean tagged;
 
       public MobView(int id, int x, int y, long hp, long maxHp, boolean alive) {
          this.id = id;
@@ -54,18 +48,6 @@ public final class FarmPlanner {
       public int radius = -1;
       public int centerX;
       public int centerY;
-      /** Leave mobs that die (lifeMs) before our hit can land: travel + landLeadMs. */
-      public boolean survive;
-      public long landLeadMs = 600L;
-      /** Under TDLT we teleport: no walking time before the hit. */
-      public boolean teleport;
-      /** Touch mode: one landed hit per mob, then the next untagged one (count of mobs damaged, not kills). */
-      public boolean tagMode;
-      /**
-       * HP a hit must take to be paid in full (the server caps the exp of one hit, tansat-audit.md 1.2): a mob with
-       * less HP left pays in proportion. <= 0 while not measured.
-       */
-      public long payHp = -1L;
    }
 
    private FarmPlanner() {
@@ -114,67 +96,19 @@ public final class FarmPlanner {
     */
    public static int chooseTarget(Vector mobs, int myX, int myY, int currentId, Params p) {
       Vector live = new Vector();
-      boolean anyFree = false;
-      MobView doomed = null;
       for (int i = 0; i < mobs.size(); i++) {
          MobView m = (MobView)mobs.elementAt(i);
          if (m.alive && m.hp > 0L && eligible(m, p)) {
-            if (m.id == currentId && !(p.tagMode && m.tagged)) {
-               return m.id;
-            }
-
-            // survive only prefers: the prediction is right about half the time (farm-strategy.md section 13), so a
-            // mob others are about to kill still beats waiting for a respawn
-            if (diesFirst(m, myX, myY, p)) {
-               if (doomed == null || m.lifeMs > doomed.lifeMs) {
-                  doomed = m;
-               }
-
-               continue;
+            if (m.id == currentId) {
+               return m.id; // a mob is killed before the target changes
             }
 
             live.addElement(m);
-            anyFree |= !m.contested;
-         }
-      }
-
-      if (live.isEmpty() && doomed != null) {
-         return doomed.id;
-      }
-
-      if (anyFree) {
-         for (int i = live.size() - 1; i >= 0; i--) {
-            if (((MobView)live.elementAt(i)).contested) {
-               live.removeElementAt(i);
-            }
-         }
-      }
-
-      if (p.tagMode) {
-         boolean anyUntagged = false;
-         for (int i = 0; i < live.size(); i++) {
-            anyUntagged |= !((MobView)live.elementAt(i)).tagged;
-         }
-
-         for (int i = live.size() - 1; anyUntagged && i >= 0; i--) {
-            if (((MobView)live.elementAt(i)).tagged) {
-               live.removeElementAt(i);
-            }
-         }
-
-         if (!anyUntagged && currentId >= 0 && !p.teleport) {
-            for (int i = 0; i < live.size(); i++) {
-               if (((MobView)live.elementAt(i)).id == currentId) return currentId; // nothing new: finish it
-            }
          }
       }
 
       if (live.isEmpty()) {
          return -1;
-      }
-
-      if (p.teleport && p.tagMode) {
-         return mostPaid(live, myX, myY, currentId, p);
       }
 
       // first step cost for every candidate
@@ -225,75 +159,6 @@ public final class FarmPlanner {
       }
 
       return ((MobView)live.elementAt(best)).id;
-   }
-
-   /**
-    * Under TDLT the way there costs nothing: the mob whose next hit pays most (min(hp, payHp)); ties keep the current
-    * mob, then the nearest. A fresh spawn pays in full, what others left of a mob pays little.
-    */
-   static int mostPaid(Vector live, int myX, int myY, int currentId, Params p) {
-      MobView best = null;
-      long bestPay = -1L;
-      long bestD = 0L;
-      for (int i = 0; i < live.size(); i++) {
-         MobView m = (MobView)live.elementAt(i);
-         long pay = p.payHp > 0L ? Math.min(m.hp, p.payHp) : m.hp;
-         long d = (long)(m.x - myX) * (m.x - myX) + (long)(m.y - myY) * (m.y - myY);
-         boolean better = best == null || pay > bestPay
-            || pay == bestPay && best.id != currentId && (m.id == currentId || d < bestD);
-         if (better) {
-            best = m;
-            bestPay = pay;
-            bestD = d;
-         }
-      }
-
-      return best.id;
-   }
-
-   /**
-    * The HP one hit must take to be paid in full, from pairs (damage of our hit, exp it paid): cap = median pay
-    * without the rare 5x bonus hits; k = median pay per damage of the hits paid clearly under the cap; payHp = cap / k.
-    * -1 until at least 5 such small hits were seen.
-    */
-   public static long payHp(long[] dmg, long[] exp, int count) {
-      int n = Math.min(count, dmg.length);
-      long[] e = new long[n];
-      System.arraycopy(exp, 0, e, 0, n);
-      java.util.Arrays.sort(e);
-      if (n == 0) {
-         return -1L;
-      }
-
-      long median = e[n / 2];
-      int m = 0;
-      for (int i = 0; i < n; i++) {
-         if (e[i] <= 3L * median) e[m++] = e[i];
-      }
-
-      long cap = e[m / 2];
-      double[] k = new double[n];
-      int small = 0;
-      for (int i = 0; i < n; i++) {
-         if (dmg[i] > 0L && exp[i] < cap / 2L) k[small++] = exp[i] / (double)dmg[i];
-      }
-
-      if (small < 5) {
-         return -1L;
-      }
-
-      java.util.Arrays.sort(k, 0, small);
-      return (long)(cap / k[small / 2]);
-   }
-
-   /** survive: other players will have killed m before a hit we decide on now reaches the server. */
-   static boolean diesFirst(MobView m, int myX, int myY, Params p) {
-      if (!p.survive || m.lifeMs < 0L) {
-         return false;
-      }
-
-      int[] s = standPoint(m, myX, p.dx);
-      return m.lifeMs < p.landLeadMs + (p.teleport ? 0L : travelMs(myX, myY, s[0], s[1], p.speed));
    }
 
    /**

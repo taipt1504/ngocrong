@@ -730,3 +730,29 @@ khoảng 28–60 k (5–9 đòn một con). Xen kẽ 4 cặp × 150 s, cùng m�
   đều đánh lại nên chết mỗi đoạn, và số đòn trúng giảm một nửa.
 - Sửa (cùng commit với mục này): chỉ chạm trước khi có người khác đánh quái trong khu trong 10 s gần nhất; một mình thì
   giữ mục tiêu tới khi chết như bản cũ. Chưa đo lại; cần một lượt ở khu đông (Vũ trụ 15) để kiểm phần chạm trước.
+
+## 21. Đường đi của một đòn: client tới lúc server chấp nhận (s90 OLD, Vũ trụ 4, 2026-10-26)
+
+Theo lõi Tàn sát (MODS.md mục 0): đánh chết quái rồi mới đổi mục tiêu, giảm mọi trễ cho tới lúc server chấp nhận gói
+đánh. Script: `tools/bench` (scratch `pipe.py`, `real.py`, `miss.py`).
+
+| Đoạn | Số đo | Kết luận |
+|---|---|---|
+| Hai đòn liền trên cùng quái | 531 ms (p10 529, p90 534) | đúng hồi chiêu 500 ms + 30 ms chờ: client không trễ thêm |
+| Hai đòn qua lần đổi mục tiêu | 531 ms (p10 529, p90 535) | đổi mục tiêu không tốn thời gian |
+| Đòn hạ → client thấy quái chết | p50 245 ms, p90 462 ms | luôn trước khi hết hồi chiêu; 0 gói đánh vào quái đã chết |
+| Gửi → exp | p10 54, p50 208, p90 445 ms | server Vũ trụ 4 xử lý chậm và lệch nhiều |
+| Gói đánh được trả exp | 761 / 1 105 (68 %) | phần mất lớn nhất |
+
+Gói không được trả exp (344):
+
+- **235: server từ chối vì tới sớm.** Ngay sau đó server gửi `UPDATE_COOLDOWN` (Controller) kèm thời gian hồi chiêu
+  còn lại. Lệch xảy ra khi đòn trước bị server xử lý trễ: gửi đòn sau < 150 ms sau khi thấy đòn trước được trả thì chỉ
+  34 % được nhận, ≥ 250 ms thì 66–71 %.
+- **105: quái đã chết trước khi đòn tới** (đệ tử đánh cùng quái, 80–95 k mỗi đòn, gấp ba sát thương của mình).
+- Trước đây trace đếm `UPDATE_COOLDOWN` như một đòn (lastTimeUseThisSkill đổi): sửa, giờ là dòng `CDSYNC left=` và
+  cột `farm.cdsync`. Sát thương của mình giờ lấy từ HP giảm cùng khung với exp (trước đây lẫn đòn của đệ).
+
+Việc tiếp theo (chưa làm): cho đòn sau chờ theo lúc server xử lý đòn trước
+(`max(gửi trước + hồi chiêu + 30, thấy đòn trước được trả + hồi chiêu − khoảng 100)`), dùng `CDSYNC left` để hiệu chỉnh;
+chỉ được chờ lâu hơn client gốc, không bao giờ sớm hơn. Đo xen kẽ trên Vũ trụ 4.

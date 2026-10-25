@@ -22,6 +22,9 @@ with fewer actions and progresses faster.
 6. No in-game mod menu, hotkeys or chat commands: every feature is a manager key (`ModCatalog` + hook `ModControl`) or
    a manager action (`act`, `nro.hook.control.Actions`). When a hook engine replaces an old mod feature, delete the
    old class, its fields and its manager key instead of keeping both.
+7. Tàn sát core (user, 2026-10-26): kill the mob before changing target (never "touch once and move on"); cut every
+   client delay between deciding a hit and the server accepting the attack packet; drop a dead mob at once (no
+   attack packet at it); stand where the next target is quickest to reach.
 
 ## Where code goes
 
