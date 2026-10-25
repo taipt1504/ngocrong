@@ -16,7 +16,6 @@ import nro.gfx.mGraphics;
 import nro.map.Position;
 import nro.map.TileMap;
 import nro.map.Waypoint;
-import nro.mod.ChatCommandMenu;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoUpPotential;
 import nro.mod.auto.CustomBackground;
@@ -792,7 +791,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
 
    public final void keyPressed(int keyCode) {
       lastTimePress = System.currentTimeMillis();
-      if (!ChatCommandMenu.keyPress(keyCode)) {
+      {
          if (keyCode >= 48 && keyCode <= 57
             || keyCode >= 65 && keyCode <= 122
             || keyCode == 10

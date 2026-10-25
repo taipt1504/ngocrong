@@ -37,8 +37,6 @@ import nro.map.Teleport;
 import nro.map.TileMap;
 import nro.map.Waypoint;
 import nro.mod.ModInfoOverlay;
-import nro.mod.ModSettingInput;
-import nro.mod.TaiptMenu;
 import nro.mod.TaiptMod;
 import nro.mod.auto.BossNotify;
 import nro.mod.auto.HideObjects;
@@ -1278,7 +1276,7 @@ public final class GameScr extends mScreen implements IChatable {
 
    public final void onChatFromMe(String text, String to) {
       ChatTextField.gI().isShow = false;
-      if (!ModSettingInput.handleInput(text)) {
+      {
          if (to.equals(mResources.chat_player)) {
             if (info2.playerID != Char.myCharz().charID) {
                Service.gI().chatPlayer(text, info2.playerID);
@@ -2832,7 +2830,14 @@ public final class GameScr extends mScreen implements IChatable {
 
    public final void updateKey() {
       if (!Controller.isStopReadMessage && !Char.myCharz().isTeleport && !Char.myCharz().isSkillSpecial) {
-         TaiptMenu.gI().update();
+         if (ModInfoOverlay.showCharsInMap) {
+            ModInfoOverlay.updateCharListTouch();
+         }
+
+         if (ModInfoOverlay.showBossNotice) {
+            BossNotify.updateTouch();
+         }
+
          if (!InfoDlg.isLock) {
             label1129:
             if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && !this.isNotPaintTouchControl()) {
@@ -3664,11 +3669,9 @@ public final class GameScr extends mScreen implements IChatable {
                                  this.doSelectSkill(keySkill[9], true);
                               }
                            } else if (GameCanvas.keyAsciiPress != 50 && GameCanvas.keyAsciiPress != 53) {
-                              ModSettingInput.resetChatField();
                               ChatTextField.gI().startChat(GameCanvas.keyAsciiPress, this, "");
                            }
                         } else if (!GameCanvas.isMoveNumberPad) {
-                           ModSettingInput.resetChatField();
                            ChatTextField.gI().startChat(GameCanvas.keyAsciiPress, this, "");
                         } else if (GameCanvas.keyAsciiPress == 55) {
                            if (keySkill[0] != null) {
@@ -4027,7 +4030,6 @@ public final class GameScr extends mScreen implements IChatable {
    }
 
    public final void onCancelChat() {
-      ModSettingInput.closeIfModInput();
    }
 
    public void doFire(boolean isFireByShortCut, boolean skipWaypoint) {

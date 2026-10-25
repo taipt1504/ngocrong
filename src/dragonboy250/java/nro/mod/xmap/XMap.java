@@ -5,7 +5,6 @@ import java.util.Hashtable;
 import java.util.Vector;
 import nro.GameCanvas;
 import nro.map.TileMap;
-import nro.mod.TaiptMenu;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Item;
@@ -15,7 +14,7 @@ import nro.screen.GameScr;
 import nro.ui.Command;
 import nro.ui.IActionListener;
 
-public class XMap implements IActionListener {
+public class XMap {
    public static Hashtable mapLinks = new Hashtable();
    public static Hashtable planetMaps = new Hashtable();
    public static int[] unusedArr1 = new int[2];
@@ -154,27 +153,6 @@ public class XMap implements IActionListener {
       }
    }
 
-   public void showPlanetMenu() {
-      GameCanvas.panel.vPlayerMenu.removeAllElements();
-      GameCanvas.panel.vPlayerMenu.addElement(new Command("< Quay lại", TaiptMenu.gI(), 51, null));
-      String[] astring = new String[]{"Trái đất", "Namếc", "Xayda", "Bang hội", "Fide", "Yardart", "Tương lai", "Cold", "Ngũ Hành Sơn", "Potaufeu"};
-
-      for (int i = 0; i < astring.length; i++) {
-         String s = astring[i];
-         if (planetMaps.containsKey(s)) {
-            GameCanvas.panel.vPlayerMenu.addElement(new Command(s, gI(), 1, planetMaps.get(s)));
-         }
-      }
-
-      TaiptMenu.panelTitle = "XMAP - HÀNH TINH";
-      GameCanvas.panel.setTypePlayerMenu((Char)null);
-      GameCanvas.panel.type = 51;
-      GameCanvas.panel.yScroll = 75;
-      GameCanvas.panel.hScroll = GameCanvas.panel.H - (GameCanvas.panel.yScroll + 16);
-      GameCanvas.panel.setTabPlayerMenu();
-      GameCanvas.panel.show();
-   }
-
    public static void addNpcLinkMenus(int fromMapId, int toMapId, int npcId, int[] menuSelects) {
       Integer integer = new Integer(fromMapId);
       if (!mapLinks.containsKey(integer)) {
@@ -182,27 +160,6 @@ public class XMap implements IActionListener {
       }
 
       ((Vector)mapLinks.get(integer)).addElement(new XmapStep(toMapId, npcId, menuSelects));
-   }
-
-   public void showMapMenu(int[] mapIds) {
-      GameCanvas.panel.vPlayerMenu.removeAllElements();
-
-      for (int i = 0; i < mapIds.length; i++) {
-         if ((Char.myCharz().cgender != 0 || mapIds[i] != 22 && mapIds[i] != 23)
-            && (Char.myCharz().cgender != 1 || mapIds[i] != 21 && mapIds[i] != 23)
-            && (Char.myCharz().cgender != 2 || mapIds[i] != 21 && mapIds[i] != 22)) {
-            GameCanvas.panel.vPlayerMenu.addElement(new Command(getMapLabel(mapIds[i]), this, 2, new Integer(mapIds[i])));
-         }
-      }
-
-      GameCanvas.panel.vPlayerMenu.addElement(new Command("< Quay lại", this, 3, null));
-      TaiptMenu.panelTitle = "XMAP - BẢN ĐỒ";
-      GameCanvas.panel.setTypePlayerMenu((Char)null);
-      GameCanvas.panel.type = 51;
-      GameCanvas.panel.yScroll = 75;
-      GameCanvas.panel.hScroll = GameCanvas.panel.H - (GameCanvas.panel.yScroll + 16);
-      GameCanvas.panel.setTabPlayerMenu();
-      GameCanvas.panel.show();
    }
 
    public static int[] findPathSimple(int destMapId, int[] path) {
@@ -251,25 +208,6 @@ public class XMap implements IActionListener {
       }
 
       return aint2;
-   }
-
-   public void showAllPlanetMenu() {
-      GameCanvas.panel.vPlayerMenu.removeAllElements();
-      GameCanvas.panel.vPlayerMenu.addElement(new Command("< Quay lại", TaiptMenu.gI(), 51, null));
-      Enumeration enumeration = planetMaps.keys();
-
-      while (enumeration.hasMoreElements()) {
-         String s = (String)enumeration.nextElement();
-         GameCanvas.panel.vPlayerMenu.addElement(new Command(s, gI(), 1, planetMaps.get(s)));
-      }
-
-      TaiptMenu.panelTitle = "XMAP - HÀNH TINH";
-      GameCanvas.panel.setTypePlayerMenu((Char)null);
-      GameCanvas.panel.type = 51;
-      GameCanvas.panel.yScroll = 75;
-      GameCanvas.panel.hScroll = GameCanvas.panel.H - (GameCanvas.panel.yScroll + 16);
-      GameCanvas.panel.setTabPlayerMenu();
-      GameCanvas.panel.show();
    }
 
    public static XMap gI() {
@@ -540,19 +478,4 @@ public class XMap implements IActionListener {
       return false;
    }
 
-   public void perform(int idAction, Object p) {
-      switch (idAction) {
-         case 1:
-            this.showMapMenu((int[])p);
-            break;
-         case 2:
-            isRunning = true;
-            targetMapId = (Integer)p;
-            GameScr.info1.addInfo("Đang đến: " + TileMap.mapNames[targetMapId], 0);
-            GameCanvas.panel.hide();
-            break;
-         case 3:
-            this.showPlanetMenu();
-      }
-   }
 }

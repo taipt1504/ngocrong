@@ -14,8 +14,6 @@ import nro.gfx.SoundMn;
 import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.map.TileMap;
-import nro.mod.ModSettingInput;
-import nro.mod.TaiptMenu;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.AutoTanSat;
@@ -974,25 +972,13 @@ public final class Panel implements IActionListener, IChatable {
          int i1 = this.ITEM_HEIGHT - 1;
          if (k - this.cmy <= this.yScroll + this.hScroll && k - this.cmy >= this.yScroll - this.ITEM_HEIGHT) {
             Command command = (Command)this.vPlayerMenu.elementAt(i);
-            if (TaiptMenu.panelTitle.equals("HƯỚNG DẪN") && command.idAction == -1111) {
-               int j1 = command.caption.indexOf(":");
-               if (j1 != -1) {
-                  String s = command.caption.substring(0, j1 + 1);
-                  String s1 = command.caption.substring(j1 + 1);
-                  mFont.tahoma_7b_red.drawString(g, s, this.xScroll + 5, k + 2, 0);
-                  mFont.tahoma_7b_dark.drawString(g, s1, this.xScroll + 5 + mFont.tahoma_7b_yellow.getWidth(s), k + 2, 0);
-               } else {
-                  mFont.tahoma_7b_dark.drawString(g, command.caption, this.xScroll + 5, k + 2, 0);
-               }
+            g.setColor(i == this.selected ? 16383818 : 15196114);
+            g._fillRect(j, k, l, i1);
+            if (command.caption2.equals("")) {
+               mFont.tahoma_7b_dark.drawString(g, command.caption, this.xScroll + this.wScroll / 2, k + 6, 2);
             } else {
-               g.setColor(i == this.selected ? 16383818 : 15196114);
-               g._fillRect(j, k, l, i1);
-               if (command.caption2.equals("")) {
-                  mFont.tahoma_7b_dark.drawString(g, command.caption, this.xScroll + this.wScroll / 2, k + 6, 2);
-               } else {
-                  mFont.tahoma_7b_dark.drawString(g, command.caption, this.xScroll + this.wScroll / 2, k + 1, 2);
-                  mFont.tahoma_7b_dark.drawString(g, command.caption2, this.xScroll + this.wScroll / 2, k + 11, 2);
-               }
+               mFont.tahoma_7b_dark.drawString(g, command.caption, this.xScroll + this.wScroll / 2, k + 1, 2);
+               mFont.tahoma_7b_dark.drawString(g, command.caption2, this.xScroll + this.wScroll / 2, k + 11, 2);
             }
          }
       }
@@ -2013,7 +1999,7 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    public final void onChatFromMe(String text, String to) {
-      if (!ModSettingInput.handleInput(text)) {
+      {
          if (this.chatTField.tfChat.getText() == null || this.chatTField.tfChat.getText().equals("") || text.equals("") || text == null) {
             this.chatTField.isShow = false;
          } else if (this.chatTField.strChat.equals(mResources.inputClanName)) {
@@ -5221,35 +5207,7 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    public final void perform(int idAction, Object p) {
-      if (idAction == 31001) {
-         Item.addToPickList(String.valueOf(((Item)p).template.id));
-         GameScr.info1.addInfo("Đã thêm vào danh sách nhặt", 0);
-      } else if (idAction == 31002) {
-         Item.removeFromPickList(String.valueOf(((Item)p).template.id));
-         GameScr.info1.addInfo("Đã xoá khỏi danh sách nhặt", 0);
-      } else if (idAction == 31003) {
-         Item.addToNoPickList(String.valueOf(((Item)p).template.id));
-         GameScr.info1.addInfo("Đã thêm vào danh sách không nhặt", 0);
-      } else if (idAction == 31004) {
-         Item.removeFromNoPickList(String.valueOf(((Item)p).template.id));
-         GameScr.info1.addInfo("Đã xoá khỏi danh sách không nhặt", 0);
-      } else if (idAction == 20001) {
-         AutoTanSat.applyPendingSkills();
-         Skill skill = (Skill)p;
-         if (AutoTanSat.autoSkills.contains(skill)) {
-            for (int k = 0; k < AutoTanSat.autoSkills.size(); k++) {
-               if (AutoTanSat.autoSkills.elementAt(k) == skill) {
-                  AutoTanSat.autoSkills.setElementAt(null, k);
-               }
-            }
-
-            GameScr.info1.addInfo("Đã xóa " + skill.template.name + " khỏi danh sách auto", 0);
-            AutoTanSat.saveAutoSkills();
-         } else {
-            ModSettingInput.openInput(ModSettingInput.strSkillPriority, "Nhập thứ tự (1-10):", 1);
-            ChatTextField.gI().to = String.valueOf(skill.template.id);
-         }
-      } else if (idAction == 9999) {
+      if (idAction == 9999) {
          Service.gI().sendThachDau(((TopInfo)p).pId);
       } else if (idAction == 170391) {
          Rms.clearAll();
@@ -8152,7 +8110,6 @@ public final class Panel implements IActionListener, IChatable {
       g.setColor(0);
       g.fillRect(1, 51, this.W - 2, 1);
       g.fillRect(1, 74, this.W - 2, 1);
-      mFont.tahoma_7b_dark.drawString(g, TaiptMenu.panelTitle, this.W / 2, 58, 2);
    }
 
    public void paintFriend(mGraphics g) {
@@ -8984,7 +8941,6 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    public final void onCancelChat() {
-      ModSettingInput.closeIfModInput();
       this.chatTField.tfChat.setIputType(0);
    }
 
