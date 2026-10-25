@@ -557,6 +557,9 @@ public final class FarmEngine {
       p.centerX = TaiptMod.tanSatCenterX;
       p.centerY = TaiptMod.tanSatCenterY;
       p.teleport = teleporting();
+      // tag first, built in: the first paid hit of a spawn is worth about 48 k, a hit on what others left about 10 k
+      // (tansat-audit.md 1.1, 1.2); with no untagged mob alive the current one is finished
+      p.tagMode = true;
       // our hit reaches the server after the cast animation (game speed) and the round trip, both measured
       p.landLeadMs = leadMs() + (teleporting() ? Math.max(0L, TELE_GAP_MS - (System.currentTimeMillis() - lastTeleport)) : 0L);
       return p;
