@@ -670,3 +670,47 @@ Một lần đăng nhập, khu 14 (Đảo Balê, Vũ trụ 15), `farmhop=0`, 3 �
 
 - Từng đoạn dao động nhiều (608 k tới 1 790 k), nhưng 0 ms thấp nhất ở 2 trong 3 đoạn và có nhiều đòn phí hơn: hợp với giả thuyết server bỏ đòn tới sớm quá dung sai.
 - 60 ms không hơn 30 ms. Giữ `QUICK_MARGIN_MS` = 30.
+
+## 19. Strategy mix: số liệu từ trace s86 + s87, và việc nên làm tiếp (2026-10-25)
+
+Dữ liệu: trace của s86 và s87 (khu 14 và 11, Đảo Balê, Vũ trụ 15), khoảng 2 400 lần hồi sinh, 2 500 đòn ra, 1 400 lần
+server trả exp. Script: `tools/bench/spawnpts.py`, `firewin.py`, `expperhit.py`, `respawn.py` (chạy trên file log của
+`runbench.sh`).
+
+### 19.1 Số đo
+
+| Việc | Số đo | Kết luận |
+|---|---|---|
+| Vị trí quái | 7–8 điểm sinh, cách nhau 103–300 px; trong 100 px quanh một điểm chỉ có 1 điểm sinh khác (tối đa 2 ở 150 px) | không có "điểm đứng phủ nhiều chỗ sinh" cho skill cận chiến |
+| Exp mỗi đòn | thân đòn có sát thương ≥ 150 k: trung vị 46–48 k bất kể sát thương (250 k hay 150 k); sát thương 60 k → 16 k; 20 k → 7 k | exp mỗi đòn bão hoà ở khoảng 48 k, chỉ đòn lên quái còn ít máu mới ít |
+| Đòn thưởng | 9 % số đòn trả 200–250 k (gấp 5), chiếm 34 % tổng exp; xảy ra đều với mọi quái, mọi mức máu, đòn đầu hay sau | giống thưởng ngẫu nhiên theo đòn, không điều khiển được; tổng exp tỉ lệ số đòn trúng |
+| Giá trị một lần hồi sinh | đòn đầu ≈ 48 k, đòn sau khi quái còn 12 % máu ≈ 10 k | thắng đòn đầu là phần chính |
+| Đòn trúng theo tuổi quái lúc ra đòn | quái mới (< 50 ms): 62 % và 76 % (hai khu); 150–400 ms: 17–41 % | phản ứng ngay vẫn là việc quyết định |
+| Hồi sinh | chết → sống lại: trung vị 5,6 s, độ lệch khoảng 0,4 s (50 % ở 5,3–5,9 s), không theo nhịp 1 s hay 5 s | không đoán được giờ sống lại tới vài chục ms; số 430–1 070 ms ở mục 12 là bề rộng dao động, không phải thời gian |
+| Nhịp ra đòn | giữa hai đòn: p10 375 ms (hồi chiêu), trung vị 378–863 ms | khu ít người: slot đòn không thiếu (58 đòn/phút trên 159 chỗ), quái mới là chỗ nghẽn |
+| Gửi → exp | cụm nhọn ở 50–60 ms và 100–110 ms (137 và 276 trong 1 400), cách nhau khoảng 50 ms | server xử lý đòn theo nhịp khoảng 50 ms; đòn tới sau mốc nhịp bị xử lý ở nhịp sau, chậm thêm 50 ms |
+| Thua cuộc đua | 62 % số lần hồi sinh trúng ở khu ít người; phần còn lại thua người có độ trễ thấp hơn | không còn gì để chọn lịch: mọi đòn mới đều đã gửi sau 4–5 ms |
+
+### 19.2 Việc bỏ
+
+- **Đứng ở điểm phủ nhiều chỗ sinh:** không có điểm như vậy (trên). Dịch chuyển và ra đòn đi chung một lượt (TELE và FIRE
+  cách nhau 3 ms), đứng sẵn không làm đòn tới sớm hơn.
+- **Đứng cách quái rảnh hơn 100 px:** `deaths` = 0 trong s86 và s87; nhân vật có hút máu. Là việc của `farmrest`
+  (setting), không phải của thuật toán.
+- **Nhiều slot cùng khu:** exp tính cho từng tài khoản, hai slot chia nhau quái. Chỉ nên đảm bảo hai slot của mình
+  không vào cùng một khu (kiểm `ZoneKeeper`).
+- **Bắn đoán trước giờ hồi sinh:** độ lệch 0,4 s, cái giá là cả một hồi chiêu 378 ms cho mỗi phát; không đáng.
+- **Chọn khu theo giờ:** đoạn của cùng một nhóm, cùng giờ dao động 4–5 lần (249 k → 1 358 k); số người trong khu 2–4 ở
+  mọi giờ từ 22:00 đến 07:00. Khu quyết định, giờ không. `farmhop` theo trần đo được đã làm việc này.
+
+### 19.3 Còn lại, theo thứ tự đáng làm
+
+1. **Nhịp 50 ms của server:** nếu đúng, thêm hoặc bớt 10–20 ms độ trễ có thể chuyển nhiều đòn từ cụm 100 ms về cụm 50 ms,
+   tức tới trước người khác một nhịp. Thử: (a) đo tỉ lệ cụm 50 ms theo kiểu kết nối (Wi-Fi, mạng dây, VPS gần server) bằng
+   `firewin.py`/bench; (b) thêm vào trace thời điểm gói tới từng nhịp. Là việc ngoài mã client (đường truyền), cần bạn quyết.
+2. **Skill tầm xa không cần dịch chuyển:** bớt một gói move trước mỗi đòn và nhẹ tay hơn với server; chưa đo được vì chưa
+   biết `dx`, `dy` của skill 17 và của các skill khác. Thêm `reach=dx,dy` vào dòng `FIRE`, rồi đo.
+3. **Khu đông (trần < 85 %):** chọn khu theo `trúng/phút` đo được sau mỗi 60 s đã có; thêm nhớ trần từng khu qua các lần
+   đăng nhập (trí nhớ 10 phút hiện chỉ trong một phiên).
+4. **Sửa tài liệu cũ:** mục 12 và `tansat-v3-design.md` mục 2.1 ghi thời gian hồi sinh 430–1 070 ms; đúng là độ lệch của
+   thời gian hồi sinh trung vị 5,6 s.
