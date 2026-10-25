@@ -111,6 +111,8 @@ public final class FarmEngine {
    private static boolean teleInZone;
    private static boolean decideNow;
    private static boolean resting;
+   /** Setting farmrest: stop and stand away from the mobs at low HP. Off: keep fighting (life steal heals). */
+   private static boolean restLowHp;
    private static long lowSince = -1L;
    /** The skill last cast directly (freeze, buffs, charges), when, and skill template id -> blocked until (ms). */
    private static Skill pendingCast;
@@ -350,7 +352,7 @@ public final class FarmEngine {
       // 74 % HP and stood idle half of the time (lượt 77, no beans left)
       boolean deadly = me.cHP <= lost + me.cHPFull / 10L;
       // no bean setting or no bean: the natural regeneration is slow, so resume earlier; "deadly" rests again if needed
-      resting = hpPct < (heals ? RESUME_PCT : RESUME_NO_BEAN_PCT) && (resting || (hpPct < REST_PCT || deadly) && noHeal);
+      resting = restLowHp && hpPct < (heals ? RESUME_PCT : RESUME_NO_BEAN_PCT) && (resting || (hpPct < REST_PCT || deadly) && noHeal);
       if (resting) {
          rest(me, now, hpPct);
          return;
@@ -1214,15 +1216,16 @@ public final class FarmEngine {
    }
 
    /**
-    * The settings of Tàn sát: on, zone hop, which mobs, super mobs, skills. Everything else (teleport under TDLT,
+    * The settings of Tàn sát: on, zone hop, rest at low HP, which mobs, super mobs, skills. Everything else (teleport under TDLT,
     * quick attacks, reacting to respawns, standing on the next spawn, fighting for contested mobs) is how the engine
     * always plays (docs/control-manager/MODS.md, nguyên tắc mod). Freezing mobs is the separate dbq.
     */
-   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};
+   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmrest", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
       if (key.equals("farmhop")) return Values.bool(hopZone);
+      if (key.equals("farmrest")) return Values.bool(restLowHp);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
       return Values.bool(enabled);
@@ -1243,6 +1246,8 @@ public final class FarmEngine {
       boolean on = Values.on(value);
       if (key.equals("farmhop")) {
          hopZone = on;
+      } else if (key.equals("farmrest")) {
+         restLowHp = on;
       } else if (key.equals("farmsuper")) {
          attackSuper = on;
       } else {

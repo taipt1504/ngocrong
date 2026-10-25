@@ -31,7 +31,7 @@ Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối �
 5. **Đo theo kết quả người chơi muốn.** Với Tàn sát là đánh được nhiều quái nhất và nhận nhiều tiềm năng nhất. Mọi thay
    đổi phải có số đo (benchmark xen kẽ cùng khu, `farm-strategy.md`).
 
-Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `farmhop` (tự đổi khu), `farmmobs` (chọn quái),
+Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `farmhop` (tự đổi khu), `farmrest` (nghỉ khi máu thấp, mặc định tắt), `farmmobs` (chọn quái),
 `farmsuper` (siêu quái), `dbq` (đóng băng quái), `farmskill0..2` (skill theo hành tinh), `kts` (bán kính).
 
 ## 1. Mục tiêu

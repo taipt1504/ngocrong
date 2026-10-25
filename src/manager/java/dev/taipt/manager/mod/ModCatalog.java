@@ -200,6 +200,9 @@ public final class ModCatalog {
         l.add(bool("farmhop", "Đánh quái", "Tàn sát v2: tự đổi khu", Tier.SAFE, false,
             "Đổi khu khi hết quái sống 45 s, khi có boss, hoặc khi khu khác đánh được nhiều quái hơn (đo theo tỉ lệ quái "
                 + "sống đủ lâu để đòn của mình tới server). Thử khu mới tối đa 3 phút một lần, mỗi lần một yêu cầu như người chơi"));
+        l.add(bool("farmrest", "Đánh quái", "Tàn sát v2: nghỉ khi máu thấp", Tier.SAFE, false,
+            "Máu dưới 30 % hoặc sắp chết mà không có đậu hồi: ngừng đánh, đứng xa quái tới khi máu lên lại (50 % khi "
+                + "không có đậu, 80 % khi có). Tắt: cứ đánh tiếp, hợp nhân vật có hút máu. Ăn đậu là setting riêng"));
         l.add(bool("farm", "Đánh quái", "Tàn sát v2", Tier.SAFE, false,
             "Đánh quái tới khi chết, ra đòn nhanh nhất có thể để gây nhiều sát thương nhất. Có TDLT thì dịch chuyển tới quái "
                 + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình; tắt Tàn sát cũ, "
@@ -279,7 +282,7 @@ public final class ModCatalog {
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
-            "farm", "farmhop", "farmmobs", "farmsuper", "dbq", "farmskill0", "farmskill1", "farmskill2", "kts"),
+            "farm", "farmhop", "farmrest", "farmmobs", "farmsuper", "dbq", "farmskill0", "farmskill1", "farmskill2", "kts"),
         new Component("oldfarm", "Đánh quái", "Tàn sát (bản mod)", "ts",
             "Tàn sát cũ của mod; danh sách skill để trong game.", "ts", "ats", "ttnl"),
         new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",
