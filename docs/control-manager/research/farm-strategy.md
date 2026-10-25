@@ -756,3 +756,20 @@ Gói không được trả exp (344):
 Việc tiếp theo (chưa làm): cho đòn sau chờ theo lúc server xử lý đòn trước
 (`max(gửi trước + hồi chiêu + 30, thấy đòn trước được trả + hồi chiêu − khoảng 100)`), dùng `CDSYNC left` để hiệu chỉnh;
 chỉ được chờ lâu hơn client gốc, không bao giờ sớm hơn. Đo xen kẽ trên Vũ trụ 4.
+
+## 22. s91: chờ theo nhịp server (Vũ trụ 4, 2026-10-26)
+
+Một lần đăng nhập, map 93, TDLT, tg 100, skill 4 (hồi chiêu 500 ms), xen kẽ 3 nhóm × 3 đoạn 150 s. Đòn sau chờ thêm tới
+`lúc thấy exp đòn trước + hồi chiêu − X`.
+
+| Nhóm | TN/phút | gói được trả exp | trúng/phút | đòn phí/phút |
+|---|---|---|---|---|
+| M30 (không chờ thêm) | 520 k | 65 % | 74,0 | 39,3 |
+| G250 (X = 250 ms) | 661 k | 80 % | 86,1 | 20,8 |
+| G100 (X = 100 ms) | 722 k | 90 % | 89,8 | 9,8 |
+
+- G100 hơn M30 39 % tiềm năng, ở cả 3 đoạn (650–800 k so với 482–581 k). Chốt X = 100 ms trong code.
+- Gửi ít gói hơn (755 so với 819) mà trúng nhiều hơn: gói tới sớm bị server bỏ làm mất cả một nhịp hồi chiêu.
+- `CDSYNC` (server gửi lại hồi chiêu còn lại) khoảng 90 lần mỗi nhóm, như nhau: không chỉ đi sau gói bị từ chối như mục
+  21 đoán. Phần mất do quái chết trước (đệ đánh cùng) vẫn còn.
+- Còn thử: X = 50 và 0 ms.

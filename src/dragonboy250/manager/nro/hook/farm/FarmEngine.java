@@ -76,9 +76,10 @@ public final class FarmEngine {
     * Vũ trụ 4 it handles them 54-445 ms after the send (s90). An attack sent less than 150 ms after the previous one's
     * exp showed up was taken 34 % of the time, 250 ms or more 66-71 % (farm-strategy.md section 21). So the next attack
     * also waits until coolDown - PACE_EARLY_MS after the previous one's exp was seen. Only ever later than the stock
-    * client, never sooner.
+    * client, never sooner. s91 (Vũ trụ 4, 3 × 150 s each): 100 ms took 90 % of the attacks and 722 k TN a minute,
+    * 250 ms 80 % and 661 k, none 65 % and 520 k.
     */
-   private static long PACE_EARLY_MS = 250L;
+   private static final long PACE_EARLY_MS = 100L;
    /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    /**
@@ -463,7 +464,7 @@ public final class FarmEngine {
       if (quick() && inReach(me, mob)) {
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
-         long paced = PACE_EARLY_MS >= 0L && landFor == lastQuickSend ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
+         long paced = landFor == lastQuickSend ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
          if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS || now < paced) {
             state = "cd:" + id;
             decideNow = true; // fire on the frame the cooldown ends
