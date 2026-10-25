@@ -6,6 +6,7 @@ W=$1; H=$2; ST=$3; B=$4
 REPO=${0:A:h:h:h}
 cd $REPO
 # one run per work folder: two drivers on one account log each other out
+[ -f $W/$H/.microemulator/manager/profiles.properties ] || { echo "no mod groups in $W/$H: run mkbench.py first"; exit 1; }
 mkdir $W/.lock 2>/dev/null || { echo "already running in $W (remove $W/.lock if not)"; exit 1; }
 trap 'rm -rf $W/.lock' EXIT
 mkdir -p $W/driver
