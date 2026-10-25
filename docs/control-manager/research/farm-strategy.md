@@ -773,3 +773,17 @@ Một lần đăng nhập, map 93, TDLT, tg 100, skill 4 (hồi chiêu 500 ms), 
 - `CDSYNC` (server gửi lại hồi chiêu còn lại) khoảng 90 lần mỗi nhóm, như nhau: không chỉ đi sau gói bị từ chối như mục
   21 đoán. Phần mất do quái chết trước (đệ đánh cùng) vẫn còn.
 - Còn thử: X = 50 và 0 ms.
+
+## 23. s92: X = 100, 50, 0 ms (Vũ trụ 4, 2026-10-26)
+
+Cùng điều kiện mục 22, 3 nhóm × 3 đoạn 150 s.
+
+| Nhóm | TN/phút | gói được trả exp | trúng/phút | đòn phí/phút | lần hạ quái/phút |
+|---|---|---|---|---|---|
+| G100 | 731 k | 89 % | 89,0 | 10,6 | 23,7 |
+| G50 | 726 k | 93 % | 90,9 | 7,8 | 28,2 |
+| G0 | 710 k | 94 % | 91,6 | 5,1 | 30,2 |
+
+- Tiềm năng như nhau trong mức nhiễu (từng đoạn 553–954 k ở mọi nhóm). Số đòn trúng và lần hạ quái tăng nhẹ khi X
+  nhỏ, đòn phí giảm. Đã tới ngưỡng: giữ X = 100 ms trong code.
+- Trần lý thuyết với hồi chiêu 500 ms là 113 đòn/phút; còn khoảng 20 % là thời gian chờ server và quái do đệ hạ trước.
