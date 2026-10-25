@@ -10,7 +10,6 @@ import nro.gfx.SoundMn;
 import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.map.TileMap;
-import nro.mod.auto.AutoCrackBallTask;
 import nro.model.BallInfo;
 import nro.model.Char;
 import nro.net.Service;
@@ -243,13 +242,6 @@ public final class CrackBallScr extends mScreen implements IActionListener {
             }
          }
 
-         if (isAutoCrackBall) {
-            g.drawImage(GameScr.imgSkill2, (xSkill[0] + xSkill[1]) / 2, ySkill, 0);
-         } else {
-            g.drawImage(GameScr.imgSkill, (xSkill[0] + xSkill[1]) / 2, ySkill, 0);
-         }
-
-         SmallImage.drawSmallImage(g, 4387, (xSkill[0] + xSkill[1]) / 2 + 14, ySkill + 14, 0, StaticObj.VCENTER_HCENTER);
       } catch (Exception exception) {
          System.out.println("-paint--null: " + exception.toString());
       }
@@ -478,13 +470,7 @@ public final class CrackBallScr extends mScreen implements IActionListener {
 
    public void doClickSkill(int index) {
       this.indexSkillSelect = index;
-      if (this.indexSkillSelect == 2) {
-         if (isAutoCrackBall = !isAutoCrackBall) {
-            new Thread(new AutoCrackBallTask(this)).start();
-         } else {
-            isStopAutoCrack = true;
-         }
-      } else if (index == 0) {
+      if (index == 0) {
          if (this.step < 2) {
             if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                this.step = 2;

@@ -15,7 +15,6 @@ import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.PetHelper;
 import nro.model.Archivement;
 import nro.model.Char;
@@ -420,13 +419,6 @@ public final class Panel implements IActionListener, IChatable {
                this.pointerDownFirstX = GameCanvas.py;
                this.pointerIsDowning = true;
                this.selected = (this.cmtoY + GameCanvas.py - this.yScroll) / this.ITEM_HEIGHT;
-               if (this.type == 3 && this.selected >= 0 && this.selected < this.currentListLength && GameCanvas.px >= this.xScroll + this.wScroll - 45) {
-                  AutoJoinZone.toggle(this.selected);
-                  this.selected = -1;
-                  this.pointerDownFirstX = -1000;
-                  return;
-               }
-
                this.isDownWhenRunning = this.cmRun != 0;
                this.cmRun = 0;
             } else if (this.pointerIsDowning) {
@@ -4830,12 +4822,6 @@ public final class Panel implements IActionListener, IChatable {
                mFont.tahoma_7_grey.drawString(g, GameScr.gI().rankName2[i] + "(Top " + GameScr.gI().rank2[i] + ")", j + l - 2, k + 11, 1);
             }
 
-            boolean flag = AutoJoinZone.isActive && AutoJoinZone.targetZoneId == i;
-            g.setColor(flag ? 16711680 : 16747520);
-            g.fillRect(this.xScroll + this.wScroll - 45, k + 2, 40, 18);
-            g.setColor(flag ? 16777215 : 0);
-            g.drawRect(this.xScroll + this.wScroll - 45, k + 2, 40, 18);
-            mFont.tahoma_7_grey.drawString(g, "Auto", this.xScroll + this.wScroll - 25, k + 5, 2);
          }
       }
 

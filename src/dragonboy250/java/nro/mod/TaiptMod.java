@@ -6,7 +6,6 @@ import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoChat;
 import nro.mod.auto.AutoFlag;
 import nro.mod.auto.AutoHealNamek;
-import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
 import nro.mod.auto.AutoSkillExecutor;
@@ -143,7 +142,6 @@ public class TaiptMod {
    public void update() {
       AutoMove.update();
       XMap.update();
-      AutoJoinZone.update();
       KeepTarget.update();
       AutoUseBuffItems.update();
       if (!AutoMove.isMoving

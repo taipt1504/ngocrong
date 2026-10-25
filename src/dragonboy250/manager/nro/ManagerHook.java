@@ -23,7 +23,6 @@ import nro.hook.supply.TdltKeeper;
 import nro.map.TileMap;
 import nro.mod.ModInfoOverlay;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoJoinZone;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.BossZoneScanner;
 import nro.mod.auto.PetHelper;
@@ -290,7 +289,7 @@ public final class ManagerHook {
     */
    public static void periodicRequests() {
       long now = System.currentTimeMillis();
-      if ((BossZoneScanner.isEnabled || AutoJoinZone.isActive) && now - lastZonePoll >= 30000L) {
+      if (BossZoneScanner.isEnabled && now - lastZonePoll >= 30000L) {
          lastZonePoll = now;
          Service.gI().openUIZone();
       }
