@@ -635,7 +635,8 @@ public final class FarmEngine {
          expFireAt = now;
          expFireTarget = mc.mobFocus != null ? mc.mobFocus.mobId : -1;
          if (TRACE) trace(now, "FIRE mob=" + expFireTarget + " skill=" + sk.template.id + " hp="
-            + (mc.mobFocus != null ? mc.mobFocus.hp + "/" + mc.mobFocus.maxHp : "-"));
+            + (mc.mobFocus != null ? mc.mobFocus.hp + "/" + mc.mobFocus.maxHp : "-") + " reach=" + sk.dx + "," + sk.dy
+            + " dist=" + (mc.mobFocus != null ? Math.abs(mc.cx - mc.mobFocus.x) + "," + Math.abs(mc.cy - mc.mobFocus.y) : "-"));
          if (quickSentAt > 0L) {
             // farmquick: the packet left when the skill was stamped, with no cast animation before it
             expFireAt = quickSentAt;
