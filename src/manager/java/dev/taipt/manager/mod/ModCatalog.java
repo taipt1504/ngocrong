@@ -244,6 +244,8 @@ public final class ModCatalog {
             "Có trong túi thì bay bằng nó thay cho đi"))));
         l.add(manager(on(bool("mapcs193", "Auto map", "Capsule thường (193, mất 1 viên mỗi lần bay)", Tier.CONSUMES, false,
             "Chỉ khi không có capsule đặc biệt"))));
+        l.add(manager(on(bool("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", Tier.SAFE, false,
+            "Mặc định bật. Xem ở tab Tài khoản: chọn tài khoản → Xem nhanh → Lịch sử nhặt"))));
         l.add(manager(on(bool("autologin", "Auto login", "Auto login", Tier.SAFE, false,
             "Tự đăng nhập lại khi mất kết nối hoặc server đông. Mặc định bật cho mọi tài khoản"))));
         ALL = Collections.unmodifiableList(l);
@@ -373,8 +375,8 @@ public final class ModCatalog {
         new Component("autologin", "Auto login", "Auto login", "autologin",
             "Tự đăng nhập lại khi mất kết nối; mặc định bật. Về lại map, khu cũ là việc của Go back.", "autologin"),
         new Component("chat", "Auto chat", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
-        todo("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt",
-            "Ghi mọi món nhặt được; xem theo giờ và gộp theo item ở phần xem nhanh của tài khoản")));
+        new Component("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", "pickhist",
+            "Mọi món nhặt được mà server xác nhận, theo giờ và gộp theo item; xem ở tab Tài khoản.", "pickhist")));
 
     public static List<Component> components() {
         return COMPONENTS;

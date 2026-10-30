@@ -126,6 +126,8 @@ public final class SlotController implements LoginTarget {
         /** In game: current map id, and since when the account is in game. */
         int mapId = -1;
         int zone = -1;
+        /** Lịch sử nhặt: the last pick sequence of this game load already written. */
+        final int[] pickSeq = {0};
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         /** Go back: tries so far to get back to the zone held before a drop, and when the last one was sent. */
@@ -792,6 +794,7 @@ public final class SlotController implements LoginTarget {
                         retries.remove(s.account.id);
                     }
                     travelProgress(s, slot);
+                    recordPicks(s, slot);
                 } else if (slot.connected && slot.screen == SlotInfo.Screen.OTHER) {
                     s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
                 } else if (++s.missing >= MISSING_POLLS) {
@@ -1036,6 +1039,33 @@ public final class SlotController implements LoginTarget {
             ManagerLog.info(s.account, "quay lại map " + back + " như trước khi mất kết nối.");
         }
         return back != null && back >= 0;
+    }
+
+    /** Lịch sử nhặt: appends the account's new picks unless its group turned the history off. */
+    private void recordPicks(Session s, SlotInfo slot) {
+        List<dev.taipt.manager.store.PickHistory.Pick> picks =
+            dev.taipt.manager.store.PickHistory.newPicks(slot.picks, s.pickSeq);
+        if (picks.isEmpty() || "0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
+        try {
+            dev.taipt.manager.store.PickHistory.append(pickFile(s.account.id), picks);
+        } catch (IOException e) {
+            ManagerLog.warn(s.account, "không ghi được lịch sử nhặt: " + e);
+        }
+    }
+
+    /** The last snapshot of the account's game, or null when it is not in game (quick view). */
+    public SlotInfo infoOf(String accountId) {
+        Session s = sessions.get(accountId);
+        if (s == null || s.state != AccountSession.State.IN_GAME) return null;
+        for (SlotInfo i : current) {
+            if (i.slotId == s.slotId) return i;
+        }
+        return null;
+    }
+
+    /** The account's pick history file (store.PickHistory). */
+    public Path pickFile(String accountId) {
+        return dev.taipt.manager.store.PickHistory.file(accountDataDir, accountId);
     }
 
     /** Item icons the UI asked for, from the first game in play (a few per poll: each is one RMS read). */

@@ -4534,6 +4534,10 @@ public final class Controller implements IMessageHandler {
                      } else if (s23.length() != 1) {
                         GameScr.info1.addInfo(s23, 0);
                      }
+
+                     if (s23.equals("")) {
+                        nro.ManagerHook.onPick(itemmap3.template.id, short65); // Control Manager: Lịch sử nhặt
+                     }
                      break label4972;
                   }
                }

@@ -43,6 +43,8 @@ public final class SlotInfo {
     public final Map<String, String> mod;
     /** Buff scheduler status per key ("buff.<key>"). */
     public final Map<String, String> buff;
+    /** Quick view: "me.*" (master), "petinfo.*" and "pet.*" (pet) figures, keys as the hook sends them. */
+    public final Map<String, String> stats;
     /** Result of the last mod apply, "key=ok;key=need:..." */
     public final String modResult;
     /** Tàn sát v2 figures ("farm.<key>"): state, kills, kph, picks, respawnMs, dmg. */
@@ -73,6 +75,8 @@ public final class SlotInfo {
     /** In game: the game's item templates "id|type|iconId|name" lines (store.ItemNames), the bag "templateId|qty". */
     public final String items;
     public final String bag;
+    /** In game: the hook's last picks, "seq|ms|templateId|qty|mapId" lines (store.PickHistory). */
+    public final String picks;
     public final String route;
     public final String capsuleMaps;
     public final String gotoState;
@@ -110,7 +114,9 @@ public final class SlotInfo {
         Map<String, String> fm = new HashMap<>();
         Map<String, String> sp = new HashMap<>();
         Map<String, String> bn = new HashMap<>();
+        Map<String, String> st = new HashMap<>();
         for (Map.Entry<String, String> e : s.entrySet()) {
+            if (e.getKey().startsWith("me.") || e.getKey().startsWith("pet")) st.put(e.getKey(), e.getValue());
             if (e.getKey().startsWith("mod.")) m.put(e.getKey().substring(4), e.getValue());
             if (e.getKey().startsWith("buff.")) bf.put(e.getKey().substring(5), e.getValue());
             if (e.getKey().startsWith("farm.")) fm.put(e.getKey().substring(5), e.getValue());
@@ -119,6 +125,7 @@ public final class SlotInfo {
         }
         this.mod = Collections.unmodifiableMap(m);
         this.buff = Collections.unmodifiableMap(bf);
+        this.stats = Collections.unmodifiableMap(st);
         this.farm = Collections.unmodifiableMap(fm);
         this.spend = Collections.unmodifiableMap(sp);
         this.bench = Collections.unmodifiableMap(bn);
@@ -129,6 +136,7 @@ public final class SlotInfo {
         this.maps = str(s.get("maps"));
         this.items = str(s.get("items"));
         this.bag = str(s.get("bag"));
+        this.picks = str(s.get("picks"));
         this.route = str(s.get("travel.route"));
         this.capsuleMaps = str(s.get("travel.capsule"));
         this.gotoState = str(s.get("goto"));

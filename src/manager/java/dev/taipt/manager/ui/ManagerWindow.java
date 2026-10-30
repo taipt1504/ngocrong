@@ -135,6 +135,9 @@ public final class ManagerWindow extends JFrame {
         JButton logout = Theme.tool(new JButton("Thoát", Icons.icon(Icons.LOGOUT, 16)));
         JButton settingsButton = Theme.tool(new JButton(Icons.icon(Icons.SETTINGS, 16)));
         settingsButton.setToolTipText("Cài đặt");
+        JButton quick = Theme.tool(new JButton("Xem nhanh", Icons.icon(Icons.EYE, 16)));
+        quick.setToolTipText("Sư phụ, đệ tử, hành trang và lịch sử nhặt của tài khoản đang chọn");
+        quick.addActionListener(e -> withSelected(this::quickView));
         add.setToolTipText("Thêm tài khoản (" + shortcutName("N") + ")");
         edit.setToolTipText("Sửa tài khoản đang chọn (Enter hoặc nháy đúp)");
         delete.setToolTipText("Xoá tài khoản đang chọn (Delete)");
@@ -187,6 +190,7 @@ public final class ManagerWindow extends JFrame {
         bar.add(add);
         bar.add(edit);
         bar.add(delete);
+        bar.add(quick);
         bar.add(separator());
         bar.add(login);
         bar.add(logout);
@@ -644,6 +648,7 @@ public final class ManagerWindow extends JFrame {
         add(m, "Đăng nhập", () -> loginOne(a));
         add(m, "Thoát", () -> logoutOne(a, true));
         m.addSeparator();
+        add(m, "Xem nhanh (sư phụ, đệ tử, hành trang, lịch sử nhặt)", () -> quickView(a));
         add(m, "Sửa", () -> editAccount(a));
         add(m, "Xoá", () -> deleteAccount(a));
         m.show(table, e.getX(), e.getY());
@@ -911,6 +916,10 @@ public final class ManagerWindow extends JFrame {
                 return (a.label + " " + a.username + " " + a.server).toLowerCase().contains(q);
             }
         });
+    }
+
+    private void quickView(Account a) {
+        new QuickViewDialog(this, slots, a).setVisible(true);
     }
 
     private void withSelected(java.util.function.Consumer<Account> action) {

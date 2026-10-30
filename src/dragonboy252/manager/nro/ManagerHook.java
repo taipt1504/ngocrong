@@ -251,6 +251,23 @@ public final class ManagerHook {
    private static long lastZonePoll;
 
    /** From Char.addInfo (patched by tools/manager/apply_hooks.py): chat bubbles of every char in the map. */
+   /** Quick view figures of the master or the pet (read only). */
+   private static void stats(Hashtable h, String p, Char c) {
+      h.put(p + "name", c.cName != null ? c.cName : "");
+      h.put(p + "power", String.valueOf(c.cPower));
+      h.put(p + "hp", c.cHP + "/" + c.cHPFull);
+      h.put(p + "mp", c.cMP + "/" + c.cMPFull);
+      h.put(p + "dam", String.valueOf(c.cDamFull));
+      h.put(p + "def", String.valueOf(c.cDefull));
+      h.put(p + "crit", String.valueOf(c.cCriticalFull));
+      h.put(p + "stamina", c.cStamina + "/" + c.cMaxStamina);
+   }
+
+   /** Our own pick the server confirmed (Controller ITEMMAP_MYPICK): for the manager's pick history. */
+   public static void onPick(int templateId, int quantity) {
+      nro.hook.item.PickLog.add(templateId, quantity, TileMap.mapID);
+   }
+
    public static void onChat(Char c, String text) {
       PetKeeper.onChat(c, text);
    }
@@ -678,6 +695,17 @@ public final class ManagerHook {
          h.put("maps", mapList());
          h.put("items", ItemCatalog.list());
          h.put("bag", ItemCatalog.bag());
+         h.put("picks", nro.hook.item.PickLog.text());
+         stats(h, "me.", Char.myCharz());
+         h.put("me.tn", String.valueOf(Char.myCharz().cTiemNang));
+         h.put("me.gold", String.valueOf(Char.myCharz().xu));
+         h.put("me.gem", String.valueOf(Char.myCharz().luong));
+         h.put("me.ruby", String.valueOf(Char.myCharz().luongKhoa));
+         h.put("me.gender", String.valueOf(Char.myCharz().cgender));
+         h.put("me.fused", Char.myCharz().isNhapThe ? "1" : "0");
+         if (Char.myCharz().havePet) {
+            stats(h, "petinfo.", Char.myPetz()); // as of the last pet info the game asked for
+         }
          h.put("skillset", FarmEngine.skillset());
          h.put("mobtypes", FarmEngine.mobTypes());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
