@@ -65,7 +65,7 @@ public class Driver {
             case "logout": select(w, s[1]); click(w, "Thoát", false); okDialog(); break;
             case "check": select(w, s[1]); onEdt(() -> { JTable t = table(w); t.setValueAt(true, t.getSelectedRow(), 0); }); break;
             case "loginall": click(w, s.length > 1 ? s[1] : "Đăng nhập tất cả", false); okDialog(); break;
-            case "assign": select(w, s[1]); click(w, "Gán nhóm…", false); pickCombo(s[2]); break;
+            case "assign": assign(w, s[1], s[2]); break;
             case "dumpmods": onEdt(() -> { JTable t = table(w); for (int r = 0; r < t.getRowCount(); r++) System.out.println("[row] " + t.getValueAt(r, 1) + " | " + t.getValueAt(r, 6) + " | " + str(t.getValueAt(r, 8))); }); break;
             case "goto": {
                 Object slots = field(w, "slots");
@@ -212,6 +212,15 @@ public class Driver {
         return null;
     }
 
+    static String labels(Container c) {
+        StringBuilder b = new StringBuilder();
+        for (Component k : c.getComponents()) {
+            if (k instanceof javax.swing.JLabel) b.append(((javax.swing.JLabel) k).getText()).append(' ');
+            else if (k instanceof Container) b.append(labels((Container) k));
+        }
+        return b.toString();
+    }
+
     static String text(Container c) {
         StringBuilder b = new StringBuilder();
         for (Component k : c.getComponents()) {
@@ -276,6 +285,41 @@ public class Driver {
     static String str(Object v) {
         if (v instanceof Object[]) { Object[] a = (Object[]) v; return a[0] + (a.length > 3 ? " {" + a[3] + "}" : ""); }
         return String.valueOf(v);
+    }
+
+    /**
+     * Select the account, open "Gán nhóm…" and pick the group. A poll that refreshes the table between the select and
+     * the click can leave nothing chosen: the window then shows "Tích hoặc chọn tài khoản trước." instead of the
+     * group list. That message is closed and the whole step tried again (at most 5 times).
+     */
+    static void assign(JFrame w, String label, String group) throws Exception {
+        for (int tries = 0; tries < 5; tries++) {
+            select(w, label);
+            click(w, "Gán nhóm…", false);
+            JDialog d = null;
+            for (int i = 0; i < 50 && d == null; i++) {
+                for (Window x : Window.getWindows()) {
+                    if (x instanceof JDialog && x.isShowing()) d = (JDialog) x;
+                }
+                if (d == null) Thread.sleep(100);
+            }
+            if (d == null) throw new IllegalStateException("no dialog");
+            JDialog dd = d;
+            boolean[] done = {false};
+            onEdt(() -> {
+                JComboBox<?> c = combo(dd.getContentPane());
+                if (c != null) {
+                    for (int i = 0; i < c.getItemCount(); i++) if (String.valueOf(c.getItemAt(i)).equals(group)) c.setSelectedIndex(i);
+                    done[0] = true;
+                } else {
+                    System.out.println("[driver] assign: unexpected dialog \"" + dd.getTitle() + "\": " + labels(dd.getContentPane()));
+                }
+                button(dd.getContentPane(), "OK").doClick();
+            });
+            if (done[0]) return;
+            Thread.sleep(1000);
+        }
+        throw new IllegalStateException("assign " + group + " failed 5 times");
     }
 
     static void pickCombo(String text) throws Exception {
