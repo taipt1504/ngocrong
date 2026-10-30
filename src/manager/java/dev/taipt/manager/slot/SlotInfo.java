@@ -70,6 +70,9 @@ public final class SlotInfo {
     public final String mobTypes;
     /** Map names by planet (store.MapNames); the travel route "21>0>*5"; capsule landing ids; goto state. */
     public final String maps;
+    /** In game: the game's item templates "id|type|iconId|name" lines (store.ItemNames), the bag "templateId|qty". */
+    public final String items;
+    public final String bag;
     public final String route;
     public final String capsuleMaps;
     public final String gotoState;
@@ -124,6 +127,8 @@ public final class SlotInfo {
         this.skillset = str(s.get("skillset"));
         this.mobTypes = str(s.get("mobtypes"));
         this.maps = str(s.get("maps"));
+        this.items = str(s.get("items"));
+        this.bag = str(s.get("bag"));
         this.route = str(s.get("travel.route"));
         this.capsuleMaps = str(s.get("travel.capsule"));
         this.gotoState = str(s.get("goto"));

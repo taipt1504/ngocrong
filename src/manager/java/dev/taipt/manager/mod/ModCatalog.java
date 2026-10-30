@@ -135,13 +135,13 @@ public final class ModCatalog {
         l.add(num("beanmax", "Auto đậu thần", "Ăn tối đa N đậu mỗi giờ", 0, 360, "60", "", "Game giới hạn 1 hạt / 10 s"));
         l.add(num("donatereserve", "Auto đậu thần", "Cho đậu: giữ lại N đậu trong rương", 0, 999, "10", "", ""));
         l.add(num("donatemax", "Auto đậu thần", "Cho đậu: tối đa mỗi phiên", 0, 500, "20", "", ""));
-        l.add(new Feature("dropids", "Auto nhặt", "Id item cần bỏ", Type.TEXT, 0, 0, "", Tier.SAFE, false, false, "",
+        l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "", Tier.SAFE, false, false, "",
             "Bỏ ngay khi có trong túi, từng món; không bỏ đồ có sao, +N, set, \"không giao dịch\"; không bỏ ở map 21–23"));
         l.add(new Feature("bossnames", "Auto boss", "Tên boss cần auto đánh, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "",
             Tier.SAFE, false, false, "", "Dùng cho tấn công, khoá mục tiêu và thông báo boss"));
-        l.add(new Feature("pickids", "Auto nhặt", "Id item cần nhặt (trống = mọi món)", Type.TEXT, 0, 0, "", Tier.SAFE,
+        l.add(new Feature("pickids", "Auto nhặt", "Item cần nhặt (không chọn = mọi món)", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, false, "", ""));
-        l.add(new Feature("nopickids", "Auto nhặt", "Id item không nhặt", Type.TEXT, 0, 0, "342, 343, 344, 345", Tier.SAFE,
+        l.add(new Feature("nopickids", "Auto nhặt", "Item không nhặt", Type.TEXT, 0, 0, "342, 343, 344, 345", Tier.SAFE,
             false, false, "", ""));
         l.add(choice("atcmode", "Auto chat", "Kênh", "0", "", "0|Chat trong map", "1|Chat thế giới (≥ 5 ngọc)"));
         l.add(new Feature("atctext", "Auto chat", "Nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "", Tier.SAFE,
@@ -329,12 +329,9 @@ public final class ModCatalog {
         todo("bossscan", "Auto boss", "Rà boss",
             "Các tài khoản trong nhóm đứng ở các khu khác nhau; boss xuất hiện ở khu nào thì cả nhóm chuyển qua khu đó"),
         todo("bossskill", "Auto boss", "Skill săn boss", "Skill dùng khi săn boss, theo từng hành tinh"),
-        partial("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "chọn item theo tên và icon",
-            "anhat", "pickids"),
-        partial("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null, "", "chọn item theo tên và icon",
-            "nopickids"),
-        partial("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "chọn item theo tên và icon",
-            "drop", "dropids"),
+        new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "anhat", "pickids"),
+        new Component("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null, "", "nopickids"),
+        new Component("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "drop", "dropids"),
         new Component("bean", "Auto đậu thần", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
             "eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau", "chodau", "donatereserve",
             "donatemax"),

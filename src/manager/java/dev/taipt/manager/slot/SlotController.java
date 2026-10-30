@@ -555,6 +555,7 @@ public final class SlotController implements LoginTarget {
             SkillNames.learn(info.skillset);
             MapNames.learn(info.maps);
             dev.taipt.manager.store.MobNames.learn(info.mobTypes);
+            dev.taipt.manager.store.ItemNames.learn(info.items);
             if (knownServers.addAll(info.servers)) {
                 servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
             }
@@ -562,6 +563,7 @@ public final class SlotController implements LoginTarget {
             infos.add(info);
         }
         current = Collections.unmodifiableList(infos);
+        fetchIcons();
 
         for (Session s : new ArrayList<>(sessions.values())) {
             advance(s, byId.get(s.slotId));
@@ -673,6 +675,7 @@ public final class SlotController implements LoginTarget {
                     s.map = slot.map;
                     s.mapId = slot.mapId;
                     s.inGameSince = now;
+                    dev.taipt.manager.store.ItemIcons.retryAbsent();
                     ManagerLog.ok(s.account, "vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
                         + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
                     sendMods(s);
@@ -953,6 +956,17 @@ public final class SlotController implements LoginTarget {
             ManagerLog.info(s.account, "quay lại map " + back + " như trước khi mất kết nối.");
         }
         return back != null && back >= 0;
+    }
+
+    /** Item icons the UI asked for, from the first game in play (a few per poll: each is one RMS read). */
+    private void fetchIcons() {
+        for (Session s : sessions.values()) {
+            if (s.state != AccountSession.State.IN_GAME) continue;
+            for (int id : dev.taipt.manager.store.ItemIcons.take(40)) {
+                dev.taipt.manager.store.ItemIcons.put(id, link(s.slotId).icon(loaders.get(s.slotId), id));
+            }
+            return;
+        }
     }
 
     /** "Map đích" of Auto map: walk to it on entering the game and when the group is applied. */

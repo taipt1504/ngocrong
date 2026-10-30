@@ -14,6 +14,7 @@ import nro.hook.core.ZoneKeeper;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
 import nro.hook.item.DropQueue;
+import nro.hook.item.ItemCatalog;
 import nro.hook.item.StashTrip;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
@@ -108,6 +109,15 @@ public final class ManagerHook {
     * ticked only after both, the old wholesale clear dropped it too; the game then kept redialing and went to the
     * login screen, where the next attempt waited 60 s for the server list (Vũ trụ 15, 2026-10-24, 13 of 25 attempts).
     */
+   /** An item icon's image for the manager (ItemCatalog.icon); called on the manager's thread, reads RMS only. */
+   public static byte[] icon(int iconId) {
+      try {
+         return ItemCatalog.icon(iconId);
+      } catch (Throwable t) {
+         return null;
+      }
+   }
+
    public static void cancel() {
       synchronized (queue) {
          for (int i = 0; i < queue.size(); i++) {
@@ -665,6 +675,8 @@ public final class ManagerHook {
          Travel.report(h);
          Bench.report(h);
          h.put("maps", mapList());
+         h.put("items", ItemCatalog.list());
+         h.put("bag", ItemCatalog.bag());
          h.put("skillset", FarmEngine.skillset());
          h.put("mobtypes", FarmEngine.mobTypes());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));

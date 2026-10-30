@@ -19,6 +19,7 @@ final class GameLink {
     private Method post;
     private Method cancel;
     private Method setVisible;
+    private Method icon;
 
     /** @return the latest snapshot, or null when the game has not ticked yet or has no hook */
     synchronized Map<String, String> snapshot(ClassLoader cl) {
@@ -78,6 +79,18 @@ final class GameLink {
         }
     }
 
+    /** An item icon's PNG as the game saved it, or null (no such icon, or a game without this hook method). */
+    synchronized byte[] icon(ClassLoader cl, int iconId) {
+        if (!bind(cl) || icon == null) {
+            return null;
+        }
+        try {
+            return (byte[]) icon.invoke(null, iconId);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     private boolean bind(ClassLoader cl) {
         if (cl == null) {
             return false;
@@ -88,12 +101,18 @@ final class GameLink {
             post = null;
             cancel = null;
             setVisible = null;
+            icon = null;
             try {
                 Class<?> c = cl.loadClass("nro.ManagerHook");
                 snapshot = c.getMethod("snapshot");
                 post = c.getMethod("post", String[].class);
                 cancel = c.getMethod("cancel");
                 setVisible = c.getMethod("setVisible", boolean.class);
+                try {
+                    icon = c.getMethod("icon", int.class);
+                } catch (NoSuchMethodException e) {
+                    icon = null; // an older game build: no icons
+                }
             } catch (ReflectiveOperationException | LinkageError e) {
                 ManagerLog.warn("game has no nro.ManagerHook: " + e);
             }

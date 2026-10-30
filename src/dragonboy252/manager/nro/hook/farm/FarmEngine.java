@@ -91,6 +91,9 @@ public final class FarmEngine {
    private static boolean attackSuper;
    /** Move on when this zone has run out of mobs for us (ZoneHop). */
    private static boolean hopZone;
+   /** Auto nhặt lists, when the group sets them: items to pick (empty = all) and items never picked. */
+   private static int[] pickOnly = new int[0];
+   private static int[] pickNever = new int[0];
    /** Full-HP bounds of the mobs to attack, 0 = none (farmhpmin, farmhpmax). */
    private static long hpMin;
    private static long hpMax;
@@ -963,6 +966,7 @@ public final class FarmEngine {
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
          ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
          if ((it.playerId == me.charID || it.playerId == -1) && !pickSkipped.containsKey(new Integer(it.itemMapID))
+            && wanted(it)
             && Math.abs(me.cx - it.x) <= PICK_REACH_PX
             && Math.abs(me.cy - it.y) <= PICK_REACH_PX && !nearWaypoint(it.x, it.y)) {
             pickItemId = it.itemMapID;
@@ -1222,6 +1226,26 @@ public final class FarmEngine {
       }
 
       return "ok";
+   }
+
+   /** Auto nhặt "Item cần auto nhặt" (empty = every item) and "Item auto bỏ qua không nhặt", for our own drops too. */
+   public static void setPickLists(int[] only, int[] never) {
+      if (only != null) pickOnly = only;
+      if (never != null) pickNever = never;
+   }
+
+   private static boolean wanted(ItemMap it) {
+      int id = it.template != null ? it.template.id : -1;
+      for (int i = 0; i < pickNever.length; i++) {
+         if (pickNever[i] == id) return false;
+      }
+
+      if (pickOnly.length == 0) return true;
+      for (int i = 0; i < pickOnly.length; i++) {
+         if (pickOnly[i] == id) return true;
+      }
+
+      return false;
    }
 
    /** Whether the farm engine runs: the other attack features stand back while it does. */

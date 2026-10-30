@@ -44,9 +44,11 @@ final class ModOptions {
       } else if (key.equals("bossnotice")) {
          TaiptMod.filterBossNoticeMode = (byte)(on ? 0 : 1); // the mod's 0 = filter on
       } else if (key.equals("pickids")) {
+         nro.hook.farm.FarmEngine.setPickLists(Values.parseIds(value), null);
          TaiptMod.pickItemIds = ids(value);
          TaiptMod.autoPickMode = (byte)(TaiptMod.pickItemIds.length() > 0 ? 1 : 0); // empty list: every item
       } else if (key.equals("nopickids")) {
+         nro.hook.farm.FarmEngine.setPickLists(null, Values.parseIds(value));
          TaiptMod.ignoreItemIds = ids(value);
       } else if (key.equals("ahsnm")) {
          AutoHealNamek.isEnabled = on;

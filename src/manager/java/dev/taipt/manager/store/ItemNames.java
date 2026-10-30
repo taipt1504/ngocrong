@@ -1,0 +1,121 @@
+package dev.taipt.manager.store;
+
+import java.io.IOException;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import dev.taipt.manager.ManagerLog;
+
+/**
+ * The game's item templates (id, type, icon, name) for the item pickers, Auto item and quick view. A character in game
+ * reports them (snapshot "items" = "id|type|iconId|name" lines, hook.item.ItemCatalog); the last full table is kept in
+ * items.txt, so the pickers work with no account in game.
+ */
+public final class ItemNames {
+    public static final class Item {
+        public final int id;
+        public final int type;
+        public final int icon;
+        public final String name;
+
+        Item(int id, int type, int icon, String name) {
+            this.id = id;
+            this.type = type;
+            this.icon = icon;
+            this.name = name;
+        }
+    }
+
+    private static final Map<Integer, Item> items = new TreeMap<>();
+    private static String lastLearned = "";
+    private static volatile Path file;
+
+    private ItemNames() {
+    }
+
+    public static synchronized void init(Path dir) {
+        file = dir.resolve("items.txt");
+        items.clear();
+        if (Files.isRegularFile(file)) {
+            try {
+                parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                ManagerLog.warn("không đọc được " + file + ": " + e);
+            }
+        }
+    }
+
+    /** From a slot snapshot; any thread. A table equal to the last one is skipped without parsing. */
+    public static void learn(String list) {
+        if (list == null || list.isEmpty()) return;
+        synchronized (ItemNames.class) {
+            if (list.equals(lastLearned)) return;
+            lastLearned = list;
+            if (!parse(list)) return;
+        }
+        Path f = file;
+        if (f == null) return;
+        try {
+            Files.createDirectories(f.getParent());
+            try (Writer w = Files.newBufferedWriter(f, StandardCharsets.UTF_8)) {
+                w.write(list);
+            }
+        } catch (IOException e) {
+            ManagerLog.warn("không lưu được " + f + ": " + e);
+        }
+    }
+
+    /** @return whether something changed */
+    static synchronized boolean parse(String list) {
+        boolean changed = false;
+        for (String line : list.split("\n")) {
+            String[] p = line.split("\\|", 4);
+            if (p.length < 4) continue;
+            try {
+                Item it = new Item(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()),
+                    Integer.parseInt(p[2].trim()), p[3].trim());
+                Item old = items.put(it.id, it);
+                changed |= old == null || !old.name.equals(it.name) || old.icon != it.icon || old.type != it.type;
+            } catch (NumberFormatException ignored) {
+                // a line of another format
+            }
+        }
+        return changed;
+    }
+
+    /** A placeholder for an id the table does not have (typed by hand, or from a newer server). */
+    public static Item unknown(int id) {
+        return new Item(id, -1, -1, "item " + id);
+    }
+
+    public static synchronized Item get(int id) {
+        return items.get(id);
+    }
+
+    public static synchronized List<Item> all() {
+        return Collections.unmodifiableList(new ArrayList<>(items.values()));
+    }
+
+    /** "Ngọc rồng 1 sao (14), ..." for comma separated ids; ids without a known name stay as numbers. */
+    public static synchronized String describe(String ids, String whenEmpty) {
+        StringBuilder b = new StringBuilder();
+        for (String s : ids.split(",")) {
+            if (s.trim().isEmpty()) continue;
+            Item it = null;
+            try {
+                it = items.get(Integer.parseInt(s.trim()));
+            } catch (NumberFormatException ignored) {
+                // shown as is
+            }
+            b.append(b.length() > 0 ? ", " : "").append(it != null ? it.name + " (" + s.trim() + ")" : s.trim());
+        }
+        return b.length() == 0 ? whenEmpty : b.toString();
+    }
+}

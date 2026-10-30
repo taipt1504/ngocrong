@@ -63,7 +63,19 @@ final class FeatureCards extends JPanel implements Scrollable {
         this.onChange = onChange;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S2, Theme.S2));
+        // item icons come from a game after the cards asked for them: show them once a batch is in
+        dev.taipt.manager.store.ItemIcons.addListener(() -> {
+            if (!iconsPending) {
+                iconsPending = true;
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    iconsPending = false;
+                    rebuild();
+                });
+            }
+        });
     }
+
+    private volatile boolean iconsPending;
 
     /** Shows a group's values (the map is edited in place). editable is false when no group is selected. */
     void show(Map<String, String> v, boolean canEdit) {
@@ -271,6 +283,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             control = mobPicker(f, v);
         } else if (f.key.equals("mapgoal")) {
             control = mapPicker(f, v);
+        } else if (f.key.equals("pickids") || f.key.equals("nopickids") || f.key.equals("dropids")) {
+            control = itemPicker(f, v);
         } else switch (f.type) {
             case BOOL: {
                 JCheckBox cb = new JCheckBox(shortLabel(f, c), "1".equals(v));
@@ -412,6 +426,42 @@ final class FeatureCards extends JPanel implements Scrollable {
     }
 
     /** "Xên con cấp 3 (60)  [Chọn quái…]": mob kinds by map (store.MobNames) as checkboxes. */
+    /** An item list (Auto nhặt): the chosen items with their icons, and the picker. */
+    private JComponent itemPicker(ModCatalog.Feature f, String value) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        p.setOpaque(false);
+        String[] ids = value.trim().isEmpty() ? new String[0] : value.split(",");
+        int shown = 0;
+        for (String s : ids) {
+            if (shown == 8) break;
+            try {
+                int id = Integer.parseInt(s.trim());
+                dev.taipt.manager.store.ItemNames.Item it = dev.taipt.manager.store.ItemNames.get(id);
+                JLabel l = new JLabel(it != null ? it.name : "item " + id,
+                    it != null ? ItemPickerDialog.icon(it.icon, 18) : null, JLabel.LEFT);
+                l.setToolTipText("id " + id);
+                p.add(l);
+                shown++;
+            } catch (NumberFormatException ignored) {
+                // skipped
+            }
+        }
+        if (ids.length > shown) p.add(muted("+" + (ids.length - shown)));
+        if (ids.length == 0) p.add(muted(f.key.equals("pickids") ? "mọi món" : "chưa chọn"));
+        JButton pick = new JButton("Chọn item…");
+        pick.addActionListener(e -> {
+            String r = new ItemPickerDialog(javax.swing.SwingUtilities.getWindowAncestor(this), f.label,
+                f.note.isEmpty() ? "Tích các item cần có trong danh sách." : f.note, values.getOrDefault(f.key, f.def))
+                .showDialog();
+            if (r != null) {
+                set(f.key, r);
+                javax.swing.SwingUtilities.invokeLater(this::rebuild);
+            }
+        });
+        p.add(pick);
+        return p;
+    }
+
     /** "Map đích": the chosen map's name, a picker and a way to clear it. */
     private JComponent mapPicker(ModCatalog.Feature f, String value) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
