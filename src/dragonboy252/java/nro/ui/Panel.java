@@ -2165,24 +2165,35 @@ public final class Panel implements IActionListener, IChatable {
     * list's (0 = header, 1.. = items), so every action on an item works as before.
     */
    public void paintInventory(mGraphics g) {
+      Item[] bag = Char.myCharz().arrItemBag;
+      this.paintItemGrid(g, Char.myCharz().arrItemBody, bag, "Hành trang " + used(bag) + "/" + bag.length, 89 - 10);
+   }
+
+   private static int used(Item[] items) {
+      int n = 0;
+      for (int i = 0; i < items.length; i++) {
+         if (items[i] != null) n++;
+      }
+
+      return n;
+   }
+
+   /**
+    * Items as one M x N grid under a fixed header bar at headerY: first (worn items, their own background) then
+    * second. List index 0 is the header, index i the (i - 1)-th cell, as the paged list had them.
+    */
+   private void paintItemGrid(mGraphics g, Item[] aitem, Item[] aitem1, String header, int headerY) {
       this.invGrid = true;
       g.setColor(16711680);
-      Item[] aitem = Char.myCharz().arrItemBody;
-      Item[] aitem1 = Char.myCharz().arrItemBag;
       int count = aitem.length + aitem1.length;
       this.currentListLength = this.invListLength(count);
       this.TAB_W_NEW = this.wScroll;
-      int used = 0;
-      for (int u = 0; u < aitem1.length; u++) {
-         if (aitem1[u] != null) used++;
-      }
-
       int k = this.selected == 0 ? (GameCanvas.gameTick % 10 < 7 ? -1 : 0) : 0;
       g.setColor(16383818);
-      g.fillRect(this.xScroll, k + 89 - 10, this.wScroll - 1, 21);
+      g.fillRect(this.xScroll, k + headerY, this.wScroll - 1, 21);
       g.setColor(13524492);
-      g.fillRect(this.xScroll, k + 89 - 10 + 21 - 3, this.wScroll - 1, 3);
-      mFont.tahoma_7b_dark.drawString(g, "Hành trang " + used + "/" + aitem1.length, this.xScroll + this.wScroll / 2, k + 91 - 10, 2);
+      g.fillRect(this.xScroll, k + headerY + 21 - 3, this.wScroll - 1, 3);
+      mFont.tahoma_7b_dark.drawString(g, header, this.xScroll + this.wScroll / 2, k + headerY + 2, 2);
       g.setClip(this.xScroll, this.yScroll + 21, this.wScroll, this.hScroll - 21);
       g.translate(0, -this.cmy);
       int cols = this.invCols();
@@ -5687,9 +5698,10 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    public void setTabBox() {
-      this.currentListLength = this.checkCurrentListLength(Char.myCharz().arrItemBox.length);
+      int count = Char.myCharz().arrItemBox.length;
+      this.currentListLength = this.invListLength(count);
       this.ITEM_HEIGHT = 24;
-      this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
+      this.cmyLim = this.invContentHeight(count) - this.hScroll;
       if (this.cmyLim < 0) {
          this.cmyLim = 9;
       }
@@ -6613,119 +6625,11 @@ public final class Panel implements IActionListener, IChatable {
       }
    }
 
+   /** The chest as one M x N grid, like the bag (paintItemGrid). */
    public void paintBox(mGraphics g) {
-      g.setColor(16711680);
+      Item[] box = Char.myCharz().arrItemBox;
       g.setClip(this.xScroll, this.yScroll, this.wScroll, this.hScroll);
-      g.translate(0, -this.cmy);
-
-      try {
-         Item[] aitem = Char.myCharz().arrItemBox;
-         this.currentListLength = this.checkCurrentListLength(aitem.length);
-         int i = aitem.length / 20 + (aitem.length % 20 > 0 ? 1 : 0);
-         this.TAB_W_NEW = this.wScroll / i;
-
-         for (int j = 0; j < this.currentListLength; j++) {
-            int k = this.xScroll + 36;
-            int l = this.yScroll + j * this.ITEM_HEIGHT;
-            int i1 = this.wScroll - 36;
-            int j1 = this.ITEM_HEIGHT - 1;
-            int k1 = this.xScroll;
-            int l1 = this.yScroll + j * this.ITEM_HEIGHT;
-            int i2 = this.ITEM_HEIGHT - 1;
-            if (l - this.cmy <= this.yScroll + this.hScroll && l - this.cmy >= this.yScroll - this.ITEM_HEIGHT) {
-               if (j == 0) {
-                  for (int i3 = 0; i3 < i; i3++) {
-                     int j3 = i3 == this.newSelected && this.selected == 0 ? (GameCanvas.gameTick % 10 < 7 ? -1 : 0) : 0;
-                     g.setColor(i3 == this.newSelected ? 16383818 : 15723751);
-                     g.fillRect(this.xScroll + i3 * this.TAB_W_NEW, l + 9 + j3, this.TAB_W_NEW - 1, 14);
-                     mFont.tahoma_7_grey.drawString(g, "" + i3, this.xScroll + i3 * this.TAB_W_NEW + this.TAB_W_NEW / 2, this.yScroll + 11 + j3, 2);
-                  }
-               } else {
-                  g.setColor(j == this.selected ? 16383818 : 15196114);
-                  g.fillRect(k, l, i1, j1);
-                  g.setColor(j == this.selected ? 9541120 : 9993045);
-                  Item item;
-                  if ((item = aitem[getInventorySelectBody(j, this.newSelected)]) != null) {
-                     for (int j2 = 0; j2 < item.itemOption.length; j2++) {
-                        byte b0;
-                        if (item.itemOption[j2].optionTemplate.id == 72
-                           && item.itemOption[j2].param > 0
-                           && getColorItemBg(b0 = getColorItemUpgrade(item.itemOption[j2].param)) != -1) {
-                           int k2 = this.selected;
-                           g.setColor(getColorItemBg(b0));
-                        }
-                     }
-                  }
-
-                  g._fillRect(k1, l1, 34, i2);
-                  if (item != null) {
-                     String s = "";
-                     mFont mfont = mFont.tahoma_7_green2;
-                     if (item.itemOption != null) {
-                        for (int k3 = 0; k3 < item.itemOption.length; k3++) {
-                           if (item.itemOption[k3].optionTemplate.id == 72) {
-                              s = " [+" + item.itemOption[k3].getOptionString() + "]";
-                           }
-
-                           if (item.itemOption[k3].optionTemplate.id == 41) {
-                              if (item.itemOption[k3].param == 1) {
-                                 GetFont(0);
-                              } else if (item.itemOption[k3].param == 2) {
-                                 GetFont(2);
-                              } else if (item.itemOption[k3].param == 3) {
-                                 GetFont(8);
-                              } else if (item.itemOption[k3].param == 4) {
-                                 GetFont(7);
-                              }
-                           }
-                        }
-                     }
-
-                     Item.paintItemIdName(g, item, s, k, l);
-                     String s1 = "";
-                     if (item.itemOption != null) {
-                        if (item.itemOption.length > 0 && item.itemOption[0] != null) {
-                           s1 = s1 + item.itemOption[0].getOptionString();
-                        }
-
-                        mFont mfontx = mFont.tahoma_7_blue;
-                        if (item.compare < 0 && item.template.type != 5) {
-                           mfontx = mFont.tahoma_7_red;
-                        }
-
-                        if (item.itemOption.length > 1) {
-                           for (int l2 = 1; l2 < item.itemOption.length; l2++) {
-                              if (item.itemOption[l2] != null && item.itemOption[l2].optionTemplate.id != 102 && item.itemOption[l2].optionTemplate.id != 107) {
-                                 s1 = s1 + "," + item.itemOption[l2].getOptionString();
-                              }
-                           }
-                        }
-
-                        mfontx.drawString(g, s1, k + 5, l + 11, 0);
-                     }
-
-                     SmallImage.drawSmallImage(g, item.template.iconID, k1 + 17, l1 + i2 / 2, 0, 3);
-                     if (item.itemOption != null) {
-                        for (int l3 = 0; l3 < item.itemOption.length; l3++) {
-                           this.paintOptItem(g, item.itemOption[l3].optionTemplate.id, k1, l1, i2);
-                        }
-
-                        for (int i4 = 0; i4 < item.itemOption.length; i4++) {
-                           paintOptSlotItem(g, item.itemOption[i4].optionTemplate.id, item.itemOption[i4].param, k1, l1, 34, i2);
-                        }
-                     }
-
-                     if (item.quantity > 1) {
-                        mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l1 + i2 - mFont.tahoma_7_yellow.getWidth(), 1);
-                     }
-                  }
-               }
-            }
-         }
-      } catch (Exception exception) {
-      }
-
-      this.paintScrollArrow(g);
+      this.paintItemGrid(g, new Item[0], box, "Rương " + used(box) + "/" + box.length, this.yScroll);
    }
 
    public void setType(int pos) {
@@ -7019,13 +6923,15 @@ public final class Panel implements IActionListener, IChatable {
                myvector.addElement(new Command(mResources.MOVEOUT, this, 2011, this.currItem));
             }
 
-            GameCanvas.menu.startAt(myvector, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
+            GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invCell()
+               : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
             this.addItemDetail(this.currItem);
          } else {
             this.cp = null;
          }
 
-         this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
+         this.cmyLim = (this.invGrid ? this.invContentHeight(this.currentListLength - 1) : this.currentListLength * this.ITEM_HEIGHT)
+            - this.hScroll;
       }
    }
 
