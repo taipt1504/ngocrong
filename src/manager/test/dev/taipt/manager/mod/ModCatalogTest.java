@@ -176,6 +176,17 @@ public class ModCatalogTest {
     }
 
     @Test
+    public void theOldCapsuleSettingMovesIntoTheGroupsOnce() throws Exception {
+        Path dir = tmp.getRoot().toPath().resolve("c");
+        ManagerStore s = new ManagerStore(dir);
+        s.saveProfiles(Arrays.asList(new ModProfile("g1", "A", new LinkedHashMap<>())));
+        java.nio.file.Files.write(dir.resolve("settings.properties"), "capsuleMode=2\ncapsuleSaveHops=3\n".getBytes("UTF-8"));
+        assertEquals("1", s.loadProfiles().get(0).values.get("mapcs193"));
+        assertFalse(new String(java.nio.file.Files.readAllBytes(dir.resolve("settings.properties")), "UTF-8").contains("capsule"));
+        assertEquals("1", new ManagerStore(dir).loadProfiles().get(0).values.get("mapcs193"));
+    }
+
+    @Test
     public void accountProfileIdRoundTrips() throws Exception {
         Path dir = tmp.getRoot().toPath().resolve("m");
         ManagerStore s = new ManagerStore(dir);

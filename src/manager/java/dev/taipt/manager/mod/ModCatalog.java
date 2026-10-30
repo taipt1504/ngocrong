@@ -242,8 +242,8 @@ public final class ModCatalog {
             "Cần ít nhất 2 tài khoản cùng nhóm, cùng map, đang trong game")));
         l.add(manager(on(bool("mapcs194", "Auto map", "Capsule đặc biệt (194, không mất)", Tier.SAFE, false,
             "Có trong túi thì bay bằng nó thay cho đi"))));
-        l.add(manager(on(bool("mapcs193", "Auto map", "Capsule thường (193, mất 1 viên mỗi lần bay)", Tier.CONSUMES, false,
-            "Chỉ khi không có capsule đặc biệt"))));
+        l.add(manager(bool("mapcs193", "Auto map", "Capsule thường (193, mất 1 viên mỗi lần bay)", Tier.CONSUMES, false,
+            "Chỉ khi không có capsule đặc biệt. Mặc định tắt")));
         l.add(manager(on(bool("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", Tier.SAFE, false,
             "Mặc định bật. Xem ở tab Tài khoản: chọn tài khoản → Xem nhanh → Lịch sử nhặt"))));
         l.add(manager(on(bool("autologin", "Auto login", "Auto login", Tier.SAFE, false,

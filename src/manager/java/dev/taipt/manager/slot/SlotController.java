@@ -986,7 +986,7 @@ public final class SlotController implements LoginTarget {
         }
     }
 
-    /** The capsules the account's Auto map group allows (both unless turned off) and its known landing maps. */
+    /** The capsules the account's Auto map group allows (special unless turned off, normal only when turned on). */
     private void sendTravel(Session s) {
         String known = "";
         try {
@@ -997,7 +997,7 @@ public final class SlotController implements LoginTarget {
         }
         s.capsuleSaved = known;
         Map<String, String> v = modValues.apply(s.account.id);
-        int bits = ("0".equals(v.get("mapcs194")) ? 0 : 1) | ("0".equals(v.get("mapcs193")) ? 0 : 2);
+        int bits = ("0".equals(v.get("mapcs194")) ? 0 : 1) | ("1".equals(v.get("mapcs193")) ? 2 : 0);
         link(s.slotId).post(loaders.get(s.slotId), "travel", String.valueOf(bits), known);
     }
 
@@ -1073,7 +1073,12 @@ public final class SlotController implements LoginTarget {
         for (Session s : sessions.values()) {
             if (s.state != AccountSession.State.IN_GAME) continue;
             for (int id : dev.taipt.manager.store.ItemIcons.take(40)) {
-                dev.taipt.manager.store.ItemIcons.put(id, link(s.slotId).icon(loaders.get(s.slotId), id));
+                byte[] b = link(s.slotId).icon(loaders.get(s.slotId), id);
+                if (b == null) {
+                    dev.taipt.manager.store.ItemIcons.again(id); // queued in the game, read on its thread
+                } else {
+                    dev.taipt.manager.store.ItemIcons.put(id, b.length > 0 ? b : null);
+                }
             }
             return;
         }

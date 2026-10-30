@@ -11,7 +11,8 @@ import nro.util.Rms;
 
 /**
  * What the manager shows items by (docs/control-manager/enhance-plan.md, item pickers, Auto item, quick view): the
- * game's item templates as "id|type|iconId|name" lines, the bag as "templateId|quantity" lines, and an icon's image as
+ * game's item templates as "id|type|iconId|name|timed" lines (timed: "1" when the description gives a length, "trong
+ * vòng ... phút"), the bag as "templateId|quantity" lines, and an icon's image as
  * the game keeps it in RMS. Read only: nothing is asked of the server.
  */
 public final class ItemCatalog {
@@ -36,8 +37,10 @@ public final class ItemCatalog {
          }
 
          if (b.length() > 0) b.append('\n');
+         String d = t.description != null ? t.description.toLowerCase() : "";
+         boolean timed = d.indexOf("phút") >= 0 || d.indexOf("giây") >= 0 || d.indexOf("trong vòng") >= 0;
          b.append(t.id).append('|').append(t.type).append('|').append(t.iconID).append('|')
-            .append(t.name.replace('\n', ' ').replace('|', '/'));
+            .append(t.name.replace('\n', ' ').replace('|', '/')).append('|').append(timed ? '1' : '0');
       }
 
       list = b.toString();
@@ -61,8 +64,35 @@ public final class ItemCatalog {
       return b.toString();
    }
 
-   /** The icon image (PNG) the game saved after the server sent it; null when it never showed that icon. */
-   public static byte[] icon(int iconId) {
-      return Rms.loadRMS(mGraphics.zoomLevel + "Small" + iconId);
+   /** Icon ids the manager asked for, and what the game thread read for them (empty: the game has none). */
+   private static final java.util.Vector wanted = new java.util.Vector();
+   private static final java.util.Hashtable read = new java.util.Hashtable();
+
+   /**
+    * For the manager's thread: the icon's PNG once the game thread read it from RMS, byte[0] when the game never
+    * saved it, null while it is not read yet (the id is queued). The RMS is only touched on the game thread.
+    */
+   public static synchronized byte[] icon(int iconId) {
+      Integer k = new Integer(iconId);
+      byte[] b = (byte[])read.remove(k);
+      if (b == null && !wanted.contains(k)) wanted.addElement(k);
+      return b;
+   }
+
+   /** Game thread: reads a few queued icons. */
+   public static void tick() {
+      for (int n = 0; n < 10; n++) {
+         Integer k;
+         synchronized (ItemCatalog.class) {
+            if (wanted.isEmpty()) return;
+            k = (Integer)wanted.elementAt(0);
+            wanted.removeElementAt(0);
+         }
+
+         byte[] b = Rms.loadRMS(mGraphics.zoomLevel + "Small" + k.intValue());
+         synchronized (ItemCatalog.class) {
+            read.put(k, b != null ? b : new byte[0]);
+         }
+      }
    }
 }

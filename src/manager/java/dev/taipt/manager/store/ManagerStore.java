@@ -100,6 +100,23 @@ public final class ManagerStore {
             }
             list.add(new ModProfile(p.getProperty(k + "id"), p.getProperty(k + "name"), sortByCatalog(migrate(values))));
         }
+        Properties settings = read(SETTINGS);
+        String capsule = settings.getProperty("capsuleMode");
+        if (capsule != null) {
+            // the old manager-wide capsule choice (0 none, 1 special, 2 both) becomes each group's "Phương tiện" once
+            List<ModProfile> moved = new ArrayList<>();
+            for (ModProfile m : list) {
+                Map<String, String> v = new LinkedHashMap<>(m.values);
+                if ("0".equals(capsule.trim())) v.putIfAbsent("mapcs194", "0");
+                if ("2".equals(capsule.trim())) v.putIfAbsent("mapcs193", "1");
+                moved.add(new ModProfile(m.id, m.name, sortByCatalog(v)));
+            }
+            list = moved;
+            saveProfiles(list);
+            settings.remove("capsuleMode");
+            settings.remove("capsuleSaveHops");
+            write(SETTINGS, settings);
+        }
         return Collections.unmodifiableList(list);
     }
 

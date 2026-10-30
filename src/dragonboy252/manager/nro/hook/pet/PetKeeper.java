@@ -56,7 +56,8 @@ public final class PetKeeper {
    private static int idleBack;
    private static long lastHp = -1L;
    private static long hurtAt;
-   private static byte heldFlag = 8;
+   /** The flag taken down when hit, raised again later; 0 = none taken down, nothing to raise. */
+   private static byte heldFlag;
    private static long flagSentAt;
    private static long x2Due;
    private static final int X2 = 1628;
@@ -218,7 +219,7 @@ public final class PetKeeper {
          Service.gI().getFlag((byte)1, (byte)0); // the flag panel's own request
          flagSentAt = now;
          state = "bị đánh: tắt cờ";
-      } else if (flagOn && me.cFlag == 0 && now - hurtAt >= flagOnMin * 60000L) {
+      } else if (flagOn && me.cFlag == 0 && heldFlag > 0 && now - hurtAt >= flagOnMin * 60000L) {
          Service.gI().getFlag((byte)1, heldFlag);
          flagSentAt = now;
          state = flagOnMin + " phút không bị đánh: bật cờ";

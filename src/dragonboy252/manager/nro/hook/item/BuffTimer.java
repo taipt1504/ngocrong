@@ -5,12 +5,13 @@ package nro.hook.item;
  *
  * Use the item only after its effect has ended plus a buffer and a random 0..RANDOM_MS extra; never while the effect
  * is active (re-using resets the timer and wastes the rest). After a use, wait up to CONFIRM_MS for the effect icon;
- * MAX_MISSES uses in a row without an icon stop this item.
+ * maxMisses uses in a row without an icon stop this item.
  */
 public final class BuffTimer {
    private static final long RANDOM_MS = 3000L;
    public static final long CONFIRM_MS = 15000L;
-   private static final int MAX_MISSES = 3;
+   /** Uses in a row without the effect icon before giving up (1 for an item not known to show one). */
+   public int maxMisses = 3;
 
    public final int itemId;
    public long bufferMs = 5000L;
@@ -70,7 +71,7 @@ public final class BuffTimer {
 
          this.confirmUntil = -1L;
          this.dueAt = -1L;
-         if (++this.misses >= MAX_MISSES) {
+         if (++this.misses >= this.maxMisses) {
             this.stopped = true;
             this.status = "need:server không nhận";
             return false;

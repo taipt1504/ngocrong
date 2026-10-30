@@ -26,14 +26,16 @@ import dev.taipt.manager.store.ItemIcons;
 import dev.taipt.manager.store.ItemNames;
 
 /**
- * "Item dùng tự động" of Auto item: the usable items (consumables, types 27 and 29) the characters had in their bags,
- * plus the known buff items and those already chosen; tick an item and set its buffer in seconds. TDLT and the pet's
- * x2 charm are in Auto up đệ.
+ * "Item dùng tự động" of Auto item: the timed items (consumables whose description gives a length) the characters had
+ * in their bags, plus the known buff items and those already chosen; tick an item and set its buffer in seconds. Items
+ * that change the pet or fusion, capsules for the map list, TDLT and the pet's x2 charm are never offered (the hook
+ * refuses them too: hook.item.BuffScheduler.NEVER).
  */
 final class ItemUseDialog extends JDialog {
     /** Buff items worth offering even before a character showed them: detector, capsule, the five buffs, mask, grapes. */
     private static final List<Integer> KNOWN = Arrays.asList(379, 380, 381, 382, 383, 384, 385, 764, 211, 212);
-    private static final Set<Integer> ELSEWHERE = new java.util.HashSet<>(Arrays.asList(521, 1628));
+    private static final Set<Integer> NEVER = new java.util.HashSet<>(Arrays.asList(193, 194, 400, 401, 402, 403, 404,
+        454, 521, 759, 921, 1628, 1884, 1890));
 
     private final List<ItemNames.Item> rows = new ArrayList<>();
     private final Map<Integer, Integer> chosen = new LinkedHashMap<>();
@@ -89,10 +91,10 @@ final class ItemUseDialog extends JDialog {
         ids.addAll(KNOWN);
         for (Integer id : ItemNames.seenInBags()) {
             ItemNames.Item it = ItemNames.get(id);
-            if (it != null && (it.type == 27 || it.type == 29)) ids.add(id);
+            if (it != null && it.timed && (it.type == 27 || it.type == 29)) ids.add(id);
         }
         for (Integer id : ids) {
-            if (ELSEWHERE.contains(id)) continue;
+            if (NEVER.contains(id)) continue;
             ItemNames.Item it = ItemNames.get(id);
             rows.add(it != null ? it : ItemNames.unknown(id));
         }

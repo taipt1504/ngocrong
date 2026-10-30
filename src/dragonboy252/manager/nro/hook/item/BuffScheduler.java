@@ -29,6 +29,13 @@ public final class BuffScheduler {
    private static final int DETECTOR = 379;
 
    public static final String[] KEYS = {"itemuse"};
+   /** Items whose effect icon is known to be their template icon (features/items.md): retried up to 3 times. */
+   private static final int[] KNOWN = {379, 381, 382, 383, 384, 385, 764};
+   /**
+    * Never used from the list, whatever the manager sends: they change the pet, its skills or name, toggle fusion,
+    * open the capsule map list, or belong to TDLT / Auto up đệ.
+    */
+   private static final int[] NEVER = {193, 194, 400, 401, 402, 403, 404, 454, 521, 759, 921, 1628, 1884, 1890};
 
    /** BuffTimer per chosen timed item, in the player's order; a timer is kept across sets while its item stays. */
    private static final Vector timers = new Vector();
@@ -104,9 +111,10 @@ public final class BuffScheduler {
                capsule = true;
             } else if (id == 211 || id == 212) {
                grapes = true;
-            } else {
+            } else if (!in(NEVER, id)) {
                BuffTimer t = find(id);
                if (t == null) t = new BuffTimer(id);
+               t.maxMisses = in(KNOWN, id) ? 3 : 1;
                t.bufferMs = Math.max(0, Math.min(3600, buf)) * 1000L;
                next.addElement(t);
             }
@@ -121,6 +129,14 @@ public final class BuffScheduler {
       AutoUseBuffItems.isAutoNho = grapes;
       value = v;
       return "ok";
+   }
+
+   private static boolean in(int[] a, int id) {
+      for (int i = 0; i < a.length; i++) {
+         if (a[i] == id) return true;
+      }
+
+      return false;
    }
 
    private static BuffTimer find(int id) {

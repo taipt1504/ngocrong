@@ -24,12 +24,15 @@ public final class ItemNames {
         public final int type;
         public final int icon;
         public final String name;
+        /** The description gives the effect a length ("trong vòng ... phút"): an item Auto item may offer. */
+        public final boolean timed;
 
-        Item(int id, int type, int icon, String name) {
+        Item(int id, int type, int icon, String name, boolean timed) {
             this.id = id;
             this.type = type;
             this.icon = icon;
             this.name = name;
+            this.timed = timed;
         }
     }
 
@@ -78,13 +81,14 @@ public final class ItemNames {
     static synchronized boolean parse(String list) {
         boolean changed = false;
         for (String line : list.split("\n")) {
-            String[] p = line.split("\\|", 4);
+            String[] p = line.split("\\|", 5);
             if (p.length < 4) continue;
             try {
                 Item it = new Item(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()),
-                    Integer.parseInt(p[2].trim()), p[3].trim());
+                    Integer.parseInt(p[2].trim()), p[3].trim(), p.length > 4 && p[4].trim().equals("1"));
                 Item old = items.put(it.id, it);
-                changed |= old == null || !old.name.equals(it.name) || old.icon != it.icon || old.type != it.type;
+                changed |= old == null || !old.name.equals(it.name) || old.icon != it.icon || old.type != it.type
+                    || old.timed != it.timed;
             } catch (NumberFormatException ignored) {
                 // a line of another format
             }
@@ -111,7 +115,7 @@ public final class ItemNames {
 
     /** A placeholder for an id the table does not have (typed by hand, or from a newer server). */
     public static Item unknown(int id) {
-        return new Item(id, -1, -1, "item " + id);
+        return new Item(id, -1, -1, "item " + id, false);
     }
 
     public static synchronized Item get(int id) {

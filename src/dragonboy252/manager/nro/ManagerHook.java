@@ -109,7 +109,7 @@ public final class ManagerHook {
     * ticked only after both, the old wholesale clear dropped it too; the game then kept redialing and went to the
     * login screen, where the next attempt waited 60 s for the server list (Vũ trụ 15, 2026-10-24, 13 of 25 attempts).
     */
-   /** An item icon's image for the manager (ItemCatalog.icon); called on the manager's thread, reads RMS only. */
+   /** An item icon's image for the manager (ItemCatalog.icon): byte[0] none, null not read yet; manager's thread. */
    public static byte[] icon(int iconId) {
       try {
          return ItemCatalog.icon(iconId);
@@ -200,6 +200,7 @@ public final class ManagerHook {
             PetKeeper.tick();
             TargetKeeper.tick();
             nro.hook.combat.SkillKeeper.tick();
+            ItemCatalog.tick();
             BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();

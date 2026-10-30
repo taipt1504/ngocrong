@@ -8,7 +8,7 @@ added and used before login and at the end.
 """
 import os, sys
 
-SAFE = {'drop': '0', 'itemuse': '', 'petx2': '0', 'petbean': '0'}
+SAFE = {'drop': '0', 'itemuse': '', 'petx2': '0', 'petbean': '0', 'mapcs193': '0', 'flagoff': '0', 'flagon': '0'}
 
 
 def main(argv):

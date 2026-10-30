@@ -111,6 +111,11 @@ public final class ItemIcons {
         for (Listener l : listeners) l.onIcons();
     }
 
+    /** Not read by the game yet: asked again on a later poll. */
+    public static synchronized void again(int iconId) {
+        wanted.add(iconId);
+    }
+
     /** A game came in: icons it may have saved since are worth asking for again. */
     public static synchronized void retryAbsent() {
         wanted.addAll(absent);
