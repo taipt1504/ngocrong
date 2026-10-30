@@ -825,3 +825,22 @@ bỏ quái chết ngay. Skill 4 (hồi chiêu 500 ms), TDLT, tg 100, không đ�
 
 - Gói không được trả: 73 vì quái đã chết trước khi đòn tới (đệ hoặc người khác hạ), 56 vì tới sớm.
 - Map khác s91/s92 (map 93, một mình): chỉ so tương đối. Tỉ lệ gói được nhận giữ ở 90 % như G100 ở s91/s92.
+
+## 27. s96: client 2.5.2 và sàn 500 ms giữa hai gói đánh (Vũ trụ 4, map 92, 2026-10-31)
+
+Commit `525b99d`: như s95, thêm `MIN_ATTACK_GAP_MS` 500 (sàn của client PC 2.5.2, `v252.md` mục 6); lần đầu đăng nhập
+bằng giao thức 2.5.2 (mã build + `"2.5.2"`), vào game ngay lần thử đầu. Cùng cấu hình s95, 6 đoạn × 150 s; đo được 5
+đoạn (7,3 phút) vì đoạn cuối nhân vật chết khi có boss trong map.
+
+| Số đo | s96 | s95 |
+|---|---|---|
+| TN/phút | 672 k (từng đoạn 515–840 k) | 676 k |
+| gói đánh được trả exp | 1 386 / 1 432 (96,8 %) | 90 % |
+| trúng/phút | 91,8 | 80,7 |
+| đòn phí/phút | 2,9 | 9,3 |
+| khoảng gửi hai đòn | p10 532, p50 601, p90 727 ms | 531 / 600 / 727 |
+| chết | 1 (boss) | 0 |
+
+- Skill 4 hồi chiêu 500 ms nên sàn gần như không chặn đòn nào (khoảng gửi giống s95); TN/phút ngang s95. Tỉ lệ trả
+  cao hơn và ít đòn phí hơn là do khu (khoảng 5 người, có boss), không do sàn.
+- Khu đổi 0 → 2 → 3 trong lúc chạy dù `farmhop=0`; engine không ghi lần đổi khu nào. Như s93: chưa rõ ai đổi.
