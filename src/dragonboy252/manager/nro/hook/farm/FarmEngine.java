@@ -91,6 +91,9 @@ public final class FarmEngine {
    private static boolean attackSuper;
    /** Move on when this zone has run out of mobs for us (ZoneHop). */
    private static boolean hopZone;
+   /** Full-HP bounds of the mobs to attack, 0 = none (farmhpmin, farmhpmax). */
+   private static long hpMin;
+   private static long hpMax;
    /** Mob template ids to attack; empty = every mob (farmmobs). */
    private static int[] mobFilter = new int[0];
    /** When the last quick() attack (see quick()) went out, until observe() books it as a fire. */
@@ -529,6 +532,8 @@ public final class FarmEngine {
       p.radius = TaiptMod.tanSatRange;
       p.centerX = TaiptMod.tanSatCenterX;
       p.centerY = TaiptMod.tanSatCenterY;
+      p.hpMin = hpMin;
+      p.hpMax = hpMax;
       return p;
    }
 
@@ -1176,11 +1181,13 @@ public final class FarmEngine {
     * quick attacks, reacting to respawns, standing on the next spawn, killing a mob before the next) is how the engine
     * always plays (docs/control-manager/MODS.md, nguyên tắc mod). Freezing mobs is the separate dbq.
     */
-   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};
+   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmmobs", "farmhpmin", "farmhpmax", "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
       if (key.equals("farmhop")) return Values.bool(hopZone);
+      if (key.equals("farmhpmin")) return String.valueOf(hpMin);
+      if (key.equals("farmhpmax")) return String.valueOf(hpMax);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
       return Values.bool(enabled);
@@ -1195,6 +1202,13 @@ public final class FarmEngine {
 
       if (key.startsWith("farmskill")) {
          planetSkills[key.charAt(9) - '0'] = Values.parseIds(value);
+         return "ok";
+      }
+
+      if (key.equals("farmhpmin") || key.equals("farmhpmax")) {
+         long n = Math.max(0L, Long.parseLong(value.trim()));
+         if (key.equals("farmhpmin")) hpMin = n; else hpMax = n;
+         targetId = -1;
          return "ok";
       }
 

@@ -93,4 +93,18 @@ public class FarmPlannerTest {
       assertEquals(3 * 500, FarmPlanner.killMs(mob(1, 0, 10), p));
    }
 
+   @Test
+   public void hpBoundsLimitTheMobsByTheirFullHp() {
+      FarmPlanner.Params p = params();
+      FarmPlanner.MobView weak = new FarmPlanner.MobView(1, 0, 0, 50L, 100L, true);
+      FarmPlanner.MobView strong = new FarmPlanner.MobView(2, 0, 0, 5000L, 10000L, true);
+      assertTrue(FarmPlanner.eligible(weak, p));
+      p.hpMin = 1000L;
+      assertFalse(FarmPlanner.eligible(weak, p));
+      assertTrue(FarmPlanner.eligible(strong, p));
+      p.hpMin = 0L;
+      p.hpMax = 1000L;
+      assertTrue(FarmPlanner.eligible(weak, p));
+      assertFalse(FarmPlanner.eligible(strong, p));
+   }
 }

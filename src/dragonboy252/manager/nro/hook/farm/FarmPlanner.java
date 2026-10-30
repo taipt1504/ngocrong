@@ -48,6 +48,9 @@ public final class FarmPlanner {
       public int radius = -1;
       public int centerX;
       public int centerY;
+      /** "Ngưỡng HP quái cần tấn công": only mobs whose full HP is at least hpMin and at most hpMax; 0 = no bound. */
+      public long hpMin;
+      public long hpMax;
    }
 
    private FarmPlanner() {
@@ -76,6 +79,10 @@ public final class FarmPlanner {
 
    public static boolean eligible(MobView m, Params p) {
       if (p.skipSuper && m.superMob) {
+         return false;
+      }
+
+      if (p.hpMin > 0L && m.maxHp < p.hpMin || p.hpMax > 0L && m.maxHp > p.hpMax) {
          return false;
       }
 

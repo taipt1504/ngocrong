@@ -152,6 +152,10 @@ public final class ModCatalog {
         l.add(num("bgcolor", "Cấu hình đồ hoạ", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
         l.add(new Feature("itemlist", "Auto item", "Dùng item theo danh sách: id-hiệu ứng, cách nhau bằng dấu phẩy", Type.NAMES,
             0, 0, "", Tier.CONSUMES, false, false, "", "Ví dụ 381-2754: dùng item 381 khi không có hiệu ứng 2754"));
+        l.add(num("farmhpmin", "Auto luyện tập", "Chỉ đánh quái có HP tối đa từ (0 = không giới hạn)", 0,
+            Integer.MAX_VALUE, "0", "", "So với HP đầy của quái, không phải HP đang còn"));
+        l.add(num("farmhpmax", "Auto luyện tập", "Tới (0 = không giới hạn)", 0, Integer.MAX_VALUE, "0", "",
+            "Để 0 cả hai: đánh mọi quái trong map"));
         // switches; farm options before farm itself
         l.add(bool("petcall", "Auto up đệ", "Đánh 1 quái khi đệ gọi \"sao sư phụ\"", Tier.SAFE, false,
             "Chỉ nghe đệ của mình; cũng đánh 1 lần nếu 15–25 phút chưa đánh; bỏ qua khi đang tàn sát"));
@@ -292,8 +296,9 @@ public final class ModCatalog {
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
         new Component("farm", "Auto luyện tập", "Tàn sát", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.", "farm"),
-        todo("farmhp", "Auto luyện tập", "Ngưỡng HP quái cần tấn công",
-            "Chỉ đánh quái có HP trên / dưới mức đặt; mặc định đánh mọi quái trong map"),
+        new Component("farmhp", "Auto luyện tập", "Ngưỡng HP quái cần tấn công", null,
+            "Tàn sát chỉ đánh quái có HP đầy trong khoảng này; mặc định (0, 0) đánh mọi quái trong map.",
+            "farmhpmin", "farmhpmax"),
         new Component("autohit", "Auto luyện tập", "Tự đánh", "ak",
             "Đánh mục tiêu đang chọn bằng skill đang chọn; không đánh hết quái trong map như Tàn sát.", "ak"),
         partial("farmhop", "Auto luyện tập", "Tự động đổi khu khi hết quái", "farmhop", "",
