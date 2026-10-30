@@ -83,6 +83,16 @@ TTNL, hồi máu Namek (hai cái sau thuộc Auto skill).
 Benchmark chỉ cho mục có lựa chọn thuật toán thật: tiêu chí đổi khu, chống mất kết nối. Tài khoản thật: không tiêu
 ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
 
+## 4b. Người dùng chốt (2026-10-31)
+
+- Đổi khu: giữ tiêu chí hiện tại, thêm tiêu chí "khu ít người", bench A/B, giữ cái cho nhiều tiềm năng hơn.
+- Auto login: giữ theo tài khoản; thẻ Auto login của nhóm mod chỉ có về khu cũ, kiểm lag, lịch.
+- Auto map: giữ nguyên tắc hiện tại (qua cổng như game). Có 3 ô: đi thường, capsule đặc biệt, capsule thường.
+  - Có capsule đặc biệt thì dùng nó thay vì đi bộ.
+  - Không có capsule đặc biệt mà có capsule thường thì dùng capsule thường thay vì đi bộ.
+  - Việc này bỏ ngưỡng "bớt được ít nhất N map" khi người chơi đã tick capsule thường.
+- Làm phần B tiếp theo.
+
 ## 5. Tiến độ
 
 - [x] A — xem mục 6.
