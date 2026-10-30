@@ -11,50 +11,81 @@ Nguyên tắc vẫn giữ: CLAUDE.md mục 1–7, MODS.md mục 0. Cụ thể:
 - tính năng cũ có bản thay thì xoá;
 - Tàn sát không tự dừng khi bấm phím di chuyển.
 
-## 1. Tab Nhóm mod
+## 1. Tab Nhóm mod: đặc tả chốt (2026-10-31, lượt 2)
 
-| Nhóm / mục | Đã có | Nơi | Tier | A/B |
+Đúng 13 nhóm, đúng tên và thứ tự trong task. Mỗi mục của task là một thẻ, tên thẻ theo lời task. Không có nhóm "Khác".
+`ModCatalogTest` kiểm tên nhóm và tên thẻ.
+
+Ký hiệu:
+- **có**: khoá đã có, giữ.
+- **mới**: phải làm. Thẻ chưa làm xong hiện mờ với nhãn "chưa làm", không có công tắc.
+- **M**: khoá chỉ manager dùng, không gửi xuống game.
+
+| # | Nhóm | Thẻ (theo task) | Khoá | Trạng thái |
 |---|---|---|---|---|
-| **Auto luyện tập** | | | | |
-| Tàn sát | `farm`, `kts`, `farmrest` | — | SAFE | đã bench (farm-strategy.md) |
-| Ngưỡng HP quái (trên / dưới) | mới: `farmhpmin`, `farmhpmax` | H (FarmPlanner lọc), M | SAFE | không: lọc thuần |
-| Tự đánh mục tiêu đang chọn bằng skill đang chọn | `ak` | — | SAFE | |
-| Đổi khu khi hết quái | `farmhop` | — | SAFE | **hỏi**: yêu cầu nói "khu ít người", `farmhop` hiện chọn theo tỉ lệ giết được (đã bench) |
-| Chỉ đánh quái chỉ định | `farmmobs` | — | SAFE | |
-| Đánh siêu quái | `farmsuper` | — | SAFE | |
-| Đóng băng quái | `dbq` | — | SAFE | |
-| Go back: bình thường / đúng vị trí | `gb` (BOOL, về map + khu) | H (GoBack lưu thêm x,y), M (BOOL → ENUM, chuyển dữ liệu cũ 1 → 1) | SAFE | không |
-| Skill luyện tập theo hành tinh | `farmskill0..2` | — | SAFE | |
-| **Auto skill** | | | | |
-| Skill đóng băng (không bấm được) | mới: `skilllock` | H (chặn ở `GameScr.doUseSkill`/phím tắt) | SAFE | không |
-| Skill tự dùng khi hồi xong | mới: `autoskill0..2` (+ `ttnl`, `ahsnm` đã có) | H | SAFE | không |
-| **Auto map** | "Đi tới map…" + Cài đặt `capsuleMode` (Travel: 194 đặc biệt, 193 thường, đường ngắn nhất) | M: đưa lựa chọn capsule vào tab Nhóm mod | 193 = CONSUMES | đã có quy tắc: 194 > 193 > đi |
-| "Di chuyển bằng dịch chuyển qua các map, không đi hay bay" | Travel dịch chuyển tới cổng (teleport trong map) rồi qua cổng như game | — | | qua map không qua cổng/capsule/NPC là gói tin tự chế: không làm |
-| **Auto boss** | | | | |
-| Boss cần đánh + khoá mục tiêu | `bossnames`, `akb`, `bossmode`, `bosshp`, `fb`, `keep`, `keepnames` | M: gom một thẻ | SAFE | |
-| Rà boss nhiều tài khoản | `sb` chỉ một tài khoản dò | M (đọc `bosses` của từng slot, ra lệnh đổi khu cho cả nhóm) + H (lệnh đổi khu đã có) | SAFE | không |
-| Skill săn boss | mới: `bossskill0..2` | H | SAFE | |
-| **Auto nhặt** | `anhat`, `pickmode`, `pickids`, `nopickids`, `x`, `pickmove`; bỏ: `drop`, `dropids` | M: chọn item theo tên + icon | bỏ = SPENDS | |
-| **Auto đậu thần** | `bean` | giữ nguyên | | |
-| **Cấu hình đồ hoạ** | `light` + `background` | M: đổi tên, gộp | SAFE | |
-| **Cấu hình hiển thị** | `views` | M: đổi tên | SAFE | |
-| **Auto item** | `amd`, `acn`, `abh`, `abk`, `agx`, `aad`, `akt`, `itemlist`, `cskb`, `anho`, `tdlt` | H: liệt kê item dùng được trong túi; M: chọn từ danh sách, đệm giây mỗi item | CONSUMES | |
-| **Auto up đệ** | | | | |
-| Đánh quái gần nhất khi đệ gọi | `petcall`, `petcallhit` | — | | |
-| Cho đệ ăn đậu khi đệ xin | `petpct` (theo % HP đệ) | H: nghe tiếng xin đậu của đệ | CONSUMES | |
-| Chống mất kết nối (di chuyển ngắn) | mới: `antiidle` | H | SAFE | ngưỡng thời gian: đo |
-| Up đệ Kaioken | `kok`, `kokmode`… | — | | |
-| Đổi trạng thái đệ ở ngưỡng sức mạnh | `petgoalm` (thoát), mới: `petgoalmode` | H/M | SAFE | |
-| Tắt cờ khi bị đánh / bật lại sau X phút | `cflag` (theo người treo cờ) | H: thêm điều kiện bị đánh, `cflagmin` | SAFE | |
-| TDLT và x2 tiềm năng cho đệ | mới | H | CONSUMES | |
-| Tự tách hợp thể | `porata` (giữ hợp thể) | H: thêm chế độ tách | SAFE | |
-| Trạng thái đệ | `petmode` | — | | |
-| **Auto login** | tự đăng nhập theo tài khoản (`Account.autoLogin`), `sz`, `checklag`, lịch `onoff` | M | | **hỏi**: giữ theo tài khoản hay chuyển sang nhóm (một setting) |
-| **Auto chat** | `chat` | giữ nguyên | | |
-| **Lịch sử nhặt** | `stat.mydrops` chỉ là số đếm | H: phát sự kiện nhặt (id, số lượng, giờ); M: lưu file theo tài khoản, xem theo giờ và gộp theo item | | |
+| 1 | Auto luyện tập | Tàn sát | `farm` | có |
+| | | Ngưỡng HP quái cần tấn công | `farmhpmin`, `farmhpmax` (0 = không giới hạn; mặc định không lọc = đánh được mọi quái trong map) | mới |
+| | | Tự đánh | `ak` | có |
+| | | Tự động đổi khu khi hết quái | `farmhop` | có; thêm tiêu chí "khu ít người" và bench A/B |
+| | | Chỉ định quái để đánh | `farmmobs` | có |
+| | | Đánh siêu quái | `farmsuper` | có |
+| | | Đóng băng quái | `dbq` | có |
+| | | Go back | `gb`: 0 tắt, 1 trở lại bình thường (map + khu), 2 trở lại đúng vị trí (map + khu + x,y) | 1 có; 2 mới. Go back thay "về khu cũ sau khi mất kết nối" (`sz`) |
+| | | Skill auto luyện tập | `farmskill0..2` | có |
+| 2 | Auto skill | Đóng băng skill | `skilllock0..2` (theo hành tinh) | mới |
+| | | Skill được chọn (tự dùng khi hồi chiêu) | `autoskill0..2`; TTNL và Trị thương (7) chọn ở đây, mod tự quyết lúc dùng theo HP/KI | mới; thay `ttnl*`, `ahsnm*` |
+| 3 | Auto map | Map đích | `mapgoal` (M): tự đi khi vào game hoặc áp nhóm | mới |
+| | | Phương tiện | đi thường (luôn dùng), `mapcs194`, `mapcs193`; có 194 thì dùng thay đi bộ, chỉ có 193 thì dùng 193 thay đi bộ | mới; thay `Settings.capsuleMode`, `capsuleSaveHops` |
+| | | Tốc chạy | `speed` | có (người dùng giữ) |
+| 4 | Auto boss | Boss cần auto đánh (đánh + khoá mục tiêu) | `akb` (bật cả tấn công theo tên và focus), `bossnames` | có; gộp `fb`, `bossmode` |
+| | | Rà boss | `bossscan` (M) | mới |
+| | | Skill săn boss | `bossskill0..2` | mới |
+| 5 | Auto nhặt | Item cần auto nhặt | `anhat`, `pickids` (trống = mọi món) | có; bỏ `pickmode`, `pickmove`, `x` (mod tự chọn) |
+| | | Item auto bỏ qua không nhặt | `nopickids` | có |
+| | | Item auto bỏ trong hành trang | `drop`, `dropids`: bỏ ngay khi có trong túi | đổi hành vi; bỏ `dropfree`, `dropmax` |
+| 6 | Auto đậu thần | Đậu thần | `eatbean`, `eatpct`, `petpct`, `beanreserve`, `beanmax`, `thudau`, `xindau`, `chodau`, `donatereserve`, `donatemax` | có, giữ nguyên |
+| 7 | Cấu hình đồ hoạ | Đồ hoạ | `xdh`, `anquai`, `anitem`, `annguoi`, `fx`, `tdhs`, `tg` | có; `td` gộp vào `tg` (cùng một biến) |
+| | | Nền | `bg`, `bgpath`, `bgcolor` | có |
+| 8 | Cấu hình hiển thị | Bảng thông tin | `view2..6` | có |
+| | | Thông báo boss | `view1`, `bossnotice` | có |
+| 9 | Auto item | Item dùng tự động | danh sách item trong túi, mỗi item có đệm giây | mới; thay `amd`, `acn`, `abh`, `abk`, `agx`, `aad`, `akt`, `itemlist`, `cskb`, `anho`, `tdlt` |
+| 10 | Auto up đệ | Đánh quái khi đệ gọi | `petcall` + `petcallskill0..2` | `petcall` có; chọn skill mới |
+| | | Cho đệ ăn đậu khi đệ xin | `petbean` | mới |
+| | | Chống mất kết nối | `antiidle` | mới |
+| | | Up đệ Kaioken | `kok` (nảy lên xuống tại chỗ) | có; bỏ `kokmode`, `koktarget`, `kokmove`, `kokmobs` |
+| | | Đổi trạng thái đệ theo sức mạnh | `petgoal` (triệu), `petgoalmode` | mới; thay `petgoalm` (thoát) |
+| | | Tự tắt cờ khi bị đánh | `flagoff` | mới; thay `cflag` |
+| | | Tự bật cờ khi không bị đánh X phút | `flagon`, `flagonmin` | mới |
+| | | Item cho đệ: TDLT và x2 tiềm năng | `pettdlt`, `petx2` (id lấy từ dữ liệu item của game) | mới |
+| | | Tự tách hợp thể | `petunfuse` (khoá mới, không dùng lại `porata`) | mới; thay `porata` |
+| | | Trạng thái đệ | `petmode` | có |
+| 11 | Auto login | Auto login | `autologin` (M), mặc định bật | mới; thay ô "Tự đăng nhập lại" ở Sửa tài khoản |
+| 12 | Auto chat | Auto chat | `atc`, `atcmode`, `atctext`, `atcdelay` | có |
+| 13 | Lịch sử nhặt | Ghi lịch sử nhặt | `pickhist` (M); xem theo giờ và gộp theo item ở phần xem nhanh của tài khoản | mới |
 
-Còn lại không có trong yêu cầu, giữ trong nhóm "Khác": hồi sinh bằng ngọc, đi theo nhân vật, lịch tắt/bật, bán đồ,
-TTNL, hồi máu Namek (hai cái sau thuộc Auto skill).
+**Xoá (người dùng chốt):**
+- Không còn mặt trong task:
+  - đổi khu và kiểm lag: `sz` (Go back thay), `checklag`;
+  - tiêu tài nguyên: `ahs`, `ahsmax`, `sell`, `sellids`, `sellfree`, `sellmax`, `tdltbuy`, `tdltmin`, `tdltrefill`, `tdltmax`;
+  - đi theo và lịch: `gsm`, `gsmname`, `onoff`, `offat`, `onat`;
+  - Tàn sát và mục tiêu: `farmrest`, `kts`, `nb`, `keep`, `keepnames`, `switch`.
+- Mod tự chọn hoặc có bản thay:
+  - di chuyển: `xmapdelay`, `kokmode`, `koktarget`, `kokmove`, `kokmobs`, `pickmode`, `pickmove`, `x`;
+  - boss: `sb`, `bosszone`, `bosshp`, `bossmode`, `fb`;
+  - đệ tử: `petcallhit`, `kvt`;
+  - vứt đồ: `dropfree`, `dropmax`.
+- Thay bằng khoá mới (theo bảng trên): `td`, `ttnl*`, `ahsnm*`, `petgoalm`, `porata`, `cflag`, các khoá item buff, `cskb`, `anho`,
+  `tdlt`.
+
+**Chuyển dữ liệu cũ:**
+- Khi đọc nhóm đã lưu:
+  - `td` → `tg = 100 − td`;
+  - `gb` 1 → 1;
+  - `sz` 1 và `gb` chưa có → `gb` 1;
+  - `Account.autoLogin` → `autologin` của nhóm (mặc định bật). Tệp xuất cũ vẫn đọc được.
+- Khoá đã xoá thì bỏ khỏi nhóm.
+- Hook đặt tính năng đã xoá về trạng thái trung tính khi khởi động. Ví dụ: bán kính tàn sát −1 (giá trị cũ còn trong RMS),
+  né boss tắt.
 
 ## 2. Tab Tài khoản
 
