@@ -115,7 +115,6 @@ public final class SlotController implements LoginTarget {
         final Set<String> knownBosses = new HashSet<>();
         final List<String> newStrangers = new ArrayList<>();
         final Map<String, String> spendSeen = new HashMap<>();
-        long petGoalSeenAt = -1L;
         long strangerLogAt;
         /** Crowded server: connection drops seen while logging in, the last connected flag, last progress line. */
         int drops;
@@ -127,7 +126,7 @@ public final class SlotController implements LoginTarget {
         /** In game: current map id, and since when the account is in game. */
         int mapId = -1;
         int zone = -1;
-        /** "sz": tries so far to get back to the zone held before a drop, and when the last one was sent. */
+        /** Go back: tries so far to get back to the zone held before a drop, and when the last one was sent. */
         int zoneAsks;
         long zoneAskedAt;
         long inGameSince;
@@ -155,10 +154,8 @@ public final class SlotController implements LoginTarget {
     /** Auto login, poll thread only: attempts in a row per account, and the map to walk back to after a drop. */
     private final Map<String, Integer> retries = new HashMap<>();
     private final Map<String, Integer> returnMap = new HashMap<>();
-    /** "sz": the map and zone the account held when it dropped, poll thread only. */
+    /** Go back: the map and zone the account held when it dropped, poll thread only. */
     private final Map<String, int[]> returnZone = new HashMap<>();
-    /** "onoff": accounts the schedule logged out, to log in again when their off time ends; poll thread only. */
-    private final Map<String, Account> scheduledOff = new LinkedHashMap<>();
     private final Set<String> knownServers = new LinkedHashSet<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -333,17 +330,13 @@ public final class SlotController implements LoginTarget {
             retries.remove(a.id);
             returnMap.remove(a.id);
             returnZone.remove(a.id);
-            scheduledOff.remove(a.id);
             doLogin(a);
         }));
     }
 
     /** Closes the account's slot and forgets the session. */
     public void logout(String accountId) {
-        worker.execute(() -> safely(() -> {
-            scheduledOff.remove(accountId); // logged out by hand: the schedule does not bring it back
-            doLogout(accountId);
-        }));
+        worker.execute(() -> safely(() -> doLogout(accountId)));
     }
 
     /**
@@ -364,10 +357,6 @@ public final class SlotController implements LoginTarget {
     }
 
     private void doLogin(Account a) throws Exception {
-        if (petGoalReached.contains(a.id)) {
-            ManagerLog.info(a, "đệ đã đủ sức mạnh trong phiên này, bỏ qua. Đổi mục tiêu rồi khởi động lại manager để đăng nhập lại.");
-            return;
-        }
         Session old = sessions.get(a.id);
         if (old != null && (old.state.busy() || old.state == AccountSession.State.IN_GAME)) {
             ManagerLog.warn(a, "đang chạy, bỏ qua.");
@@ -591,19 +580,12 @@ public final class SlotController implements LoginTarget {
                 doLogin(s.account);
             }
         }
-        for (Account a : new ArrayList<>(scheduledOff.values())) {
-            if (!offNow(modValues.apply(a.id), now)) {
-                scheduledOff.remove(a.id);
-                ManagerLog.info(a, "hết giờ tắt theo lịch, đăng nhập lại.");
-                doLogin(a);
-            }
-        }
         shareOwners();
         publish();
     }
 
     /**
-     * "sz" (the mod's "Về lại khu cũ"): after a drop and relogin, once back in the map it held, asks for the old zone
+     * Go back after a drop: after the relogin, once back in the map it held, asks for the old zone
      * like a player (at most 3 times, 15 s apart). Forgets it once there, or after the tries.
      */
     private void zoneBack(Session s, SlotInfo slot, long now) {
@@ -624,32 +606,15 @@ public final class SlotController implements LoginTarget {
         }
     }
 
-    /** "onoff": whether now (Vietnam time) is in the account's off window "offat".."onat" (HHMM, may cross midnight). */
-    static boolean offNow(Map<String, String> values, long now) {
-        if (!"1".equals(values.get("onoff"))) {
-            return false;
-        }
-        java.time.ZonedDateTime t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
-        return inWindow(hm(values.get("offat")), hm(values.get("onat")), t.getHour() * 60 + t.getMinute());
+    /** "Auto login" of the account's mod group; on unless the group turns it off (enhance-plan.md). */
+    private boolean autoLogin(Account a) {
+        return !"0".equals(modValues.apply(a.id).get("autologin"));
     }
 
-    static boolean inWindow(int off, int on, int nowMin) {
-        if (off < 0 || on < 0 || off == on) {
-            return false;
-        }
-        return off < on ? nowMin >= off && nowMin < on : nowMin >= off || nowMin < on;
-    }
-
-    /** HHMM (e.g. 2230) as minutes of the day, -1 when not a time. */
-    static int hm(String v) {
-        try {
-            int n = Integer.parseInt(v.trim());
-            int h = n / 100;
-            int m = n % 100;
-            return h < 24 && m < 60 ? h * 60 + m : -1;
-        } catch (RuntimeException e) {
-            return -1;
-        }
+    /** "Go back" of the account's mod group: walk back to the map and zone held before a drop. */
+    private boolean goBack(Account a) {
+        String v = modValues.apply(a.id).get("gb");
+        return v != null && !"0".equals(v);
     }
 
     private void advance(Session s, SlotInfo slot) throws Exception {
@@ -672,7 +637,7 @@ public final class SlotController implements LoginTarget {
                     fail(s, "Lỗi nạp game vào slot " + s.slotId + ".");
                 } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
                     && !slot.servers.isEmpty() && slot.data.equals("ready")) {
-                    if (s.account.autoLogin && dialingCount() >= maxDialing) {
+                    if (autoLogin(s.account) && dialingCount() >= maxDialing) {
                         s.deadline = now + LOAD_TIMEOUT_MS; // wait for a dialing slot to get in or give up
                         s.state = AccountSession.State.READY;
                     } else {
@@ -730,9 +695,6 @@ public final class SlotController implements LoginTarget {
             case IN_GAME:
                 updateMods(s, slot);
                 alerts(s, slot);
-                if (petGoal(s, slot, now)) {
-                    return;
-                }
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.missing = 0;
                     s.charName = slot.charName;
@@ -743,12 +705,6 @@ public final class SlotController implements LoginTarget {
                     } else {
                         s.zone = slot.zone;
                     }
-                    if (offNow(modValues.apply(s.account.id), now)) {
-                        scheduledOff.put(s.account.id, s.account);
-                        ManagerLog.info(s.account, "tới giờ tắt theo lịch, thoát.");
-                        doLogout(s.account.id);
-                        return;
-                    }
                     if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
                         retries.remove(s.account.id);
                     }
@@ -758,9 +714,9 @@ public final class SlotController implements LoginTarget {
                 } else if (++s.missing >= MISSING_POLLS) {
                     s.state = AccountSession.State.DISCONNECTED;
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
-                    if (s.account.autoLogin && s.mapId >= 0) {
+                    if (autoLogin(s.account) && goBack(s.account) && s.mapId >= 0) {
                         returnMap.put(s.account.id, s.mapId);
-                        if ("1".equals(modValues.apply(s.account.id).get("sz")) && s.zone >= 0) {
+                        if (s.zone >= 0) {
                             returnZone.put(s.account.id, new int[] {s.mapId, s.zone});
                         }
                     }
@@ -909,42 +865,6 @@ public final class SlotController implements LoginTarget {
         }
     }
 
-    /** Accounts whose pet reached its power goal in this manager run: not logged in again. */
-    private final Set<String> petGoalReached = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Pet power goal (features/pet-beans-tdlt.md 3): two readings at least 30 s apart at or above the goal, then the
-     * farming features are switched off and the slot is closed. The mod's version exits the game loop.
-     */
-    private boolean petGoal(Session s, SlotInfo slot, long now) throws Exception {
-        String g = modValues.apply(s.account.id).get("petgoalm");
-        long goal;
-        try {
-            goal = g != null ? Long.parseLong(g) * 1_000_000L : 0L;
-        } catch (NumberFormatException e) {
-            goal = 0L;
-        }
-        if (goal <= 0L || !slot.hasPet || slot.petPower < goal) {
-            s.petGoalSeenAt = -1L;
-            return false;
-        }
-        if (s.petGoalSeenAt < 0L) {
-            s.petGoalSeenAt = now;
-            return false;
-        }
-        if (now - s.petGoalSeenAt < 30_000L) {
-            return false;
-        }
-        link(s.slotId).post(loaders.get(s.slotId), "mod", "farm", "0", "kok", "0", "ak", "0", "atc", "0", "gsm", "0",
-            "ahsnm", "0", "cflag", "0");
-        Thread.sleep(2000L);
-        ManagerLog.ok(s.account, "đệ đủ sức mạnh (" + slot.petPower + " ≥ " + goal + "). Tắt auto và thoát.");
-        petGoalReached.add(s.account.id);
-        sessions.remove(s.account.id);
-        closeSlot(s.slotId, s.account);
-        return true;
-    }
-
     private SlotInfo slotInfo(int slotId) {
         for (SlotInfo i : current) {
             if (i.slotId == slotId) {
@@ -968,14 +888,14 @@ public final class SlotController implements LoginTarget {
         if (!slot.connected) {
             s.offlinePolls++;
         }
-        if (s.account.autoLogin && (dropped || !slot.connected)) {
+        if (autoLogin(s.account) && (dropped || !slot.connected)) {
             s.deadline = Math.max(s.deadline, Math.min(now + LOGIN_TIMEOUT_MS, s.postedAt + AutoLogin.BUSY_WAIT_MS));
         }
         s.wasConnected = slot.connected;
         if ((s.drops > 0 || s.offlinePolls > 5) && now - s.progressLogAt >= 60_000) {
             s.progressLogAt = now;
             ManagerLog.info(s.account, "server đông, chưa vào được sau " + (now - s.postedAt) / 1000 + " s"
-                + (slot.dials > 0 ? ", đã gọi " + slot.dials + " lần" : "") + (s.account.autoLogin ? ", vẫn chờ." : "."));
+                + (slot.dials > 0 ? ", đã gọi " + slot.dials + " lần" : "") + (autoLogin(s.account) ? ", vẫn chờ." : "."));
         }
     }
 
@@ -1035,7 +955,7 @@ public final class SlotController implements LoginTarget {
      * @return whether a retry was scheduled
      */
     private boolean scheduleRetry(Session s, String why, boolean dropped) throws Exception {
-        if (!s.account.autoLogin || !AutoLogin.retryable(why)) {
+        if (!autoLogin(s.account) || !AutoLogin.retryable(why)) {
             return false;
         }
         int n = retries.merge(s.account.id, 1, Integer::sum);
@@ -1076,7 +996,7 @@ public final class SlotController implements LoginTarget {
     private int dialingCount() {
         int n = 0;
         for (Session o : sessions.values()) {
-            if (o.account.autoLogin && o.state == AccountSession.State.LOGGING_IN) n++;
+            if (autoLogin(o.account) && o.state == AccountSession.State.LOGGING_IN) n++;
         }
         return n;
     }
@@ -1086,7 +1006,7 @@ public final class SlotController implements LoginTarget {
             fail(s, "Server \"" + s.account.server + "\" không có trong danh sách server của game.");
             return;
         }
-        String dial = s.account.autoLogin ? String.valueOf(dialMs) : "0"; // 0: the game's own pace
+        String dial = autoLogin(s.account) ? String.valueOf(dialMs) : "0"; // 0: the game's own pace
         if (!link(s.slotId).post(loaders.get(s.slotId), "login", s.account.username, s.account.password,
             s.account.server, dial, String.valueOf(keyWaitMs))) {
             fail(s, "Game trong slot " + s.slotId + " không có ManagerHook.");

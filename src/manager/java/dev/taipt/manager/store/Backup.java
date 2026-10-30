@@ -104,7 +104,6 @@ public final class Backup {
             m.put("proxy", a.proxyId);
             m.put("note", a.note);
             m.put("group", a.profileId);
-            m.put("autoLogin", a.autoLogin);
             accounts.add(m);
         }
         root.put("accounts", accounts);
@@ -158,7 +157,7 @@ public final class Backup {
             for (Map.Entry<?, ?> e : map(m.get("values")).entrySet()) {
                 values.put(String.valueOf(e.getKey()), str(e.getValue()));
             }
-            profiles.add(new ModProfile(str(m.get("id")), str(m.get("name")), values));
+            profiles.add(new ModProfile(str(m.get("id")), str(m.get("name")), ManagerStore.migrate(values)));
         }
 
         List<Account> accounts = new ArrayList<>();
@@ -167,7 +166,7 @@ public final class Backup {
             if (str(m.get("username")).trim().isEmpty()) continue;
             accounts.add(new Account(str(m.get("id")), str(m.get("label")), str(m.get("username")),
                 str(m.get("password")), str(m.get("server")), num(m.get("slot"), 0), str(m.get("proxy")),
-                str(m.get("note")), str(m.get("group")), bool(m.get("autoLogin"), false)));
+                str(m.get("note")), str(m.get("group"))));
         }
 
         List<ProxyInfo> proxies = new ArrayList<>();
@@ -226,7 +225,7 @@ public final class Backup {
                 }
             }
             accounts.add(new Account(a.id, a.label, a.username, pw, a.server, a.preferredSlot, a.proxyId, a.note,
-                a.profileId, a.autoLogin));
+                a.profileId));
         }
         for (ProxyInfo p : c.proxies) {
             if (nz(p.getPassword()).isEmpty()) {

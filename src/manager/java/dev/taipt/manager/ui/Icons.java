@@ -73,6 +73,7 @@ final class Icons {
             case "Auto chat": return CHAT;
             case "Cấu hình đồ hoạ": return MONITOR;
             case "Cấu hình hiển thị": return EYE;
+            case "Lịch sử nhặt": return LOG;
             default: return DRAGON_BALL;
         }
     }

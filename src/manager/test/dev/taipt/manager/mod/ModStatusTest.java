@@ -21,7 +21,7 @@ public class ModStatusTest {
     @Test
     public void allMatching() {
         Set<String> matched = new HashSet<>();
-        ModStatus s = ModStatus.compute(map("ttnl", "1", "x", "120"), map("ttnl", "1", "x", "120"), "ttnl=ok;x=ok",
+        ModStatus s = ModStatus.compute(map("ttnl", "1", "tg", "60"), map("ttnl", "1", "tg", "60"), "ttnl=ok;tg=ok",
             new HashMap<>(), matched);
         assertEquals(ModStatus.State.OK, s.state);
         assertEquals(2, matched.size());
@@ -47,8 +47,8 @@ public class ModStatusTest {
     @Test
     public void selfOffAfterMatchingIsNotAChange() {
         Set<String> matched = new HashSet<>();
-        ModStatus.compute(map("sb", "1"), map("sb", "1"), "sb=ok", new HashMap<>(), matched);
-        ModStatus s = ModStatus.compute(map("sb", "1"), map("sb", "0"), "sb=ok", new HashMap<>(), matched);
+        ModStatus.compute(map("cskb", "1"), map("cskb", "1"), "cskb=ok", new HashMap<>(), matched);
+        ModStatus s = ModStatus.compute(map("cskb", "1"), map("cskb", "0"), "cskb=ok", new HashMap<>(), matched);
         assertEquals(ModStatus.State.SELF_OFF, s.state);
     }
 

@@ -220,7 +220,6 @@ public class Driver {
             set(d, "username", user);
             ((JPasswordField) field(d, "password")).setText(pass);
             ((JComboBox<?>) field(d, "server")).getEditor().setItem(server);
-            if (Boolean.getBoolean("autologin")) ((javax.swing.JCheckBox) field(d, "autoLogin")).setSelected(true);
             button(d.getContentPane(), "Lưu").doClick();
         });
     }

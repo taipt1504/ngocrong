@@ -227,7 +227,7 @@ public final class PetKeeper {
       return best;
    }
 
-   public static final String[] KEYS = {"petmode", "petcall", "porata", "petgoalm"};
+   public static final String[] KEYS = {"petmode", "petcall"};
    /** Pet info is asked for at most this often (the mod asked every ~0.8 s; the stock client only on the panel). */
    private static final long PET_INFO_MS = 60000L;
    /** Pet power goal in millions; the manager acts on it (features/pet-beans-tdlt.md 3). */
@@ -236,23 +236,14 @@ public final class PetKeeper {
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
-      if (key.equals("petcall")) return Values.bool(answerCall);
-      if (key.equals("porata")) return Values.bool(keepFused);
-      return String.valueOf(goalMillions);
+      return Values.bool(answerCall);
    }
 
    public static String set(String key, String value) {
       if (key.equals("petmode")) {
          mode = Values.clamp(value, -1, 3);
-      } else if (key.equals("petcall")) {
-         answerCall = Values.on(value);
-      } else if (key.equals("porata")) {
-         keepFused = Values.on(value);
       } else {
-         goalMillions = Values.clamp(value, 0, 2000000);
-      }
-
-      if (key.equals("petcall") || key.equals("porata")) {
+         answerCall = Values.on(value);
          configure();
       }
 

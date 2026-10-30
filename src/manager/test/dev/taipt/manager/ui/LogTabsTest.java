@@ -10,7 +10,7 @@ import dev.taipt.manager.account.Account;
 
 public class LogTabsTest {
     private static Account account(String id, String label) {
-        return new Account(id, label, "u", "p", "s", 0, "", "", "", false);
+        return new Account(id, label, "u", "p", "s", 0, "", "", "");
     }
 
     @Test

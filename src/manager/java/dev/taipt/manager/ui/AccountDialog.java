@@ -54,7 +54,6 @@ final class AccountDialog extends JDialog {
     private final JTextField username = new JTextField(16);
     private final JPasswordField password = new JPasswordField(16);
     private final JCheckBox showPassword = new JCheckBox("Hiện");
-    private final JCheckBox autoLogin = new JCheckBox("Tự đăng nhập lại (server đông, mất kết nối, bảo trì)");
     private final JComboBox<String> server = new JComboBox<>();
     private final JComboBox<Choice> slot = new JComboBox<>();
     private final JComboBox<Choice> proxy = new JComboBox<>();
@@ -102,7 +101,6 @@ final class AccountDialog extends JDialog {
             slot.setSelectedIndex(Math.max(0, Math.min(Settings.MAX_SLOTS_LIMIT, editing.preferredSlot)));
             select(proxy, editing.proxyId, "(không còn) " + editing.proxyId);
             note.setText(editing.note);
-            autoLogin.setSelected(editing.autoLogin);
         } else {
             server.setSelectedItem("Vũ trụ 4");
         }
@@ -120,7 +118,6 @@ final class AccountDialog extends JDialog {
         y = row(form, y, "Slot ưu tiên", slot);
         y = row(form, y, "Proxy", proxy);
         y = row(form, y, "Ghi chú", note);
-        y = row(form, y, "", autoLogin);
         JLabel hint = new JLabel("<html>Mật khẩu lưu trên máy này, quyền chỉ chủ máy đọc được, ngoài thư mục dự án.</html>");
         hint.setForeground(Theme.muted());
         GridBagConstraints c = new GridBagConstraints();
@@ -174,7 +171,7 @@ final class AccountDialog extends JDialog {
         }
         result = new Account(editing != null ? editing.id : null, label.getText(), user, pass, serverName,
             Integer.parseInt(((Choice) slot.getSelectedItem()).value), ((Choice) proxy.getSelectedItem()).value,
-            note.getText(), editing != null ? editing.profileId : "", autoLogin.isSelected());
+            note.getText(), editing != null ? editing.profileId : "");
         dispose();
     }
 

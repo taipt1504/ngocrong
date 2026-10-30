@@ -3,7 +3,6 @@ package nro;
 import java.util.Hashtable;
 import java.util.Vector;
 
-import nro.hook.combat.Reviver;
 import nro.hook.combat.TargetKeeper;
 import nro.hook.control.Actions;
 import nro.hook.control.ModControl;
@@ -15,7 +14,6 @@ import nro.hook.core.ZoneKeeper;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
 import nro.hook.item.DropQueue;
-import nro.hook.item.SellTrip;
 import nro.hook.item.StashTrip;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
@@ -189,18 +187,11 @@ public final class ManagerHook {
          }
 
          try {
-            Reviver.tick();
-         } catch (Throwable t) {
-            error = "revive: " + t;
-         }
-
-         try {
             PetKeeper.tick();
             TargetKeeper.tick();
             BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();
-            SellTrip.tick();
             StashTrip.tick();
             ModControl.tick();
          } catch (Throwable t) {
@@ -662,10 +653,8 @@ public final class ManagerHook {
          PetKeeper.report(h);
          BeanKeeper.report(h);
          TdltKeeper.report(h);
-         SellTrip.report(h);
          StashTrip.report(h);
          DropQueue.report(h);
-         Reviver.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
          h.put("zone.state", ZoneKeeper.state());

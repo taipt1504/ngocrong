@@ -101,7 +101,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     }
 
     private boolean matches(ModCatalog.Component c) {
-        StringBuilder b = new StringBuilder(c.title).append(' ').append(c.description);
+        StringBuilder b = new StringBuilder(c.title).append(' ').append(c.description).append(' ').append(c.todo);
         for (ModCatalog.Feature f : c.features()) b.append(' ').append(f.label).append(' ').append(f.note);
         return b.toString().toLowerCase().contains(query);
     }
@@ -114,6 +114,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     }
 
     private JComponent card(ModCatalog.Component c) {
+        if (!c.built()) return pending(c);
         boolean on = managed(c);
         JPanel card = new JPanel(new BorderLayout(0, 0)) {
             @Override
@@ -208,12 +209,53 @@ final class FeatureCards extends JPanel implements Scrollable {
                 g.gridwidth = 3;
                 body.add(muted(c.description), g);
             }
+            if (!c.todo.isEmpty()) {
+                GridBagConstraints g = cell(0, y++);
+                g.gridwidth = 3;
+                JLabel todo = muted("Đang làm: " + c.todo + ".");
+                todo.setForeground(Theme.waitColor());
+                body.add(todo, g);
+            }
             for (ModCatalog.Feature f : c.features()) {
                 if (f.key.equals(c.mainKey)) continue;
                 y = row(body, y, f, on, c);
             }
             card.add(body, BorderLayout.CENTER);
         }
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
+        return card;
+    }
+
+    /** A card of the request that is not built yet: greyed, no switch, what it will do. */
+    private JComponent pending(ModCatalog.Component c) {
+        JPanel card = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g0) {
+                java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(Theme.line());
+                g.setStroke(new java.awt.BasicStroke(1f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_ROUND,
+                    1f, new float[] {4f, 3f}, 0f));
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g.dispose();
+            }
+        };
+        card.setOpaque(false);
+        card.setBorder(BorderFactory.createEmptyBorder(Theme.S1 + 2, Theme.S2 + 20, Theme.S1 + 2, Theme.S3));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel title = new JLabel(c.title, Icons.icon(Icons.ofCategory(c.category), 16, Theme.muted()), JLabel.LEFT);
+        title.setIconTextGap(6);
+        title.setForeground(Theme.muted());
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 13f));
+        GridBagConstraints g = new GridBagConstraints();
+        g.gridy = 0;
+        g.anchor = GridBagConstraints.WEST;
+        g.insets = new Insets(0, 0, 0, Theme.S2);
+        card.add(title, g);
+        card.add(badge("chưa làm", Theme.muted()), g);
+        g.weightx = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        card.add(muted(c.todo), g);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
         return card;
     }
@@ -471,7 +513,7 @@ final class FeatureCards extends JPanel implements Scrollable {
                 if ("1".equals(values.get(f.key))) on++;
             }
         }
-        return managed(c) ? on + "/" + bools + " bật" : "";
+        return managed(c) && bools > 0 ? on + "/" + bools + " bật" : "";
     }
 
     private List<JLabel> badges(ModCatalog.Component c) {
@@ -485,6 +527,11 @@ final class FeatureCards extends JPanel implements Scrollable {
             outside |= v != null && f.check(v) == null && f.outsideMechanics(v);
         }
         List<JLabel> out = new ArrayList<>();
+        if (!c.todo.isEmpty()) {
+            JLabel b = badge("đang làm", Theme.busy());
+            b.setToolTipText("Còn thiếu: " + c.todo);
+            out.add(b);
+        }
         if (item) out.add(badge("tiêu item", Theme.waitColor()));
         if (spend) out.add(badge("tiêu tài nguyên", Theme.err()));
         if (outside) out.add(badge("ngoài cơ chế game", Theme.err()));

@@ -223,7 +223,7 @@ final class ModGroupsPanel extends JPanel {
         outer.setBorder(null);
         add(outer, BorderLayout.CENTER);
         JLabel hint = Theme.note("Mod được áp một lần khi tài khoản vào game và khi bấm \"Lưu và áp dụng\". "
-            + "Item buff: dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.");
+            + "Auto item: dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.");
         hint.setBorder(BorderFactory.createCompoundBorder(Theme.lines(1, 0, 0, 0),
             BorderFactory.createEmptyBorder(Theme.S1, Theme.S3, Theme.S1, Theme.S3)));
         add(hint, BorderLayout.SOUTH);
@@ -341,11 +341,6 @@ final class ModGroupsPanel extends JPanel {
 
     private void save(boolean apply) {
         if (current == null) return;
-        if (values.containsKey("tg") && values.containsKey("td")) {
-            JOptionPane.showMessageDialog(this, "\"Tốc game\" (thẻ Di chuyển) và \"Độ dài khung hình\" (thẻ Cấu hình đồ hoạ) cùng"
-                + " chỉnh một giá trị trong game. Chỉ quản lý một trong hai.", "Lưu nhóm", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
         List<String> outside = new ArrayList<>();
         for (ModCatalog.Feature f : ModCatalog.all()) {
             String v = values.get(f.key);

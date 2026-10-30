@@ -61,7 +61,7 @@ public final class ManagerStore {
             list.add(new Account(p.getProperty(k + "id"), p.getProperty(k + "label"), p.getProperty(k + "username", ""),
                 p.getProperty(k + "password", ""), p.getProperty(k + "server", ""),
                 Integer.parseInt(p.getProperty(k + "slot", "0")), p.getProperty(k + "proxy"), p.getProperty(k + "note"),
-                p.getProperty(k + "profile"), "1".equals(p.getProperty(k + "autologin"))));
+                p.getProperty(k + "profile")));
         }
         return Collections.unmodifiableList(list);
     }
@@ -81,7 +81,6 @@ public final class ManagerStore {
             p.setProperty(k + "proxy", a.proxyId);
             p.setProperty(k + "note", a.note);
             p.setProperty(k + "profile", a.profileId);
-            p.setProperty(k + "autologin", a.autoLogin ? "1" : "0");
         }
         write(ACCOUNTS, p);
     }
@@ -99,7 +98,7 @@ public final class ManagerStore {
                     values.put(name.substring(prefix.length()), p.getProperty(name));
                 }
             }
-            list.add(new ModProfile(p.getProperty(k + "id"), p.getProperty(k + "name"), sortByCatalog(values)));
+            list.add(new ModProfile(p.getProperty(k + "id"), p.getProperty(k + "name"), sortByCatalog(migrate(values))));
         }
         return Collections.unmodifiableList(list);
     }
@@ -117,6 +116,40 @@ public final class ManagerStore {
             }
         }
         write(PROFILES, p);
+    }
+
+    /** Keys of the features removed when the mod groups were rebuilt (enhance-plan.md 1). */
+    private static final String[] REMOVED = {"sz", "checklag", "ahs", "ahsmax", "sell", "sellids", "sellfree", "sellmax",
+        "tdltbuy", "tdltmin", "tdltrefill", "tdltmax", "gsm", "gsmname", "onoff", "offat", "onat", "farmrest", "kts", "nb",
+        "keep", "keepnames", "switch", "xmapdelay", "kokmode", "koktarget", "kokmove", "kokmobs", "pickmode", "pickmove",
+        "x", "sb", "bosszone", "bosshp", "bossmode", "fb", "petcallhit", "kvt", "dropfree", "dropmax", "td", "ttnlmode",
+        "ttnlpct", "ahsnmmode", "ahsnmpct", "petgoalm", "porata", "cflag"};
+
+    /**
+     * Values saved before the mod groups were rebuilt (docs/control-manager/enhance-plan.md 1): "Độ dài khung hình"
+     * is the same game value as "Tốc game" (tg = 100 - td); "về khu cũ sau khi mất kết nối" is now part of Go back.
+     * Removed features are dropped (a key unknown for another reason, from a newer catalog, is kept).
+     */
+    public static Map<String, String> migrate(Map<String, String> values) {
+        Map<String, String> v = new LinkedHashMap<>(values);
+        for (String k : REMOVED) {
+            if (!k.equals("td") && !k.equals("sz")) {
+                v.remove(k);
+                v.remove(k + ".buf");
+            }
+        }
+        String td = v.remove("td");
+        if (td != null && !v.containsKey("tg")) {
+            try {
+                v.put("tg", String.valueOf(100 - Math.max(0, Math.min(100, Integer.parseInt(td.trim())))));
+            } catch (NumberFormatException ignored) {
+                // an unreadable value is dropped like any removed key
+            }
+        }
+        if ("1".equals(v.remove("sz")) && !v.containsKey("gb")) {
+            v.put("gb", "1");
+        }
+        return v;
     }
 
     /** Properties forget order; keep the catalog's (apply) order so the files and the UI read the same way. */

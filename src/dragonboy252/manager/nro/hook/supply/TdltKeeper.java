@@ -276,32 +276,16 @@ public final class TdltKeeper {
       TripLock.release(LOCK);
    }
 
-   public static final String[] KEYS = {"tdltmin", "tdltrefill", "tdltmax", "tdlt", "tdltbuy"};
+   /** Buying at Santa was removed (enhance-plan.md): buy stays off. */
+   public static final String[] KEYS = {"tdlt"};
 
    public static String get(String key) {
-      if (key.equals("tdlt")) return Values.bool(use);
-      if (key.equals("tdltbuy")) return Values.bool(buy);
-      if (key.equals("tdltmin")) return String.valueOf(minStock);
-      if (key.equals("tdltrefill")) return String.valueOf(refillAtMin);
-      return String.valueOf(maxBuys);
+      return Values.bool(use);
    }
 
    public static String set(String key, String value) {
-      if (key.equals("tdlt")) {
-         use = Values.on(value);
-      } else if (key.equals("tdltbuy")) {
-         buy = Values.on(value);
-      } else if (key.equals("tdltmin")) {
-         minStock = Math.max(0, Integer.parseInt(value));
-      } else if (key.equals("tdltrefill")) {
-         refillAtMin = Math.max(1, Math.min(500, Integer.parseInt(value)));
-      } else {
-         maxBuys = Math.max(0, Integer.parseInt(value));
-      }
-
-      if (key.equals("tdlt") || key.equals("tdltbuy")) {
-         configure();
-      }
+      use = Values.on(value);
+      configure();
 
       return "ok";
    }

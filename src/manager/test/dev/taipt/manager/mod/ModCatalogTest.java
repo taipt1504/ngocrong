@@ -38,7 +38,7 @@ public class ModCatalogTest {
                 while (m.find()) hook.add(m.group(1));
             }
         }
-        assertEquals(hook, new java.util.TreeSet<>(ModCatalog.keys()));
+        assertEquals(hook, new java.util.TreeSet<>(ModCatalog.hookKeys()));
     }
 
     @Test
@@ -70,8 +70,9 @@ public class ModCatalogTest {
         v.put("acn", "1");
         v.put("acn.buf", "10");
         v.put("kok", "1");
-        v.put("kts", "300");
-        assertEquals(Arrays.asList("kts", "300", "ttnl", "1", "kok", "1", "acn.buf", "10", "acn", "1"),
+        v.put("speed", "4");
+        v.put("autologin", "1"); // the manager's own: never sent
+        assertEquals(Arrays.asList("speed", "4", "ttnl", "1", "kok", "1", "acn.buf", "10", "acn", "1"),
             ModCatalog.applyArgs(v));
     }
 
@@ -81,8 +82,8 @@ public class ModCatalogTest {
         v.put("speed", "99");
         v.put("ttnl", "yes");
         v.put("nope", "1");
-        v.put("x", "120");
-        assertEquals(Arrays.asList("x", "120"), ModCatalog.applyArgs(v));
+        v.put("tg", "60");
+        assertEquals(Arrays.asList("tg", "60"), ModCatalog.applyArgs(v));
     }
 
     @Test
@@ -102,7 +103,7 @@ public class ModCatalogTest {
         assertNotNull(speed.check("0"));
         assertFalse(speed.outsideMechanics("4"));
         assertTrue(speed.outsideMechanics("8"));
-        assertTrue(ModCatalog.get("td").outsideMechanics("20"));
+        assertTrue(ModCatalog.get("tg").outsideMechanics("80"));
         assertEquals("acn", ModCatalog.get("acn.buf").key);
     }
 
@@ -114,13 +115,59 @@ public class ModCatalogTest {
         v.put("ttnl", "1");
         v.put("amd", "1");
         v.put("amd.buf", "7");
-        v.put("kts", "300");
+        v.put("speed", "4");
         ModProfile a = new ModProfile(null, "Dò capsule", v);
         ModProfile b = new ModProfile(null, "Farm", new LinkedHashMap<>());
         s.saveProfiles(Arrays.asList(a, b));
         List<ModProfile> out = new ManagerStore(dir).loadProfiles();
         assertEquals(Arrays.asList(a, b), out);
-        assertEquals(Arrays.asList("kts", "ttnl", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
+        assertEquals(Arrays.asList("speed", "ttnl", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
+    }
+
+    /** The groups and cards are the user's request item for item (docs/control-manager/enhance-plan.md 1). */
+    @Test
+    public void groupsAndCardsAreTheRequestedOnes() {
+        String[][] want = {
+            {"Auto luyện tập", "Tàn sát", "Ngưỡng HP quái cần tấn công", "Tự đánh", "Tự động đổi khu khi hết quái",
+                "Chỉ định quái để đánh", "Đánh siêu quái", "Đóng băng quái", "Go back", "Skill auto luyện tập"},
+            {"Auto skill", "Đóng băng skill", "Skill được chọn"},
+            {"Auto map", "Map đích", "Phương tiện", "Tốc chạy"},
+            {"Auto boss", "Boss cần auto đánh", "Rà boss", "Skill săn boss"},
+            {"Auto nhặt", "Item cần auto nhặt", "Item auto bỏ qua không nhặt", "Item auto bỏ trong hành trang"},
+            {"Auto đậu thần", "Đậu thần"},
+            {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền"},
+            {"Cấu hình hiển thị", "Bảng thông tin", "Thông báo boss"},
+            {"Auto item", "Item dùng tự động"},
+            {"Auto up đệ", "Đánh quái khi đệ gọi", "Cho đệ ăn đậu khi đệ xin", "Chống mất kết nối", "Up đệ Kaioken",
+                "Đổi trạng thái đệ theo sức mạnh", "Tự tắt cờ khi bị đánh", "Tự bật cờ khi không bị đánh",
+                "Item cho đệ: TDLT và x2 tiềm năng", "Tự tách hợp thể", "Trạng thái đệ"},
+            {"Auto login", "Auto login"},
+            {"Auto chat", "Auto chat"},
+            {"Lịch sử nhặt", "Ghi lịch sử nhặt"}};
+        java.util.List<String> groups = new java.util.ArrayList<>();
+        java.util.List<String> cards = new java.util.ArrayList<>();
+        for (String[] g : want) {
+            groups.add(g[0]);
+            for (int i = 1; i < g.length; i++) cards.add(g[0] + " / " + g[i]);
+        }
+        assertEquals(groups, ModCatalog.CATEGORIES);
+        java.util.List<String> got = new java.util.ArrayList<>();
+        for (ModCatalog.Component c : ModCatalog.components()) got.add(c.category + " / " + c.title);
+        assertEquals(cards, got);
+    }
+
+    @Test
+    public void oldGroupValuesAreMigrated() {
+        Map<String, String> v = new LinkedHashMap<>();
+        v.put("td", "40");
+        v.put("sz", "1");
+        v.put("kts", "300");
+        v.put("farm", "1");
+        Map<String, String> out = ManagerStore.migrate(v);
+        assertEquals("60", out.get("tg"));
+        assertEquals("1", out.get("gb"));
+        assertFalse(out.containsKey("td") || out.containsKey("sz") || out.containsKey("kts"));
+        assertEquals("1", out.get("farm"));
     }
 
     @Test

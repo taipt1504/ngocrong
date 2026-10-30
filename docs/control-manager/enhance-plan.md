@@ -124,10 +124,24 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
   - Việc này bỏ ngưỡng "bớt được ít nhất N map" khi người chơi đã tick capsule thường.
 - Làm phần B tiếp theo.
 
+## 4c. Người dùng chốt (2026-10-31, lượt 2)
+
+- Đúng 13 nhóm của task, không có nhóm phụ.
+- Giữ tốc chạy và tốc game; mọi tính năng khác ngoài task thì xoá. Về khu cũ thuộc Go back, còn né boss thì Tàn sát đã tự chọn mục tiêu.
+- Auto login chuyển vào nhóm mod, mặc định bật.
+- TTNL và Trị thương gộp vào Auto skill; mod tự quyết lúc dùng.
+- Lịch sử nhặt: có thẻ ghi lịch sử trong nhóm, xem ở phần xem nhanh của tài khoản.
+- Item auto bỏ: bỏ ngay khi item có trong túi.
+- Auto map có map đích, tự đi khi vào game.
+- Ngưỡng sức mạnh: đổi trạng thái đệ, thay cho thoát game.
+- Tách hợp thể: luôn giữ đệ ở trạng thái tách ra.
+- Mở Capsule kì bí và Nho đưa vào danh sách Auto item.
+
 ## 5. Tiến độ
 
 - [x] A — xem mục 6.
-- [ ] B, C, D.
+- [x] Cấu trúc 13 nhóm, xoá tính năng ngoài task, chuyển dữ liệu cũ, Auto login theo nhóm (lượt 2).
+- [ ] Các thẻ "chưa làm" / "đang làm" trong mục 1; B, C, D.
 
 ## 6. Đã làm
 

@@ -3,12 +3,12 @@
 python3 tools/bench/mkbench.py WORK HOME STEP SERVER --group NAME k=v,k=v ... --order NAME:SEC ...
 
 WORK: scratch folder (holds HOME/, the step file in WORK/driver/, and the cred file WORK/cred). Every group gets the
-safe values below (no gem revive, no buying, selling, dropping, capsule opening). A group "Bench idle" (farm off) is
+safe values below (no dropping, capsule opening, detector use). A group "Bench idle" (farm off) is
 added and used before login and at the end.
 """
 import os, sys
 
-SAFE = {'ahs': '0', 'tdltbuy': '0', 'sell': '0', 'drop': '0', 'cskb': '0', 'amd': '0'}
+SAFE = {'drop': '0', 'cskb': '0', 'amd': '0'}
 
 
 def main(argv):

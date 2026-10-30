@@ -6,7 +6,6 @@ import java.util.Vector;
 import nro.hook.core.TripLock;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
-import nro.hook.supply.BeanKeeper;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.map.Waypoint;
@@ -88,29 +87,6 @@ public final class FarmEngine {
    private static final long MIN_ATTACK_GAP_MS = 500L;
    /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
-   /**
-    * Under this HP % with no bean to eat, or still under the 20 % eating mark BEAN_GRACE_MS after reaching it, the farm
-    * stops and stands away from the mobs until RESUME_PCT (seen on Đảo Balê, Vũ trụ 15: HP fell from 67 % to 0 in
-    * 80 s while the farm stood on spawn points, 4 % HP without a heal; died at 22:42).
-    */
-   private static final int REST_PCT = 30;
-   private static final int RESUME_PCT = 80;
-   private static final int RESUME_NO_BEAN_PCT = 50;
-   private static final int EAT_PCT = 20;
-   /** The game's bean cooldown (10 s) and a little more. */
-   private static final long BEAN_GRACE_MS = 12000L;
-   /**
-    * Danger: the HP lost in the last DMG_WINDOW_MS, lost twice more, would kill. Then eat a bean at once instead of at
-    * 20 %, or rest when there is none: in a zone with few players every mob attacks us (lượt 76, khu 15: 381 k → 0 in
-    * 40 s with beans eaten at 20 %, 4 deaths in 12 min, about 45 s dead each time; a bean gave about 250 k).
-    */
-   private static final long DMG_WINDOW_MS = 10000L;
-   private static final long[] hpAt = new long[128];
-   private static final long[] hpSeen = new long[128];
-   private static int hpHead;
-   /** Rest point candidates: this far left and right of each mob's spawn point, on its level. */
-   private static final int[] REST_OFFSETS_PX = {150, 300, 450};
-
    private static boolean enabled;
    private static boolean attackSuper;
    /** Move on when this zone has run out of mobs for us (ZoneHop). */
@@ -124,10 +100,6 @@ public final class FarmEngine {
    private static int trackedZone = -1;
    private static boolean teleInZone;
    private static boolean decideNow;
-   private static boolean resting;
-   /** Setting farmrest: stop and stand away from the mobs at low HP. Off: keep fighting (life steal heals). */
-   private static boolean restLowHp;
-   private static long lowSince = -1L;
    /** The skill last cast directly (freeze, buffs, charges), when, and skill template id -> blocked until (ms). */
    private static Skill pendingCast;
    private static long pendingCastAt;
@@ -373,25 +345,8 @@ public final class FarmEngine {
       // never let the stock focus land on a player: the stock auto-fire would then send player attacks (-60)
       me.charFocus = null;
 
-      // beans are the bean setting's job (BeanKeeper); the engine only reads the HP and rests when none will heal
-      long lost = recentDamage(me.cHP, now);
-
       if (TripLock.busy()) {
-         state = "trip:" + TripLock.owner(); // a sell/drop/refill trip owns the character
-         return;
-      }
-
-      long hpPct = me.cHPFull > 0L ? me.cHP * 100L / me.cHPFull : 100L;
-      lowSince = hpPct >= EAT_PCT ? -1L : lowSince < 0L ? now : lowSince;
-      boolean heals = BeanKeeper.eats() && BeanKeeper.canEat(me);
-      boolean noHeal = !heals || lowSince > 0L && now - lowSince > BEAN_GRACE_MS;
-      // without beans rest only when one more window like the last would leave under 10 %: at "twice" it rested from
-      // 74 % HP and stood idle half of the time (lượt 77, no beans left)
-      boolean deadly = me.cHP <= lost + me.cHPFull / 10L;
-      // no bean setting or no bean: the natural regeneration is slow, so resume earlier; "deadly" rests again if needed
-      resting = restLowHp && hpPct < (heals ? RESUME_PCT : RESUME_NO_BEAN_PCT) && (resting || (hpPct < REST_PCT || deadly) && noHeal);
-      if (resting) {
-         rest(me, now, hpPct);
+         state = "trip:" + TripLock.owner(); // a drop/stash trip owns the character
          return;
       }
 
@@ -522,29 +477,6 @@ public final class FarmEngine {
       }
 
       state = "attack:" + id;
-   }
-
-   /** HP lost (drops only, beans ignored) over the last DMG_WINDOW_MS; samples at most every 100 ms. */
-   private static long recentDamage(long hp, long now) {
-      int last = (hpHead - 1 + hpAt.length) % hpAt.length;
-      if (now - hpAt[last] >= 100L) {
-         hpAt[hpHead] = now;
-         hpSeen[hpHead] = hp;
-         hpHead = (hpHead + 1) % hpAt.length;
-      }
-
-      long lost = 0L;
-      for (int k = 1; k < hpAt.length; k++) {
-         int i = (hpHead - 1 - k + hpAt.length) % hpAt.length;
-         int j = (i + 1) % hpAt.length;
-         if (hpAt[i] == 0L || now - hpAt[i] > DMG_WINDOW_MS) {
-            break;
-         }
-
-         lost += Math.max(0L, hpSeen[i] - hpSeen[j]);
-      }
-
-      return lost;
    }
 
    /** Close enough to fire without the stock walk: within the skill's reach, as doFire measures it (dx - 20). */
@@ -983,43 +915,6 @@ public final class FarmEngine {
       state = "wait:" + next.id;
    }
 
-   /** Stands still at the point farthest from every mob of the zone, attacking nothing. */
-   private static void rest(Char me, long now, long hpPct) {
-      me.mobFocus = null;
-      GameScr.gI().auto = 0; // the stock auto-fire would focus the nearest mob again
-      targetId = -1;
-      Vector views = views(now);
-      Vector cand = new Vector();
-      for (int i = 0; i < views.size(); i++) {
-         FarmPlanner.MobView m = (FarmPlanner.MobView)views.elementAt(i);
-         for (int k = 0; k < REST_OFFSETS_PX.length; k++) {
-            for (int side = -1; side <= 1; side += 2) {
-               int x = m.x + side * REST_OFFSETS_PX[k];
-               if (x > 24 && x < TileMap.pxw - 24 && !nearWaypoint(x, m.y)) {
-                  cand.addElement(new int[] {x, m.y});
-               }
-            }
-         }
-      }
-
-      int[][] c = new int[cand.size()][];
-      cand.copyInto(c);
-      int[] p = FarmPlanner.restPoint(views, c);
-      state = "rest:" + hpPct + "%";
-      if (p == null || Math.abs(me.cx - p[0]) <= 24) {
-         me.currentMovePoint = null;
-         return;
-      }
-
-      if (teleporting()) {
-         if (now - lastTeleport >= TELE_GAP_MS) {
-            teleportTo(me, p[0], p[1], now);
-         }
-      } else if (me.currentMovePoint == null) {
-         me.currentMovePoint = new MovePoint(p[0], p[1]);
-      }
-   }
-
    /** Own (or free) drops near us are picked before the next mob; one item at a time, a few tries each. */
    private static boolean pickUp(Char me, long now) {
       if (pickItemId >= 0) {
@@ -1281,12 +1176,11 @@ public final class FarmEngine {
     * quick attacks, reacting to respawns, standing on the next spawn, killing a mob before the next) is how the engine
     * always plays (docs/control-manager/MODS.md, nguyên tắc mod). Freezing mobs is the separate dbq.
     */
-   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmrest", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};
+   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmmobs", "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
       if (key.equals("farmhop")) return Values.bool(hopZone);
-      if (key.equals("farmrest")) return Values.bool(restLowHp);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
       if (key.equals("farmsuper")) return Values.bool(attackSuper);
       return Values.bool(enabled);
@@ -1307,8 +1201,6 @@ public final class FarmEngine {
       boolean on = Values.on(value);
       if (key.equals("farmhop")) {
          hopZone = on;
-      } else if (key.equals("farmrest")) {
-         restLowHp = on;
       } else if (key.equals("farmsuper")) {
          attackSuper = on;
       } else {

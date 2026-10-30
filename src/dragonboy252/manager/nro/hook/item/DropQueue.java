@@ -15,7 +15,7 @@ import nro.net.Service;
 import nro.ui.Dialog;
 
 /**
- * Drops listed junk when the bag is full (features/items.md F26 + bag-full policy), one item at a time with the
+ * Drops listed items as soon as they are in the bag ("Item auto bỏ trong hành trang", enhance-plan.md), one at a time with the
  * stock two-step confirmation: useItem(1) -> the server's prompt -> YES on that same slot only. Never in maps
  * 21-23, never a protected item (ItemGuard). The mod's version auto-confirms every prompt and sleeps in AutoThread.
  * Game thread only.
@@ -25,8 +25,6 @@ public final class DropQueue {
 
    private static boolean enabled;
    private static int[] ids = new int[0];
-   private static int freeTrigger;
-   private static int maxPerSession = 50;
    private static int dropped;
 
    private static int pendingIndex = -1;
@@ -82,13 +80,7 @@ public final class DropQueue {
       }
 
       int map = TileMap.mapID;
-      if (now < nextAt || TripLock.busy() || TaiptMod.isMeDead() || map >= 21 && map <= 23
-         || Item.getEmptyBagSlotCount() > freeTrigger) {
-         return;
-      }
-
-      if (dropped >= maxPerSession) {
-         state = "need:đã vứt " + dropped + " món (giới hạn phiên)";
+      if (now < nextAt || TripLock.busy() || TaiptMod.isMeDead() || map >= 21 && map <= 23) {
          return;
       }
 
@@ -117,24 +109,18 @@ public final class DropQueue {
       return false;
    }
 
-   public static final String[] KEYS = {"dropids", "dropfree", "dropmax", "drop"};
+   public static final String[] KEYS = {"dropids", "drop"};
 
    public static String get(String key) {
       if (key.equals("drop")) return Values.bool(enabled);
-      if (key.equals("dropids")) return Values.ids(ids);
-      if (key.equals("dropfree")) return String.valueOf(freeTrigger);
-      return String.valueOf(maxPerSession);
+      return Values.ids(ids);
    }
 
    public static String set(String key, String value) {
       if (key.equals("drop")) {
          setEnabled(Values.on(value));
-      } else if (key.equals("dropids")) {
-         ids = Values.parseIds(value);
-      } else if (key.equals("dropfree")) {
-         freeTrigger = Math.max(0, Integer.parseInt(value));
       } else {
-         maxPerSession = Math.max(0, Integer.parseInt(value));
+         ids = Values.parseIds(value);
       }
 
       return "ok";

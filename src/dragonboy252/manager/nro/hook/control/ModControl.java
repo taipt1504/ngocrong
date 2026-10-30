@@ -1,12 +1,10 @@
 package nro.hook.control;
 
-import nro.hook.combat.Reviver;
 import nro.hook.combat.TargetKeeper;
 import nro.hook.core.Values;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
 import nro.hook.item.DropQueue;
-import nro.hook.item.SellTrip;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
@@ -19,8 +17,8 @@ import nro.hook.supply.TdltKeeper;
 public final class ModControl {
    /** Every key the hook implements, reported to the manager as "modKeys". */
    public static final String[] KEYS = concat(new String[][] {
-      FarmEngine.KEYS, Reviver.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
-      SellTrip.KEYS, DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS});
+      FarmEngine.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
+      DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS});
 
    private ModControl() {
    }
@@ -33,12 +31,10 @@ public final class ModControl {
    public static String get(String key) {
       String k = base(key);
       if (Values.contains(FarmEngine.KEYS, k)) return FarmEngine.get(key);
-      if (Values.contains(Reviver.KEYS, k)) return Reviver.get(key);
       if (Values.contains(BeanKeeper.KEYS, k)) return BeanKeeper.get(key);
       if (Values.contains(PetKeeper.KEYS, k)) return PetKeeper.get(key);
       if (Values.contains(TargetKeeper.KEYS, k)) return TargetKeeper.get(key);
       if (Values.contains(TdltKeeper.KEYS, k)) return TdltKeeper.get(key);
-      if (Values.contains(SellTrip.KEYS, k)) return SellTrip.get(key);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.get(key);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.get(key);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.get(key);
@@ -49,12 +45,10 @@ public final class ModControl {
    public static String set(String key, String value) {
       String k = base(key);
       if (Values.contains(FarmEngine.KEYS, k)) return FarmEngine.set(key, value);
-      if (Values.contains(Reviver.KEYS, k)) return Reviver.set(key, value);
       if (Values.contains(BeanKeeper.KEYS, k)) return BeanKeeper.set(key, value);
       if (Values.contains(PetKeeper.KEYS, k)) return PetKeeper.set(key, value);
       if (Values.contains(TargetKeeper.KEYS, k)) return TargetKeeper.set(key, value);
       if (Values.contains(TdltKeeper.KEYS, k)) return TdltKeeper.set(key, value);
-      if (Values.contains(SellTrip.KEYS, k)) return SellTrip.set(key, value);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.set(key, value);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.set(key, value);
       if (Values.contains(ModFlags.KEYS, k)) return ModFlags.set(key, value);
@@ -64,7 +58,33 @@ public final class ModControl {
 
    /** Per-frame work of the mod settings (game thread, in game). */
    public static void tick() {
-      ModOptions.tick();
+      neutral();
+   }
+
+   /**
+    * Keeps the mod features the manager no longer offers (removed in docs/control-manager/enhance-plan.md) in their
+    * neutral state, whatever the mod read from RMS or a chat command set: tàn sát radius, avoid boss, one-account boss
+    * zone scan, follow a char, pet call attack and position lock, anti-PK flag. Strategy that is now the mod's own:
+    * Kaioken jumps in place, pick walks (or teleports, its own choice), TTNL and Namek heal when their cooldown ends,
+    * bosses attacked by name.
+    */
+   private static void neutral() {
+      if (nro.mod.TaiptMod.tanSatRange != -1) {
+         nro.mod.TaiptMod.tanSatRange = -1;
+         nro.util.Rms.saveRMSString("RangeTanSat", "-1");
+      }
+
+      nro.mod.auto.AvoidBoss.isEnabled = false;
+      nro.mod.auto.BossZoneScanner.isEnabled = false;
+      nro.mod.auto.LockPlayer.enabled = false;
+      nro.mod.auto.PetHelper.isAttackOnPetCall = false;
+      nro.mod.auto.PetHelper.isLockPosition = false;
+      nro.mod.auto.AutoFlag.isEnabled = false;
+      nro.mod.TaiptMod.kaiokenMode = 0;
+      nro.mod.TaiptMod.kaiokenTargetMode = 0;
+      nro.mod.TaiptMod.ttnlMode = 0;
+      nro.mod.TaiptMod.namekReviveMode = 0;
+      nro.mod.TaiptMod.attackBossMode = 1;
    }
 
    private static String base(String key) {

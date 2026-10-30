@@ -128,30 +128,16 @@ public final class TargetKeeper {
       return null;
    }
 
-   public static final String[] KEYS = {"keepnames", "keep", "switch", "ak"};
+   /** Locking a target by name was removed (enhance-plan.md); bosses are locked by "Boss cần auto đánh". */
+   public static final String[] KEYS = {"ak"};
 
    public static String get(String key) {
-      if (key.equals("ak")) return Values.bool(autoFire);
-      if (key.equals("keep")) return Values.bool(keep);
-      if (key.equals("switch")) return Values.bool(rotate);
-      return Values.names(names);
+      return Values.bool(autoFire);
    }
 
    public static String set(String key, String value) {
-      if (key.equals("ak")) {
-         autoFire = Values.on(value);
-      } else if (key.equals("keep")) {
-         keep = Values.on(value);
-      } else if (key.equals("switch")) {
-         rotate = Values.on(value);
-      } else {
-         setNames(value);
-      }
-
-      if (key.equals("ak") || key.equals("keep")) {
-         configure();
-      }
-
+      autoFire = Values.on(value);
+      configure();
       return "ok";
    }
 }

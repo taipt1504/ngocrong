@@ -9,13 +9,10 @@ import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
 import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
-import nro.mod.auto.AvoidBoss;
-import nro.mod.auto.BossZoneScanner;
 import nro.mod.auto.GoBack;
 import nro.mod.auto.HideObjects;
 import nro.mod.auto.KeepTarget;
 import nro.mod.auto.ReduceGraphics;
-import nro.model.Char;
 import nro.model.Item;
 import nro.util.Rms;
 
@@ -25,11 +22,11 @@ import nro.util.Rms;
  */
 final class ModFlags {
    static final String[] KEYS = {
-      "kts", "ttnl", "kok",
-      "view1", "sb", "akb", "fb", "nb",
-      "anhat", "x",
+      "ttnl", "kok",
+      "view1", "akb",
+      "anhat",
       "cskb", "anho",
-      "gb", "speed", "tg", "td",
+      "gb", "speed", "tg",
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "dbq"
    };
 
@@ -37,22 +34,16 @@ final class ModFlags {
    }
 
    static String get(String key) {
-      if (key.equals("kts")) return String.valueOf(TaiptMod.tanSatRange);
       if (key.equals("ttnl")) return Values.bool(AutoSkillExecutor.isAutoTtnl);
       if (key.equals("kok")) return Values.bool(AutoKaioken.autoKaioken);
       if (key.equals("view1")) return Values.bool(ModInfoOverlay.showBossNotice);
-      if (key.equals("sb")) return Values.bool(BossZoneScanner.isEnabled);
       if (key.equals("akb")) return Values.bool(AutoAttack.autoAttackBoss);
-      if (key.equals("fb")) return Values.bool(KeepTarget.autoTargetByName);
-      if (key.equals("nb")) return Values.bool(AvoidBoss.isEnabled);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
-      if (key.equals("x")) return String.valueOf(TaiptMod.autoPickDistance);
       if (key.equals("cskb")) return Values.bool(TaiptMod.autoOpenMysteryCapsule);
       if (key.equals("anho")) return Values.bool(AutoUseBuffItems.isAutoNho);
       if (key.equals("gb")) return Values.bool(GoBack.isEnabled);
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
-      if (key.equals("td")) return String.valueOf(TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
       if (key.equals("dbq")) return Values.bool(TaiptMod.freezeMobs);
@@ -68,40 +59,22 @@ final class ModFlags {
 
    static String set(String key, String value) {
       boolean on = Values.on(value);
-      if (key.equals("kts")) {
-         int n = Integer.parseInt(value);
-         TaiptMod.tanSatRange = n > 0 ? n : -1;
-         TaiptMod.tanSatCenterX = Char.myCharz().cx;
-         TaiptMod.tanSatCenterY = Char.myCharz().cy;
-         Rms.saveRMSString("RangeTanSat", String.valueOf(TaiptMod.tanSatRange));
-      } else if (key.equals("ttnl")) {
+      if (key.equals("ttnl")) {
          AutoSkillExecutor.isAutoTtnl = on;
       } else if (key.equals("kok")) {
          AutoKaioken.autoKaioken = on;
       } else if (key.equals("view1")) {
          ModInfoOverlay.showBossNotice = on;
          Rms.saveRMSInt("PaintBoss", on ? 1 : 0);
-      } else if (key.equals("sb")) {
-         BossZoneScanner.isEnabled = on;
       } else if (key.equals("akb")) {
+         // "Boss cần auto đánh": attack the listed bosses and keep them as the target
          AutoAttack.autoAttackBoss = on;
-      } else if (key.equals("fb")) {
          KeepTarget.autoTargetByName = on;
-      } else if (key.equals("nb")) {
-         AvoidBoss.isEnabled = on;
       } else if (key.equals("anhat")) {
          AutoPick.isAutoPick = on;
          if (!on) {
             AutoPick.isPicking = false;
          }
-      } else if (key.equals("x")) {
-         int n = Integer.parseInt(value);
-         if (n <= 0) {
-            return "err:khoảng cách phải > 0";
-         }
-
-         TaiptMod.autoPickDistance = n;
-         Rms.saveRMSString("DistanceAutoPick", String.valueOf(n));
       } else if (key.equals("cskb")) {
          if (on && Item.findBagItemByTemplateId((short)380) == null) {
             TaiptMod.autoOpenMysteryCapsule = false;
@@ -133,14 +106,6 @@ final class ModFlags {
 
          TaiptMod.gameSpeedDelay = 100L - v; // the mod's "Tốc Game" input does the same
          Rms.saveRMSString("SpeedGame", String.valueOf(TaiptMod.gameSpeedDelay));
-      } else if (key.equals("td")) {
-         long ms = Long.parseLong(value);
-         if (ms < 0L || ms > 100L) {
-            return "err:0..100 ms";
-         }
-
-         TaiptMod.gameSpeedDelay = ms;
-         Rms.saveRMSString("SpeedGame", String.valueOf(ms));
       } else if (key.equals("xdh")) {
          ReduceGraphics.enabled = on;
          Rms.saveRMSInt("reduceGraphic", on ? 1 : 0);
