@@ -55,7 +55,8 @@ public final class Service {
 
       try {
          Message message;
-         (message = messageNotLogin(Cmd.LOGIN)).writer().writeUTF(username);
+         (message = messageNotLogin(Cmd.LOGIN)).writer().writeUTF(nro.util.LoginCode.get()); // 2.5.2: build code first
+         message.writer().writeUTF(username);
          message.writer().writeUTF(pass);
          message.writer().writeUTF(version);
          message.writer().writeByte(type);
@@ -628,13 +629,13 @@ public final class Service {
          message.writer().writeInt(GameCanvas.h);
          message.writer().writeBoolean(TField.isQwerty);
          message.writer().writeBoolean(GameCanvas.isTouch);
-         message.writer().writeUTF(System.getProperty("microedition.platform") + "|2.5.0");
+         message.writer().writeUTF(System.getProperty("microedition.platform") + "|2.5.2");
          InputStream inputstream;
          if ((inputstream = this.getClass().getResourceAsStream("res\\info")) != null) {
             inputstream.read((byte[])null);
             message.writer().writeShort(((Object[])null).length);
             message.writer().write((byte[])null);
-            Res.err("write " + ((Object[])null).length + "|2.5.0");
+            Res.err("write " + ((Object[])null).length + "|2.5.2");
          }
 
          this.session.sendMessage(message);

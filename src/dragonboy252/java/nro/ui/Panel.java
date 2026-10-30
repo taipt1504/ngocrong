@@ -8083,9 +8083,9 @@ public final class Panel implements IActionListener, IChatable {
          SmallImage.drawSmallImage(g, i, 25, 48, 0, 33);
       }
 
-      mFont.tahoma_7b_white.drawString(g, "Dragonboy250 v3.5", 60, 4, 0, mFont.tahoma_7_grey);
+      mFont.tahoma_7b_white.drawString(g, "Dragonboy252 v3.5", 60, 4, 0, mFont.tahoma_7_grey);
       mFont.tahoma_7_yellow.drawString(g, "Tác giả: TaiPT.DEV", 60, 16, 0, mFont.tahoma_7_grey);
-      mFont.tahoma_7_yellow.drawString(g, "Phiên bản: 2.5.0", 60, 27, 0, mFont.tahoma_7_grey);
+      mFont.tahoma_7_yellow.drawString(g, "Phiên bản: 2.5.2", 60, 27, 0, mFont.tahoma_7_grey);
       g.setColor(10066278);
       g.fillRect(1, 51, this.W - 2, 24);
       g.setColor(0);
@@ -8869,7 +8869,7 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    public static void paintToolInfo(mGraphics g) {
-      mFont.tahoma_7b_white.drawString(g, mResources.dragonBall + " 2.5.0", 60, 4, 0, mFont.tahoma_7b_dark);
+      mFont.tahoma_7b_white.drawString(g, mResources.dragonBall + " 2.5.2", 60, 4, 0, mFont.tahoma_7b_dark);
       mFont.tahoma_7_yellow.drawString(g, mResources.character + ": " + Char.myCharz().cName, 60, 16, 0, mFont.tahoma_7_grey);
       mFont.tahoma_7_yellow
          .drawString(

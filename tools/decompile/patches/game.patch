@@ -1,7 +1,7 @@
-diff --git b/src/dragonboy250/java/nro/mod/AutoThread.java a/src/dragonboy250/java/nro/mod/AutoThread.java
+diff --git b/src/dragonboy252/java/nro/mod/AutoThread.java a/src/dragonboy252/java/nro/mod/AutoThread.java
 index 411a252..43efba8 100644
---- b/src/dragonboy250/java/nro/mod/AutoThread.java
-+++ a/src/dragonboy250/java/nro/mod/AutoThread.java
+--- b/src/dragonboy252/java/nro/mod/AutoThread.java
++++ a/src/dragonboy252/java/nro/mod/AutoThread.java
 @@ -50,7 +50,6 @@ public class AutoThread implements Runnable {
           try {
              if (this.canRun()) {
@@ -38,10 +38,10 @@ index 411a252..43efba8 100644
              LockPlayer.update();
           } catch (Exception exception1) {
              GameScr.info1.addInfo("Lỗi Auto: " + exception1.getMessage(), 0);
-diff --git b/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java a/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java
+diff --git b/src/dragonboy252/java/nro/mod/FirebaseRemoteControl.java a/src/dragonboy252/java/nro/mod/FirebaseRemoteControl.java
 deleted file mode 100644
 index e51804f..0000000
---- b/src/dragonboy250/java/nro/mod/FirebaseRemoteControl.java
+--- b/src/dragonboy252/java/nro/mod/FirebaseRemoteControl.java
 +++ /dev/null
 @@ -1,174 +0,0 @@
 -package nro.mod;
@@ -218,10 +218,10 @@ index e51804f..0000000
 -      }
 -   }
 -}
-diff --git b/src/dragonboy250/java/nro/mod/ModNotice.java a/src/dragonboy250/java/nro/mod/ModNotice.java
+diff --git b/src/dragonboy252/java/nro/mod/ModNotice.java a/src/dragonboy252/java/nro/mod/ModNotice.java
 deleted file mode 100644
 index f573129..0000000
---- b/src/dragonboy250/java/nro/mod/ModNotice.java
+--- b/src/dragonboy252/java/nro/mod/ModNotice.java
 +++ /dev/null
 @@ -1,192 +0,0 @@
 -package nro.mod;
@@ -416,10 +416,10 @@ index f573129..0000000
 -      }
 -   }
 -}
-diff --git b/src/dragonboy250/java/nro/mod/TaiptMenu.java a/src/dragonboy250/java/nro/mod/TaiptMenu.java
+diff --git b/src/dragonboy252/java/nro/mod/TaiptMenu.java a/src/dragonboy252/java/nro/mod/TaiptMenu.java
 index 1d72d83..6b12686 100644
---- b/src/dragonboy250/java/nro/mod/TaiptMenu.java
-+++ a/src/dragonboy250/java/nro/mod/TaiptMenu.java
+--- b/src/dragonboy252/java/nro/mod/TaiptMenu.java
++++ a/src/dragonboy252/java/nro/mod/TaiptMenu.java
 @@ -480,9 +480,6 @@ public class TaiptMenu implements IActionListener {
           case 74:
              ModSettingInput.openInput(ModSettingInput.strDelayLogin, "Nhập delay login", 1);
@@ -447,10 +447,10 @@ index 1d72d83..6b12686 100644
        GameCanvas.panel.setTypePlayerMenu((Char)null);
        GameCanvas.panel.type = 51;
        GameCanvas.panel.yScroll = 75;
-diff --git b/src/dragonboy250/java/nro/mod/TaiptMod.java a/src/dragonboy250/java/nro/mod/TaiptMod.java
+diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
 index 739809e..0c8056e 100644
---- b/src/dragonboy250/java/nro/mod/TaiptMod.java
-+++ a/src/dragonboy250/java/nro/mod/TaiptMod.java
+--- b/src/dragonboy252/java/nro/mod/TaiptMod.java
++++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
 @@ -41,7 +41,6 @@ import nro.mod.form.BackgroundSetupForm;
  import nro.mod.form.BuffDauSetupForm;
  import nro.mod.form.FilterItemSetupForm;
@@ -500,10 +500,10 @@ index 739809e..0c8056e 100644
        XMap.update();
        AutoJoinZone.update();
        KeepTarget.update();
-diff --git b/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java a/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java
+diff --git b/src/dragonboy252/java/nro/mod/form/AutoChatSetupForm.java a/src/dragonboy252/java/nro/mod/form/AutoChatSetupForm.java
 index 6a217a0..f8829fd 100644
---- b/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java
-+++ a/src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java
+--- b/src/dragonboy252/java/nro/mod/form/AutoChatSetupForm.java
++++ a/src/dragonboy252/java/nro/mod/form/AutoChatSetupForm.java
 @@ -84,7 +84,7 @@ public class AutoChatSetupForm implements CommandListener {
  
     static {
@@ -513,10 +513,10 @@ index 6a217a0..f8829fd 100644
        TaiptMod.autoChatDelay = 6000;
  
        try {
-diff --git b/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java a/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java
+diff --git b/src/dragonboy252/java/nro/mod/form/RemoteControlSetupForm.java a/src/dragonboy252/java/nro/mod/form/RemoteControlSetupForm.java
 deleted file mode 100644
 index 4278431..0000000
---- b/src/dragonboy250/java/nro/mod/form/RemoteControlSetupForm.java
+--- b/src/dragonboy252/java/nro/mod/form/RemoteControlSetupForm.java
 +++ /dev/null
 @@ -1,104 +0,0 @@
 -package nro.mod.form;
@@ -623,10 +623,10 @@ index 4278431..0000000
 -      }
 -   }
 -}
-diff --git b/src/dragonboy250/java/nro/screen/SplashScr.java a/src/dragonboy250/java/nro/screen/SplashScr.java
+diff --git b/src/dragonboy252/java/nro/screen/SplashScr.java a/src/dragonboy252/java/nro/screen/SplashScr.java
 index 96d7c53..e1740f6 100644
---- b/src/dragonboy250/java/nro/screen/SplashScr.java
-+++ a/src/dragonboy250/java/nro/screen/SplashScr.java
+--- b/src/dragonboy252/java/nro/screen/SplashScr.java
++++ a/src/dragonboy252/java/nro/screen/SplashScr.java
 @@ -1,7 +1,5 @@
  package nro.screen;
  
@@ -690,10 +690,10 @@ index 96d7c53..e1740f6 100644
     public SplashScr() {
        instance = this;
     }
-diff --git b/src/dragonboy250/java/nro/ui/Panel.java a/src/dragonboy250/java/nro/ui/Panel.java
+diff --git b/src/dragonboy252/java/nro/ui/Panel.java a/src/dragonboy252/java/nro/ui/Panel.java
 index 3a5916c..03ec28e 100644
---- b/src/dragonboy250/java/nro/ui/Panel.java
-+++ a/src/dragonboy250/java/nro/ui/Panel.java
+--- b/src/dragonboy252/java/nro/ui/Panel.java
++++ a/src/dragonboy252/java/nro/ui/Panel.java
 @@ -8165,7 +8165,7 @@ public final class Panel implements IActionListener, IChatable {
        }
  
@@ -703,10 +703,10 @@ index 3a5916c..03ec28e 100644
        mFont.tahoma_7_yellow.drawString(g, "Phiên bản: 2.5.0", 60, 27, 0, mFont.tahoma_7_grey);
        g.setColor(10066278);
        g.fillRect(1, 51, this.W - 2, 24);
-diff --git b/src/dragonboy250/java/nro/util/StringDecoder.java a/src/dragonboy250/java/nro/util/StringDecoder.java
+diff --git b/src/dragonboy252/java/nro/util/StringDecoder.java a/src/dragonboy252/java/nro/util/StringDecoder.java
 deleted file mode 100644
 index 033ff1e..0000000
---- b/src/dragonboy250/java/nro/util/StringDecoder.java
+--- b/src/dragonboy252/java/nro/util/StringDecoder.java
 +++ /dev/null
 @@ -1,15 +0,0 @@
 -package nro.util;
@@ -724,10 +724,10 @@ index 033ff1e..0000000
 -      return stringbuffer.toString();
 -   }
 -}
-diff --git b/src/dragonboy250/java/nro/util/XorCipher.java a/src/dragonboy250/java/nro/util/XorCipher.java
+diff --git b/src/dragonboy252/java/nro/util/XorCipher.java a/src/dragonboy252/java/nro/util/XorCipher.java
 deleted file mode 100644
 index bdc5dde..0000000
---- b/src/dragonboy250/java/nro/util/XorCipher.java
+--- b/src/dragonboy252/java/nro/util/XorCipher.java
 +++ /dev/null
 @@ -1,14 +0,0 @@
 -package nro.util;

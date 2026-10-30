@@ -7,8 +7,8 @@ Rebuildable Java sources for `docs/source/Dragonboy250 v3.5.jar` (J2ME game) and
 
 | Path | Content |
 |---|---|
-| `src/dragonboy250/java` | game sources, packages `nro.*` (MIDlet `nro.TaiptMidlet`; layout in `docs/MODDING.md`) |
-| `src/dragonboy250/resources` | game images/data + original `META-INF/MANIFEST.MF` |
+| `src/dragonboy252/java` | game sources, packages `nro.*` (MIDlet `nro.TaiptMidlet`; layout in `docs/MODDING.md`) |
+| `src/dragonboy252/resources` | game images/data + original `META-INF/MANIFEST.MF` |
 | `src/taipt-emulator/java` | emulator sources (`org.microemu.*`, `javax.microedition.*`; embedded ASM in `org.microemu.asm`) |
 | `src/taipt-emulator/resources` | emulator device skins + manifest (`Main-Class: org.microemu.app.Main`) |
 | `src/taipt-emulator/stubs` | compile-only stub of `netscape.javascript.JSObject` (not packaged) |
@@ -17,7 +17,7 @@ Rebuildable Java sources for `docs/source/Dragonboy250 v3.5.jar` (J2ME game) and
 | `tools/decompile/` | scripts that regenerate `src/*/java` from the original jars |
 | `decompiled/` | first raw jadx output, kept for reference only |
 
-Gradle projects: `:emulator` = `src/taipt-emulator`, `:game` = `src/dragonboy250`, `:manager` = `src/manager`
+Gradle projects: `:emulator` = `src/taipt-emulator`, `:game` = `src/dragonboy252`, `:manager` = `src/manager`
 (Control Manager, written by hand, see `docs/control-manager/`).
 
 ## Build, run, debug
@@ -40,7 +40,7 @@ java -jar build/libs/manager.jar build/libs/game.jar    # same, packaged jars
 - After changing game code, restart the run: the emulator instruments game classes when it loads them, so hot swap
   of game classes is not reliable. Emulator classes hot swap normally.
 
-Game classes are rewritten after compilation to class version 49 without stack map frames (`src/dragonboy250/build.gradle`),
+Game classes are rewritten after compilation to class version 49 without stack map frames (`src/dragonboy252/build.gradle`),
 because the emulator instruments MIDlets with an old ASM that drops frames. The rebuilt game targets desktop-JVM
 emulators only: it uses `StringBuilder` and is not preverified, so it will not run on real CLDC phones even though the
 manifest still says CLDC-1.1 / MIDP-2.1.

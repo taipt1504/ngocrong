@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate src/dragonboy250/java from docs/source/Dragonboy250 v3.5.jar.
+# Regenerate src/dragonboy252/java from docs/source/Dragonboy250 v3.5.jar.
 # Needs: JDK 17+, python3, and these jars in $TOOLS (default: tools/decompile/lib):
 #   vineflower-1.12.0.jar, asm-9.11.1.jar, asm-tree-9.11.1.jar, asm-commons-9.11.1.jar  (Maven Central)
 # Names come from mappings/game.tsv; the remaining obfuscated ones become class_N / field_N / method_N.
@@ -32,10 +32,10 @@ python3 "$HERE/addthrows.py" "$API" "$WORK/files.txt" "$WORK/classes"
 # 4. Widen byte/short locals the decompiler invented (they wrap and hang loops), checked against mapped.jar bytecode.
 python3 "$HERE/widen_locals.py" "$API" "$WORK/files.txt" "$WORK/classes" "$WORK/mapped.jar"
 
-rm -rf "$ROOT/src/dragonboy250/java" && mkdir -p "$ROOT/src/dragonboy250/java"
-cp -R "$WORK/src/nro" "$ROOT/src/dragonboy250/java/"
-# Control Manager hook call (ManagerHook.java itself is in src/dragonboy250/manager/).
+rm -rf "$ROOT/src/dragonboy252/java" && mkdir -p "$ROOT/src/dragonboy252/java"
+cp -R "$WORK/src/nro" "$ROOT/src/dragonboy252/java/"
+# Control Manager hook call (ManagerHook.java itself is in src/dragonboy252/manager/).
 python3 "$ROOT/tools/manager/apply_hooks.py"
 # Hand edits kept as a patch (security fixes, TaiPT.DEV labels); PATCHES=0 skips it (tools/decompile/save_patches.sh).
 if [ "${PATCHES:-1}" = 1 ]; then git -C "$ROOT" apply tools/decompile/patches/game.patch; fi
-echo "regenerated $ROOT/src/dragonboy250/java"
+echo "regenerated $ROOT/src/dragonboy252/java"

@@ -14,7 +14,7 @@ Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối �
 để tăng hiệu quả, bớt thao tác và đẩy nhanh tiến trình chơi của người chơi.
 
 1. **Được sửa code client game.** Mod không chỉ là hook trong Control Manager: được sửa thẳng source client
-   (`src/dragonboy250/java/nro/...`) để đổi tính năng mặc định của game, miễn là giúp người chơi tốt hơn.
+   (`src/dragonboy252/java/nro/...`) để đổi tính năng mặc định của game, miễn là giúp người chơi tốt hơn.
    - Ví dụ đã làm: `dbq` cho quái đứng yên trong `Mob.update`; tắt Nagle và ghi mỗi gói một lần trong `mSocket` và
      `Session_ME`; sửa `GameScr.isMeCanAttackMob`.
    - Vẫn không làm: gói tin tự chế (gói server chưa bao giờ nhận từ client gốc), gửi thông tin ra ngoài, và những
@@ -144,7 +144,7 @@ ModApplier                                         theo chiến lược của t�
 
 ### 4.1 Phía game: `nro.ModControl`
 
-File mới trong `src/dragonboy250/manager/nro/` (regen không xoá). Mỗi key có `get` và `set` viết tay theo bảng ở `research/`:
+File mới trong `src/dragonboy252/manager/nro/` (regen không xoá). Mỗi key có `get` và `set` viết tay theo bảng ở `research/`:
 
 | Chiến lược | Dùng cho | Ví dụ |
 |---|---|---|
@@ -185,7 +185,7 @@ Danh sách file mod (allowlist, từ `research/f48-f73-infra.md` B1): `vjHotKey`
 
 **Mod hiện tại** (`AutoUseBuffItems.update`, `AutoUseBuffItems.java:40-87`): mỗi 100 tick (khoảng 4 s ở 40 ms/tick) kiểm tra biểu tượng hiệu lực trong `Char.vItemTime` (vd Cuồng nộ = icon 2754); không còn thì dùng item ngay. Không có đệm, không có độ lệch ngẫu nhiên, nhịp phụ thuộc tốc độ game, và khi server chậm xác nhận có thể dùng hai lần liền.
 
-**Đề xuất:** với các buff có thời hạn, manager **không bật cờ của mod** mà chạy bộ lập lịch riêng `nro.BuffScheduler` trong hook (cùng thư mục `src/dragonboy250/manager/`, regen không xoá), tính theo đồng hồ thật:
+**Đề xuất:** với các buff có thời hạn, manager **không bật cờ của mod** mà chạy bộ lập lịch riêng `nro.BuffScheduler` trong hook (cùng thư mục `src/dragonboy252/manager/`, regen không xoá), tính theo đồng hồ thật:
 
 | Áp dụng cho | Item → icon hiệu lực |
 |---|---|
@@ -295,7 +295,7 @@ Mỗi tính năng có spec riêng (cơ chế game, điều kiện "trong cơ ch�
 | Hiển thị, hiệu năng nhiều slot, cảnh báo, gói định kỳ ẩn, nhận dạng client | [`features/display-perf-misc.md`](features/display-perf-misc.md) |
 | Tàn sát v2 + TDLT | [`TANSAT.md`](TANSAT.md) |
 
-**Thành phần dùng chung** (trong hook, `src/dragonboy250/manager/nro/`), để các tính năng không tranh nhau:
+**Thành phần dùng chung** (trong hook, `src/dragonboy252/manager/nro/`), để các tính năng không tranh nhau:
 - `MoveExec` + một chủ di chuyển duy nhất: mọi kiểu di chuyển (đi bộ theo đường A*, dịch chuyển tới quái 1 gói) đi qua đây; A* chỉ lập đường, bước đi dùng cơ chế chạm-để-đi của game.
 - `ZoneKeeper`: mọi yêu cầu đổi khu; mở bảng khu trước, tối đa 1 yêu cầu mỗi 10 s, đọc thông báo "chờ N giây" (private server có cooldown 5–10 s; bản mod hiện gửi mỗi 0,1–1 s).
 - `CombatCore`: một bộ duy nhất chọn skill và đánh, qua đường đánh của client gốc (`doSelectSkill` + `doFire`), dùng chung cho Tàn sát v2, đánh boss, tự đánh, khoá mục tiêu.

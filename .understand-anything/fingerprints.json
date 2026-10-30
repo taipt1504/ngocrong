@@ -3,8 +3,8 @@
   "gitCommitHash": "28499174796d83c0164b090fb9da41688f0dfde0",
   "generatedAt": "2026-10-25T00:49:43.201Z",
   "files": {
-    "src/dragonboy250/java/nro/model/GameInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/model/GameInfo.java",
+    "src/dragonboy252/java/nro/model/GameInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/model/GameInfo.java",
       "contentHash": "dca4bcd4cf8a743ddea13a0a604c0d42505cc7f4a94d55e332562b94c8988862",
       "functions": [],
       "classes": [
@@ -32,8 +32,8 @@
       "totalLines": 9,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/InfoItem.java": {
-      "filePath": "src/dragonboy250/java/nro/model/InfoItem.java",
+    "src/dragonboy252/java/nro/model/InfoItem.java": {
+      "filePath": "src/dragonboy252/java/nro/model/InfoItem.java",
       "contentHash": "32efc0df6a54e2a47aa80ab1222f347ed50a7bf58061e3a4e0379a0dd595ad80",
       "functions": [
         {
@@ -91,8 +91,8 @@
       "totalLines": 23,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemOptionTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemOptionTemplate.java",
+    "src/dragonboy252/java/nro/model/ItemOptionTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemOptionTemplate.java",
       "contentHash": "05a13b3acbc595bec782ce6f3a9d104cd42cd202528d92154cca4ca4d1d30fb9",
       "functions": [],
       "classes": [
@@ -118,8 +118,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemTemplate.java",
+    "src/dragonboy252/java/nro/model/ItemTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemTemplate.java",
       "contentHash": "c0c98ccf11c2056165221948813330bc47be6e4b6e4b394bb00b265116ee1b9e",
       "functions": [
         {
@@ -185,8 +185,8 @@
       "totalLines": 41,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/MagicTree.java": {
-      "filePath": "src/dragonboy250/java/nro/model/MagicTree.java",
+    "src/dragonboy252/java/nro/model/MagicTree.java": {
+      "filePath": "src/dragonboy252/java/nro/model/MagicTree.java",
       "contentHash": "d0ed794f55c6f154174710940e9f2a9ef5ca198b55722ff657c20bdeb27af892",
       "functions": [
         {
@@ -382,8 +382,8 @@
       "totalLines": 169,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Member.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Member.java",
+    "src/dragonboy252/java/nro/model/Member.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Member.java",
       "contentHash": "5aa90c116655b75c3ed927ac8b4110d1672a08b70962f3a74c36b68ee16dfff0",
       "functions": [
         {
@@ -449,8 +449,8 @@
       "totalLines": 30,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/MobCapcha.java": {
-      "filePath": "src/dragonboy250/java/nro/model/MobCapcha.java",
+    "src/dragonboy252/java/nro/model/MobCapcha.java": {
+      "filePath": "src/dragonboy252/java/nro/model/MobCapcha.java",
       "contentHash": "c0aa2a533a7065b51d75a6f5da4dd7b1a63ac1d1407123f7e6575e9c19ebe925",
       "functions": [
         {
@@ -570,8 +570,8 @@
       "totalLines": 94,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/MobTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/model/MobTemplate.java",
+    "src/dragonboy252/java/nro/model/MobTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/model/MobTemplate.java",
       "contentHash": "b8f035075070dbe5a5f38e9c85a993785065b474daeb6377f8ac859329215c25",
       "functions": [],
       "classes": [
@@ -612,8 +612,8 @@
       "totalLines": 14,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/NClass.java": {
-      "filePath": "src/dragonboy250/java/nro/model/NClass.java",
+    "src/dragonboy252/java/nro/model/NClass.java": {
+      "filePath": "src/dragonboy252/java/nro/model/NClass.java",
       "contentHash": "7b5bb2125dec3d22cbad47c9f5dcbe6d64d5e5edaee72f4630a78477bb4a1a43",
       "functions": [],
       "classes": [
@@ -637,8 +637,8 @@
       "totalLines": 7,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/NapTien.java": {
-      "filePath": "src/dragonboy250/java/nro/model/NapTien.java",
+    "src/dragonboy252/java/nro/model/NapTien.java": {
+      "filePath": "src/dragonboy252/java/nro/model/NapTien.java",
       "contentHash": "8908defb621c40863cd07a8fcf0d6ce578d578b3ed581aed2bb7567379cb7f51",
       "functions": [],
       "classes": [
@@ -664,8 +664,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/NpcTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/model/NpcTemplate.java",
+    "src/dragonboy252/java/nro/model/NpcTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/model/NpcTemplate.java",
       "contentHash": "8cd678f98e1d8a58e3ccabf9628b2169f7597bbd4c3bb056d4cc6940ad60f3e7",
       "functions": [],
       "classes": [
@@ -697,8 +697,8 @@
       "totalLines": 11,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/PlayerData.java": {
-      "filePath": "src/dragonboy250/java/nro/model/PlayerData.java",
+    "src/dragonboy252/java/nro/model/PlayerData.java": {
+      "filePath": "src/dragonboy252/java/nro/model/PlayerData.java",
       "contentHash": "468f974fd09b0b04b1c5b3422a814f2d7d160081d4439e03239a8d95358c9ee8",
       "functions": [
         {
@@ -747,8 +747,8 @@
       "totalLines": 20,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/SkillOptionTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/model/SkillOptionTemplate.java",
+    "src/dragonboy252/java/nro/model/SkillOptionTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/model/SkillOptionTemplate.java",
       "contentHash": "265ed5409d7ffbdbc7e5b750b6bf0d869c2be33b305bf7e70968663997d5d3b2",
       "functions": [],
       "classes": [
@@ -767,8 +767,8 @@
       "totalLines": 5,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/SkillTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/model/SkillTemplate.java",
+    "src/dragonboy252/java/nro/model/SkillTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/model/SkillTemplate.java",
       "contentHash": "25c399e76e4089d52049d0603465b0d5fc04ddb8b7015c80d174f8187f18595c",
       "functions": [
         {
@@ -835,8 +835,8 @@
       "totalLines": 26,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/TaskOrder.java": {
-      "filePath": "src/dragonboy250/java/nro/model/TaskOrder.java",
+    "src/dragonboy252/java/nro/model/TaskOrder.java": {
+      "filePath": "src/dragonboy252/java/nro/model/TaskOrder.java",
       "contentHash": "e9632db57f15e8a152d318d3a72e5ba2306be5e9e52c332ab80c4bb0bbdb312e",
       "functions": [
         {
@@ -886,8 +886,8 @@
       "totalLines": 20,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/TopInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/model/TopInfo.java",
+    "src/dragonboy252/java/nro/model/TopInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/model/TopInfo.java",
       "contentHash": "01901ee046b6df682e10d5642959d547b1f28097c32b2caac4c80e04bf874d9b",
       "functions": [],
       "classes": [
@@ -925,8 +925,8 @@
       "totalLines": 14,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Controller.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Controller.java",
+    "src/dragonboy252/java/nro/net/Controller.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Controller.java",
       "contentHash": "76783321e923f61afa84a5b879699dd45ae4a704af28b7ea88b12525fa5b7d42",
       "functions": [
         {
@@ -1802,8 +1802,8 @@
       "totalLines": 6087,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/Effect2.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/Effect2.java",
+    "src/dragonboy252/java/nro/effect/Effect2.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/Effect2.java",
       "contentHash": "2bd3f4c814f2b3f9fa4c7a7e940c263c7cef28bebd160e81041c6fdf92b5bb20",
       "functions": [
         {
@@ -1870,8 +1870,8 @@
       "totalLines": 18,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffectChar.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectChar.java",
+    "src/dragonboy252/java/nro/effect/EffectChar.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectChar.java",
       "contentHash": "db00b6b470c013721f9b890f7e40a76cd2523eefde19c5969fdaa4b4558af418",
       "functions": [
         {
@@ -1910,8 +1910,8 @@
       "totalLines": 11,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffectManager.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectManager.java",
+    "src/dragonboy252/java/nro/effect/EffectManager.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectManager.java",
       "contentHash": "bb051fa04d83a1487aad898456a990108d168a8826ba1eea7be629448ce0859a",
       "functions": [
         {
@@ -2055,8 +2055,8 @@
       "totalLines": 77,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/FireWorkMn.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/FireWorkMn.java",
+    "src/dragonboy252/java/nro/effect/FireWorkMn.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/FireWorkMn.java",
       "contentHash": "7219a94a830a17f0cfcc19570d8fd5a2596d24e44fa0f4575a9b071cc26777c8",
       "functions": [
         {
@@ -2141,8 +2141,8 @@
       "totalLines": 30,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/ServerEffect2.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/ServerEffect2.java",
+    "src/dragonboy252/java/nro/effect/ServerEffect2.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/ServerEffect2.java",
       "contentHash": "6dd279f9e6b8b3728ed80f90f5b3676e87b9b965f330ece53cb17769b1539a94",
       "functions": [
         {
@@ -2229,8 +2229,8 @@
       "totalLines": 49,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/FrameImage.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/FrameImage.java",
+    "src/dragonboy252/java/nro/gfx/FrameImage.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/FrameImage.java",
       "contentHash": "c7d8a0e00679de6758853a4b2acf46e6fcbc9711e34bf7dc069ea98ef69f4c95",
       "functions": [
         {
@@ -2311,8 +2311,8 @@
       "totalLines": 48,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/MainImage.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/MainImage.java",
+    "src/dragonboy252/java/nro/gfx/MainImage.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/MainImage.java",
       "contentHash": "84d721a8752782dbe4cec2dbd1b106f528b661f2dc425f30e3b415f5e9334e5f",
       "functions": [
         {
@@ -2374,8 +2374,8 @@
       "totalLines": 23,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/Small.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/Small.java",
+    "src/dragonboy252/java/nro/gfx/Small.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/Small.java",
       "contentHash": "66f6839ef0496da2306c80ac1a28f3787d61becf9986e83cbf35253ac3cca6b3",
       "functions": [
         {
@@ -2462,8 +2462,8 @@
       "totalLines": 54,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/SoundMn.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/SoundMn.java",
+    "src/dragonboy252/java/nro/gfx/SoundMn.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/SoundMn.java",
       "contentHash": "5903f67eac1287a5897ef8e559bc5a9085f44119e4d4429ba62b283d525520e7",
       "functions": [
         {
@@ -2624,8 +2624,8 @@
       "totalLines": 186,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/XorImageLoader.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/XorImageLoader.java",
+    "src/dragonboy252/java/nro/gfx/XorImageLoader.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/XorImageLoader.java",
       "contentHash": "b8114dcb90978f537e817a48c5b5e013a42d6d290e5cca0c5a2f17838a913b62",
       "functions": [
         {
@@ -2681,8 +2681,8 @@
       "totalLines": 50,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/mFont.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/mFont.java",
+    "src/dragonboy252/java/nro/gfx/mFont.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/mFont.java",
       "contentHash": "d6b1787499083d616b480db732e11974245d45a1da72a05cf13629a863d0b10b",
       "functions": [
         {
@@ -2948,8 +2948,8 @@
       "totalLines": 214,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/mGraphics.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/mGraphics.java",
+    "src/dragonboy252/java/nro/gfx/mGraphics.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/mGraphics.java",
       "contentHash": "eee30e86eb4a23b3f0e1ef1e17334cecb60a91133ab475a8fc1b06acc75c5d8e",
       "functions": [
         {
@@ -3359,8 +3359,8 @@
       "totalLines": 214,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/MapTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/map/MapTemplate.java",
+    "src/dragonboy252/java/nro/map/MapTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/map/MapTemplate.java",
       "contentHash": "755f3b3877a82fd087eeb2186ec2b1581c87394c24d1fe702926585d315ee581",
       "functions": [],
       "classes": [
@@ -3401,8 +3401,8 @@
       "totalLines": 14,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/Waypoint.java": {
-      "filePath": "src/dragonboy250/java/nro/map/Waypoint.java",
+    "src/dragonboy252/java/nro/map/Waypoint.java": {
+      "filePath": "src/dragonboy252/java/nro/map/Waypoint.java",
       "contentHash": "57ea4738790c93fb014eed3562befc4dde45a05e67f9e6d9f168ae398be035e9",
       "functions": [
         {
@@ -3521,8 +3521,8 @@
       "totalLines": 111,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Archivement.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Archivement.java",
+    "src/dragonboy252/java/nro/model/Archivement.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Archivement.java",
       "contentHash": "c4e651722f38ef408faddac28c666698e9653fe6bf9d47eda345cb150d82b361",
       "functions": [],
       "classes": [
@@ -3552,8 +3552,8 @@
       "totalLines": 10,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/BallInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/model/BallInfo.java",
+    "src/dragonboy252/java/nro/model/BallInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/model/BallInfo.java",
       "contentHash": "125ca361abd28bbed80535a91c6c43142135642db4f13f18e25937a1f15bdc97",
       "functions": [],
       "classes": [
@@ -3599,8 +3599,8 @@
       "totalLines": 18,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Clan.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Clan.java",
+    "src/dragonboy252/java/nro/model/Clan.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Clan.java",
       "contentHash": "fafe9dbde78ad4b027c869d400a0b4ee51dbda71482ecb64a4211f03629ded64",
       "functions": [],
       "classes": [
@@ -3642,8 +3642,8 @@
       "totalLines": 16,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ClanMessage.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ClanMessage.java",
+    "src/dragonboy252/java/nro/model/ClanMessage.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ClanMessage.java",
       "contentHash": "6251144dee353b37985c69f21123f687fc8b465ddb85dae44b0c17f15abc5b52",
       "functions": [
         {
@@ -3781,8 +3781,8 @@
       "totalLines": 97,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoPean.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoPean.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoPean.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoPean.java",
       "contentHash": "4295e1bbbf15d519940b4dd2d7bdcdf8e808457bf41f901c03f1716e99b42625",
       "functions": [
         {
@@ -3888,8 +3888,8 @@
       "totalLines": 101,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoPetBean.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoPetBean.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoPetBean.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoPetBean.java",
       "contentHash": "84bc1d40a7d125c0bf92ebbc41fd05b9a1b79cb2951ecbc496a944c6c4facd67",
       "functions": [
         {
@@ -3965,8 +3965,8 @@
       "totalLines": 46,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoPick.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoPick.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoPick.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoPick.java",
       "contentHash": "e5c7050488c85b53e8e08e8e6a791f5bda5bce21895fa2114a32bbc5c7203e93",
       "functions": [
         {
@@ -4091,8 +4091,8 @@
       "totalLines": 131,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoReconnect.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoReconnect.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoReconnect.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoReconnect.java",
       "contentHash": "6d343de003a7940658a1609bf45ecd8d038731342ade067c33787976d3f996c8",
       "functions": [
         {
@@ -4190,8 +4190,8 @@
       "totalLines": 53,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoSellItems.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoSellItems.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoSellItems.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoSellItems.java",
       "contentHash": "000f6252d3dc3928b250c0c4e209242ff45c9f86886a1cc7b2415e8d8154a5b2",
       "functions": [
         {
@@ -4292,8 +4292,8 @@
       "totalLines": 67,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoSkillExecutor.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoSkillExecutor.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoSkillExecutor.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoSkillExecutor.java",
       "contentHash": "10d77cfb99c644576a395b4b9e288c2b8e63c5de97cca0c88de029f222954700",
       "functions": [
         {
@@ -4488,8 +4488,8 @@
       "totalLines": 250,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoSwitchTarget.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoSwitchTarget.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoSwitchTarget.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoSwitchTarget.java",
       "contentHash": "47e0663717825ecc646073234e674f1991a25e7b38d3bded5b64ab24727f0d40",
       "functions": [
         {
@@ -4568,8 +4568,8 @@
       "totalLines": 80,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoTDLT.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoTDLT.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoTDLT.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoTDLT.java",
       "contentHash": "a49e677090e2342d7424e06f700d9f3f92f63850939d65ccd3a702b58c7098be",
       "functions": [
         {
@@ -4719,8 +4719,8 @@
       "totalLines": 185,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoTanSat.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoTanSat.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoTanSat.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoTanSat.java",
       "contentHash": "edd9f40c15b8dc700f263596311090799bc36e92dcf92f482a9e6e6fb1c8c1d7",
       "functions": [
         {
@@ -5001,8 +5001,8 @@
       "totalLines": 545,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoAttack.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoAttack.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoAttack.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoAttack.java",
       "contentHash": "6ee4772e555fb797efe173abad8ea1db38152e2f44a78ecaed9f01f46c8ec859",
       "functions": [
         {
@@ -5146,8 +5146,8 @@
       "totalLines": 170,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoChat.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoChat.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoChat.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoChat.java",
       "contentHash": "657033ec18faf8f736425598bee549b94ee53afc4f91f5fee786ed435532b521",
       "functions": [
         {
@@ -5233,8 +5233,8 @@
       "totalLines": 55,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoDropFilteredItems.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoDropFilteredItems.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoDropFilteredItems.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoDropFilteredItems.java",
       "contentHash": "06ab4c322b2bc63778b68942aa936740ec6626282c99526d09a7dc13ce107215",
       "functions": [
         {
@@ -5283,8 +5283,8 @@
       "totalLines": 23,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoExitOnPetPower.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoExitOnPetPower.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoExitOnPetPower.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoExitOnPetPower.java",
       "contentHash": "aa2d8724615498decb44165e8a61906db6255e3ffd51ca8c819900ee77683ba8",
       "functions": [
         {
@@ -5362,8 +5362,8 @@
       "totalLines": 42,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoFlag.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoFlag.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoFlag.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoFlag.java",
       "contentHash": "0ff1e05f2ce7750290e9fe17c21f0d25692b9384a57a90304961694e062f5755",
       "functions": [
         {
@@ -5450,8 +5450,8 @@
       "totalLines": 58,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoHealNamek.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoHealNamek.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoHealNamek.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoHealNamek.java",
       "contentHash": "8a4d78b61f690dbc9547e90893bb373b63251e7594540f4bba8dc9bd0703190f",
       "functions": [
         {
@@ -5552,8 +5552,8 @@
       "totalLines": 68,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoJoinZone.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoJoinZone.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoJoinZone.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoJoinZone.java",
       "contentHash": "43a99978edb233138d327a70f33a6e4762479d4d19f91b55b8a76c5734a08301",
       "functions": [
         {
@@ -5634,8 +5634,8 @@
       "totalLines": 45,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoKaioken.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoKaioken.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoKaioken.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoKaioken.java",
       "contentHash": "27fd1a2353d6312f2adce1263f4910dfc4404ecacaca9e8ceb501cd206eab23e",
       "functions": [
         {
@@ -5747,8 +5747,8 @@
       "totalLines": 92,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoMasterBean.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoMasterBean.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoMasterBean.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoMasterBean.java",
       "contentHash": "b2f03fb98c407aff814c64c00119e56bf81a4fe8e7d25f431b35df850ccd5036",
       "functions": [
         {
@@ -5824,8 +5824,8 @@
       "totalLines": 48,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoUpPotential.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoUpPotential.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java",
       "contentHash": "d900547de87538d0e3f3d2fb87c07a6a2bd725b94bd6b65698e0c5f3c1d2dfa6",
       "functions": [
         {
@@ -5892,8 +5892,8 @@
       "totalLines": 101,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoUseBuffItems.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoUseBuffItems.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java",
       "contentHash": "3a08d1466921aed9ae0d67ed2cfd42407c4d61d47392fc79227b47ab8e5869e8",
       "functions": [
         {
@@ -6064,8 +6064,8 @@
       "totalLines": 179,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AvoidBoss.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AvoidBoss.java",
+    "src/dragonboy252/java/nro/mod/auto/AvoidBoss.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AvoidBoss.java",
       "contentHash": "5c87ffd76fa372792ed2b45e584e7d362b86c91802aff0145767a8fdd446172c",
       "functions": [
         {
@@ -6158,8 +6158,8 @@
       "totalLines": 65,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/BossInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/BossInfo.java",
+    "src/dragonboy252/java/nro/mod/auto/BossInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/BossInfo.java",
       "contentHash": "0e13d8992e58b912c54eb087d0e37b2929be01ff13a3d528957609ece7321724",
       "functions": [
         {
@@ -6240,8 +6240,8 @@
       "totalLines": 42,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/BossNotify.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/BossNotify.java",
+    "src/dragonboy252/java/nro/mod/auto/BossNotify.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/BossNotify.java",
       "contentHash": "9fbc793c0e510c9dc72b8f1ed12e04a8facdf53a3412427b99b2d04b94d2d129",
       "functions": [
         {
@@ -6417,8 +6417,8 @@
       "totalLines": 172,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/BossZoneScanner.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/BossZoneScanner.java",
+    "src/dragonboy252/java/nro/mod/auto/BossZoneScanner.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/BossZoneScanner.java",
       "contentHash": "8ce5cc1f228304aae6225de9a48df2feba12b5a2488e0d246ab53019041d11f7",
       "functions": [
         {
@@ -6543,8 +6543,8 @@
       "totalLines": 155,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/GoBack.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/GoBack.java",
+    "src/dragonboy252/java/nro/mod/auto/GoBack.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/GoBack.java",
       "contentHash": "b05077822631af4d9054c507024ae15693df49e065b23da3497b628ab01c52df",
       "functions": [
         {
@@ -6622,8 +6622,8 @@
       "totalLines": 77,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/HideObjects.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/HideObjects.java",
+    "src/dragonboy252/java/nro/mod/auto/HideObjects.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/HideObjects.java",
       "contentHash": "3bd843aebefbde957ee95764b780872bb7398f61d695eae9833127f2e7c17134",
       "functions": [
         {
@@ -6705,8 +6705,8 @@
       "totalLines": 37,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/MovePoint.java": {
-      "filePath": "src/dragonboy250/java/nro/map/MovePoint.java",
+    "src/dragonboy252/java/nro/map/MovePoint.java": {
+      "filePath": "src/dragonboy252/java/nro/map/MovePoint.java",
       "contentHash": "eb1f30c64741b28b4330631e1f4e7acf3c35cbd03e0d01663e1daa833cdd86f7",
       "functions": [
         {
@@ -6758,8 +6758,8 @@
       "totalLines": 19,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/TileMap.java": {
-      "filePath": "src/dragonboy250/java/nro/map/TileMap.java",
+    "src/dragonboy252/java/nro/map/TileMap.java": {
+      "filePath": "src/dragonboy252/java/nro/map/TileMap.java",
       "contentHash": "3f27bb78e883334e8d73183c43aa5e0fcdf1bf29c35d83f82b6ec986735941e4",
       "functions": [
         {
@@ -7223,8 +7223,8 @@
       "totalLines": 447,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/AutoThread.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/AutoThread.java",
+    "src/dragonboy252/java/nro/mod/AutoThread.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/AutoThread.java",
       "contentHash": "596231da00b78ebd051a36654de1895e8f4fb5e9f42fe9d969b27b5adf4748da",
       "functions": [
         {
@@ -7436,8 +7436,8 @@
       "totalLines": 121,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/FarmStats.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/FarmStats.java",
+    "src/dragonboy252/java/nro/mod/FarmStats.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/FarmStats.java",
       "contentHash": "d8063f7a13a09e7913dedd44530d0b3bf95ee91eac42aab564305080ae33feda",
       "functions": [
         {
@@ -7525,8 +7525,8 @@
       "totalLines": 84,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/LagChecker.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/LagChecker.java",
+    "src/dragonboy252/java/nro/mod/LagChecker.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/LagChecker.java",
       "contentHash": "0f769dfec4c1800fde8caaf645ff3e15278997ad36a925bbff08bf4a150c2d0f",
       "functions": [
         {
@@ -7578,8 +7578,8 @@
       "totalLines": 28,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/ModInfoOverlay.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/ModInfoOverlay.java",
+    "src/dragonboy252/java/nro/mod/ModInfoOverlay.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/ModInfoOverlay.java",
       "contentHash": "56c4c4cb5aa57aa981883909cf3f6ea5e661a4a677e90dc507a2f359266ecfc1",
       "functions": [
         {
@@ -7826,8 +7826,8 @@
       "totalLines": 435,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/ModSettingInput.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/ModSettingInput.java",
+    "src/dragonboy252/java/nro/mod/ModSettingInput.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/ModSettingInput.java",
       "contentHash": "7d2511d88300abdeb83963458430bdcea3a213dd9d8887a836b65bd68a088aa6",
       "functions": [
         {
@@ -7978,8 +7978,8 @@
       "totalLines": 229,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/TaiptMenu.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/TaiptMenu.java",
+    "src/dragonboy252/java/nro/mod/TaiptMenu.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/TaiptMenu.java",
       "contentHash": "9f75592e341d7647859f3f355c507c4c735eaaba14c098e6a2bea0c41b49e691",
       "functions": [
         {
@@ -8421,8 +8421,8 @@
       "totalLines": 1068,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/TaiptMod.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/TaiptMod.java",
+    "src/dragonboy252/java/nro/mod/TaiptMod.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/TaiptMod.java",
       "contentHash": "171d2c8d9abc6db00e60ad6623ae5efcc17b02be999a3bb6acdfcdd337ce3553",
       "functions": [
         {
@@ -9061,8 +9061,8 @@
       "totalLines": 1030,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Session_ME.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Session_ME.java",
+    "src/dragonboy252/java/nro/net/Session_ME.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Session_ME.java",
       "contentHash": "9248d3fcfe9349ad5047ac1aa04482465aa4f3467db0b6734cacfc35a73dc7af",
       "functions": [
         {
@@ -9354,8 +9354,8 @@
       "totalLines": 212,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/ChooseCharScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/ChooseCharScr.java",
+    "src/dragonboy252/java/nro/screen/ChooseCharScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/ChooseCharScr.java",
       "contentHash": "b299f8a920f9a16e860f3f60fb7f8937e5c6ad39c13c50fc6c74b6b1454715c4",
       "functions": [
         {
@@ -9526,8 +9526,8 @@
       "totalLines": 158,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/ClientInput.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/ClientInput.java",
+    "src/dragonboy252/java/nro/screen/ClientInput.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/ClientInput.java",
       "contentHash": "047935d31f7c18267af0fa9c18c0e041a4c7964dc9612f1b81c596ee61156d1a",
       "functions": [
         {
@@ -9726,8 +9726,8 @@
       "totalLines": 201,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/CrackBallScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/CrackBallScr.java",
+    "src/dragonboy252/java/nro/screen/CrackBallScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/CrackBallScr.java",
       "contentHash": "6b3aa2ecab65dce1b1b22a186a9c96a8157bf753c0ac6cb1ab7807c514428fd6",
       "functions": [
         {
@@ -10151,8 +10151,8 @@
       "totalLines": 655,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/CreateCharScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/CreateCharScr.java",
+    "src/dragonboy252/java/nro/screen/CreateCharScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/CreateCharScr.java",
       "contentHash": "51851597b15e800f2a30b3b11f0984a490a52d605a36a593c79df469cbac8eac",
       "functions": [
         {
@@ -10461,8 +10461,8 @@
       "totalLines": 579,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/LoginScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/LoginScr.java",
+    "src/dragonboy252/java/nro/screen/LoginScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/LoginScr.java",
       "contentHash": "ad94ae6434503b68159c3011188344ced597a3ea7687ec60c403ec598b53fb83",
       "functions": [
         {
@@ -10793,8 +10793,8 @@
       "totalLines": 699,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/MoneyCharge.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/MoneyCharge.java",
+    "src/dragonboy252/java/nro/screen/MoneyCharge.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/MoneyCharge.java",
       "contentHash": "f890f7d7e317d02a4aca655616168b72c6ab7d0bf6cc189220c2a9b3f0594e8c",
       "functions": [
         {
@@ -10973,8 +10973,8 @@
       "totalLines": 195,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/RadarScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/RadarScr.java",
+    "src/dragonboy252/java/nro/screen/RadarScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/RadarScr.java",
       "contentHash": "291bfbc1b814b8fd5c00507d33c8fa25959568a992291217b8905c0e341ada97",
       "functions": [
         {
@@ -11325,8 +11325,8 @@
       "totalLines": 577,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/RegisterScreen.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/RegisterScreen.java",
+    "src/dragonboy252/java/nro/screen/RegisterScreen.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/RegisterScreen.java",
       "contentHash": "fb11d1bffdbc195c012609b46f8419805ca1ff387952e6e71f9041c89113693c",
       "functions": [
         {
@@ -11584,8 +11584,8 @@
       "totalLines": 544,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/SelectCharScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/SelectCharScr.java",
+    "src/dragonboy252/java/nro/screen/SelectCharScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/SelectCharScr.java",
       "contentHash": "4f0d472e27b19a3ce5439463299da794136dd3a11f36c5d453539bd2856fbad3",
       "functions": [
         {
@@ -11825,8 +11825,8 @@
       "totalLines": 225,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/ServerListScreen.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/ServerListScreen.java",
+    "src/dragonboy252/java/nro/screen/ServerListScreen.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/ServerListScreen.java",
       "contentHash": "5879091489bdf37819bb7b70e8812e632726d1e5930ae841b69527182ee7c607",
       "functions": [
         {
@@ -12276,8 +12276,8 @@
       "totalLines": 905,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/ServerScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/ServerScr.java",
+    "src/dragonboy252/java/nro/screen/ServerScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/ServerScr.java",
       "contentHash": "12efc896b33de1dfcbbf3a9679416949398987873b9f1743293f5104b6070d11",
       "functions": [
         {
@@ -12645,8 +12645,8 @@
       "totalLines": 646,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/SplashScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/SplashScr.java",
+    "src/dragonboy252/java/nro/screen/SplashScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/SplashScr.java",
       "contentHash": "9f23f3457bd7f4118f0a9084ab0f45b1727898414374e4678fdfb57e5fe5e4b2",
       "functions": [
         {
@@ -12806,8 +12806,8 @@
       "totalLines": 108,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/TransportScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/TransportScr.java",
+    "src/dragonboy252/java/nro/screen/TransportScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/TransportScr.java",
       "contentHash": "c32eb7ab8cb5a1182902d45f62b16141cb6dc10165d85a28a2abb8e8e7791e8b",
       "functions": [
         {
@@ -12999,8 +12999,8 @@
       "totalLines": 173,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/mScreen.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/mScreen.java",
+    "src/dragonboy252/java/nro/screen/mScreen.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/mScreen.java",
       "contentHash": "95e8a6656ad36e976a1cc4569e4d983a35203561bfeae4e6e60bf967136fc199",
       "functions": [
         {
@@ -13133,8 +13133,8 @@
       "totalLines": 136,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/ChatPopup.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/ChatPopup.java",
+    "src/dragonboy252/java/nro/ui/ChatPopup.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/ChatPopup.java",
       "contentHash": "05d355609cfab3a1030d1f98398d2f80b3d123b1227034003ad7dfceda0bb591",
       "functions": [
         {
@@ -13458,8 +13458,8 @@
       "totalLines": 679,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/ChatTextField.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/ChatTextField.java",
+    "src/dragonboy252/java/nro/ui/ChatTextField.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/ChatTextField.java",
       "contentHash": "27f582f7b9ebfc0c89fa8b67754cb51d9932cf4c7b5d6d936dfb5d6264eca094",
       "functions": [
         {
@@ -13645,8 +13645,8 @@
       "totalLines": 156,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Command.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Command.java",
+    "src/dragonboy252/java/nro/ui/Command.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Command.java",
       "contentHash": "b84d175f95ce18bcaf8d2870537b850d5bba02ef1fc12c0a96f38f0d4e1e7e62",
       "functions": [
         {
@@ -13908,8 +13908,8 @@
       "totalLines": 192,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Dialog.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Dialog.java",
+    "src/dragonboy252/java/nro/ui/Dialog.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Dialog.java",
       "contentHash": "9d4b39050ab913d5eea2145bff310481a73d44d5b359bd47086f7f9c7950d197",
       "functions": [
         {
@@ -13987,8 +13987,8 @@
       "totalLines": 91,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/IActionListener.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/IActionListener.java",
+    "src/dragonboy252/java/nro/ui/IActionListener.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/IActionListener.java",
       "contentHash": "01f201dee2a8467a9eb6c6d0fd09cb88dabd253aa3b963b37b5da961149ba6c3",
       "functions": [],
       "classes": [
@@ -14009,8 +14009,8 @@
       "totalLines": 6,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Info.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Info.java",
+    "src/dragonboy252/java/nro/ui/Info.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Info.java",
       "contentHash": "28e7f48338dd00a1a90699bc44d8706547ba6953ff695a1e5fb4706ab9246028",
       "functions": [
         {
@@ -14198,8 +14198,8 @@
       "totalLines": 271,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/InfoDlg.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/InfoDlg.java",
+    "src/dragonboy252/java/nro/ui/InfoDlg.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/InfoDlg.java",
       "contentHash": "5d513d0e14afe95babc9ad29b802e5d520eba70b6488372835d548a1af2cec5f",
       "functions": [
         {
@@ -14307,8 +14307,8 @@
       "totalLines": 58,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/InputDlg.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/InputDlg.java",
+    "src/dragonboy252/java/nro/ui/InputDlg.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/InputDlg.java",
       "contentHash": "fc25ddd90b82375285af8dbc0ee2f6dcc84058d07b0585cce09d22788ba529e7",
       "functions": [
         {
@@ -14419,8 +14419,8 @@
       "totalLines": 53,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Menu.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Menu.java",
+    "src/dragonboy252/java/nro/ui/Menu.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Menu.java",
       "contentHash": "a549511847aed7d9576540febfe0d0fe73caed61f3eb13f770b27817a29e5128",
       "functions": [
         {
@@ -14678,8 +14678,8 @@
       "totalLines": 468,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/MsgDlg.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/MsgDlg.java",
+    "src/dragonboy252/java/nro/ui/MsgDlg.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/MsgDlg.java",
       "contentHash": "0d96c9001d68a1c19d67efc2df9833648980933e8f59939024b803fc54c75da4",
       "functions": [
         {
@@ -14819,8 +14819,8 @@
       "totalLines": 107,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Paint.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Paint.java",
+    "src/dragonboy252/java/nro/ui/Paint.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Paint.java",
       "contentHash": "fe2ed9dd3b52e73469f719a965b70518e9dd1d2d7a66213a44ca6341e00687ac",
       "functions": [
         {
@@ -14982,8 +14982,8 @@
       "totalLines": 121,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Panel.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Panel.java",
+    "src/dragonboy252/java/nro/ui/Panel.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Panel.java",
       "contentHash": "1c7e6880353d1291af687a37a6a4a886790e049fc62adee8cbfa1b3bf92a5325",
       "functions": [
         {
@@ -17289,8 +17289,8 @@
       "totalLines": 9078,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/PopUp.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/PopUp.java",
+    "src/dragonboy252/java/nro/ui/PopUp.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/PopUp.java",
       "contentHash": "08169d721910de8763ae0683ac9ab38cb3630db7408f9ba4957c2ca5409aed31",
       "functions": [
         {
@@ -17496,8 +17496,8 @@
       "totalLines": 299,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/PopUpYesNo.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/PopUpYesNo.java",
+    "src/dragonboy252/java/nro/ui/PopUpYesNo.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/PopUpYesNo.java",
       "contentHash": "3463593b2e33529b17f9b1c75bc4c7b0dc9a1574054b891ba044481dddaf1abe",
       "functions": [
         {
@@ -17621,8 +17621,8 @@
       "totalLines": 89,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/TField.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/TField.java",
+    "src/dragonboy252/java/nro/ui/TField.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/TField.java",
       "contentHash": "8b2ebd7544b2bf0f2a9e8d85e758c0ac75645b007234884d11cb9df7a88b53e6",
       "functions": [
         {
@@ -17915,8 +17915,8 @@
       "totalLines": 482,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/TextInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/TextInfo.java",
+    "src/dragonboy252/java/nro/ui/TextInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/TextInfo.java",
       "contentHash": "92f85823f7f1594344571e2210f2598b42bab6b250aa66da59b8fce01a820bb8",
       "functions": [
         {
@@ -17993,8 +17993,8 @@
       "totalLines": 63,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/Rms.java": {
-      "filePath": "src/dragonboy250/java/nro/util/Rms.java",
+    "src/dragonboy252/java/nro/util/Rms.java": {
+      "filePath": "src/dragonboy252/java/nro/util/Rms.java",
       "contentHash": "984287fc7b8bb8ef6aafc7cec2f11dbcc7da8db8ad149a73190ec64017204f1e",
       "functions": [
         {
@@ -18172,8 +18172,8 @@
       "totalLines": 131,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/StaticObj.java": {
-      "filePath": "src/dragonboy250/java/nro/util/StaticObj.java",
+    "src/dragonboy252/java/nro/util/StaticObj.java": {
+      "filePath": "src/dragonboy252/java/nro/util/StaticObj.java",
       "contentHash": "073280bb2b55a463af72f49945b865b56a9cbfad6925f40cd8ee5df2ef64693a",
       "functions": [],
       "classes": [
@@ -18207,8 +18207,8 @@
       "totalLines": 30,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/mResources.java": {
-      "filePath": "src/dragonboy250/java/nro/util/mResources.java",
+    "src/dragonboy252/java/nro/util/mResources.java": {
+      "filePath": "src/dragonboy252/java/nro/util/mResources.java",
       "contentHash": "f3e92c3c02d77cd421dd4e86148f4d2272f14a7d2f042fde4c49f72850783f5d",
       "functions": [
         {
@@ -19012,8 +19012,8 @@
       "totalLines": 1229,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/mSystem.java": {
-      "filePath": "src/dragonboy250/java/nro/util/mSystem.java",
+    "src/dragonboy252/java/nro/util/mSystem.java": {
+      "filePath": "src/dragonboy252/java/nro/util/mSystem.java",
       "contentHash": "bf9f7993feed22ca16f160fc2b2a8f7d1d429e621a3a09a643fb7112d0922a15",
       "functions": [
         {
@@ -19341,8 +19341,8 @@
       "totalLines": 264,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/item/BuffScheduler.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/item/BuffScheduler.java",
+    "src/dragonboy252/manager/nro/hook/item/BuffScheduler.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/item/BuffScheduler.java",
       "contentHash": "28d0cfad77f45c18877215506812f65eaf616f8d5db1fa61adfafe1c5f2a69b8",
       "functions": [
         {
@@ -19572,8 +19572,8 @@
       "totalLines": 162,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/item/DropQueue.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/item/DropQueue.java",
+    "src/dragonboy252/manager/nro/hook/item/DropQueue.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/item/DropQueue.java",
       "contentHash": "50fbbbb9e88744d25145875ce0e9b4c5cb6c10f613323a760ef3693329038e10",
       "functions": [
         {
@@ -19761,8 +19761,8 @@
       "totalLines": 151,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/item/SellTrip.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/item/SellTrip.java",
+    "src/dragonboy252/manager/nro/hook/item/SellTrip.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/item/SellTrip.java",
       "contentHash": "d56ce3993433b7f23858889295b46b86125b08b7f03379ca7dda10577c5cac2c",
       "functions": [
         {
@@ -20034,8 +20034,8 @@
       "totalLines": 260,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/item/StashTrip.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/item/StashTrip.java",
+    "src/dragonboy252/manager/nro/hook/item/StashTrip.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/item/StashTrip.java",
       "contentHash": "2684aa42011e0ab0702d4a3bea350ce2420024b6087cb4478f96edb012bd632a",
       "functions": [
         {
@@ -20286,8 +20286,8 @@
       "totalLines": 232,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/pet/PetKeeper.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/pet/PetKeeper.java",
+    "src/dragonboy252/manager/nro/hook/pet/PetKeeper.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/pet/PetKeeper.java",
       "contentHash": "85221f0c43ab84979efcc10da2c7ec8a0ac777d79398373397eb9918155e53ff",
       "functions": [
         {
@@ -20575,8 +20575,8 @@
       "totalLines": 292,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/supply/BeanKeeper.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/supply/BeanKeeper.java",
+    "src/dragonboy252/manager/nro/hook/supply/BeanKeeper.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/supply/BeanKeeper.java",
       "contentHash": "444065fd7c70b305596bd67e77a720ceb146f98ef8f010e5e1d55edd4215b0d9",
       "functions": [
         {
@@ -20945,8 +20945,8 @@
       "totalLines": 399,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/supply/TdltKeeper.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/supply/TdltKeeper.java",
+    "src/dragonboy252/manager/nro/hook/supply/TdltKeeper.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/supply/TdltKeeper.java",
       "contentHash": "da52be71c2a87cfc0f1c6f115e1fb55131fa5b632ea622c46535724de7415de4",
       "functions": [
         {
@@ -21230,8 +21230,8 @@
       "totalLines": 324,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/control/ModFlags.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/control/ModFlags.java",
+    "src/dragonboy252/manager/nro/hook/control/ModFlags.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/control/ModFlags.java",
       "contentHash": "6314c91179d76a1bc0af057fe95398ba0fc90032a5748b543443a13583487c50",
       "functions": [
         {
@@ -21406,8 +21406,8 @@
       "totalLines": 196,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/Bench.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/Bench.java",
+    "src/dragonboy252/manager/nro/hook/core/Bench.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/Bench.java",
       "contentHash": "fbe59a7ef7e7a525a00694d6953f76071f4b370cc115622f0b609ebf76a996ea",
       "functions": [
         {
@@ -21530,8 +21530,8 @@
       "totalLines": 153,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/ShopVisit.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/ShopVisit.java",
+    "src/dragonboy252/manager/nro/hook/core/ShopVisit.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/ShopVisit.java",
       "contentHash": "9f8f2dda5d25d3e9e6f4bfb2c63294cecd96d2a503576258896512a41a039c56",
       "functions": [
         {
@@ -21657,8 +21657,8 @@
       "totalLines": 110,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/Travel.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/Travel.java",
+    "src/dragonboy252/manager/nro/hook/core/Travel.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/Travel.java",
       "contentHash": "c71a99b6dda20a30f22ff5a8d24d78a4bbe9feb8bcf962c022571673f3956b5d",
       "functions": [
         {
@@ -21990,8 +21990,8 @@
       "totalLines": 468,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/TripLock.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/TripLock.java",
+    "src/dragonboy252/manager/nro/hook/core/TripLock.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/TripLock.java",
       "contentHash": "28d425dfa7dd895388cb2e81f1d1ea4ce219110fd3b2deebea3864bfb76f3400",
       "functions": [
         {
@@ -22061,8 +22061,8 @@
       "totalLines": 36,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/Values.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/Values.java",
+    "src/dragonboy252/manager/nro/hook/core/Values.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/Values.java",
       "contentHash": "adde99f6ac62340bdc4f71c64114a2ce6a8d74581c908162cfa5c168272287a5",
       "functions": [
         {
@@ -22194,8 +22194,8 @@
       "totalLines": 83,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/ZoneKeeper.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/ZoneKeeper.java",
+    "src/dragonboy252/manager/nro/hook/core/ZoneKeeper.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/ZoneKeeper.java",
       "contentHash": "ba7138dbfcb3cbc6fcf918f85ec5f3c7ddb3b6cd23459b820b9d039e62de4e9d",
       "functions": [
         {
@@ -22335,8 +22335,8 @@
       "totalLines": 154,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/farm/FarmEngine.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/farm/FarmEngine.java",
+    "src/dragonboy252/manager/nro/hook/farm/FarmEngine.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/farm/FarmEngine.java",
       "contentHash": "b3eed8b75995d5d8a5b5357f9b6092e2b6bda224b618f9664b5a20c89abecb12",
       "functions": [
         {
@@ -23034,8 +23034,8 @@
       "totalLines": 1266,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/farm/ZoneHop.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/farm/ZoneHop.java",
+    "src/dragonboy252/manager/nro/hook/farm/ZoneHop.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/farm/ZoneHop.java",
       "contentHash": "928c5737e6b296e9adbcd3cd0d6fce4f367e292ec0960642154c4954fd8d82e1",
       "functions": [
         {
@@ -23281,8 +23281,8 @@
       "totalLines": 327,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemObject.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemObject.java",
+    "src/dragonboy252/java/nro/model/ItemObject.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemObject.java",
       "contentHash": "6a40134ae309dd3484bf8294dc5e858acee5da102c8a4bf47a6aad104cc73d65",
       "functions": [],
       "classes": [
@@ -23308,8 +23308,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemTime.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemTime.java",
+    "src/dragonboy252/java/nro/model/ItemTime.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemTime.java",
       "contentHash": "c4e4eb8d56da313b3434278d21075ef8b61debf0e4aba70c45c1b24741e67bc5",
       "functions": [
         {
@@ -23490,8 +23490,8 @@
       "totalLines": 160,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Skill.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Skill.java",
+    "src/dragonboy252/java/nro/model/Skill.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Skill.java",
       "contentHash": "657d1ee58c24e83a3c161af133558add61fa23c7fc12562020f869935f1b94c3",
       "functions": [
         {
@@ -23559,8 +23559,8 @@
       "totalLines": 31,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Service.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Service.java",
+    "src/dragonboy252/java/nro/net/Service.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Service.java",
       "contentHash": "2ec0b27dc7809ce0fc0fe2aff32ccbf98a1457767f7eea6ca5e7b9515d009552",
       "functions": [
         {
@@ -24896,8 +24896,8 @@
       "totalLines": 1848,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/NinjaUtil.java": {
-      "filePath": "src/dragonboy250/java/nro/util/NinjaUtil.java",
+    "src/dragonboy252/java/nro/util/NinjaUtil.java": {
+      "filePath": "src/dragonboy252/java/nro/util/NinjaUtil.java",
       "contentHash": "394acda82bb6f029f5ecebb1533c05108de14b2de1a040e105453a407366efd7",
       "functions": [
         {
@@ -25094,8 +25094,8 @@
       "totalLines": 217,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/ManagerHook.java": {
-      "filePath": "src/dragonboy250/manager/nro/ManagerHook.java",
+    "src/dragonboy252/manager/nro/ManagerHook.java": {
+      "filePath": "src/dragonboy252/manager/nro/ManagerHook.java",
       "contentHash": "3cc2fa59c265c242bf75f9fa79bfe406c54c9451e2c35891ac6fd6e9e2789c96",
       "functions": [
         {
@@ -25594,8 +25594,8 @@
       "totalLines": 733,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/combat/Reviver.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/combat/Reviver.java",
+    "src/dragonboy252/manager/nro/hook/combat/Reviver.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/combat/Reviver.java",
       "contentHash": "a2b35c252e3da66e75efb5ca4f6f10fb56fddf2ba5ad3ae0fd972547c66c1dff",
       "functions": [
         {
@@ -25732,8 +25732,8 @@
       "totalLines": 105,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/combat/TargetKeeper.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/combat/TargetKeeper.java",
+    "src/dragonboy252/manager/nro/hook/combat/TargetKeeper.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/combat/TargetKeeper.java",
       "contentHash": "47dfbb920344b9640aeebe44ab33218164a5ba24196e27198837406bf737525e",
       "functions": [
         {
@@ -25908,8 +25908,8 @@
       "totalLines": 160,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/control/ModControl.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/control/ModControl.java",
+    "src/dragonboy252/manager/nro/hook/control/ModControl.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/control/ModControl.java",
       "contentHash": "d1d2e0e4874888bb10ccd92477740a98b0fcdf646611e2395e2c7127f5c39014",
       "functions": [
         {
@@ -26055,8 +26055,8 @@
       "totalLines": 81,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/KeepTarget.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/KeepTarget.java",
+    "src/dragonboy252/java/nro/mod/auto/KeepTarget.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/KeepTarget.java",
       "contentHash": "0b9bbd349e8202f3eb26bb4da76f74c389e973b3b15fc7a4f544f418acf1dfed",
       "functions": [
         {
@@ -26166,8 +26166,8 @@
       "totalLines": 98,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/LockPlayer.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/LockPlayer.java",
+    "src/dragonboy252/java/nro/mod/auto/LockPlayer.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/LockPlayer.java",
       "contentHash": "168baf383c6b49364e2844ff8098ec6f867bee2005d06815c84983e1d5b59e02",
       "functions": [
         {
@@ -26339,8 +26339,8 @@
       "totalLines": 181,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/PetHelper.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/PetHelper.java",
+    "src/dragonboy252/java/nro/mod/auto/PetHelper.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/PetHelper.java",
       "contentHash": "1595f3273963676b9deb2a2df87d57a873dd70824fda6d532f9122838ae01fd9",
       "functions": [
         {
@@ -26499,8 +26499,8 @@
       "totalLines": 118,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/xmap/AutoMove.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/xmap/AutoMove.java",
+    "src/dragonboy252/java/nro/mod/xmap/AutoMove.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/xmap/AutoMove.java",
       "contentHash": "4376cfa1253ea7626cc8b43375ac1b582df6c86c72131c3415749451ac10c91d",
       "functions": [
         {
@@ -26641,8 +26641,8 @@
       "totalLines": 129,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/xmap/PathFinder.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/xmap/PathFinder.java",
+    "src/dragonboy252/java/nro/mod/xmap/PathFinder.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/xmap/PathFinder.java",
       "contentHash": "4483deb83d15a5a8a7d7bdd6daa2c4ff0e76e32fb34834eff294b12285a50fff",
       "functions": [
         {
@@ -26773,8 +26773,8 @@
       "totalLines": 179,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/xmap/XMap.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/xmap/XMap.java",
+    "src/dragonboy252/java/nro/mod/xmap/XMap.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/xmap/XMap.java",
       "contentHash": "13ae96d4b6e72f6feb3f6d59da04f3c54f2cd31c8706f491c360c043dcfd9ce8",
       "functions": [
         {
@@ -27193,8 +27193,8 @@
       "totalLines": 559,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/xmap/XmapStep.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/xmap/XmapStep.java",
+    "src/dragonboy252/java/nro/mod/xmap/XmapStep.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/xmap/XmapStep.java",
       "contentHash": "a819c77ad9fb25e2fd3d6770f52432069154a9aa5bc726e4ce73cfccd2be14de",
       "functions": [
         {
@@ -27441,8 +27441,8 @@
       "totalLines": 259,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Char.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Char.java",
+    "src/dragonboy252/java/nro/model/Char.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Char.java",
       "contentHash": "b7f12266f0cc5f31aefb1b700035a1ecc59e72fa1653ef9b5f8ebaf6d3d010b0",
       "functions": [
         {
@@ -29937,8 +29937,8 @@
       "totalLines": 6665,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Item.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Item.java",
+    "src/dragonboy252/java/nro/model/Item.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Item.java",
       "contentHash": "c4e33e3acc8336d7834b4f226378cf83127c407df894abca6b8cce0100a39eb1",
       "functions": [
         {
@@ -36976,8 +36976,8 @@
       "totalLines": 82,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/GameCanvas.java": {
-      "filePath": "src/dragonboy250/java/nro/GameCanvas.java",
+    "src/dragonboy252/java/nro/GameCanvas.java": {
+      "filePath": "src/dragonboy252/java/nro/GameCanvas.java",
       "contentHash": "a836881b6385359a75b01fd96a6ecc300cd0451d2dfcca50a628fd9c2abb3f3f",
       "functions": [
         {
@@ -38058,8 +38058,8 @@
       "totalLines": 2821,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/TCanvas.java": {
-      "filePath": "src/dragonboy250/java/nro/TCanvas.java",
+    "src/dragonboy252/java/nro/TCanvas.java": {
+      "filePath": "src/dragonboy252/java/nro/TCanvas.java",
       "contentHash": "b97e3ff75f495c2af0e0f4700bce448ab02b6644ec9314147b6b7d0695bd7bbc",
       "functions": [
         {
@@ -38253,8 +38253,8 @@
       "totalLines": 102,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/TaiptMidlet.java": {
-      "filePath": "src/dragonboy250/java/nro/TaiptMidlet.java",
+    "src/dragonboy252/java/nro/TaiptMidlet.java": {
+      "filePath": "src/dragonboy252/java/nro/TaiptMidlet.java",
       "contentHash": "b8452d9435b5b1bda229667bd6c644c48e05a7cb01ec9aeb3e01ac66755a1d50",
       "functions": [
         {
@@ -38365,8 +38365,8 @@
       "totalLines": 50,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/Arrowpaint.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/Arrowpaint.java",
+    "src/dragonboy252/java/nro/effect/Arrowpaint.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/Arrowpaint.java",
       "contentHash": "9ba5585d0dde2c00f0d61f9fd1e07e53b078702ae0c410190c53597871ec4124",
       "functions": [],
       "classes": [
@@ -38388,8 +38388,8 @@
       "totalLines": 9,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/DartInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/DartInfo.java",
+    "src/dragonboy252/java/nro/effect/DartInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/DartInfo.java",
       "contentHash": "17e17620194ffc48c425149a1cb9b02ac7e5300c7312568cc736e5d9a069e656",
       "functions": [],
       "classes": [
@@ -38427,8 +38427,8 @@
       "totalLines": 14,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffectCharPaint.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectCharPaint.java",
+    "src/dragonboy252/java/nro/effect/EffectCharPaint.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectCharPaint.java",
       "contentHash": "2caeedc0d3fe50766a9b8aa8f8b5f24ad10bea5242d3e58bc1010875e701d41e",
       "functions": [],
       "classes": [
@@ -38450,8 +38450,8 @@
       "totalLines": 6,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffectInfoPaint.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectInfoPaint.java",
+    "src/dragonboy252/java/nro/effect/EffectInfoPaint.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectInfoPaint.java",
       "contentHash": "7d5e54eb0f303d0bd67c071355159659be647072a20123b8febd945662d62013",
       "functions": [],
       "classes": [
@@ -38477,8 +38477,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/Effect_End.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/Effect_End.java",
+    "src/dragonboy252/java/nro/effect/Effect_End.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/Effect_End.java",
       "contentHash": "dc688a01d4917d5d715b605373456c2ea52ce7190d8fd99e9d164794ea9d9dc2",
       "functions": [
         {
@@ -38833,8 +38833,8 @@
       "totalLines": 1390,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/SkillInfoPaint.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/SkillInfoPaint.java",
+    "src/dragonboy252/java/nro/effect/SkillInfoPaint.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/SkillInfoPaint.java",
       "contentHash": "91eb92506ace2d1c685054354b6c8176d037c38a1bfbf2f0935c28bc2c40383c",
       "functions": [],
       "classes": [
@@ -38880,8 +38880,8 @@
       "totalLines": 18,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/SkillPaint.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/SkillPaint.java",
+    "src/dragonboy252/java/nro/effect/SkillPaint.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/SkillPaint.java",
       "contentHash": "566016dfd70cbc98e2f744b46d74f87604b0896d78efc32c5d8721544be0e88d",
       "functions": [],
       "classes": [
@@ -38909,8 +38909,8 @@
       "totalLines": 9,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/ImgByName.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/ImgByName.java",
+    "src/dragonboy252/java/nro/gfx/ImgByName.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/ImgByName.java",
       "contentHash": "3528f75bd89c024fff654601ff62d63f605051af0a5d0e560eb5ea6b7e40ac86",
       "functions": [
         {
@@ -39050,8 +39050,8 @@
       "totalLines": 97,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/Line.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/Line.java",
+    "src/dragonboy252/java/nro/gfx/Line.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/Line.java",
       "contentHash": "5b42da5ed7f08d213192e170a634fbbf500d6f78920b333c1834e19c61a431e6",
       "functions": [
         {
@@ -39106,8 +39106,8 @@
       "totalLines": 23,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/PartImage.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/PartImage.java",
+    "src/dragonboy252/java/nro/gfx/PartImage.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/PartImage.java",
       "contentHash": "624708b002ef182b14ea6503c863cb9b384fc97c8f4ba3930d7642b60d134941",
       "functions": [],
       "classes": [
@@ -39133,8 +39133,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/Point.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/Point.java",
+    "src/dragonboy252/java/nro/gfx/Point.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/Point.java",
       "contentHash": "5f68b13cd3fbc8a9a870d3f192f26756112c44ebaee9a573aa12dad251305b63",
       "functions": [
         {
@@ -39230,8 +39230,8 @@
       "totalLines": 68,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/BgItem.java": {
-      "filePath": "src/dragonboy250/java/nro/map/BgItem.java",
+    "src/dragonboy252/java/nro/map/BgItem.java": {
+      "filePath": "src/dragonboy252/java/nro/map/BgItem.java",
       "contentHash": "e6fa7b0fbdf50ebb6c29cf7a3f5de67f542bde8dbf8f780217d1478a7a6c6e04",
       "functions": [
         {
@@ -39376,8 +39376,8 @@
       "totalLines": 146,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/BlackScreenCanvas.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/BlackScreenCanvas.java",
+    "src/dragonboy252/java/nro/mod/BlackScreenCanvas.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/BlackScreenCanvas.java",
       "contentHash": "3382f2d82295a649d52a591876580eb88a81a5ce11757a6a925dd2e12ca6d608",
       "functions": [
         {
@@ -39505,8 +39505,8 @@
       "totalLines": 47,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/ChatCommandMenu.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/ChatCommandMenu.java",
+    "src/dragonboy252/java/nro/mod/ChatCommandMenu.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/ChatCommandMenu.java",
       "contentHash": "caab4679d8a8d006eb461a6c9839b5bce42733095e5771347a9a0577cafa9679",
       "functions": [
         {
@@ -39679,8 +39679,8 @@
       "totalLines": 234,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoCrackBallTask.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoCrackBallTask.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoCrackBallTask.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoCrackBallTask.java",
       "contentHash": "228cb7a2401205ee105240b673e5b98fa8d99786ec29640e440dc8ce838ca267",
       "functions": [
         {
@@ -39740,8 +39740,8 @@
       "totalLines": 59,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/AutoOnOff.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/AutoOnOff.java",
+    "src/dragonboy252/java/nro/mod/auto/AutoOnOff.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/AutoOnOff.java",
       "contentHash": "379bfffc097f345c7ca542848e1f9cf10b7fe469d0f77b96d7ad2ff8a7502635",
       "functions": [
         {
@@ -39839,8 +39839,8 @@
       "totalLines": 107,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/CustomBackground.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/CustomBackground.java",
+    "src/dragonboy252/java/nro/mod/auto/CustomBackground.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/CustomBackground.java",
       "contentHash": "e93541964ce56af933e4bb989fffbc0a85bb112650c2936a9e1e17ada92b8bc5",
       "functions": [
         {
@@ -39921,8 +39921,8 @@
       "totalLines": 61,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AddServerForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AddServerForm.java",
+    "src/dragonboy252/java/nro/mod/form/AddServerForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AddServerForm.java",
       "contentHash": "2177fa1ef661dc2a02f6c2532e4c61f459d564256c9e6ce9215a5864c99e0af0",
       "functions": [
         {
@@ -40143,8 +40143,8 @@
       "totalLines": 177,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AttackBossSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AttackBossSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AttackBossSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AttackBossSetupForm.java",
       "contentHash": "784bbef5ab5e12953eb21f1a194d976980db6a183cb5e2066b70c2692b460472",
       "functions": [
         {
@@ -40324,8 +40324,8 @@
       "totalLines": 121,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoChatSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoChatSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoChatSetupForm.java",
       "contentHash": "27cc36e1023112ca87fd7be145ad97e4e93cd5468218a50e81bc9b1faa9df807",
       "functions": [
         {
@@ -40501,8 +40501,8 @@
       "totalLines": 105,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoKaiokenSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoKaiokenSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoKaiokenSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoKaiokenSetupForm.java",
       "contentHash": "19b55f4588cb9de352df02c82448c214da57905f994c9776daa120813c23d5e6",
       "functions": [
         {
@@ -40672,8 +40672,8 @@
       "totalLines": 108,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoOnOffSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoOnOffSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoOnOffSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoOnOffSetupForm.java",
       "contentHash": "19a2cba8bb3448d2858aba13f5058d71761566d961c07fedbaf11cf6afe2dad2",
       "functions": [
         {
@@ -40855,8 +40855,8 @@
       "totalLines": 125,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/InfoPhuBan.java": {
-      "filePath": "src/dragonboy250/java/nro/model/InfoPhuBan.java",
+    "src/dragonboy252/java/nro/model/InfoPhuBan.java": {
+      "filePath": "src/dragonboy252/java/nro/model/InfoPhuBan.java",
       "contentHash": "d679692605c4c2f542260bc4dc8a10a5f59f35fa29a023782c5d41531fbdb976",
       "functions": [
         {
@@ -40947,8 +40947,8 @@
       "totalLines": 47,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemTemplates.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemTemplates.java",
+    "src/dragonboy252/java/nro/model/ItemTemplates.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemTemplates.java",
       "contentHash": "4d971f913de8cc713fd631e97b59405739850f4cd83f7e38ace99bc827aed34d",
       "functions": [
         {
@@ -41001,8 +41001,8 @@
       "totalLines": 16,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Skills.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Skills.java",
+    "src/dragonboy252/java/nro/model/Skills.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Skills.java",
       "contentHash": "43b3871c0efb0ea94c6633fc9528202c8bee5123d27186fbd989a26d952a4c91",
       "functions": [
         {
@@ -41055,8 +41055,8 @@
       "totalLines": 16,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Message.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Message.java",
+    "src/dragonboy252/java/nro/net/Message.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Message.java",
       "contentHash": "8ea212537c41b2d6ce2c1d84a88a9945a8d09c4a7e4d77b8a562ad13ae9e285f",
       "functions": [
         {
@@ -41193,8 +41193,8 @@
       "totalLines": 61,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/MessageCollector.java": {
-      "filePath": "src/dragonboy250/java/nro/net/MessageCollector.java",
+    "src/dragonboy252/java/nro/net/MessageCollector.java": {
+      "filePath": "src/dragonboy252/java/nro/net/MessageCollector.java",
       "contentHash": "c31cc7635f6e550f6ad7bbba4ad8f0879e1c19bb0f0a125b99187607ddf34328",
       "functions": [
         {
@@ -41267,8 +41267,8 @@
       "totalLines": 139,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/GameScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/GameScr.java",
+    "src/dragonboy252/java/nro/screen/GameScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/GameScr.java",
       "contentHash": "2a0cbc7262ddea035d75adecce891262d606051328ef78ffe65de173cb91d727",
       "functions": [
         {
@@ -43633,8 +43633,8 @@
       "totalLines": 5731,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/GamePad.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/GamePad.java",
+    "src/dragonboy252/java/nro/ui/GamePad.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/GamePad.java",
       "contentHash": "779e0bb92102921d89c851f8ecae834760e0f28c246c7185d03fb62039a8d831",
       "functions": [
         {
@@ -43783,8 +43783,8 @@
       "totalLines": 253,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/IChatable.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/IChatable.java",
+    "src/dragonboy252/java/nro/ui/IChatable.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/IChatable.java",
       "contentHash": "6da5b4fd77fe99db14ba348578f39be643b9d1b6b246f70d26bf12365e5a2e3a",
       "functions": [],
       "classes": [
@@ -43806,8 +43806,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/InfoMe.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/InfoMe.java",
+    "src/dragonboy252/java/nro/ui/InfoMe.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/InfoMe.java",
       "contentHash": "26e4f4e0b832889436383cbabfa17513243f75ad1ec548f80325b32356beb3dc",
       "functions": [
         {
@@ -43985,8 +43985,8 @@
       "totalLines": 267,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Scroll.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Scroll.java",
+    "src/dragonboy252/java/nro/ui/Scroll.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Scroll.java",
       "contentHash": "7ba002bc76ba2e844fb9515812bcb648df4f60a36a196837cad7796a115a9858",
       "functions": [
         {
@@ -44116,8 +44116,8 @@
       "totalLines": 336,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/TextBoxListener.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/TextBoxListener.java",
+    "src/dragonboy252/java/nro/ui/TextBoxListener.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/TextBoxListener.java",
       "contentHash": "b5b938375f42a93f0cc9a16f0a1d78683537af66b08ce0e06b127b342159979a",
       "functions": [
         {
@@ -44215,8 +44215,8 @@
       "totalLines": 38,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/MyHashTable.java": {
-      "filePath": "src/dragonboy250/java/nro/util/MyHashTable.java",
+    "src/dragonboy252/java/nro/util/MyHashTable.java": {
+      "filePath": "src/dragonboy252/java/nro/util/MyHashTable.java",
       "contentHash": "c8db1f2592225531030b01e7c5c0f6bef8d4a27229039dea597271e3fbb3f98c",
       "functions": [
         {
@@ -44286,8 +44286,8 @@
       "totalLines": 21,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoPickSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoPickSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoPickSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoPickSetupForm.java",
       "contentHash": "40edf23e97e9a3df5c35a60877365f1f357c141683c872f9c798e928fd73e3c5",
       "functions": [
         {
@@ -44474,8 +44474,8 @@
       "totalLines": 117,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoPorataSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoPorataSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoPorataSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoPorataSetupForm.java",
       "contentHash": "c49db04762f95447c8bf4f60ff5503b3fa02ee1921904abc53930e148de9fe54",
       "functions": [
         {
@@ -44653,8 +44653,8 @@
       "totalLines": 113,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoSkillSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoSkillSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoSkillSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoSkillSetupForm.java",
       "contentHash": "f238c6cfd3901bd0e3c885fff7040b9630706d96790e74f7f2c883441db8032b",
       "functions": [
         {
@@ -44832,8 +44832,8 @@
       "totalLines": 113,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoSwitchTargetSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoSwitchTargetSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoSwitchTargetSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoSwitchTargetSetupForm.java",
       "contentHash": "eaefe2d53e536e7e6a9b57e2943a6b6cbf16f27ce93879a6e8f9938fbaed9e60",
       "functions": [
         {
@@ -45007,8 +45007,8 @@
       "totalLines": 99,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoTDLTSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoTDLTSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoTDLTSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoTDLTSetupForm.java",
       "contentHash": "ff0d87b0b7bcd47b3e9170beb3ab934c294b953fb5a897654a3614578fc23d22",
       "functions": [
         {
@@ -45170,8 +45170,8 @@
       "totalLines": 96,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/AutoTanSatSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/AutoTanSatSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/AutoTanSatSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/AutoTanSatSetupForm.java",
       "contentHash": "af6ddf8224e5c909a26121f3b910d81425c069b12c4e56f206c0644a3909fe83",
       "functions": [
         {
@@ -45357,8 +45357,8 @@
       "totalLines": 159,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/BackgroundSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/BackgroundSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/BackgroundSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/BackgroundSetupForm.java",
       "contentHash": "8e20760655141fe8675d8b2476445da115fa1367ecf60bc837f2482e917c8339",
       "functions": [
         {
@@ -45538,8 +45538,8 @@
       "totalLines": 101,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/BuffDauSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/BuffDauSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/BuffDauSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/BuffDauSetupForm.java",
       "contentHash": "e53d9e72f3e98bad309d080b91bbb49ba0f163ffea84dc75bd7db0fabf0d8b48",
       "functions": [
         {
@@ -45725,8 +45725,8 @@
       "totalLines": 137,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/FilterItemSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/FilterItemSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/FilterItemSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/FilterItemSetupForm.java",
       "contentHash": "6d2b427f70ed4391114e7450b278b86e51a2f59ad7e332a767da184208c0b08a",
       "functions": [
         {
@@ -45904,8 +45904,8 @@
       "totalLines": 113,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/ProxySetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/ProxySetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/ProxySetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/ProxySetupForm.java",
       "contentHash": "aaa399a313a1d15d45df2f200a93f43d2c4a169217f5676dd794017a8831b8c8",
       "functions": [
         {
@@ -46079,8 +46079,8 @@
       "totalLines": 115,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/SaveServerIpThread.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/SaveServerIpThread.java",
+    "src/dragonboy252/java/nro/mod/form/SaveServerIpThread.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/SaveServerIpThread.java",
       "contentHash": "7c9432faa705a6a8a34679b83319706a80b80f3dfe36746d5cce792e0d178cd2",
       "functions": [
         {
@@ -46160,8 +46160,8 @@
       "totalLines": 44,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/form/XmapSetupForm.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/form/XmapSetupForm.java",
+    "src/dragonboy252/java/nro/mod/form/XmapSetupForm.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/form/XmapSetupForm.java",
       "contentHash": "344f40742880d9f887ca2b777c29e4e98250beea7598ee581e9becbe82f9abae",
       "functions": [
         {
@@ -46329,8 +46329,8 @@
       "totalLines": 100,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ClanObject.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ClanObject.java",
+    "src/dragonboy252/java/nro/model/ClanObject.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ClanObject.java",
       "contentHash": "4126360586e7709b888846e3fcbf08efc104d291cd9d13620a99739ff01fa5f7",
       "functions": [],
       "classes": [
@@ -46354,8 +46354,8 @@
       "totalLines": 7,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/ClanImage.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/ClanImage.java",
+    "src/dragonboy252/java/nro/gfx/ClanImage.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/ClanImage.java",
       "contentHash": "46516ad9f8bd272fd40720d5a94ef6d5b620f949fb6c3ca0763e879c9b1011f8",
       "functions": [
         {
@@ -46443,8 +46443,8 @@
       "totalLines": 42,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/ImageInfo.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/ImageInfo.java",
+    "src/dragonboy252/java/nro/gfx/ImageInfo.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/ImageInfo.java",
       "contentHash": "e5dfce16c1362d3e6d5291ee2e2d6d4ab473d65592c59ce74ad9c75d87695654",
       "functions": [],
       "classes": [
@@ -46474,8 +46474,8 @@
       "totalLines": 10,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/ImageSource.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/ImageSource.java",
+    "src/dragonboy252/java/nro/gfx/ImageSource.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/ImageSource.java",
       "contentHash": "200847b91c9052473dc9600124b38438cc0e5dd55126dc1eb640fde78d49caab",
       "functions": [
         {
@@ -46589,8 +46589,8 @@
       "totalLines": 74,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/Part.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/Part.java",
+    "src/dragonboy252/java/nro/gfx/Part.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/Part.java",
       "contentHash": "3ef395f523d7e7dc440200ed7278b300c39573b2d8812b1bb0dad7d3e7927a41",
       "functions": [
         {
@@ -46624,8 +46624,8 @@
       "totalLines": 24,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/gfx/SmallImage.java": {
-      "filePath": "src/dragonboy250/java/nro/gfx/SmallImage.java",
+    "src/dragonboy252/java/nro/gfx/SmallImage.java": {
+      "filePath": "src/dragonboy252/java/nro/gfx/SmallImage.java",
       "contentHash": "414d6c09b9b4c57f08434dbbd6e38f023faa443bc6ffe42ee2b9d9a3357b30ec",
       "functions": [
         {
@@ -46852,8 +46852,8 @@
       "totalLines": 298,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/Position.java": {
-      "filePath": "src/dragonboy250/java/nro/map/Position.java",
+    "src/dragonboy252/java/nro/map/Position.java": {
+      "filePath": "src/dragonboy252/java/nro/map/Position.java",
       "contentHash": "2d30e31c05ca0699da3f8c628bf4ea1a78d8a3069c5ef6f595efedacd31e386f",
       "functions": [
         {
@@ -46904,8 +46904,8 @@
       "totalLines": 20,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/map/Teleport.java": {
-      "filePath": "src/dragonboy250/java/nro/map/Teleport.java",
+    "src/dragonboy252/java/nro/map/Teleport.java": {
+      "filePath": "src/dragonboy252/java/nro/map/Teleport.java",
       "contentHash": "b1dd84efdc9bef3234a24a35d58798d57d4404942950aab275115ac5a92aeddc",
       "functions": [
         {
@@ -47128,8 +47128,8 @@
       "totalLines": 401,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/PetFollow.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/PetFollow.java",
+    "src/dragonboy252/java/nro/mod/auto/PetFollow.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/PetFollow.java",
       "contentHash": "74acb79ffd0d2b2ecf008dacc7f2ba1d5dab0b08541b31073a6ecb3f60c5095f",
       "functions": [
         {
@@ -47239,8 +47239,8 @@
       "totalLines": 48,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/auto/ReduceGraphics.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/auto/ReduceGraphics.java",
+    "src/dragonboy252/java/nro/mod/auto/ReduceGraphics.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/auto/ReduceGraphics.java",
       "contentHash": "6d8f5c95d6967e9158e53e96e49e348602f2dbba0e230023fbee79d616a715d5",
       "functions": [
         {
@@ -47317,8 +47317,8 @@
       "totalLines": 47,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/BachTuoc.java": {
-      "filePath": "src/dragonboy250/java/nro/model/BachTuoc.java",
+    "src/dragonboy252/java/nro/model/BachTuoc.java": {
+      "filePath": "src/dragonboy252/java/nro/model/BachTuoc.java",
       "contentHash": "78edc409a07782602e03642cbf2edba913887f612629e2e944b9987a65d876b1",
       "functions": [
         {
@@ -47717,8 +47717,8 @@
       "totalLines": 386,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/Arrow.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/Arrow.java",
+    "src/dragonboy252/java/nro/effect/Arrow.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/Arrow.java",
       "contentHash": "dab0f123f4febced1c177f9839cb2df5c28812105e9a1f9e30f259fa52bbcc20",
       "functions": [
         {
@@ -47833,8 +47833,8 @@
       "totalLines": 133,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/BackgroudEffect.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/BackgroudEffect.java",
+    "src/dragonboy252/java/nro/effect/BackgroudEffect.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/BackgroudEffect.java",
       "contentHash": "94530bb325034905084c6b493fd14beca41c0de0835b2bb9f9360d384c5028a8",
       "functions": [
         {
@@ -48180,8 +48180,8 @@
       "totalLines": 885,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffecMn.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffecMn.java",
+    "src/dragonboy252/java/nro/effect/EffecMn.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffecMn.java",
       "contentHash": "a675a109b2f582dc3a8d58f8c5718b4d74dd89f10401c0f70b6ff0b1b3410aec",
       "functions": [
         {
@@ -48318,8 +48318,8 @@
       "totalLines": 76,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/Effect.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/Effect.java",
+    "src/dragonboy252/java/nro/effect/Effect.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/Effect.java",
       "contentHash": "41357954b8633262faef50135bbc6096cc1d5aa5e921877ca463d791480c5ac5",
       "functions": [
         {
@@ -48572,8 +48572,8 @@
       "totalLines": 418,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffectData.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectData.java",
+    "src/dragonboy252/java/nro/effect/EffectData.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectData.java",
       "contentHash": "8c7db108690de6babaaf654b9b17d3cc5c1a9efa13d1a65b480dad8d20f0b954",
       "functions": [
         {
@@ -48757,8 +48757,8 @@
       "totalLines": 364,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/EffectPaint.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectPaint.java",
+    "src/dragonboy252/java/nro/effect/EffectPaint.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectPaint.java",
       "contentHash": "1abfd8e1544fbbba577e14db5497445ca465b214d1d8f886e87b862a7678731e",
       "functions": [
         {
@@ -48812,8 +48812,8 @@
       "totalLines": 17,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/FireWorkEff.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/FireWorkEff.java",
+    "src/dragonboy252/java/nro/effect/FireWorkEff.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/FireWorkEff.java",
       "contentHash": "dea6c260974af2b372be01443b7e48d162e6ad2233521f88de79a62e805a8b80",
       "functions": [
         {
@@ -48922,8 +48922,8 @@
       "totalLines": 138,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/MonsterDart.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/MonsterDart.java",
+    "src/dragonboy252/java/nro/effect/MonsterDart.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/MonsterDart.java",
       "contentHash": "2c0836064fb47e837606e6109b5e2986ae90d6dbdd4f23854da729569afdc447",
       "functions": [
         {
@@ -49108,8 +49108,8 @@
       "totalLines": 172,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/PlayerDart.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/PlayerDart.java",
+    "src/dragonboy252/java/nro/effect/PlayerDart.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/PlayerDart.java",
       "contentHash": "d8974c353c5e487a81d2dfde5a8f8f0ad7c4d1a061822b9e2d9784e1bfe089e2",
       "functions": [
         {
@@ -49259,8 +49259,8 @@
       "totalLines": 187,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/ServerEffect.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/ServerEffect.java",
+    "src/dragonboy252/java/nro/effect/ServerEffect.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/ServerEffect.java",
       "contentHash": "49c127d6cb1d78ce4cf59e6bd0012f8c3db49c2c2a5a4ed08a5a360d62cab013",
       "functions": [
         {
@@ -49412,8 +49412,8 @@
       "totalLines": 96,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/BigBoss.java": {
-      "filePath": "src/dragonboy250/java/nro/model/BigBoss.java",
+    "src/dragonboy252/java/nro/model/BigBoss.java": {
+      "filePath": "src/dragonboy252/java/nro/model/BigBoss.java",
       "contentHash": "b542b4b0a72bdf32391b24bc87fae779761a377445498d89d956d6e84991cccc",
       "functions": [
         {
@@ -49858,8 +49858,8 @@
       "totalLines": 500,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/BigBoss2.java": {
-      "filePath": "src/dragonboy250/java/nro/model/BigBoss2.java",
+    "src/dragonboy252/java/nro/model/BigBoss2.java": {
+      "filePath": "src/dragonboy252/java/nro/model/BigBoss2.java",
       "contentHash": "e27f48a1a4ce61e4d677e5b03753b1e72bba27c8b684ad21cfc8028a954984af",
       "functions": [
         {
@@ -50275,8 +50275,8 @@
       "totalLines": 427,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/IMapObject.java": {
-      "filePath": "src/dragonboy250/java/nro/model/IMapObject.java",
+    "src/dragonboy252/java/nro/model/IMapObject.java": {
+      "filePath": "src/dragonboy252/java/nro/model/IMapObject.java",
       "contentHash": "fa45dc0656b1d973e8e5e1731c1b22ae03fcaf066ea9dae5ff5618e2e1ad6be0",
       "functions": [],
       "classes": [
@@ -50302,8 +50302,8 @@
       "totalLines": 16,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemMap.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemMap.java",
+    "src/dragonboy252/java/nro/model/ItemMap.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemMap.java",
       "contentHash": "5b67546e2848a0c3a7befe0f49083eee76b3bc19b10f74f47b7dffc64bfb887c",
       "functions": [
         {
@@ -50566,8 +50566,8 @@
       "totalLines": 242,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/ItemOption.java": {
-      "filePath": "src/dragonboy250/java/nro/model/ItemOption.java",
+    "src/dragonboy252/java/nro/model/ItemOption.java": {
+      "filePath": "src/dragonboy252/java/nro/model/ItemOption.java",
       "contentHash": "c0f8042a80b3ae2b5fd9d10d148d88c914a3643c79aab8c3232c719ae4b64b14",
       "functions": [
         {
@@ -50636,8 +50636,8 @@
       "totalLines": 33,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Mabu.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Mabu.java",
+    "src/dragonboy252/java/nro/model/Mabu.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Mabu.java",
       "contentHash": "732dc3e428b6c6c76868a838491a1f7e0843be2a50bc0bb2587208f8885bcf7b",
       "functions": [
         {
@@ -50813,8 +50813,8 @@
       "totalLines": 182,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Mob.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Mob.java",
+    "src/dragonboy252/java/nro/model/Mob.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Mob.java",
       "contentHash": "47fd7fae7c4847e310389c43ed1090cad751e623fe3e013c3cf56cf20e9f1894",
       "functions": [
         {
@@ -51500,8 +51500,8 @@
       "totalLines": 1186,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/NewBoss.java": {
-      "filePath": "src/dragonboy250/java/nro/model/NewBoss.java",
+    "src/dragonboy252/java/nro/model/NewBoss.java": {
+      "filePath": "src/dragonboy252/java/nro/model/NewBoss.java",
       "contentHash": "246d67d4633913b18d343c7b37f869ab180534ca4bef0a5d8788ad7ffa5a4a49",
       "functions": [
         {
@@ -51907,8 +51907,8 @@
       "totalLines": 475,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/Npc.java": {
-      "filePath": "src/dragonboy250/java/nro/model/Npc.java",
+    "src/dragonboy252/java/nro/model/Npc.java": {
+      "filePath": "src/dragonboy252/java/nro/model/Npc.java",
       "contentHash": "f9b23d971f70c568256878fe4fbf7cdd01b9170f0983c397410dc50cfb12eb2f",
       "functions": [
         {
@@ -52103,8 +52103,8 @@
       "totalLines": 415,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/model/PKFlag.java": {
-      "filePath": "src/dragonboy250/java/nro/model/PKFlag.java",
+    "src/dragonboy252/java/nro/model/PKFlag.java": {
+      "filePath": "src/dragonboy252/java/nro/model/PKFlag.java",
       "contentHash": "5820f7cd9ea67bacc13dce74b7e4008164734220fd1f434780b34832787f2bf7",
       "functions": [],
       "classes": [
@@ -52128,8 +52128,8 @@
       "totalLines": 7,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Controller2.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Controller2.java",
+    "src/dragonboy252/java/nro/net/Controller2.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Controller2.java",
       "contentHash": "5db0f34d2ecc4d84095de7d81d4cd160ea72acb1964c090f12cce8e63d805af4",
       "functions": [
         {
@@ -52488,8 +52488,8 @@
       "totalLines": 1231,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/NetworkInit.java": {
-      "filePath": "src/dragonboy250/java/nro/net/NetworkInit.java",
+    "src/dragonboy252/java/nro/net/NetworkInit.java": {
+      "filePath": "src/dragonboy252/java/nro/net/NetworkInit.java",
       "contentHash": "ef9907abc0ee75a3d39b81f7d05bbeeb79d5849bb03e5d6173d4cedcc84f0f03",
       "functions": [
         {
@@ -52545,8 +52545,8 @@
       "totalLines": 49,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/screen/Info_RadaScr.java": {
-      "filePath": "src/dragonboy250/java/nro/screen/Info_RadaScr.java",
+    "src/dragonboy252/java/nro/screen/Info_RadaScr.java": {
+      "filePath": "src/dragonboy252/java/nro/screen/Info_RadaScr.java",
       "contentHash": "a528a645db0e653c52cc9f39395e43a99bc53bbe2516988f83b5d3880908bc09",
       "functions": [
         {
@@ -52741,8 +52741,8 @@
       "totalLines": 167,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/Hint.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/Hint.java",
+    "src/dragonboy252/java/nro/ui/Hint.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/Hint.java",
       "contentHash": "fbbed9d03d5f859d808045173581fa1a9d30b60caccab21e3f20333dcea2c0f1",
       "functions": [
         {
@@ -52871,8 +52871,8 @@
       "totalLines": 120,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/ListScroller.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/ListScroller.java",
+    "src/dragonboy252/java/nro/ui/ListScroller.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/ListScroller.java",
       "contentHash": "3e8f15839ef5fb122d7a617a61aab1d221d25ffee4de1165a685a666966e92ed",
       "functions": [
         {
@@ -52982,8 +52982,8 @@
       "totalLines": 159,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/TabClanIcon.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/TabClanIcon.java",
+    "src/dragonboy252/java/nro/ui/TabClanIcon.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/TabClanIcon.java",
       "contentHash": "306c1e79ada3acb4483ecfb501495a25783b7e68a1a41e59ea91546b24a92d01",
       "functions": [
         {
@@ -53143,8 +53143,8 @@
       "totalLines": 136,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/MyVector.java": {
-      "filePath": "src/dragonboy250/java/nro/util/MyVector.java",
+    "src/dragonboy252/java/nro/util/MyVector.java": {
+      "filePath": "src/dragonboy252/java/nro/util/MyVector.java",
       "contentHash": "73bbadaa6c64792c4364d2ae211220754c0a6eefb1d07f03efc39228c696f416",
       "functions": [
         {
@@ -53247,8 +53247,8 @@
       "totalLines": 43,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/Res.java": {
-      "filePath": "src/dragonboy250/java/nro/util/Res.java",
+    "src/dragonboy252/java/nro/util/Res.java": {
+      "filePath": "src/dragonboy252/java/nro/util/Res.java",
       "contentHash": "bf04a8ca61c08e7ed7f8fd52f9f65b4eb469f0967fb332b303b789f8d152da1d",
       "functions": [
         {
@@ -53602,8 +53602,8 @@
       "totalLines": 643,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/item/ItemGuard.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/item/ItemGuard.java",
+    "src/dragonboy252/manager/nro/hook/item/ItemGuard.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/item/ItemGuard.java",
       "contentHash": "16351f591e080f6a9d55b6c9595f07656f7bcbad5c74b924f0f064b5e4817ad5",
       "functions": [
         {
@@ -53797,8 +53797,8 @@
       "totalLines": 249,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/java/nro/effect/EffectTemplate.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/EffectTemplate.java",
+    "src/dragonboy252/java/nro/effect/EffectTemplate.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/EffectTemplate.java",
       "contentHash": "548d13c458d7646aa3c9e7761b26b298a053ad79d9a6043bd8de495b42146d75",
       "functions": [],
       "classes": [
@@ -53817,8 +53817,8 @@
       "totalLines": 5,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/Frame.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/Frame.java",
+    "src/dragonboy252/java/nro/effect/Frame.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/Frame.java",
       "contentHash": "001a096e99c7294191b1972c915ba1422ab5c370e15f964276c23ca8becd6b01",
       "functions": [],
       "classes": [
@@ -53844,8 +53844,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/effect/SmallDart.java": {
-      "filePath": "src/dragonboy250/java/nro/effect/SmallDart.java",
+    "src/dragonboy252/java/nro/effect/SmallDart.java": {
+      "filePath": "src/dragonboy252/java/nro/effect/SmallDart.java",
       "contentHash": "3f31fdabbf9579e5006c0c626f1bdb36f95819391f7a0f600359b53e7fbc7622",
       "functions": [
         {
@@ -53884,8 +53884,8 @@
       "totalLines": 13,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/ChatCommandItem.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/ChatCommandItem.java",
+    "src/dragonboy252/java/nro/mod/ChatCommandItem.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/ChatCommandItem.java",
       "contentHash": "2e02d2037cf06a8732b2f754f4c96ce19e57d8d8296c2b9ca835ac423c0578af",
       "functions": [
         {
@@ -53922,8 +53922,8 @@
       "totalLines": 12,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/mod/xmap/PathNode.java": {
-      "filePath": "src/dragonboy250/java/nro/mod/xmap/PathNode.java",
+    "src/dragonboy252/java/nro/mod/xmap/PathNode.java": {
+      "filePath": "src/dragonboy252/java/nro/mod/xmap/PathNode.java",
       "contentHash": "3e24d9fc8a53fe4d4e5d08e728d145b254ce555c0d417780ec98fefe4081e193",
       "functions": [
         {
@@ -53995,8 +53995,8 @@
       "totalLines": 32,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Cmd.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Cmd.java",
+    "src/dragonboy252/java/nro/net/Cmd.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Cmd.java",
       "contentHash": "af3deaefff7d17e80c9bc64fa16bd362ca04350348b0038e508ec242d062e36f",
       "functions": [],
       "classes": [
@@ -54588,8 +54588,8 @@
       "totalLines": 292,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/ConnectTimeoutTask.java": {
-      "filePath": "src/dragonboy250/java/nro/net/ConnectTimeoutTask.java",
+    "src/dragonboy252/java/nro/net/ConnectTimeoutTask.java": {
+      "filePath": "src/dragonboy252/java/nro/net/ConnectTimeoutTask.java",
       "contentHash": "fe3cc1f5f4d370b21877e2a4a5f1072b6e31cc21797535842b4ca33530051646",
       "functions": [
         {
@@ -54632,8 +54632,8 @@
       "totalLines": 29,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/IMessageHandler.java": {
-      "filePath": "src/dragonboy250/java/nro/net/IMessageHandler.java",
+    "src/dragonboy252/java/nro/net/IMessageHandler.java": {
+      "filePath": "src/dragonboy252/java/nro/net/IMessageHandler.java",
       "contentHash": "883c972924aff3f331e80775fc9da1e546805437d56ad780d4f1d76e661a3986",
       "functions": [],
       "classes": [
@@ -54657,8 +54657,8 @@
       "totalLines": 12,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/ISession.java": {
-      "filePath": "src/dragonboy250/java/nro/net/ISession.java",
+    "src/dragonboy252/java/nro/net/ISession.java": {
+      "filePath": "src/dragonboy252/java/nro/net/ISession.java",
       "contentHash": "7ddbe67ea2a349d337f2ced03fada399122d3909ecb2c898455dc1008af746f0",
       "functions": [],
       "classes": [
@@ -54679,8 +54679,8 @@
       "totalLines": 6,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/mSocket.java": {
-      "filePath": "src/dragonboy250/java/nro/net/mSocket.java",
+    "src/dragonboy252/java/nro/net/mSocket.java": {
+      "filePath": "src/dragonboy252/java/nro/net/mSocket.java",
       "contentHash": "d5db8ba4ecf2af90d40765a623f2a5765c6f8e9d19ce65c6368ccb5c2116809b",
       "functions": [
         {
@@ -54773,8 +54773,8 @@
       "totalLines": 52,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/net/Sender.java": {
-      "filePath": "src/dragonboy250/java/nro/net/Sender.java",
+    "src/dragonboy252/java/nro/net/Sender.java": {
+      "filePath": "src/dragonboy252/java/nro/net/Sender.java",
       "contentHash": "65f171d281898e3f0e6849defbb4d8558422015558737b14999a7744ddc1ace7",
       "functions": [
         {
@@ -54848,8 +54848,8 @@
       "totalLines": 49,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/ui/ScrollResult.java": {
-      "filePath": "src/dragonboy250/java/nro/ui/ScrollResult.java",
+    "src/dragonboy252/java/nro/ui/ScrollResult.java": {
+      "filePath": "src/dragonboy252/java/nro/ui/ScrollResult.java",
       "contentHash": "17b15aa88340390d44579d6c7fa2ec840de48bee6fb034d24838ee067f703070",
       "functions": [],
       "classes": [
@@ -54875,8 +54875,8 @@
       "totalLines": 8,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/java/nro/util/T3.java": {
-      "filePath": "src/dragonboy250/java/nro/util/T3.java",
+    "src/dragonboy252/java/nro/util/T3.java": {
+      "filePath": "src/dragonboy252/java/nro/util/T3.java",
       "contentHash": "3acddcee7ef4ebccab8d393b695cfdfc4c2a3142e06bab1856395b356ae1c8b8",
       "functions": [
         {
@@ -54906,8 +54906,8 @@
       "totalLines": 416,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/core/MapRoute.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/core/MapRoute.java",
+    "src/dragonboy252/manager/nro/hook/core/MapRoute.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/core/MapRoute.java",
       "contentHash": "cc9cc3cd1260dffc1e35df3630227fcdc36a0841157368d0e932ba0587a636c0",
       "functions": [
         {
@@ -55009,8 +55009,8 @@
       "totalLines": 145,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/farm/FarmPlanner.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/farm/FarmPlanner.java",
+    "src/dragonboy252/manager/nro/hook/farm/FarmPlanner.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/farm/FarmPlanner.java",
       "contentHash": "0cc649841dc9263b58b0067df51a39b0fd9c531055a8cecdc886ffbce29d377b",
       "functions": [
         {
@@ -55163,8 +55163,8 @@
       "totalLines": 269,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager/nro/hook/item/BuffTimer.java": {
-      "filePath": "src/dragonboy250/manager/nro/hook/item/BuffTimer.java",
+    "src/dragonboy252/manager/nro/hook/item/BuffTimer.java": {
+      "filePath": "src/dragonboy252/manager/nro/hook/item/BuffTimer.java",
       "contentHash": "c11fcff1fb35dcc403929aa6c273eed3fd0677f6fcbd87f969f1e72ac197a7a8",
       "functions": [
         {
@@ -55244,8 +55244,8 @@
       "totalLines": 109,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager-test/nro/hook/core/MapRouteTest.java": {
-      "filePath": "src/dragonboy250/manager-test/nro/hook/core/MapRouteTest.java",
+    "src/dragonboy252/manager-test/nro/hook/core/MapRouteTest.java": {
+      "filePath": "src/dragonboy252/manager-test/nro/hook/core/MapRouteTest.java",
       "contentHash": "f678270ccdb721bce2629e40e5ae3e3b53fa4f5fc8e87c49cc8e7489b988255c",
       "functions": [
         {
@@ -55411,8 +55411,8 @@
       "totalLines": 101,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager-test/nro/hook/farm/FarmPlannerTest.java": {
-      "filePath": "src/dragonboy250/manager-test/nro/hook/farm/FarmPlannerTest.java",
+    "src/dragonboy252/manager-test/nro/hook/farm/FarmPlannerTest.java": {
+      "filePath": "src/dragonboy252/manager-test/nro/hook/farm/FarmPlannerTest.java",
       "contentHash": "d28b250cbba743f105653d378012c1986dd27fac0d13ab5d71f497759cafa4fb",
       "functions": [
         {
@@ -55612,8 +55612,8 @@
       "totalLines": 158,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager-test/nro/hook/farm/ZoneHopTest.java": {
-      "filePath": "src/dragonboy250/manager-test/nro/hook/farm/ZoneHopTest.java",
+    "src/dragonboy252/manager-test/nro/hook/farm/ZoneHopTest.java": {
+      "filePath": "src/dragonboy252/manager-test/nro/hook/farm/ZoneHopTest.java",
       "contentHash": "6a7438e9fbe50c5646f85685e83ef23451cc3ca76c962349ca13a86fdd3b60b4",
       "functions": [
         {
@@ -55737,8 +55737,8 @@
       "totalLines": 95,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager-test/nro/hook/item/BuffTimerTest.java": {
-      "filePath": "src/dragonboy250/manager-test/nro/hook/item/BuffTimerTest.java",
+    "src/dragonboy252/manager-test/nro/hook/item/BuffTimerTest.java": {
+      "filePath": "src/dragonboy252/manager-test/nro/hook/item/BuffTimerTest.java",
       "contentHash": "e50b15233f70c134e0433aec3af6a9f8dd84a0efd53591df8b28e98cff944055",
       "functions": [
         {
@@ -55868,8 +55868,8 @@
       "totalLines": 94,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/manager-test/nro/hook/item/ItemGuardTest.java": {
-      "filePath": "src/dragonboy250/manager-test/nro/hook/item/ItemGuardTest.java",
+    "src/dragonboy252/manager-test/nro/hook/item/ItemGuardTest.java": {
+      "filePath": "src/dragonboy252/manager-test/nro/hook/item/ItemGuardTest.java",
       "contentHash": "a9daaf902679ac7b870e5dd38b9c8885f8dcdc426916a72b14b935070ab0cbaf",
       "functions": [
         {
@@ -55947,8 +55947,8 @@
       "totalLines": 39,
       "hasStructuralAnalysis": true
     },
-    "src/dragonboy250/resources/info": {
-      "filePath": "src/dragonboy250/resources/info",
+    "src/dragonboy252/resources/info": {
+      "filePath": "src/dragonboy252/resources/info",
       "contentHash": "ab1b0d5ab6f9c52e47ab5062adae868413a0284ebafb30249c152334e4fedfa5",
       "functions": [],
       "classes": [],
@@ -55957,8 +55957,8 @@
       "totalLines": 2,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/META-INF/MANIFEST.MF": {
-      "filePath": "src/dragonboy250/resources/META-INF/MANIFEST.MF",
+    "src/dragonboy252/resources/META-INF/MANIFEST.MF": {
+      "filePath": "src/dragonboy252/resources/META-INF/MANIFEST.MF",
       "contentHash": "4dda17762f5ed322fa8c855b313d432e0dbb36a74157953f9fe55dfaf130cc6c",
       "functions": [],
       "classes": [],
@@ -55967,8 +55967,8 @@
       "totalLines": 10,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/myfont/number": {
-      "filePath": "src/dragonboy250/resources/myfont/number",
+    "src/dragonboy252/resources/myfont/number": {
+      "filePath": "src/dragonboy252/resources/myfont/number",
       "contentHash": "7121c6b532d634826db990f23c83b44361a32a8bd77e5100b06aee66ed84a669",
       "functions": [],
       "classes": [],
@@ -55977,8 +55977,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/myfont/tahoma_7": {
-      "filePath": "src/dragonboy250/resources/myfont/tahoma_7",
+    "src/dragonboy252/resources/myfont/tahoma_7": {
+      "filePath": "src/dragonboy252/resources/myfont/tahoma_7",
       "contentHash": "8750ec4366e878660f1d60d6aac6dc858db7797be69e969096dce3893d0f10ef",
       "functions": [],
       "classes": [],
@@ -55987,8 +55987,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/myfont/tahoma_7b": {
-      "filePath": "src/dragonboy250/resources/myfont/tahoma_7b",
+    "src/dragonboy252/resources/myfont/tahoma_7b": {
+      "filePath": "src/dragonboy252/resources/myfont/tahoma_7b",
       "contentHash": "6d8dfb6113f4c61d08a539fb4598da8b9c61d26963f8e9d513ecda50e616e832",
       "functions": [],
       "classes": [],
@@ -55997,8 +55997,8 @@
       "totalLines": 9,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/myfont/tahoma_8b": {
-      "filePath": "src/dragonboy250/resources/myfont/tahoma_8b",
+    "src/dragonboy252/resources/myfont/tahoma_8b": {
+      "filePath": "src/dragonboy252/resources/myfont/tahoma_8b",
       "contentHash": "60ee18a76ce4eb7e4e80a743480f0470f52fec77bb046b5882213bd444ec7bf4",
       "functions": [],
       "classes": [],
@@ -56007,8 +56007,8 @@
       "totalLines": 32,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/mymap/39": {
-      "filePath": "src/dragonboy250/resources/mymap/39",
+    "src/dragonboy252/resources/mymap/39": {
+      "filePath": "src/dragonboy252/resources/mymap/39",
       "contentHash": "eeb9f722afdfeb5aeb53d5667339c5da4b148ce7d84be35996d96691b322f2d9",
       "functions": [],
       "classes": [],
@@ -56017,8 +56017,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/mymap/40": {
-      "filePath": "src/dragonboy250/resources/mymap/40",
+    "src/dragonboy252/resources/mymap/40": {
+      "filePath": "src/dragonboy252/resources/mymap/40",
       "contentHash": "6ec26ee704636704d38bcc2653155b6c2027ceb9991c92b375efa4acaa0132e7",
       "functions": [],
       "classes": [],
@@ -56027,8 +56027,8 @@
       "totalLines": 4,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/mymap/41": {
-      "filePath": "src/dragonboy250/resources/mymap/41",
+    "src/dragonboy252/resources/mymap/41": {
+      "filePath": "src/dragonboy252/resources/mymap/41",
       "contentHash": "6e1b006361d346721c5184591375fffadf144558f9d56953a62b94f62f76497d",
       "functions": [],
       "classes": [],
@@ -56037,8 +56037,8 @@
       "totalLines": 7,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/mymap/mapTable39": {
-      "filePath": "src/dragonboy250/resources/mymap/mapTable39",
+    "src/dragonboy252/resources/mymap/mapTable39": {
+      "filePath": "src/dragonboy252/resources/mymap/mapTable39",
       "contentHash": "cfb603d988aecd0617cec238ed47731fd1a0d849297d5b4376ac6c077fee5896",
       "functions": [],
       "classes": [],
@@ -56047,8 +56047,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/mymap/mapTable40": {
-      "filePath": "src/dragonboy250/resources/mymap/mapTable40",
+    "src/dragonboy252/resources/mymap/mapTable40": {
+      "filePath": "src/dragonboy252/resources/mymap/mapTable40",
       "contentHash": "d028bd19a77cc520c92b0366ce2b31f1b541833329c66f54771d02a963fd4676",
       "functions": [],
       "classes": [],
@@ -56057,8 +56057,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/mymap/mapTable41": {
-      "filePath": "src/dragonboy250/resources/mymap/mapTable41",
+    "src/dragonboy252/resources/mymap/mapTable41": {
+      "filePath": "src/dragonboy252/resources/mymap/mapTable41",
       "contentHash": "5899f6e1a0ee63a4f889e90edce7e21ea0c3004674e82c1b91a917c68d44ca8b",
       "functions": [],
       "classes": [],
@@ -56067,8 +56067,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/100/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/100/data",
+    "src/dragonboy252/resources/x1/effectdata/100/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/100/data",
       "contentHash": "91d57a093e6b1f28ff2389daf58a84ae8e17ef33633ff8e92ba81fa28e03e919",
       "functions": [],
       "classes": [],
@@ -56077,8 +56077,8 @@
       "totalLines": 45,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/101/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/101/data",
+    "src/dragonboy252/resources/x1/effectdata/101/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/101/data",
       "contentHash": "1c27a0fcc65e798a6a9b7f383053d2742baad8f21a34e1473232ae021788660e",
       "functions": [],
       "classes": [],
@@ -56087,8 +56087,8 @@
       "totalLines": 45,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/102/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/102/data",
+    "src/dragonboy252/resources/x1/effectdata/102/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/102/data",
       "contentHash": "0102b7b8cfdad358d7559df2ca6fa6b2a283dc334d1e441f8f8b914503fbf31e",
       "functions": [],
       "classes": [],
@@ -56097,8 +56097,8 @@
       "totalLines": 5,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/103/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/103/data",
+    "src/dragonboy252/resources/x1/effectdata/103/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/103/data",
       "contentHash": "42f74dc686d912918a9a719b0d6c245fc69dac6a95dacd0d3819218ed37ce1e9",
       "functions": [],
       "classes": [],
@@ -56107,8 +56107,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/104/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/104/data",
+    "src/dragonboy252/resources/x1/effectdata/104/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/104/data",
       "contentHash": "2ab350c57291ddd65262cea6d9b8d8909cebc3781817819f7750908debf26496",
       "functions": [],
       "classes": [],
@@ -56117,8 +56117,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/105/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/105/data",
+    "src/dragonboy252/resources/x1/effectdata/105/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/105/data",
       "contentHash": "e00d8c1d53cee2189ba8f2734f06084a1f2076a2d97abab76a30b8b9a4c04b08",
       "functions": [],
       "classes": [],
@@ -56127,8 +56127,8 @@
       "totalLines": 6,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/106/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/106/data",
+    "src/dragonboy252/resources/x1/effectdata/106/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/106/data",
       "contentHash": "addf96b50c3f70eb9cd5f43000da73f0cff422f4fd3be6bf5ecc75fc26d180eb",
       "functions": [],
       "classes": [],
@@ -56137,8 +56137,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/107/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/107/data",
+    "src/dragonboy252/resources/x1/effectdata/107/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/107/data",
       "contentHash": "30ba408584e9a54b5d0c724473ee9d67c3c41bf822b9efda9f38d45b67542fc3",
       "functions": [],
       "classes": [],
@@ -56147,8 +56147,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/108/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/108/data",
+    "src/dragonboy252/resources/x1/effectdata/108/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/108/data",
       "contentHash": "b7861177d31a9b48f5a9e5765aac9c728a1c7f0e6dd936c03edb9b41245f82a5",
       "functions": [],
       "classes": [],
@@ -56157,8 +56157,8 @@
       "totalLines": 7,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/109/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/109/data",
+    "src/dragonboy252/resources/x1/effectdata/109/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/109/data",
       "contentHash": "ab6c1d771b77f07a7a826aa5a5c4ce1ffaf76aabbdeab12771c9616d43f95688",
       "functions": [],
       "classes": [],
@@ -56167,8 +56167,8 @@
       "totalLines": 5,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/17/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/17/data",
+    "src/dragonboy252/resources/x1/effectdata/17/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/17/data",
       "contentHash": "67f62b365276b9923e83e0954e2215b06956be38583e87a37cd3d5b66e0c739b",
       "functions": [],
       "classes": [],
@@ -56177,8 +56177,8 @@
       "totalLines": 2,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/18/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/18/data",
+    "src/dragonboy252/resources/x1/effectdata/18/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/18/data",
       "contentHash": "8624f692225f6c952c5fcae6d794321ae8b4ef7dbb8f535d71e53b55f2529ffb",
       "functions": [],
       "classes": [],
@@ -56187,8 +56187,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/19/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/19/data",
+    "src/dragonboy252/resources/x1/effectdata/19/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/19/data",
       "contentHash": "da7ccdead2a48f6dc5ed8854c551e0fe6a93ecd67b757f2f8de880d430ad77a6",
       "functions": [],
       "classes": [],
@@ -56197,8 +56197,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/20/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/20/data",
+    "src/dragonboy252/resources/x1/effectdata/20/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/20/data",
       "contentHash": "7ebca7a8f4d21a8072b3501e5c19901af65b220975017b7bb7da74e08797f49c",
       "functions": [],
       "classes": [],
@@ -56207,8 +56207,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/21/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/21/data",
+    "src/dragonboy252/resources/x1/effectdata/21/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/21/data",
       "contentHash": "3c683bdba0003e124b4e428ada036adcbb14531bd00565a214ef54ace8bf9ff9",
       "functions": [],
       "classes": [],
@@ -56217,8 +56217,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/22/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/22/data",
+    "src/dragonboy252/resources/x1/effectdata/22/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/22/data",
       "contentHash": "3eefb7c45f5deeca4d09d81bd778d57c9341cf66bdb8440c487541d82a9639bd",
       "functions": [],
       "classes": [],
@@ -56227,8 +56227,8 @@
       "totalLines": 4,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/23/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/23/data",
+    "src/dragonboy252/resources/x1/effectdata/23/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/23/data",
       "contentHash": "dc556850b508b989de90c86ef10c7ed736c4dfc3a406a2f8539e1440a7313eb3",
       "functions": [],
       "classes": [],
@@ -56237,8 +56237,8 @@
       "totalLines": 1,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/34/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/34/data",
+    "src/dragonboy252/resources/x1/effectdata/34/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/34/data",
       "contentHash": "375aef929259376456d5f8cee3fb5bc029f2e32aac131b6b46b6bba9a2e3d39e",
       "functions": [],
       "classes": [],
@@ -56247,8 +56247,8 @@
       "totalLines": 3,
       "hasStructuralAnalysis": false
     },
-    "src/dragonboy250/resources/x1/effectdata/38/data": {
-      "filePath": "src/dragonboy250/resources/x1/effectdata/38/data",
+    "src/dragonboy252/resources/x1/effectdata/38/data": {
+      "filePath": "src/dragonboy252/resources/x1/effectdata/38/data",
       "contentHash": "95cf12811830a5d423646d3eaf2ece0fa63292f5804d9b55f017c622a11e61aa",
       "functions": [],
       "classes": [],

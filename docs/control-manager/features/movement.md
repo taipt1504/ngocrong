@@ -2,7 +2,7 @@
 
 Status: research for the Control Manager (`docs/control-manager/MODS.md` §2.9, §5). Read-only study, nothing implemented.
 
-Paths are relative to `src/dragonboy250/java/nro/` unless prefixed. Builds on `docs/control-manager/research/f01-f22.md` (F01–F12), `f48-f73-infra.md` (F59), `docs/research/gameplay.md` §4.4–4.7, §9.8–9.9, `external.md` §2, `proposals.md` §0, and `TANSAT.md` (reused, not redone).
+Paths are relative to `src/dragonboy252/java/nro/` unless prefixed. Builds on `docs/control-manager/research/f01-f22.md` (F01–F12), `f48-f73-infra.md` (F59), `docs/research/gameplay.md` §4.4–4.7, §9.8–9.9, `external.md` §2, `proposals.md` §0, and `TANSAT.md` (reused, not redone).
 
 Tags:
 - **[client]**: read in source.
@@ -142,7 +142,7 @@ The ≥ 10 s spacing and list-before-change satisfy P_ZONE.
 
 ### 0.7 Patch points (regen safety)
 
-New classes (MoveExec, ZoneKeeper, XmapRoute) live in `src/dragonboy250/manager/nro/`, which regen does not touch.
+New classes (MoveExec, ZoneKeeper, XmapRoute) live in `src/dragonboy252/manager/nro/`, which regen does not touch.
 
 Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. That script re-runs only `tools/manager/apply_hooks.py` (`regen_dragonboy.sh:38`), which today inserts just `ManagerHook.tick()`. So each edit either goes into `apply_hooks.py` as an anchor-based insert, or uses a no-patch fallback.
 

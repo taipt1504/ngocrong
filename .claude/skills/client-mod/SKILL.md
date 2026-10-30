@@ -10,7 +10,7 @@ description: Build, change or audit a game mod in this repo (Tàn sát/farm, aut
 Modding a game means changing and optimizing the client's algorithms and implementation so the player gets more done
 with fewer actions and progresses faster.
 
-1. Changing the client game source (`src/dragonboy250/java/nro`) is allowed and preferred when it changes a game
+1. Changing the client game source (`src/dragonboy252/java/nro`) is allowed and preferred when it changes a game
    default for the better. Never: crafted packets the stock client never sends, sending data to third parties,
    breaking the user's account limits (no trading, selling, dropping, gem or gold spending unless asked).
 2. Settings are only player choices. Strategies that make the mod best (speed, timing, positioning) are built in.
@@ -30,8 +30,8 @@ with fewer actions and progresses faster.
 
 | Layer | Path | Notes |
 |---|---|---|
-| Client game | `src/dragonboy250/java/nro` | decompiled J2ME; network `net/` (Session_ME, Controller, Service), mobs `model/Mob.java`, screens `screen/` |
-| In-game hook | `src/dragonboy250/manager/nro/hook` | class version 49, no lambdas, Vector/Hashtable; keys via `ModControl` |
+| Client game | `src/dragonboy252/java/nro` | decompiled J2ME; network `net/` (Session_ME, Controller, Service), mobs `model/Mob.java`, screens `screen/` |
+| In-game hook | `src/dragonboy252/manager/nro/hook` | class version 49, no lambdas, Vector/Hashtable; keys via `ModControl` |
 | Manager | `src/manager/java` | Java 8; settings catalog `mod/ModCatalog.java` must list the same keys as the hook |
 | Emulator | `src/taipt-emulator/java` | MIDP runtime (sockets, proxy) |
 

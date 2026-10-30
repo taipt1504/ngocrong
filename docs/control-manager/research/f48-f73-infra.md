@@ -1,6 +1,6 @@
 # Mod control: F48–F73 and infrastructure
 
-Paths are relative to `src/dragonboy250/java/nro/` unless stated otherwise. "HM" means `TaiptMod`. "hcc(x)" means `TaiptMod.getInstance().handleChatCommand(x)`. Everything was read from source; nothing was run. Items marked **[unverified]** are inferences.
+Paths are relative to `src/dragonboy252/java/nro/` unless stated otherwise. "HM" means `TaiptMod`. "hcc(x)" means `TaiptMod.getInstance().handleChatCommand(x)`. Everything was read from source; nothing was run. Items marked **[unverified]** are inferences.
 
 ## 0. Design-critical findings (read first)
 

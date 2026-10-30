@@ -1,6 +1,6 @@
 # Kiểm kê tính năng mod — Dragonboy250 v3.5 (mod "Hùng Hero")
 
-Phạm vi: `src/dragonboy250/java/nro/` (đường dẫn file:line bên dưới tương đối với thư mục này). Chỉ đọc code tĩnh, không chạy game.
+Phạm vi: `src/dragonboy252/java/nro/` (đường dẫn file:line bên dưới tương đối với thư mục này). Chỉ đọc code tĩnh, không chạy game.
 Các payload đã gỡ theo `docs/security/AUDIT.md` (ModNotice, URL ẩn trong `icon.png`, Firebase mặc định của tác giả) **không** được liệt kê như tính năng.
 
 ## Quy ước

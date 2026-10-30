@@ -12,7 +12,7 @@
 set -euo pipefail
 WT="$(cd "$1" && pwd)"; CAP="$(mkdir -p "$2" && cd "$2" && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-N="$WT/src/dragonboy250/java/nro"
+N="$WT/src/dragonboy252/java/nro"
 sed "s|@CAP_DIR@|$CAP|" "$HERE/Trace.java" > "$N/Trace.java"
 python3 - "$N" <<'EOF'
 import sys

@@ -51,7 +51,7 @@ Hai phần chạy ở hai classloader khác nhau, nên tách gốc package: mana
 
 Phụ thuộc một chiều: `ui` → `slot`, `mod`, `store`, `account`; `slot` → `mod`, `store`, `account`; `store` → `mod`, `account`.
 
-**Hook trong game — `src/dragonboy250/manager/` (thêm vào source set của `:game`, regen không đụng), test: `./gradlew :game:test`**
+**Hook trong game — `src/dragonboy252/manager/` (thêm vào source set của `:game`, regen không đụng), test: `./gradlew :game:test`**
 
 | Package | Lớp | Việc |
 |---|---|---|

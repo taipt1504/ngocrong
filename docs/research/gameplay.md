@@ -1,6 +1,6 @@
 # Cơ chế gameplay Ngọc Rồng Online theo client J2ME (Dragonboy250)
 
-Phạm vi: những gì client mô hình hoá, đọc từ source decompile `src/dragonboy250/java/nro/` (commit `04dd61c`). Mọi trích dẫn `File.java:dòng` tính tương đối từ thư mục này. Không chạy game, không kết nối mạng. Class mod (TaiptMod, TaiptMenu, Auto*, *SetupForm, XMap*, ModInfoOverlay, …) chỉ được nhắc khi cần chỉ ra điểm hook hoặc phân biệt với code gốc.
+Phạm vi: những gì client mô hình hoá, đọc từ source decompile `src/dragonboy252/java/nro/` (commit `04dd61c`). Mọi trích dẫn `File.java:dòng` tính tương đối từ thư mục này. Không chạy game, không kết nối mạng. Class mod (TaiptMod, TaiptMenu, Auto*, *SetupForm, XMap*, ModInfoOverlay, …) chỉ được nhắc khi cần chỉ ra điểm hook hoặc phân biệt với code gốc.
 
 Lưu ý chung trước khi đọc:
 
@@ -24,7 +24,7 @@ Lưu ý chung trước khi đọc:
 
 ## 1. Nhân vật
 
-Mọi đường dẫn tương đối với `src/dragonboy250/java/nro/`. "C#" là client tham chiếu `Assembly-CSharp`.
+Mọi đường dẫn tương đối với `src/dragonboy252/java/nro/`. "C#" là client tham chiếu `Assembly-CSharp`.
 
 > **Lưu ý: nhãn sub-command bị gán sai.** Trong `Controller.messageSubCommand` (Controller.java:1241), các nhãn `case Cmd.X` là do decompiler chọn theo giá trị số. Cmd.java có nhiều hằng trùng giá trị nên nhãn bị sai. Tài liệu này dùng tên thật:
 >
@@ -359,7 +359,7 @@ Nguồn tên skill:
 
 ## 3. Item
 
-Đường dẫn gốc: `src/dragonboy250/java/nro/`. C# = `Assembly-CSharp/` (pk9r). "sub N của X" = lệnh con trong dispatcher (`messageSubCommand` cho `SUB_COMMAND(-30)`, `messageNotMap` cho `NOT_MAP(-28)`). Cmd chỉ là tên hằng; một giá trị có thể được dùng lại cho nhiều lệnh con.
+Đường dẫn gốc: `src/dragonboy252/java/nro/`. C# = `Assembly-CSharp/` (pk9r). "sub N của X" = lệnh con trong dispatcher (`messageSubCommand` cho `SUB_COMMAND(-30)`, `messageNotMap` cho `NOT_MAP(-28)`). Cmd chỉ là tên hằng; một giá trị có thể được dùng lại cho nhiều lệnh con.
 
 ### 3.1 ItemTemplate / ItemTemplates: nạp danh mục item
 
@@ -743,7 +743,7 @@ Client **không có công thức** tỉ lệ, giá, số sao: server quyết đ�
 
 ## 4. Map
 
-Đường dẫn file tương đối với `src/dragonboy250/java/nro/`. Tên hằng `T_*`, `MA_*`, `TYPE_*` lấy từ client C# (`TileMap.cs`, `Mob.cs`). Bản Java đã inline thành số.
+Đường dẫn file tương đối với `src/dragonboy252/java/nro/`. Tên hằng `T_*`, `MA_*`, `TYPE_*` lấy từ client C# (`TileMap.cs`, `Mob.cs`). Bản Java đã inline thành số.
 
 ### 4.1 TileMap: state và lưới tile
 
@@ -1122,7 +1122,7 @@ Client gốc **không** có chuỗi "BOSS ... vừa xuất hiện tại ..." (đ
 
 ## 6. NPC, menu và nhiệm vụ
 
-Đường dẫn gốc: `src/dragonboy250/java/nro/`. Mọi số dòng tính theo file trong thư mục này.
+Đường dẫn gốc: `src/dragonboy252/java/nro/`. Mọi số dòng tính theo file trong thư mục này.
 
 ### 6.1 NPC (`Npc`, `NpcTemplate`)
 
@@ -1663,7 +1663,7 @@ Client **không có** công thức quy đổi tiền: server quyết định.
 
 ## 9. Vòng lặp game, mạng và giới hạn tốc độ
 
-Đường dẫn gốc: `src/dragonboy250/java/nro/`. Số dòng lấy theo source hiện tại (commit `04dd61c`).
+Đường dẫn gốc: `src/dragonboy252/java/nro/`. Số dòng lấy theo source hiện tại (commit `04dd61c`).
 
 ### 9.1 Khởi động và các thread
 

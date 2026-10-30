@@ -1,12 +1,12 @@
 # Audit bảo mật: Dragonboy250 v3.5 (mod "Hùng Hero") và HERO Emulator
 
-Ngày: 2026-10-21. Phạm vi: `src/dragonboy250/java`, `src/taipt-emulator/java`, resource, loader gốc
+Ngày: 2026-10-21. Phạm vi: `src/dragonboy252/java`, `src/taipt-emulator/java`, resource, loader gốc
 (`decompiled/hero-emulator/sources/loader`). Phân tích tĩnh: không chạy game, không kết nối tới endpoint nào.
 
 Phương pháp: skill `malware-audit` (scanner theo mẫu + truy vết thủ công từng hướng dữ liệu), Semgrep 1.181.0 (10 bộ
 luật, chế độ important-only: 729 cảnh báo, 88% là cảnh báo "obfuscation" do code decompile, đã sàng lọc), so sánh với
 MicroEmulator 2.0.4 gốc bằng `javap`, giải mã offline ảnh `icon.png`. Đường dẫn dưới đây tương đối với
-`src/dragonboy250/java/nro/` (game) hoặc `src/taipt-emulator/java/` (emulator).
+`src/dragonboy252/java/nro/` (game) hoặc `src/taipt-emulator/java/` (emulator).
 
 ## Đã xử lý (2026-10-21)
 

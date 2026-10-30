@@ -2,7 +2,7 @@
 
 Status: research and design. Not implemented. Builds on `MODS.md` §2.9 (game-mechanics policy) and §5 (catalog), and reuses the Tàn sát v2 engine (`TANSAT.md` §5.7). It does not redo that engine.
 
-Paths are relative to `src/dragonboy250/java/nro/` unless noted. "HM" = `TaiptMod.java`.
+Paths are relative to `src/dragonboy252/java/nro/` unless noted. "HM" = `TaiptMod.java`.
 
 Tags:
 - **[SRC]**: read in client source.
@@ -74,7 +74,7 @@ Tags:
 
 ### 0.4 Architecture: one combat actor
 
-Build a `CombatCore` in `src/dragonboy250/manager/nro/`, on the game thread, called from ManagerHook each frame. It is the only code that selects skills, sets focus and fires. It reuses FarmEngine's fire path (`TANSAT.md` §5.7: `doSelectSkill` one tick ahead, then `doFire` only when in range).
+Build a `CombatCore` in `src/dragonboy252/manager/nro/`, on the game thread, called from ManagerHook each frame. It is the only code that selects skills, sets focus and fires. It reuses FarmEngine's fire path (`TANSAT.md` §5.7: `doSelectSkill` one tick ahead, then `doFire` only when in range).
 
 Features in this file become **policies** that feed it. Each tick, the highest-priority active request wins:
 

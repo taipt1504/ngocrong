@@ -2,7 +2,7 @@
 
 Scope: Control Manager group "pet & beans & TDLT". Policy from `docs/control-manager/MODS.md` §2.9: support each feature as fully as the game's own mechanics allow, and label it at runtime as **within** or **outside** game mechanics. Outside is allowed, but the user takes responsibility for it.
 
-Paths without a directory are in `src/dragonboy250/java/nro/`. HM = `TaiptMod.java`.
+Paths without a directory are in `src/dragonboy252/java/nro/`. HM = `TaiptMod.java`.
 
 Evidence tags:
 - **[SRC]**: this client.

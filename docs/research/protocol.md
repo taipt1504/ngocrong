@@ -1,6 +1,6 @@
 # Protocol client ↔ server (Dragonboy250, client 2.5.0)
 
-Mức bằng chứng: **client-confirmed** (đọc code, kèm `file:line` trong `src/dragonboy250/java/nro/`), riêng phần framing và trình tự đăng nhập đã được đối chiếu với bản ghi thật trong `capture.md`. Đặc tả do nhiều agent viết theo cùng một schema; mỗi phần có danh sách nghi vấn ở cuối.
+Mức bằng chứng: **client-confirmed** (đọc code, kèm `file:line` trong `src/dragonboy252/java/nro/`), riêng phần framing và trình tự đăng nhập đã được đối chiếu với bản ghi thật trong `capture.md`. Đặc tả do nhiều agent viết theo cùng một schema; mỗi phần có danh sách nghi vấn ở cuối.
 
 Mục lục: 1. Tầng vận chuyển và khung message · 2. Cmd client bỏ qua · 3. Server→client phần 1 (switch thứ nhất, tới `SHOP`) · 4. Server→client phần 2 (phần còn lại + multiplexer `-28/-29/-30`) · 5. Client→server (`Service`) và `Controller2`
 
@@ -47,7 +47,7 @@ Các tên còn lại không có mục riêng (`SEND_SMS`, `ME_LOAD_HP`, `PLAYER_
 # 3. Server→client, phần 1
 
 
-Phạm vi: `src/dragonboy250/java/nro/net/Controller.java`, `onMessage(Message msg)` bắt đầu ở dòng 1993, `switch (msg.command)` ở dòng 2002 (nhãn `label4972`). Bao phủ các case từ dòng 2003 tới hết `case Cmd.SHOP` (dòng 3880–3992). Case kế tiếp `Cmd.USE_ITEM` (dòng 3993) thuộc agent khác.
+Phạm vi: `src/dragonboy252/java/nro/net/Controller.java`, `onMessage(Message msg)` bắt đầu ở dòng 1993, `switch (msg.command)` ở dòng 2002 (nhãn `label4972`). Bao phủ các case từ dòng 2003 tới hết `case Cmd.SHOP` (dòng 3880–3992). Case kế tiếp `Cmd.USE_ITEM` (dòng 3993) thuộc agent khác.
 
 Quy ước chung:
 - Mọi field đọc bằng `DataInputStream` của `msg.reader()` (big-endian). `byte` = `readByte()` (có dấu), `ubyte` = `readUnsignedByte()`, `ushort` = `readUnsignedShort()`, `UTF` = `readUTF()` (2 byte độ dài + modified UTF-8).
@@ -888,7 +888,7 @@ Tổng: 46 command (không tính nhóm fall-through ở dòng 2012–2126).
 # 4. Server→client, phần 2
 
 
-Phạm vi: `src/dragonboy250/java/nro/net/Controller.java`
+Phạm vi: `src/dragonboy252/java/nro/net/Controller.java`
 - `onMessage(Message)`: các case từ dòng 3993 (`USE_ITEM`) tới hết switch thứ nhất (5225), toàn bộ switch thứ hai (5227–5760).
 - `onMessage(DataInputStream)` (5855–5909): dữ liệu skill/nClass.
 - Các multiplexer: `messageNotMap` (270–522), `messageNotLogin` (823–844), `messageSubCommand` (1241–1839).
@@ -2070,7 +2070,7 @@ Tham chiếu ngoài phạm vi dòng (Controller2): `-102 LOGINFAIL` (Controller2
 # 5. Client→server và Controller2
 
 
-Nguồn: `src/dragonboy250/java/nro/` (client J2ME "Ngọc Rồng Online" bản 2.5.0, `TaiptMidlet.VERSION = 248`, đã decompile và đặt tên). Mọi số dòng dưới đây tính trong thư mục đó. Tài liệu chỉ dựa trên đọc code. Không chạy game, không bắt gói.
+Nguồn: `src/dragonboy252/java/nro/` (client J2ME "Ngọc Rồng Online" bản 2.5.0, `TaiptMidlet.VERSION = 248`, đã decompile và đặt tên). Mọi số dòng dưới đây tính trong thư mục đó. Tài liệu chỉ dựa trên đọc code. Không chạy game, không bắt gói.
 
 ### Quy ước
 

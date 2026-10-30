@@ -469,7 +469,7 @@ public final class RegisterScreen extends mScreen implements IActionListener {
          }
 
          GameCanvas.resetTrans(g);
-         String s = "2.5.0";
+         String s = "2.5.2";
          g.setColor(GameCanvas.skyColor);
          g.fillRect(GameCanvas.w - 40, 4, 36, 11);
          mFont.tahoma_7_grey.drawString(g, s, GameCanvas.w - 22, 4, 2);

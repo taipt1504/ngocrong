@@ -1,6 +1,6 @@
 # Tàn sát (F13): combat facts that bound a faster algorithm
 
-All source paths are relative to `src/dragonboy250/java/nro/` unless they start with `docs/`.
+All source paths are relative to `src/dragonboy252/java/nro/` unless they start with `docs/`.
 
 Tags:
 - **[SRC]**: verified in client source.

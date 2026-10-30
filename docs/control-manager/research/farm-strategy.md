@@ -3,7 +3,7 @@
 Nghiên cứu ngày 2026-10-23: client (source decompile), server (4 dòng server lậu: NroKimKan = K, nro-z = Z,
 nro-server = N, duanngohuu = D) và đo thật trên Vũ trụ 15 (`bench-dao-bale.md`). Mức bằng chứng:
 
-- **[SRC]** đọc trong client, có `file:line` (đường dẫn tính từ `src/dragonboy250/java/nro/`).
+- **[SRC]** đọc trong client, có `file:line` (đường dẫn tính từ `src/dragonboy252/java/nro/`).
 - **[PRIV]** source server lậu; có thể khác server chính thức.
 - **[OBS]** đo trên server chính thức.
 - **[GUESS]** suy luận.

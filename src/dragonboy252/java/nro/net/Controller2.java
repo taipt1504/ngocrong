@@ -586,7 +586,7 @@ public class Controller2 {
                byte b6;
                if ((b6 = msg.reader().readByte()) != 0 && b6 == 1) {
                   GameCanvas.loginScr.isLogin2 = false;
-                  Service.gI().login(Rms.loadRMSString(Rms.rmsAcc), Rms.loadRMSString(Rms.rmsPass), "2.5.0", (byte)0);
+                  Service.gI().login(Rms.loadRMSString(Rms.rmsAcc), Rms.loadRMSString(Rms.rmsPass), "2.5.2", (byte)0);
                   return;
                }
                break;
@@ -600,7 +600,7 @@ public class Controller2 {
                String s1 = msg.reader().readUTF();
                Rms.saveRMSString(Rms.rmsUserAo + ServerListScreen.ipSelect, s1);
                Service.gI().setClientType();
-               Service.gI().login(s1, "", "2.5.0", (byte)1);
+               Service.gI().login(s1, "", "2.5.2", (byte)1);
                return;
             case Cmd.KIGUI:
                InfoDlg.hide();

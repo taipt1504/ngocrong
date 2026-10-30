@@ -1,6 +1,6 @@
 # Best-practice specs: items and inventory (F23–F27, F33, F41–F43, bag-full policy, option filters)
 
-Paths are relative to `src/dragonboy250/java/nro/` unless stated. "HM" means `TaiptMod.java`.
+Paths are relative to `src/dragonboy252/java/nro/` unless stated. "HM" means `TaiptMod.java`.
 
 Evidence tags:
 - **[SRC]**: verified in this client.
@@ -262,7 +262,7 @@ Interactions:
   - update the stale TextFields (`f23-f47.md` §0).
 - Commands: `sell.now`, `sell.abort` (clears the lock).
 - The legacy `locdo` stays off on manager slots. The new trip replaces it.
-- **Confirm interception.** The cmd 7 prompt arrives only at `Panel.saleRequest` (`Panel.java:5608`), which is outside `src/dragonboy250/manager/`. There are two options:
+- **Confirm interception.** The cmd 7 prompt arrives only at `Panel.saleRequest` (`Panel.java:5608`), which is outside `src/dragonboy252/manager/`. There are two options:
   - **(a) Patch (recommended).** Add one line at the top of `saleRequest`: `if (nro.ManagerHook.onSalePrompt(type, info, id)) return;`. The hook claims the prompt only when it matches its pending `(1, idx)`. A regen drops this patch, so re-apply it in the build step.
   - **(b) No patch.** After step 0, poll for the stock YES/NO dialog, call `GameCanvas.endDlg()`, then send `saleItem(1, 1, idx)`. This relies on the server echoing `(where, index)`, which is seen only in [PRIV-N].
 

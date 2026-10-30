@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Re-insert the Control Manager hook calls into regenerated game source.
 
-Run after tools/decompile/regen_dragonboy.sh. ManagerHook.java itself lives in src/dragonboy250/manager/ (not touched
+Run after tools/decompile/regen_dragonboy.sh. ManagerHook.java itself lives in src/dragonboy252/manager/ (not touched
 by regen); only these edits to generated files have to be put back. Safe to run twice.
 """
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-NRO = ROOT / 'src/dragonboy250/java/nro'
+NRO = ROOT / 'src/dragonboy252/java/nro'
 
 PATCHES = [
     # the hook's tick, top of GameCanvas.update

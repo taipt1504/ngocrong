@@ -6,11 +6,11 @@ khi so khớp thân hàm cho kết quả rõ ràng thì dùng tên C#. Mọi tha
 dữ liệu, ví dụ `b0`, `mgraphicsx`). Phần lớn tên field/method, khoảng 85 class của game
 và hầu hết class từng nằm trong package `emu` do AI đặt từ việc đọc code, chưa được kiểm tra hết — gặp tên sai thì sửa mapping.
 
-## Game — `src/dragonboy250/java/nro`
+## Game — `src/dragonboy252/java/nro`
 
 | Package | Nội dung |
 |---|---|
-| `nro` | `TaiptMidlet` (MIDlet), `GameCanvas`, `TCanvas`; `ManagerHook` của Control Manager (ở `src/dragonboy250/manager`) |
+| `nro` | `TaiptMidlet` (MIDlet), `GameCanvas`, `TCanvas`; `ManagerHook` của Control Manager (ở `src/dragonboy252/manager`) |
 | `nro.net` | Socket, phiên, `Message`, `Service` (gửi), `Controller`/`Controller2` (nhận), `Cmd` |
 | `nro.screen` | Các màn hình `mScreen`: `GameScr`, `LoginScr`, `ServerListScreen`, `SplashScr`, ... |
 | `nro.ui` | `Panel`, `Menu`, `Command`, hộp thoại, chat, ô nhập, cuộn |

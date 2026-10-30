@@ -4,7 +4,7 @@ repositories { mavenCentral() }
 
 sourceSets.test.java.srcDirs = ['test']
 // ModCatalogTest reads the hook's key lists: rerun it when they change
-tasks.named('test') { inputs.dir('../dragonboy250/manager/nro/hook') }
+tasks.named('test') { inputs.dir('../dragonboy252/manager/nro/hook') }
 
 dependencies {
     implementation project(':emulator')

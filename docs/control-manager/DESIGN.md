@@ -170,7 +170,7 @@ Bạn duyệt prototype và cho build; các điểm còn mở được chốt th
 
 ## 7. Rủi ro và giới hạn
 
-- **Regen ghi đè `src/*/java`.** Code manager nằm ở `src/manager` (`:manager`); `ManagerHook.java` nằm ở `src/dragonboy250/manager/`, được thêm vào source set của `:game`. Regen không xoá hai thư mục này. Phần duy nhất chạm vào code sinh ra là một dòng `ManagerHook.tick();` ở đầu `GameCanvas.update`; `tools/manager/apply_hooks.py` chèn lại dòng này sau regen.
+- **Regen ghi đè `src/*/java`.** Code manager nằm ở `src/manager` (`:manager`); `ManagerHook.java` nằm ở `src/dragonboy252/manager/`, được thêm vào source set của `:game`. Regen không xoá hai thư mục này. Phần duy nhất chạm vào code sinh ra là một dòng `ManagerHook.tick();` ở đầu `GameCanvas.update`; `tools/manager/apply_hooks.py` chèn lại dòng này sau regen.
 - **LOGINFAIL tự đăng nhập lại.** `Controller2.java:546–551`: khi server gửi `-102` với byte 1, client tự gửi lại `login` bằng tài khoản trong RMS. Manager không đổi hành vi này ở bản đầu.
 - **`AutoReconnect` của mod** (mặc định tắt, `AutoReconnect.java:8`) tự đăng nhập lại khi mất kết nối. Manager không bật nó.
 - **Phát hiện "sai mật khẩu":** snapshot ghi nội dung hộp thoại đang hiện; khi đang đăng nhập mà game quay lại màn chọn server hoặc hiện hộp thoại báo lỗi thì chuyển `FAILED`. Dự phòng: quá 45 s.

@@ -1,5 +1,5 @@
 # .understandignore — patterns for files/dirs to exclude from analysis (gitignore syntax)
-# Scope: client game (src/dragonboy250) and Control Manager (src/manager), plus tools.
+# Scope: client game (src/dragonboy252) and Control Manager (src/manager), plus tools.
 src/taipt-emulator/
 **/build/
 .gradle/

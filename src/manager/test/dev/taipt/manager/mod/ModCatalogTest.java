@@ -29,7 +29,7 @@ public class ModCatalogTest {
         java.util.Set<String> hook = new java.util.TreeSet<>();
         java.util.regex.Pattern key = java.util.regex.Pattern.compile("\"([a-z0-9]+)\"");
         try (java.util.stream.Stream<java.nio.file.Path> files =
-                 java.nio.file.Files.walk(java.nio.file.Paths.get("../dragonboy250/manager/nro/hook"))) {
+                 java.nio.file.Files.walk(java.nio.file.Paths.get("../dragonboy252/manager/nro/hook"))) {
             for (java.nio.file.Path f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
                 String src = new String(java.nio.file.Files.readAllBytes(f), "UTF-8");
                 int at = src.indexOf("KEYS = {");

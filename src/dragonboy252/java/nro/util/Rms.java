@@ -81,7 +81,7 @@ public final class Rms {
          if ((astring = RecordStore.listRecordStores()) != null) {
             for (int i = 0; i < astring.length; i++) {
                if (astring[i] != null
-                  && astring[i] != "2.5.0"
+                  && astring[i] != "2.5.2"
                   && astring[i] != ServerListScreen.rmsSvSelect
                   && astring[i] != rmsAcc
                   && astring[i] != rmsPass

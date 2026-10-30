@@ -330,13 +330,13 @@ public final class Controller implements IMessageHandler {
             message.writer().writeInt(GameCanvas.h);
             message.writer().writeBoolean(TField.isQwerty);
             message.writer().writeBoolean(GameCanvas.isTouch);
-            message.writer().writeUTF(System.getProperty("microedition.platform") + "|2.5.0");
+            message.writer().writeUTF(System.getProperty("microedition.platform") + "|2.5.2");
             InputStream inputstream;
             if ((inputstream = service.getClass().getResourceAsStream("res\\info")) != null) {
                inputstream.read((byte[])null);
                message.writer().writeShort(((Object[])null).length);
                message.writer().write((byte[])null);
-               Res.err("write " + ((Object[])null).length + "|2.5.0");
+               Res.err("write " + ((Object[])null).length + "|2.5.2");
             }
 
             service.session = Session_ME.gI2();

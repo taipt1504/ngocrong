@@ -1,7 +1,7 @@
 # nro-mod
 
-Client Ngọc Rồng Online (decompiled J2ME, `src/dragonboy250/java`), emulator (`src/taipt-emulator`), hook trong game
-(`src/dragonboy250/manager`) và Control Manager (`src/manager`).
+Client Ngọc Rồng Online (decompiled J2ME, `src/dragonboy252/java`), emulator (`src/taipt-emulator`), hook trong game
+(`src/dragonboy252/manager`) và Control Manager (`src/manager`).
 
 ## Nguyên tắc mod (người dùng chốt 2026-10-25, chi tiết: docs/control-manager/MODS.md mục 0)
 
