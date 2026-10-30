@@ -577,7 +577,86 @@ public final class SlotController implements LoginTarget {
             }
         }
         shareOwners();
+        bossScan(now);
         publish();
+    }
+
+    /** Rà boss: when each account of a group last asked for a zone (poll thread). */
+    private final Map<String, Long> scanAskedAt = new HashMap<>();
+    private static final long SCAN_ASK_MS = 15_000L;
+
+    /**
+     * "Rà boss" of Auto boss: the accounts of a group that have it on stand in different zones of their map; when one
+     * of them sees a boss of the group's list (any boss when the list is empty), the others in that map ask for its
+     * zone, like a player. One zone request per account per 15 s.
+     */
+    private void bossScan(long now) {
+        Map<String, List<Session>> groups = new LinkedHashMap<>();
+        for (Session s : sessions.values()) {
+            if (s.state != AccountSession.State.IN_GAME) continue;
+            Map<String, String> v = modValues.apply(s.account.id);
+            if ("1".equals(v.get("bossscan")) && !s.account.profileId.isEmpty()) {
+                groups.computeIfAbsent(s.account.profileId, k -> new ArrayList<>()).add(s);
+            }
+        }
+        for (List<Session> group : groups.values()) {
+            if (group.size() < 2) continue;
+            List<String> names = new ArrayList<>();
+            for (String n : modValues.apply(group.get(0).account.id).getOrDefault("bossnames", "").split(",")) {
+                if (!n.trim().isEmpty()) names.add(n.trim().toLowerCase());
+            }
+            SlotInfo seen = null;
+            Session finder = null;
+            for (Session s : group) {
+                SlotInfo i = slotInfo(s.slotId);
+                if (i != null && i.zone >= 0 && wantedBoss(i.bosses, names)) {
+                    seen = i;
+                    finder = s;
+                    break;
+                }
+            }
+            if (seen != null) {
+                for (Session s : group) {
+                    SlotInfo i = slotInfo(s.slotId);
+                    if (s != finder && i != null && i.mapId == seen.mapId && i.zone != seen.zone) {
+                        askZone(s, seen.zone, now, "rà boss: boss ở khu " + seen.zone + " (" + finder.account.label + " thấy)");
+                    }
+                }
+                continue;
+            }
+            // nobody sees one: one account per zone, the later ones of a shared zone move to the lowest free zone
+            Map<Integer, Set<Integer>> used = new HashMap<>();
+            List<Session> sorted = new ArrayList<>(group);
+            sorted.sort((a, b) -> a.account.id.compareTo(b.account.id));
+            for (Session s : sorted) {
+                SlotInfo i = slotInfo(s.slotId);
+                if (i == null || i.zone < 0) continue;
+                Set<Integer> zones = used.computeIfAbsent(i.mapId, k -> new HashSet<>());
+                if (zones.add(i.zone)) continue;
+                int free = 0;
+                while (zones.contains(free)) free++;
+                zones.add(free);
+                askZone(s, free, now, "rà boss: đứng ở khu " + free);
+            }
+        }
+    }
+
+    static boolean wantedBoss(List<String> bosses, List<String> names) {
+        for (String b : bosses) {
+            if (names.isEmpty()) return true;
+            for (String n : names) {
+                if (b.toLowerCase().contains(n)) return true;
+            }
+        }
+        return false;
+    }
+
+    private void askZone(Session s, int zone, long now, String why) {
+        Long at = scanAskedAt.get(s.account.id);
+        if (at != null && now - at < SCAN_ASK_MS) return;
+        scanAskedAt.put(s.account.id, now);
+        link(s.slotId).post(loaders.get(s.slotId), "act", "zone", String.valueOf(zone));
+        ManagerLog.info(s.account, why + ".");
     }
 
     /**

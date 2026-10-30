@@ -190,6 +190,10 @@ public final class ModCatalog {
                 "", Tier.SAFE, false, false, "",
                 "Dùng khi hồi chiêu xong và đủ KI; TTNL khi HP hoặc KI ≤ 50 %, Trị thương khi HP < 70 %"));
         }
+        for (int i = 0; i < SkillNames.PLANETS.length; i++) {
+            l.add(new Feature("bossskill" + i, "Auto boss", "Skill săn boss " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
+                "", Tier.SAFE, false, false, "", "Đánh boss bằng skill đầu tiên trong danh sách đã hồi xong"));
+        }
         l.add(new Feature("farmmobs", "Auto luyện tập", "Chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
@@ -235,6 +239,8 @@ public final class ModCatalog {
         l.add(bool("view4", "Cấu hình hiển thị", "Thông tin đệ tử", Tier.SAFE, false, ""));
         l.add(bool("view5", "Cấu hình hiển thị", "Thông tin up", Tier.SAFE, false, ""));
         l.add(bool("view6", "Cấu hình hiển thị", "Check thông tin", Tier.SAFE, false, ""));
+        l.add(manager(bool("bossscan", "Auto boss", "Rà boss", Tier.SAFE, false,
+            "Cần ít nhất 2 tài khoản cùng nhóm, cùng map, đang trong game")));
         l.add(manager(on(bool("mapcs194", "Auto map", "Capsule đặc biệt (194, không mất)", Tier.SAFE, false,
             "Có trong túi thì bay bằng nó thay cho đi"))));
         l.add(manager(on(bool("mapcs193", "Auto map", "Capsule thường (193, mất 1 viên mỗi lần bay)", Tier.CONSUMES, false,
@@ -336,9 +342,11 @@ public final class ModCatalog {
             "mapcs194", "mapcs193"),
         new Component("speed", "Auto map", "Tốc chạy", null, "", "speed"),
         new Component("bossauto", "Auto boss", "Boss cần auto đánh", "akb", "", "akb", "bossnames"),
-        todo("bossscan", "Auto boss", "Rà boss",
-            "Các tài khoản trong nhóm đứng ở các khu khác nhau; boss xuất hiện ở khu nào thì cả nhóm chuyển qua khu đó"),
-        todo("bossskill", "Auto boss", "Skill săn boss", "Skill dùng khi săn boss, theo từng hành tinh"),
+        new Component("bossscan", "Auto boss", "Rà boss", "bossscan",
+            "Các tài khoản của nhóm đứng mỗi người một khu; boss trong danh sách (trống = mọi boss) xuất hiện ở khu nào thì"
+                + " các tài khoản khác cùng map xin vào khu đó. Nên tắt \"Tự động đổi khu khi hết quái\".", "bossscan"),
+        new Component("bossskill", "Auto boss", "Skill săn boss", null,
+            "Khi Boss cần auto đánh đang đánh một boss.", "bossskill0", "bossskill1", "bossskill2"),
         new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "anhat", "pickids"),
         new Component("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null, "", "nopickids"),
         new Component("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "drop", "dropids"),

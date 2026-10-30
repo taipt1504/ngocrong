@@ -38,7 +38,7 @@ final class ModOptions {
       values.put(key, value);
       boolean on = Values.on(value);
       if (key.equals("bossnames")) {
-         TaiptMod.bossNames = list(value);
+         TaiptMod.bossNames = list(value).toLowerCase(); // BossInfo.isWatchedBoss matches lower-case names
       } else if (key.equals("bossnotice")) {
          TaiptMod.filterBossNoticeMode = (byte)(on ? 0 : 1); // the mod's 0 = filter on
       } else if (key.equals("pickids")) {

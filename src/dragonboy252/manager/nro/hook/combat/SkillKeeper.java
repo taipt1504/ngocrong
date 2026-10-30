@@ -16,10 +16,12 @@ import nro.screen.GameScr;
  * skill", GameScr.lockedSkills), and skills used on their own once their cooldown is over ("Skill được chọn"). When to
  * use is the mod's choice: Tái tạo năng lượng (8) when HP or KI is at half or less, Trị thương (7) on ourselves under
  * 70 % HP, any other skill as soon as it is ready and affordable, the way the mod's TTNL used it (select twice). One
- * skill per second; the skill selected before is selected again 1.5 s later. Game thread only.
+ * skill per second; the skill selected before is selected again 1.5 s later. "Skill săn boss": while Auto boss holds a
+ * boss as the target, the first ready skill of the planet's list is the one it attacks with. Game thread only.
  */
 public final class SkillKeeper {
-   public static final String[] KEYS = {"skilllock0", "skilllock1", "skilllock2", "autoskill0", "autoskill1", "autoskill2"};
+   public static final String[] KEYS = {"skilllock0", "skilllock1", "skilllock2", "autoskill0", "autoskill1", "autoskill2",
+      "bossskill0", "bossskill1", "bossskill2"};
    private static final int TTNL = 8;
    private static final int HEAL = 7;
    private static final long GAP_MS = 1000L;
@@ -29,6 +31,7 @@ public final class SkillKeeper {
 
    private static final int[][] locks = {new int[0], new int[0], new int[0]};
    private static final int[][] autos = {new int[0], new int[0], new int[0]};
+   private static final int[][] bossSkills = {new int[0], new int[0], new int[0]};
    private static final Hashtable triedAt = new Hashtable();
    private static long nextAt;
    private static Skill restore;
@@ -39,13 +42,15 @@ public final class SkillKeeper {
 
    public static String get(String key) {
       int p = key.charAt(key.length() - 1) - '0';
-      return Values.ids(key.startsWith("skilllock") ? locks[p] : autos[p]);
+      return Values.ids(key.startsWith("skilllock") ? locks[p] : key.startsWith("bossskill") ? bossSkills[p] : autos[p]);
    }
 
    public static String set(String key, String value) {
       int p = key.charAt(key.length() - 1) - '0';
       if (key.startsWith("skilllock")) {
          locks[p] = Values.parseIds(value);
+      } else if (key.startsWith("bossskill")) {
+         bossSkills[p] = Values.parseIds(value);
       } else {
          autos[p] = Values.parseIds(value);
       }
@@ -61,6 +66,7 @@ public final class SkillKeeper {
       GameScr.lockedSkills = lock;
 
       long now = System.currentTimeMillis();
+      bossSkill(me, g, now);
       if (restore != null && now >= restoreAt) {
          if (me.myskill != restore) GameScr.gI().selectSkill(restore, true);
          restore = null;
@@ -94,6 +100,27 @@ public final class SkillKeeper {
          triedAt.put(new Integer(id), new Long(now));
          nextAt = now + GAP_MS;
          return;
+      }
+   }
+
+   /** Auto boss attacks with the selected skill (AutoAttack.tryAttackCharFocus): select the list's first ready one. */
+   private static void bossSkill(Char me, int g, long now) {
+      if (bossSkills[g].length == 0 || !nro.mod.auto.AutoAttack.autoAttackBoss || me.charFocus == null
+         || !nro.mod.auto.BossInfo.isBossChar(me.charFocus) || TaiptMod.isMeDead()) {
+         return;
+      }
+
+      for (int i = 0; i < bossSkills[g].length; i++) {
+         Skill s = AutoSkillExecutor.getSkillByTemplateId(bossSkills[g][i]);
+         if (s != null && (s.lastTimeUseThisSkill == 0L || AutoSkillExecutor.getCooldownRemaining(s) <= 0)
+            && AutoSkillExecutor.hasEnoughMana(s)) {
+            if (me.myskill != s) {
+               me.myskill = s;
+               nro.net.Service.gI().selectSkill(s.template.id);
+            }
+
+            return;
+         }
       }
    }
 

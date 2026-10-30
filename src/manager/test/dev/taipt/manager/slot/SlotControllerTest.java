@@ -1,6 +1,8 @@
 package dev.taipt.manager.slot;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,5 +41,13 @@ public class SlotControllerTest {
     @Test
     public void noEmptySlotAtTheLimitMeansNone() {
         assertEquals(0, SlotController.pickSlot(ids(10), new HashSet<>(), 5, 10));
+    }
+
+    @Test
+    public void bossScanMatchesListedBossesOrAnyWhenNoList() {
+        assertTrue(SlotController.wantedBoss(Arrays.asList("Super Black Goku"), Arrays.asList("black goku")));
+        assertFalse(SlotController.wantedBoss(Arrays.asList("Fide"), Arrays.asList("black goku")));
+        assertTrue(SlotController.wantedBoss(Arrays.asList("Fide"), Collections.<String>emptyList()));
+        assertFalse(SlotController.wantedBoss(Collections.<String>emptyList(), Collections.<String>emptyList()));
     }
 }
