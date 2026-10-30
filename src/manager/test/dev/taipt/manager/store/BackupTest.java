@@ -42,7 +42,7 @@ public class BackupTest {
         s.saveAccounts(Arrays.asList(
             new Account("a1", "Acc chính", "user1", "p=a:s s#!", "Vũ trụ 4", 1, "px1", "đệ\ntử", "g1"),
             new Account("a2", "", "user2", "x", "Vũ trụ 15", 0, "", "", "")));
-        s.saveSettings(new Settings("/no/such/game.jar", 15, false, 3, 2000, 4000, 1, 2, 5, 12));
+        s.saveSettings(new Settings("/no/such/game.jar", 15, false, 3, 2000, 4000, 1, 12));
         s.writeFile("accounts/a1/rms/Setup_Char.rs", RMS);
         s.writeFile("maps.properties", "maps=1|x".getBytes(StandardCharsets.UTF_8));
         return dir;
@@ -76,7 +76,6 @@ public class BackupTest {
         assertEquals(src.loadProfiles(), target.loadProfiles());
         Settings s = target.loadSettings();
         assertEquals(2000, s.dialMs);
-        assertEquals(2, s.capsuleMode);
         assertEquals("", s.gameJar); // the backup's jar does not exist here: keep this machine's
         assertArrayEquals(RMS, Files.readAllBytes(to.resolve("accounts/a1/rms/Setup_Char.rs")));
         assertEquals("maps=1|x", new String(Files.readAllBytes(to.resolve("maps.properties")), StandardCharsets.UTF_8));

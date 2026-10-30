@@ -14,7 +14,6 @@ import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -28,8 +27,9 @@ import javax.swing.event.DocumentListener;
 import dev.taipt.manager.store.MapNames;
 
 /**
- * "Đi tới map": planets on the left, their maps on the right, a search over every map name, and the capsule choice.
- * The route itself (fewest maps, capsule hops) is worked out in the game (hook.core.Travel). Before any character was
+ * "Đi tới map" and the "Map đích" of Auto map: planets on the left, their maps on the right, a search over every map
+ * name. The route itself (fewest maps, capsule hops allowed by the account's Auto map group) is worked out in the
+ * game (hook.core.Travel). Before any character was
  * in game the names are unknown: the id field is the way in then.
  */
 final class MapPickerDialog extends JDialog {
@@ -54,13 +54,10 @@ final class MapPickerDialog extends JDialog {
     private final JList<Entry> mapList = new JList<>(maps);
     private final JTextField search = new JTextField(18);
     private final JTextField idField = new JTextField(5);
-    private final JComboBox<String> capsule = new JComboBox<>(new String[] {
-        "Không dùng capsule", "Capsule đặc biệt (không mất)", "Cả capsule thường (mất 1 cái mỗi lần)"});
     private int result = -1;
 
-    MapPickerDialog(Window owner, int capsuleMode) {
-        super(owner, "Đi tới map", ModalityType.APPLICATION_MODAL);
-        capsule.setSelectedIndex(capsuleMode);
+    MapPickerDialog(Window owner, String title, String okText) {
+        super(owner, title, ModalityType.APPLICATION_MODAL);
         for (String p : MapNames.planets().keySet()) planets.addElement(p);
         planetList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         mapList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -101,18 +98,14 @@ final class MapPickerDialog extends JDialog {
 
         String hint = MapNames.planets().isEmpty()
             ? "Chưa có tên map: đăng nhập một nhân vật một lần để lấy danh sách từ game, hoặc nhập id map."
-            : "Đường đi ngắn nhất (ít map nhất) do game tính, gồm cả bay bằng capsule nếu chọn.";
+            : "Đường đi ngắn nhất (ít map nhất) do game tính, bay bằng capsule theo \"Phương tiện\" của nhóm Auto map.";
         JPanel bottom = new JPanel(new GridLayout(0, 1, 0, 4));
-        JPanel cap = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        cap.add(new JLabel("Capsule bay", Icons.icon(Icons.CAPSULE, 14), JLabel.LEFT));
-        cap.add(capsule);
-        bottom.add(cap);
         JLabel note = new JLabel(hint);
         note.setForeground(Theme.muted());
         bottom.add(note);
 
         JButton cancel = new JButton("Huỷ");
-        JButton ok = new JButton("Đi", Icons.icon(Icons.MAP, 14));
+        JButton ok = new JButton(okText, Icons.icon(Icons.MAP, 14));
         cancel.addActionListener(e -> dispose());
         ok.addActionListener(e -> go());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -140,9 +133,7 @@ final class MapPickerDialog extends JDialog {
         return result;
     }
 
-    int capsuleMode() {
-        return capsule.getSelectedIndex();
-    }
+
 
     private void filter() {
         String q = search.getText().trim().toLowerCase();

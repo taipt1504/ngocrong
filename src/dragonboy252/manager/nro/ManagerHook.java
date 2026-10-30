@@ -447,8 +447,8 @@ public final class ManagerHook {
       }
 
       if ("travel".equals(cmd[0])) {
-         // {"travel", capsuleMode, normalSaveHops, "landing,map,ids"} (hook.core.Travel)
-         Travel.configure(Values.clamp(cmd[1], 0, 2), Values.clamp(cmd[2], 1, 50), cmd.length > 3 ? Values.parseIds(cmd[3]) : null);
+         // {"travel", capsule bits, "landing,map,ids"} (hook.core.Travel)
+         Travel.configure(Values.clamp(cmd[1], 0, 3), cmd.length > 2 ? Values.parseIds(cmd[2]) : null);
          return true;
       }
 

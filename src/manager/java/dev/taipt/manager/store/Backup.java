@@ -77,8 +77,6 @@ public final class Backup {
         s.put("dialMs", (long) st.dialMs);
         s.put("keyWaitMs", (long) st.keyWaitMs);
         s.put("maxDialing", (long) st.maxDialing);
-        s.put("capsuleMode", (long) st.capsuleMode);
-        s.put("capsuleSaveHops", (long) st.capsuleSaveHops);
         s.put("maxSlots", (long) st.maxSlots);
         root.put("settings", s);
 
@@ -147,7 +145,6 @@ public final class Backup {
         Settings settings = new Settings(str(s.get("gameJar")), num(s.get("loginGapSec"), d.loginGapSec),
             bool(s.get("stopOnError"), d.stopOnError), num(s.get("ipWarnLimit"), d.ipWarnLimit),
             num(s.get("dialMs"), d.dialMs), num(s.get("keyWaitMs"), d.keyWaitMs), num(s.get("maxDialing"), d.maxDialing),
-            num(s.get("capsuleMode"), d.capsuleMode), num(s.get("capsuleSaveHops"), d.capsuleSaveHops),
             num(s.get("maxSlots"), d.maxSlots));
 
         List<ModProfile> profiles = new ArrayList<>();
@@ -237,7 +234,7 @@ public final class Backup {
         Settings s = c.settings;
         if (s.gameJar.isEmpty() || !Files.isRegularFile(java.nio.file.Paths.get(s.gameJar))) {
             s = new Settings(beforeSettings.gameJar, s.loginGapSec, s.stopOnError, s.ipWarnLimit, s.dialMs, s.keyWaitMs,
-                s.maxDialing, s.capsuleMode, s.capsuleSaveHops, s.maxSlots);
+                s.maxDialing, s.maxSlots);
         }
 
         deleteTree(dir.resolve("accounts")); // per-account files come only from the backup

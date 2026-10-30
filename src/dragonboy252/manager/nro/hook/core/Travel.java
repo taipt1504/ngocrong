@@ -20,16 +20,16 @@ import nro.screen.GameScr;
  * Map travel (auto map, sell and TDLT trips, walk back): the shortest route over the mod's Xmap links (MapRoute), one
  * step at a time through the mod's step executor (teleport to the exit, NPC menus), with flying
  * capsules (docs/control-manager/features/auto-map.md):
- * - capsule 194 (special, unlimited) is a hop of cost 1;
- * - capsule 193 (normal, used up) only when allowed and the known landing maps save at least normalSaveHops;
+ * - each kind only when the player allows it ("Phương tiện" of Auto map); special before normal before walking:
+ *   capsule 194 (special, unlimited) when there is one, else capsule 193 (normal, used up), each a hop of cost 1, so a
+ *   capsule is taken whenever its landing shortens the walk (docs/control-manager/enhance-plan.md 4b);
  * - the landing maps are only known after a capsule was opened; until then a 194 is opened when the walk is long.
  * The mod's own Xmap planner stays off (XMap.isRunning false), so it never opens capsules on its own. Game thread only.
  */
 public final class Travel {
-   /** Capsule use: none, special (194) only, special or normal (193). */
-   public static final int CAPSULE_NONE = 0;
+   /** Capsule use, bits: special (194) allowed, normal (193) allowed. */
    public static final int CAPSULE_SPECIAL = 1;
-   public static final int CAPSULE_ANY = 2;
+   public static final int CAPSULE_NORMAL = 2;
 
    private static final long TIMEOUT_MS = 180000L;
    /** A capsule list that does not show up in this long: walk instead, no capsule for the rest of the trip. */
@@ -49,8 +49,7 @@ public final class Travel {
    private static final short[] FUTURE_GATES = {72, 38};
    private static final long MENU_WAIT_MS = 4000L;
 
-   private static int capsuleMode = CAPSULE_ANY;
-   private static int normalSaveHops = 4;
+   private static int capsuleMode = CAPSULE_SPECIAL | CAPSULE_NORMAL;
    /** Landing maps of the last capsule list (map ids). */
    private static int[] capsuleMaps = new int[0];
 
@@ -76,10 +75,9 @@ public final class Travel {
    private Travel() {
    }
 
-   /** From the manager: capsule mode, the saving a normal capsule needs, and the landing maps known from earlier. */
-   public static void configure(int mode, int saveHops, int[] knownCapsuleMaps) {
-      capsuleMode = Math.max(CAPSULE_NONE, Math.min(CAPSULE_ANY, mode));
-      normalSaveHops = Math.max(1, saveHops);
+   /** From the manager: the capsules allowed (bits) and the landing maps known from earlier. */
+   public static void configure(int mode, int[] knownCapsuleMaps) {
+      capsuleMode = mode & (CAPSULE_SPECIAL | CAPSULE_NORMAL);
       if (knownCapsuleMaps != null && knownCapsuleMaps.length > 0) {
          capsuleMaps = knownCapsuleMaps;
       }
@@ -223,7 +221,7 @@ public final class Travel {
 
       boolean learn = !p.capsule && shouldLearn(p);
       if (p.capsule || learn) {
-         int item = capsuleItem(true); // a planned hop or opening one to learn the landing list (shouldLearn)
+         int item = capsuleItem(); // a planned hop or opening one to learn the landing list (shouldLearn)
          if (item > 0) {
             GameCanvas.panel.mapNames = null;
             Service.gI().useItem((byte)0, (byte)1, (byte)-1, (short)item);
@@ -343,42 +341,35 @@ public final class Travel {
     * is as short.
     */
    private static boolean shouldLearn(MapRoute.Plan p) {
-      return capsuleMaps.length == 0 && !capsuleBlocked && capsuleMode != CAPSULE_NONE && p.hops() >= LEARN_HOPS
-         && capsuleItem(true) > 0;
+      return capsuleMaps.length == 0 && !capsuleBlocked && capsuleMode != 0 && p.hops() >= LEARN_HOPS
+         && capsuleItem() > 0;
    }
 
-   /** The capsule to open: special if there is one; normal only for a planned hop and when allowed. */
-   private static int capsuleItem(boolean planned) {
-      if (capsuleBlocked || capsuleMode == CAPSULE_NONE) {
+   /** The capsule to open: special if allowed and in the bag, else normal if allowed and in the bag. */
+   private static int capsuleItem() {
+      if (capsuleBlocked) {
          return 0;
       }
 
-      if (bagCount(SPECIAL) > 0) {
+      if ((capsuleMode & CAPSULE_SPECIAL) != 0 && bagCount(SPECIAL) > 0) {
          return SPECIAL;
       }
 
-      return planned && capsuleMode == CAPSULE_ANY && bagCount(NORMAL) > 0 ? NORMAL : 0;
+      return (capsuleMode & CAPSULE_NORMAL) != 0 && bagCount(NORMAL) > 0 ? NORMAL : 0;
    }
 
    /**
-    * The route from here; with capsule hops when usable now: cost 1 for a special capsule, normalSaveHops for a
-    * normal one (so it is only taken when it saves that many hops).
+    * The route from here; with a capsule hop (cost 1) when one is allowed and in the bag.
     */
    private static MapRoute.Plan plan(int mapId, boolean withCapsule) {
       Hashtable links = links();
       boolean cold = Char.myCharz().taskMaint.taskId > 30;
       int[] caps = new int[0];
-      int cost = 1;
-      if (withCapsule && !capsuleBlocked && capsuleMode != CAPSULE_NONE) {
-         if (bagCount(SPECIAL) > 0) {
-            caps = capsuleMaps;
-         } else if (capsuleMode == CAPSULE_ANY && bagCount(NORMAL) > 0) {
-            caps = capsuleMaps;
-            cost = normalSaveHops;
-         }
+      if (withCapsule && capsuleItem() > 0) {
+         caps = capsuleMaps;
       }
 
-      MapRoute.Plan p = MapRoute.route(links, TileMap.mapID, mapId, cold, caps, cost);
+      MapRoute.Plan p = MapRoute.route(links, TileMap.mapID, mapId, cold, caps, 1);
       if (p != null) {
          lastRoute = p.maps;
          lastRouteCapsule = p.capsule;

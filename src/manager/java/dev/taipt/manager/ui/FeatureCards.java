@@ -269,6 +269,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             control = skillPicker(f, planet, v);
         } else if (f.key.equals("farmmobs")) {
             control = mobPicker(f, v);
+        } else if (f.key.equals("mapgoal")) {
+            control = mapPicker(f, v);
         } else switch (f.type) {
             case BOOL: {
                 JCheckBox cb = new JCheckBox(shortLabel(f, c), "1".equals(v));
@@ -410,6 +412,37 @@ final class FeatureCards extends JPanel implements Scrollable {
     }
 
     /** "Xên con cấp 3 (60)  [Chọn quái…]": mob kinds by map (store.MobNames) as checkboxes. */
+    /** "Map đích": the chosen map's name, a picker and a way to clear it. */
+    private JComponent mapPicker(ModCatalog.Feature f, String value) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        p.setOpaque(false);
+        int id;
+        try {
+            id = Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            id = -1;
+        }
+        p.add(new JLabel(id >= 0 ? MapNames.label(id) : "chưa chọn"));
+        JButton pick = new JButton("Chọn map…", Icons.icon(Icons.MAP, 14));
+        pick.addActionListener(e -> {
+            int m = new MapPickerDialog(javax.swing.SwingUtilities.getWindowAncestor(this), "Map đích", "Chọn").showDialog();
+            if (m >= 0) {
+                set(f.key, String.valueOf(m));
+                javax.swing.SwingUtilities.invokeLater(this::rebuild);
+            }
+        });
+        p.add(pick);
+        if (id >= 0) {
+            JButton clear = new JButton("Bỏ");
+            clear.addActionListener(e -> {
+                set(f.key, "-1");
+                javax.swing.SwingUtilities.invokeLater(this::rebuild);
+            });
+            p.add(clear);
+        }
+        return p;
+    }
+
     private JComponent mobPicker(ModCatalog.Feature f, String value) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         p.setOpaque(false);

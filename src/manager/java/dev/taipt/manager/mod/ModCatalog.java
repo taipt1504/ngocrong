@@ -156,6 +156,7 @@ public final class ModCatalog {
             Integer.MAX_VALUE, "0", "", "So với HP đầy của quái, không phải HP đang còn"));
         l.add(num("farmhpmax", "Auto luyện tập", "Tới (0 = không giới hạn)", 0, Integer.MAX_VALUE, "0", "",
             "Để 0 cả hai: đánh mọi quái trong map"));
+        l.add(manager(num("mapgoal", "Auto map", "Map đích", -1, 999, "-1", "", "Tự đi tới khi vào game và khi áp nhóm")));
         // switches; farm options before farm itself
         l.add(bool("petcall", "Auto up đệ", "Đánh 1 quái khi đệ gọi \"sao sư phụ\"", Tier.SAFE, false,
             "Chỉ nghe đệ của mình; cũng đánh 1 lần nếu 15–25 phút chưa đánh; bỏ qua khi đang tàn sát"));
@@ -227,6 +228,10 @@ public final class ModCatalog {
         l.add(bool("view4", "Cấu hình hiển thị", "Thông tin đệ tử", Tier.SAFE, false, ""));
         l.add(bool("view5", "Cấu hình hiển thị", "Thông tin up", Tier.SAFE, false, ""));
         l.add(bool("view6", "Cấu hình hiển thị", "Check thông tin", Tier.SAFE, false, ""));
+        l.add(manager(on(bool("mapcs194", "Auto map", "Capsule đặc biệt (194, không mất)", Tier.SAFE, false,
+            "Có trong túi thì bay bằng nó thay cho đi"))));
+        l.add(manager(on(bool("mapcs193", "Auto map", "Capsule thường (193, mất 1 viên mỗi lần bay)", Tier.CONSUMES, false,
+            "Chỉ khi không có capsule đặc biệt"))));
         l.add(manager(on(bool("autologin", "Auto login", "Auto login", Tier.SAFE, false,
             "Tự đăng nhập lại khi mất kết nối hoặc server đông. Mặc định bật cho mọi tài khoản"))));
         ALL = Collections.unmodifiableList(l);
@@ -313,9 +318,12 @@ public final class ModCatalog {
         todo("skilllock", "Auto skill", "Đóng băng skill", "Skill bị đóng băng thì không bấm được, theo từng hành tinh"),
         partial("autoskill", "Auto skill", "Skill được chọn", null, "Tự dùng skill khi hồi chiêu xong.",
             "chọn skill bất kỳ theo hành tinh (hiện có TTNL và Trị thương)", "ttnl", "ahsnm"),
-        todo("mapgoal", "Auto map", "Map đích", "Tự đi tới map đích khi vào game hoặc khi áp nhóm"),
-        todo("mapvehicle", "Auto map", "Phương tiện",
-            "Đi thường, capsule đặc biệt, capsule thường (đặc biệt > thường > đi). Hiện chọn ở \"Đi tới map…\""),
+        new Component("mapgoal", "Auto map", "Map đích", null,
+            "Sau khi mất kết nối, Go back đưa về chỗ cũ trước; map đích chờ lần vào game hoặc lần áp nhóm sau.", "mapgoal"),
+        new Component("mapvehicle", "Auto map", "Phương tiện", null,
+            "Di chuyển thông thường luôn dùng: đường ít map nhất, dịch chuyển tới cổng rồi qua map như game. Có capsule "
+                + "đặc biệt thì bay bằng nó thay cho đi; không có mà có capsule thường thì bay bằng capsule thường.",
+            "mapcs194", "mapcs193"),
         new Component("speed", "Auto map", "Tốc chạy", null, "", "speed"),
         new Component("bossauto", "Auto boss", "Boss cần auto đánh", "akb", "", "akb", "bossnames"),
         todo("bossscan", "Auto boss", "Rà boss",

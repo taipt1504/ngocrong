@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -35,9 +34,6 @@ final class SettingsDialog extends JDialog {
     private final JSpinner dial;
     private final JSpinner keyWait;
     private final JSpinner maxDialing;
-    private final JComboBox<String> capsule = new JComboBox<>(new String[] {
-        "Không dùng capsule", "Chỉ capsule đặc biệt (không mất)", "Cả capsule thường (mất 1 cái mỗi lần)"});
-    private final JSpinner saveHops;
     private final JSpinner maxSlots;
     private Settings result;
 
@@ -51,8 +47,6 @@ final class SettingsDialog extends JDialog {
         dial = new JSpinner(new SpinnerNumberModel(s.dialMs, 1000, 10000, 250));
         keyWait = new JSpinner(new SpinnerNumberModel(s.keyWaitMs, 1000, 10000, 250));
         maxDialing = new JSpinner(new SpinnerNumberModel(s.maxDialing, 1, 10, 1));
-        capsule.setSelectedIndex(s.capsuleMode);
-        saveHops = new JSpinner(new SpinnerNumberModel(s.capsuleSaveHops, 1, 30, 1));
         maxSlots = new JSpinner(new SpinnerNumberModel(s.maxSlots, 1, Settings.MAX_SLOTS_LIMIT, 1));
         JButton jvm = new JButton("Heap và JVM…");
         jvm.addActionListener(e -> JvmGuide.show(this, gameSlots, (Integer) maxSlots.getValue()));
@@ -83,8 +77,6 @@ final class SettingsDialog extends JDialog {
         y = row(form, y, "Server đông: gọi lại sau khi rớt (ms)", dial);
         y = row(form, y, "Server đông: bỏ kết nối chưa có key sau (ms)", keyWait);
         y = row(form, y, "Server đông: số slot gọi cùng lúc", maxDialing);
-        y = row(form, y, "Đi tới map: capsule bay", capsule);
-        y = row(form, y, "Capsule thường chỉ khi bớt được ít nhất (map)", saveHops);
         JLabel info = new JLabel("<html>Tài khoản lưu dạng văn bản rõ trong " + storeDir
             + " (thư mục 0700, file 0600), giống cách game lưu trong RMS.<br>"
             + "Server chính thức có giới hạn tài khoản theo IP nhưng không công bố con số.<br>"
@@ -104,8 +96,7 @@ final class SettingsDialog extends JDialog {
         save.addActionListener(e -> {
             result = new Settings(gameJar.getText().trim(), (Integer) gap.getValue(), stopOnError.isSelected(),
                 (Integer) ipWarn.getValue(), (Integer) dial.getValue(), (Integer) keyWait.getValue(),
-                (Integer) maxDialing.getValue(), capsule.getSelectedIndex(), (Integer) saveHops.getValue(),
-                (Integer) maxSlots.getValue());
+                (Integer) maxDialing.getValue(), (Integer) maxSlots.getValue());
             dispose();
         });
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));

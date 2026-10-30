@@ -85,6 +85,7 @@ public final class ModControl {
       nro.mod.TaiptMod.ttnlMode = 0;
       nro.mod.TaiptMod.namekReviveMode = 0;
       nro.mod.TaiptMod.attackBossMode = 1;
+      nro.mod.TaiptMod.xmapDelay = 1000; // pause between two map steps: the mod's default
    }
 
    private static String base(String key) {

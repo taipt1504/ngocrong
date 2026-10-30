@@ -111,7 +111,6 @@ public final class ManagerWindow extends JFrame {
         slots.setGameJar(settings.gameJar);
         slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
         slots.setMaxSlots(settings.maxSlots);
-        slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
         slots.setModValues(this::modValuesFor);
 
         buildUi();
@@ -516,7 +515,6 @@ public final class ManagerWindow extends JFrame {
             slots.setGameJar(s.gameJar);
             slots.setDialing(s.dialMs, s.keyWaitMs, s.maxDialing);
             slots.setMaxSlots(s.maxSlots);
-            slots.setTravel(s.capsuleMode, s.capsuleSaveHops);
             ManagerLog.info("Lưu cài đặt.");
         }
     }
@@ -613,7 +611,6 @@ public final class ManagerWindow extends JFrame {
             slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
             slots.setMaxSlots(settings.maxSlots);
         slots.setMaxSlots(settings.maxSlots);
-            slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
             dev.taipt.manager.mod.SkillNames.init(storeDir);
             dev.taipt.manager.store.MapNames.init(storeDir);
             dev.taipt.manager.store.MobNames.init(storeDir);
@@ -719,12 +716,8 @@ public final class ManagerWindow extends JFrame {
             JOptionPane.showMessageDialog(this, "Chọn tài khoản đang trong game trước.");
             return;
         }
-        MapPickerDialog d = new MapPickerDialog(this, settings.capsuleMode);
-        int mapId = d.showDialog();
+        int mapId = new MapPickerDialog(this, "Đi tới map", "Đi").showDialog();
         if (mapId < 0) return;
-        if (d.capsuleMode() != settings.capsuleMode && saveSettings(settings.withCapsule(d.capsuleMode()))) {
-            slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
-        }
         slots.gotoMap(ids, mapId);
     }
 

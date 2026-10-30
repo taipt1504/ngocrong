@@ -174,8 +174,6 @@ public final class SlotController implements LoginTarget {
     private volatile int dialMs = 1500;
     private volatile int keyWaitMs = 3000;
     private volatile int maxDialing = 2;
-    private volatile int capsuleMode = 1;
-    private volatile int capsuleSaveHops = 4;
     /** Mod group values for an account id (empty: no group). Set by the window, read on the poll thread. */
     private volatile Function<String, Map<String, String>> modValues = id -> Collections.emptyMap();
     private volatile Path accountDataDir = Config.getConfigPath().toPath().resolve("manager").resolve("accounts");
@@ -206,6 +204,8 @@ public final class SlotController implements LoginTarget {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
                     sendMods(s);
+                    sendTravel(s);
+                    goToGoal(s, slotInfo(s.slotId));
                 }
             }
             publish();
@@ -269,17 +269,6 @@ public final class SlotController implements LoginTarget {
                     link(s.slotId).post(loaders.get(s.slotId), "stash", itemIds);
                     ManagerLog.info(s.account, "về nhà cất " + itemIds + " vào rương.");
                 }
-            }
-        }));
-    }
-
-    /** Auto map capsule use (Settings.capsuleMode, capsuleSaveHops); sent to the games in play now and at login. */
-    public void setTravel(int mode, int saveHops) {
-        capsuleMode = mode;
-        capsuleSaveHops = saveHops;
-        worker.execute(() -> safely(() -> {
-            for (Session s : sessions.values()) {
-                if (s.state == AccountSession.State.IN_GAME) sendTravel(s);
             }
         }));
     }
@@ -688,7 +677,7 @@ public final class SlotController implements LoginTarget {
                         + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
                     sendMods(s);
                     sendTravel(s);
-                    walkBack(s, slot);
+                    if (!walkBack(s, slot)) goToGoal(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
@@ -911,7 +900,7 @@ public final class SlotController implements LoginTarget {
         }
     }
 
-    /** The capsule settings and this account's known capsule landing maps, to its game. */
+    /** The capsules the account's Auto map group allows (both unless turned off) and its known landing maps. */
     private void sendTravel(Session s) {
         String known = "";
         try {
@@ -921,8 +910,9 @@ public final class SlotController implements LoginTarget {
             ManagerLog.warn(s.account, "không đọc được danh sách capsule: " + e);
         }
         s.capsuleSaved = known;
-        link(s.slotId).post(loaders.get(s.slotId), "travel", String.valueOf(capsuleMode), String.valueOf(capsuleSaveHops),
-            known);
+        Map<String, String> v = modValues.apply(s.account.id);
+        int bits = ("0".equals(v.get("mapcs194")) ? 0 : 1) | ("0".equals(v.get("mapcs193")) ? 0 : 2);
+        link(s.slotId).post(loaders.get(s.slotId), "travel", String.valueOf(bits), known);
     }
 
     /** Logs the end of an auto map trip once, and keeps the capsule landing list the game learned. */
@@ -952,13 +942,33 @@ public final class SlotController implements LoginTarget {
         return accountDataDir.resolve(a.id).resolve("capsule.txt");
     }
 
-    /** After an auto login that followed a drop: walk back to the map the account was in. */
-    private void walkBack(Session s, SlotInfo slot) {
+    /**
+     * After an auto login that followed a drop: walk back to the map the account was in (Go back).
+     * @return whether it holds a map to go back to (then "Map đích" waits: Go back puts it where it was)
+     */
+    private boolean walkBack(Session s, SlotInfo slot) {
         Integer back = returnMap.remove(s.account.id);
         if (back != null && back >= 0 && slot.mapId >= 0 && slot.mapId != back) {
             link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(back));
             ManagerLog.info(s.account, "quay lại map " + back + " như trước khi mất kết nối.");
         }
+        return back != null && back >= 0;
+    }
+
+    /** "Map đích" of Auto map: walk to it on entering the game and when the group is applied. */
+    private void goToGoal(Session s, SlotInfo slot) {
+        int goal;
+        try {
+            goal = Integer.parseInt(modValues.apply(s.account.id).getOrDefault("mapgoal", "-1").trim());
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (goal < 0 || slot == null || slot.mapId == goal) {
+            return;
+        }
+        link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(goal));
+        s.gotoLogged = "";
+        ManagerLog.info(s.account, "đi tới map đích " + MapNames.label(goal) + ".");
     }
 
     /**
