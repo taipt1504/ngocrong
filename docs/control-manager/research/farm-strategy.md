@@ -862,3 +862,25 @@ Khu đổi và lần chết ở s96 là do người dùng tự tránh boss Super
 - Số đòn trúng mỗi phút cao nhất từ trước tới giờ, gần như không đòn phí; sàn 500 ms không làm chậm skill 4.
 - TN/phút thấp hơn s96 chỉ vì ít đòn trả lớn ngẫu nhiên (mục 1.2 `tansat-audit.md`: không điều khiển được); exp trung
   vị mỗi đòn như nhau.
+
+## 28. s99: có và không có sàn 500 ms, xen kẽ (Vũ trụ 4, map 93, Xên con cấp 2, 2026-10-31)
+
+Hỏi lại vì s96 có thể trùng sự kiện x3 tiềm năng: một lần đăng nhập, xen kẽ OLD (không sàn) và NEW (sàn 500 ms) bằng khoá
+tạm `farmgap` chỉ có trong jar bench. Map 93 khu 0, chỉ đánh mẫu 59 (250 k máu), gần như một mình (0,1 người), skill 4,
+TDLT, tg 100. Dừng sớm vì server bảo trì: đo được 3 đoạn OLD và 4 đoạn NEW × 150 s; đoạn OLD thứ tư (0,3 phút, nhân
+vật về 0 HP lúc bảo trì) bỏ. (s98 trước đó bỏ: nhân vật bị đánh chết về nhà.)
+
+| Số đo | OLD | NEW |
+|---|---|---|
+| TN/phút | 592 k (539, 555, 683) | 632 k (659, 674, 661, 534) |
+| trúng/phút | 94,6 | 95,6 |
+| đòn phí/phút | 3,7 | 0,3 |
+| khoảng gửi < 500 ms mỗi đoạn | 4–6 (ngắn nhất 150 ms) | 0 (ngắn nhất 518 ms) |
+| exp mỗi đòn: trung vị / đòn > 20 k | 12,3 k / 4,9 % | 12,1 k / 5,3 % |
+
+- Bản cũ có lỗi thật: khoảng 100 ms sau khi gửi, server gửi `UPDATE_COOLDOWN` với `left=0` (trace `CDSYNC left=0
+  sinceSent≈100`), client coi skill đã hồi và Tàn sát gửi tiếp sau 150 ms; server bỏ đòn đó. Sàn 500 ms chặn đúng trường
+  hợp này: đòn phí từ 3,7 xuống 0,3 mỗi phút.
+- TN/phút chênh +7 % nghiêng về NEW nhưng lệch giữa các đoạn (534–683 k) lớn hơn chênh lệch: chỉ chắc phần đòn phí.
+- Exp mỗi đòn hai nhóm như nhau, tỉ lệ đòn lớn 5 % như s97: không còn sự kiện x3 trong lần đo này. TN/phút cao ở s95–s96
+  (11 % đòn lớn ở s96) nhiều khả năng do sự kiện.
