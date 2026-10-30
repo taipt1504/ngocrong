@@ -52,10 +52,10 @@ public class Driver {
             case "wait": Thread.sleep(Long.parseLong(s[1]) * 1000); break;
             case "shot": shot(w, s[1]); break;
             case "shotmain": shot((Window) find("TaiPT.DEV"), s[1]); break;
-            case "add": click(w, "Thêm tài khoản", false); fill(s[1], s[2], s[3], s[4]); break;
+            case "add": click(w, "Thêm", false); fill(s[1], s[2], s[3], s[4]); break;
             case "addfile": {
                 List<String> c = Files.readAllLines(new File(s[2]).toPath());
-                click(w, "Thêm tài khoản", false);
+                click(w, "Thêm", false);
                 fill(s[1], c.get(0), c.get(1), s[3]);
                 break;
             }
@@ -65,7 +65,7 @@ public class Driver {
             case "logout": select(w, s[1]); click(w, "Thoát", false); okDialog(); break;
             case "check": select(w, s[1]); onEdt(() -> { JTable t = table(w); t.setValueAt(true, t.getSelectedRow(), 0); }); break;
             case "loginall": click(w, s.length > 1 ? s[1] : "Đăng nhập tất cả", false); okDialog(); break;
-            case "assign": select(w, s[1]); click(w, "Gán nhóm mod…", false); pickCombo(s[2]); break;
+            case "assign": select(w, s[1]); click(w, "Gán nhóm…", false); pickCombo(s[2]); break;
             case "dumpmods": onEdt(() -> { JTable t = table(w); for (int r = 0; r < t.getRowCount(); r++) System.out.println("[row] " + t.getValueAt(r, 1) + " | " + t.getValueAt(r, 6) + " | " + str(t.getValueAt(r, 8))); }); break;
             case "goto": {
                 Object slots = field(w, "slots");
