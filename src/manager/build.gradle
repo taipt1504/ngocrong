@@ -15,6 +15,7 @@ dependencies {
 
 // ./gradlew runManager                      -> emulator + manager + game built from source
 // ./gradlew runManager -PgameJar=/path.jar  -> emulator + manager + any MIDlet jar
+// ./gradlew runManager -Pxmx=4g              -> more heap for more slots (Cài đặt -> Heap và JVM)
 // (not named "run": ./gradlew run would then start both the emulator and the manager)
 tasks.register('runManager', JavaExec) {
     def gameJar = project(':game').tasks.named('jar')
@@ -25,6 +26,7 @@ tasks.register('runManager', JavaExec) {
     def jarPath = providers.gradleProperty('gameJar')
         .orElse(gameJar.flatMap { it.archiveFile }.map { it.asFile.absolutePath })
     argumentProviders.add({ [jarPath.get()] } as CommandLineArgumentProvider)
+    if (providers.gradleProperty('xmx').isPresent()) maxHeapSize = providers.gradleProperty('xmx').get()
 }
 
 jar {

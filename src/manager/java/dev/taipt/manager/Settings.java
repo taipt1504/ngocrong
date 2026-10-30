@@ -2,7 +2,9 @@ package dev.taipt.manager;
 
 /** Manager settings. Immutable. */
 public final class Settings {
-    public static final Settings DEFAULT = new Settings("", 10, true, 2, 1500, 3000, 2, 2, 3);
+    /** Upper bound of maxSlots: past this the emulator tabs and the 1 s poll get too crowded to use. */
+    public static final int MAX_SLOTS_LIMIT = 40;
+    public static final Settings DEFAULT = new Settings("", 10, true, 2, 1500, 3000, 2, 2, 3, 10);
 
     /** Game jar loaded into a slot; "" means the jar the emulator was started with. */
     public final String gameJar;
@@ -22,13 +24,15 @@ public final class Settings {
     public final int capsuleMode;
     /** Auto map: a normal capsule only when it saves at least this many maps. */
     public final int capsuleSaveHops;
+    /** Slots (game instances) open at once; each needs heap, see docs/control-manager/jvm.md. */
+    public final int maxSlots;
 
     public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit) {
-        this(gameJar, loginGapSec, stopOnError, ipWarnLimit, 1500, 3000, 2, 2, 3);
+        this(gameJar, loginGapSec, stopOnError, ipWarnLimit, 1500, 3000, 2, 2, 3, 10);
     }
 
     public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit, int dialMs, int keyWaitMs,
-                    int maxDialing, int capsuleMode, int capsuleSaveHops) {
+                    int maxDialing, int capsuleMode, int capsuleSaveHops, int maxSlots) {
         this.gameJar = gameJar != null ? gameJar : "";
         this.loginGapSec = Math.max(3, loginGapSec);
         this.stopOnError = stopOnError;
@@ -38,15 +42,16 @@ public final class Settings {
         this.maxDialing = Math.max(1, maxDialing);
         this.capsuleMode = Math.max(0, Math.min(2, capsuleMode));
         this.capsuleSaveHops = Math.max(1, capsuleSaveHops);
+        this.maxSlots = Math.max(1, Math.min(MAX_SLOTS_LIMIT, maxSlots));
     }
 
     public Settings withLogin(int newLoginGapSec, boolean newStopOnError) {
         return new Settings(gameJar, newLoginGapSec, newStopOnError, ipWarnLimit, dialMs, keyWaitMs, maxDialing,
-            capsuleMode, capsuleSaveHops);
+            capsuleMode, capsuleSaveHops, maxSlots);
     }
 
     public Settings withCapsule(int newMode) {
         return new Settings(gameJar, loginGapSec, stopOnError, ipWarnLimit, dialMs, keyWaitMs, maxDialing, newMode,
-            capsuleSaveHops);
+            capsuleSaveHops, maxSlots);
     }
 }

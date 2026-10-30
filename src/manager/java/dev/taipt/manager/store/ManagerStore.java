@@ -197,7 +197,8 @@ public final class ManagerStore {
             Integer.parseInt(p.getProperty("keyWaitMs", String.valueOf(d.keyWaitMs))),
             Integer.parseInt(p.getProperty("maxDialing", String.valueOf(d.maxDialing))),
             Integer.parseInt(p.getProperty("capsuleMode", String.valueOf(d.capsuleMode))),
-            Integer.parseInt(p.getProperty("capsuleSaveHops", String.valueOf(d.capsuleSaveHops))));
+            Integer.parseInt(p.getProperty("capsuleSaveHops", String.valueOf(d.capsuleSaveHops))),
+            Integer.parseInt(p.getProperty("maxSlots", String.valueOf(d.maxSlots))));
     }
 
     public synchronized void saveSettings(Settings s) throws IOException {
@@ -211,6 +212,7 @@ public final class ManagerStore {
         p.setProperty("maxDialing", String.valueOf(s.maxDialing));
         p.setProperty("capsuleMode", String.valueOf(s.capsuleMode));
         p.setProperty("capsuleSaveHops", String.valueOf(s.capsuleSaveHops));
+        p.setProperty("maxSlots", String.valueOf(s.maxSlots));
         write(SETTINGS, p);
     }
 

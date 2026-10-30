@@ -54,7 +54,8 @@ public final class SlotController implements LoginTarget {
 
     /** pickSlot result: no empty slot, open one more tab. */
     static final int NEW_TAB = -1;
-    public static final int MAX_SLOTS = 10;
+    /** Slots open at once (Settings.maxSlots). */
+    private volatile int maxSlots = 10;
     private static final long LOAD_TIMEOUT_MS = 60_000;
     private static final long LOGIN_TIMEOUT_MS = 45_000;
     /** A dialog that appears this long after the login command, before the game screen, is taken as the error. */
@@ -219,7 +220,7 @@ public final class SlotController implements LoginTarget {
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
                     link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(mapId));
                     s.gotoLogged = "";
-                    ManagerLog.info(s.account.label + ": đi tới " + MapNames.label(mapId) + ".");
+                    ManagerLog.info(s.account, "đi tới " + MapNames.label(mapId) + ".");
                 }
             }
         }));
@@ -251,7 +252,7 @@ public final class SlotController implements LoginTarget {
                     } else {
                         link(s.slotId).post(loaders.get(s.slotId), "act", action, arg);
                     }
-                    ManagerLog.info(s.account.label + ": " + logText + ".");
+                    ManagerLog.info(s.account, logText + ".");
                 }
             }
         }));
@@ -265,7 +266,7 @@ public final class SlotController implements LoginTarget {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
                     link(s.slotId).post(loaders.get(s.slotId), "stash", itemIds);
-                    ManagerLog.info(s.account.label + ": về nhà cất " + itemIds + " vào rương.");
+                    ManagerLog.info(s.account, "về nhà cất " + itemIds + " vào rương.");
                 }
             }
         }));
@@ -280,6 +281,14 @@ public final class SlotController implements LoginTarget {
                 if (s.state == AccountSession.State.IN_GAME) sendTravel(s);
             }
         }));
+    }
+
+    public void setMaxSlots(int max) {
+        maxSlots = max;
+    }
+
+    public int maxSlots() {
+        return maxSlots;
     }
 
     /** Crowded-server dialing for auto login accounts (Settings.dialMs, keyWaitMs, maxDialing). */
@@ -340,9 +349,9 @@ public final class SlotController implements LoginTarget {
     /**
      * @param ids   slot ids in order
      * @param empty the ids that are empty and free
-     * @return the slot to use, NEW_TAB to open one more, or 0 when all MAX_SLOTS are busy
+     * @return the slot to use, NEW_TAB to open one more, or 0 when all max slots are busy
      */
-    static int pickSlot(List<Integer> ids, Set<Integer> empty, int preferred) {
+    static int pickSlot(List<Integer> ids, Set<Integer> empty, int preferred, int max) {
         if (preferred > 0 && empty.contains(preferred)) {
             return preferred;
         }
@@ -351,17 +360,17 @@ public final class SlotController implements LoginTarget {
                 return id;
             }
         }
-        return ids.size() < MAX_SLOTS ? NEW_TAB : 0;
+        return ids.size() < max ? NEW_TAB : 0;
     }
 
     private void doLogin(Account a) throws Exception {
         if (petGoalReached.contains(a.id)) {
-            ManagerLog.info(a.label + ": đệ đã đủ sức mạnh trong phiên này, bỏ qua. Đổi mục tiêu rồi khởi động lại manager để đăng nhập lại.");
+            ManagerLog.info(a, "đệ đã đủ sức mạnh trong phiên này, bỏ qua. Đổi mục tiêu rồi khởi động lại manager để đăng nhập lại.");
             return;
         }
         Session old = sessions.get(a.id);
         if (old != null && (old.state.busy() || old.state == AccountSession.State.IN_GAME)) {
-            ManagerLog.warn(a.label + ": đang chạy, bỏ qua.");
+            ManagerLog.warn(a, "đang chạy, bỏ qua.");
             return;
         }
         if (old != null && old.state == AccountSession.State.WAITING && old.slotId > 0 && retryInSlot(old)) {
@@ -397,19 +406,19 @@ public final class SlotController implements LoginTarget {
             try {
                 ModRms.restoreToSlot(accountDir(a), slotDir(chosen[0]), ModRms.suiteName(jar));
             } catch (IOException e) {
-                ManagerLog.warn(a.label + ": không chép được cài đặt mod vào slot " + chosen[0] + ": " + e);
+                ManagerLog.warn(a, "không chép được cài đặt mod vào slot " + chosen[0] + ": " + e);
             }
             ProxyManager.getInstance().assignProxy("slot_" + chosen[0], a.proxyId.isEmpty() ? null : a.proxyId);
             slot.updateProxyStatus();
             slot.loadGame(jar);
         });
         if (chosen[0] == 0) {
-            fail(s, "Hết slot trống (tối đa " + MAX_SLOTS + ").");
+            fail(s, "Hết slot trống (tối đa " + maxSlots + "; tăng trong Cài đặt).");
             return;
         }
         s.slotId = chosen[0];
         s.deadline = System.currentTimeMillis() + LOAD_TIMEOUT_MS;
-        ManagerLog.info(a.label + " → slot " + s.slotId + (a.proxyId.isEmpty() ? "" : ", proxy " + a.proxyId)
+        ManagerLog.info(a, "→ slot " + s.slotId + (a.proxyId.isEmpty() ? "" : ", proxy " + a.proxyId)
             + ". Nạp game.");
         publish();
     }
@@ -428,7 +437,7 @@ public final class SlotController implements LoginTarget {
         s.state = AccountSession.State.READY;
         s.deadline = System.currentTimeMillis() + LOAD_TIMEOUT_MS;
         sessions.put(old.account.id, s);
-        ManagerLog.info(old.account.label + ": đăng nhập lại trong slot " + s.slotId + ", không nạp lại game.");
+        ManagerLog.info(old.account, "đăng nhập lại trong slot " + s.slotId + ", không nạp lại game.");
         publish();
         return true;
     }
@@ -447,7 +456,7 @@ public final class SlotController implements LoginTarget {
                 empty.add(p.getSlotId());
             }
         }
-        int id = pickSlot(ids, empty, preferred);
+        int id = pickSlot(ids, empty, preferred, maxSlots);
         if (id == NEW_TAB) {
             screens.addNewTab();
             List<EmulatorSlotPanel> all = screens.getAllSlots();
@@ -472,7 +481,7 @@ public final class SlotController implements LoginTarget {
         if (s.slotId > 0) {
             closeSlot(s.slotId, s.account);
         }
-        ManagerLog.info(s.account.label + ": thoát" + (s.slotId > 0 ? ", trả slot " + s.slotId : "") + ".");
+        ManagerLog.info(s.account, "thoát" + (s.slotId > 0 ? ", trả slot " + s.slotId : "") + ".");
         publish();
     }
 
@@ -492,7 +501,7 @@ public final class SlotController implements LoginTarget {
         try {
             ModRms.saveToAccount(slotDir(slotId), accountDir(owner));
         } catch (IOException e) {
-            ManagerLog.warn(owner.label + ": không lưu được cài đặt mod từ slot " + slotId + ": " + e);
+            ManagerLog.warn(owner, "không lưu được cài đặt mod từ slot " + slotId + ": " + e);
         }
         wipeLoginData(slotId);
     }
@@ -578,14 +587,14 @@ public final class SlotController implements LoginTarget {
         long now = System.currentTimeMillis();
         for (Session s : new ArrayList<>(sessions.values())) {
             if (s.state == AccountSession.State.WAITING && now >= s.retryAt) {
-                ManagerLog.info(s.account.label + ": tự đăng nhập lại (lần " + retries.getOrDefault(s.account.id, 0) + ").");
+                ManagerLog.info(s.account, "tự đăng nhập lại (lần " + retries.getOrDefault(s.account.id, 0) + ").");
                 doLogin(s.account);
             }
         }
         for (Account a : new ArrayList<>(scheduledOff.values())) {
             if (!offNow(modValues.apply(a.id), now)) {
                 scheduledOff.remove(a.id);
-                ManagerLog.info(a.label + ": hết giờ tắt theo lịch, đăng nhập lại.");
+                ManagerLog.info(a, "hết giờ tắt theo lịch, đăng nhập lại.");
                 doLogin(a);
             }
         }
@@ -611,7 +620,7 @@ public final class SlotController implements LoginTarget {
             s.zoneAsks++;
             s.zoneAskedAt = now;
             link(s.slotId).post(loaders.get(s.slotId), "act", "zone", String.valueOf(back[1]));
-            ManagerLog.info(s.account.label + ": về lại khu " + back[1] + " như trước khi mất kết nối.");
+            ManagerLog.info(s.account, "về lại khu " + back[1] + " như trước khi mất kết nối.");
         }
     }
 
@@ -650,7 +659,7 @@ public final class SlotController implements LoginTarget {
             // closed by hand (the slot's × button) or the tab was removed
             sessions.remove(s.account.id);
             releaseSlot(s.slotId, s.account);
-            ManagerLog.info(s.account.label + ": slot " + s.slotId + " đã đóng.");
+            ManagerLog.info(s.account, "slot " + s.slotId + " đã đóng.");
             return;
         }
         if (slot == null) {
@@ -674,7 +683,7 @@ public final class SlotController implements LoginTarget {
                     s.state = AccountSession.State.READY;
                     if (!s.downloadRequested) {
                         s.downloadRequested = link(s.slotId).post(loaders.get(s.slotId), "download");
-                        ManagerLog.info(s.account.label + ": slot " + s.slotId + " chưa có dữ liệu game, tải lần đầu.");
+                        ManagerLog.info(s.account, "slot " + s.slotId + " chưa có dữ liệu game, tải lần đầu.");
                     }
                     if (slot.percent != s.lastPercent) {
                         s.lastPercent = slot.percent;
@@ -700,7 +709,7 @@ public final class SlotController implements LoginTarget {
                     s.map = slot.map;
                     s.mapId = slot.mapId;
                     s.inGameSince = now;
-                    ManagerLog.ok(s.account.label + ": vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
+                    ManagerLog.ok(s.account, "vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
                         + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
                     sendMods(s);
                     sendTravel(s);
@@ -736,7 +745,7 @@ public final class SlotController implements LoginTarget {
                     }
                     if (offNow(modValues.apply(s.account.id), now)) {
                         scheduledOff.put(s.account.id, s.account);
-                        ManagerLog.info(s.account.label + ": tới giờ tắt theo lịch, thoát.");
+                        ManagerLog.info(s.account, "tới giờ tắt theo lịch, thoát.");
                         doLogout(s.account.id);
                         return;
                     }
@@ -756,7 +765,7 @@ public final class SlotController implements LoginTarget {
                         }
                     }
                     if (!scheduleRetry(s, why, true)) {
-                        ManagerLog.warn(s.account.label + ": " + why + " (slot " + s.slotId + "). Không tự đăng nhập lại.");
+                        ManagerLog.warn(s.account, why + " (slot " + s.slotId + "). Không tự đăng nhập lại.");
                     }
                 }
                 break;
@@ -764,7 +773,7 @@ public final class SlotController implements LoginTarget {
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.state = AccountSession.State.IN_GAME;
                     s.missing = 0;
-                    ManagerLog.ok(s.account.label + ": đã vào lại game.");
+                    ManagerLog.ok(s.account, "đã vào lại game.");
                 }
                 break;
             default:
@@ -808,7 +817,7 @@ public final class SlotController implements LoginTarget {
         cmd.addAll(args);
         SlotInfo slot = slotInfo(s.slotId);
         if (slot == null || !link(s.slotId).post(loaders.get(s.slotId), cmd.toArray(new String[0]))) {
-            ManagerLog.warn(s.account.label + ": không gửi được nhóm mod.");
+            ManagerLog.warn(s.account, "không gửi được nhóm mod.");
             return;
         }
         Map<String, String> desired = new LinkedHashMap<>();
@@ -819,7 +828,7 @@ public final class SlotController implements LoginTarget {
         s.modPostedSeq = slot.seq;
         s.modMatched.clear();
         s.mod = ModStatus.NONE;
-        ManagerLog.info(s.account.label + ": áp nhóm mod (" + desired.size() + " giá trị).");
+        ManagerLog.info(s.account, "áp nhóm mod (" + desired.size() + " giá trị).");
     }
 
     private void updateMods(Session s, SlotInfo slot) {
@@ -838,7 +847,7 @@ public final class SlotController implements LoginTarget {
         ModStatus.State before = s.mod.state;
         s.mod = ModStatus.compute(s.modDesired, slot.mod, slot.modResult, slot.buff, s.modMatched);
         if (s.mod.state != before && s.mod.state != ModStatus.State.OK) {
-            ManagerLog.warn(s.account.label + ": mod " + s.mod.state.label.toLowerCase() + ": "
+            ManagerLog.warn(s.account, "mod " + s.mod.state.label.toLowerCase() + ": "
                 + String.join("; ", s.mod.details));
         }
     }
@@ -849,9 +858,8 @@ public final class SlotController implements LoginTarget {
      * not strangers. Each event is reported once per map visit.
      */
     private void alerts(Session s, SlotInfo slot) {
-        String who = s.account.label + " (slot " + s.slotId + ")";
         if (slot.captcha && !s.captchaSeen) {
-            ManagerLog.error(who + ": CAPTCHA — cần trả lời bằng tay. Tàn sát v2 đã tạm dừng.");
+            ManagerLog.error(s.account, "(slot " + s.slotId + ") CAPTCHA — cần trả lời bằng tay. Tàn sát v2 đã tạm dừng.");
             java.awt.Toolkit.getDefaultToolkit().beep();
             SwingUtilities.invokeLater(() -> {
                 EmulatorSlotPanel p = screens.getSlot(s.slotId);
@@ -863,12 +871,12 @@ public final class SlotController implements LoginTarget {
             String before = s.spendSeen.put(e.getKey(), e.getValue());
             if (before != null && !before.equals(e.getValue())) {
                 ModCatalog.Feature f = ModCatalog.get(e.getKey());
-                ManagerLog.warn(who + ": " + (f != null ? f.label : e.getKey()) + " — lần thứ " + e.getValue()
+                ManagerLog.warn(s.account, "(slot " + s.slotId + ") " + (f != null ? f.label : e.getKey()) + " — lần thứ " + e.getValue()
                     + " trong phiên.");
             }
         }
         if (slot.stamina <= 0 && !s.staminaSeen && slot.screen == SlotInfo.Screen.IN_GAME) {
-            ManagerLog.warn(who + ": hết thể lực, không đánh được.");
+            ManagerLog.warn(s.account, "(slot " + s.slotId + ") hết thể lực, không đánh được.");
         }
         s.staminaSeen = slot.stamina <= 0;
         if (!slot.map.equals(s.alertMap)) {
@@ -889,14 +897,14 @@ public final class SlotController implements LoginTarget {
         long now = System.currentTimeMillis();
         if (!s.newStrangers.isEmpty() && now - s.strangerLogAt >= 60_000) { // busy maps: one line a minute at most
             List<String> shown = s.newStrangers.subList(0, Math.min(3, s.newStrangers.size()));
-            ManagerLog.warn(who + ": " + s.newStrangers.size() + " người lạ vào map " + slot.map + ": "
+            ManagerLog.warn(s.account, "(slot " + s.slotId + ") " + s.newStrangers.size() + " người lạ vào map " + slot.map + ": "
                 + String.join(", ", shown) + (s.newStrangers.size() > 3 ? "…" : "") + ".");
             s.newStrangers.clear();
             s.strangerLogAt = now;
         }
         for (String b : slot.bosses) {
             if (s.knownBosses.add(b)) {
-                ManagerLog.warn(who + ": boss trong map " + slot.map + ": " + b + ".");
+                ManagerLog.warn(s.account, "(slot " + s.slotId + ") boss trong map " + slot.map + ": " + b + ".");
             }
         }
     }
@@ -930,7 +938,7 @@ public final class SlotController implements LoginTarget {
         link(s.slotId).post(loaders.get(s.slotId), "mod", "farm", "0", "kok", "0", "ak", "0", "atc", "0", "gsm", "0",
             "ahsnm", "0", "cflag", "0");
         Thread.sleep(2000L);
-        ManagerLog.ok(s.account.label + ": đệ đủ sức mạnh (" + slot.petPower + " ≥ " + goal + "). Tắt auto và thoát.");
+        ManagerLog.ok(s.account, "đệ đủ sức mạnh (" + slot.petPower + " ≥ " + goal + "). Tắt auto và thoát.");
         petGoalReached.add(s.account.id);
         sessions.remove(s.account.id);
         closeSlot(s.slotId, s.account);
@@ -966,7 +974,7 @@ public final class SlotController implements LoginTarget {
         s.wasConnected = slot.connected;
         if ((s.drops > 0 || s.offlinePolls > 5) && now - s.progressLogAt >= 60_000) {
             s.progressLogAt = now;
-            ManagerLog.info(s.account.label + ": server đông, chưa vào được sau " + (now - s.postedAt) / 1000 + " s"
+            ManagerLog.info(s.account, "server đông, chưa vào được sau " + (now - s.postedAt) / 1000 + " s"
                 + (slot.dials > 0 ? ", đã gọi " + slot.dials + " lần" : "") + (s.account.autoLogin ? ", vẫn chờ." : "."));
         }
     }
@@ -978,7 +986,7 @@ public final class SlotController implements LoginTarget {
             Path f = capsuleFile(s.account);
             if (Files.isRegularFile(f)) known = new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).trim();
         } catch (IOException e) {
-            ManagerLog.warn(s.account.label + ": không đọc được danh sách capsule: " + e);
+            ManagerLog.warn(s.account, "không đọc được danh sách capsule: " + e);
         }
         s.capsuleSaved = known;
         link(s.slotId).post(loaders.get(s.slotId), "travel", String.valueOf(capsuleMode), String.valueOf(capsuleSaveHops),
@@ -991,9 +999,9 @@ public final class SlotController implements LoginTarget {
         if ((g.startsWith("ok:") || g.startsWith("need:")) && !g.equals(s.gotoLogged)) {
             s.gotoLogged = g;
             if (g.startsWith("ok:")) {
-                ManagerLog.ok(s.account.label + ": đã tới " + MapNames.label(Integer.parseInt(g.substring(3))) + ".");
+                ManagerLog.ok(s.account, "đã tới " + MapNames.label(Integer.parseInt(g.substring(3))) + ".");
             } else {
-                ManagerLog.warn(s.account.label + ": không đi tới map được: " + g.substring(5) + ".");
+                ManagerLog.warn(s.account, "không đi tới map được: " + g.substring(5) + ".");
             }
         }
         if (!slot.capsuleMaps.isEmpty() && !slot.capsuleMaps.equals(s.capsuleSaved)) {
@@ -1003,7 +1011,7 @@ public final class SlotController implements LoginTarget {
                 Files.createDirectories(f.getParent());
                 Files.write(f, slot.capsuleMaps.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (IOException e) {
-                ManagerLog.warn(s.account.label + ": không lưu được danh sách capsule: " + e);
+                ManagerLog.warn(s.account, "không lưu được danh sách capsule: " + e);
             }
         }
     }
@@ -1017,7 +1025,7 @@ public final class SlotController implements LoginTarget {
         Integer back = returnMap.remove(s.account.id);
         if (back != null && back >= 0 && slot.mapId >= 0 && slot.mapId != back) {
             link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(back));
-            ManagerLog.info(s.account.label + ": quay lại map " + back + " như trước khi mất kết nối.");
+            ManagerLog.info(s.account, "quay lại map " + back + " như trước khi mất kết nối.");
         }
     }
 
@@ -1033,7 +1041,7 @@ public final class SlotController implements LoginTarget {
         int n = retries.merge(s.account.id, 1, Integer::sum);
         if (n > AutoLogin.MAX_RETRIES) {
             retries.remove(s.account.id);
-            ManagerLog.error(s.account.label + ": đã tự đăng nhập lại " + AutoLogin.MAX_RETRIES + " lần liền không được, dừng.");
+            ManagerLog.error(s.account, "đã tự đăng nhập lại " + AutoLogin.MAX_RETRIES + " lần liền không được, dừng.");
             return false;
         }
         if (s.slotId > 0) {
@@ -1052,7 +1060,7 @@ public final class SlotController implements LoginTarget {
         String at = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date(s.retryAt));
         s.state = AccountSession.State.WAITING;
         s.error = why + " Thử lại lúc " + at + " (lần " + n + ").";
-        ManagerLog.warn(s.account.label + ": " + why + " Tự đăng nhập lại lúc " + at + " (lần " + n + "/"
+        ManagerLog.warn(s.account, why + " Tự đăng nhập lại lúc " + at + " (lần " + n + "/"
             + AutoLogin.MAX_RETRIES + ").");
         return true;
     }
@@ -1090,7 +1098,7 @@ public final class SlotController implements LoginTarget {
         s.dialogAtPost = slot.dialog;
         s.deadline = now + LOGIN_TIMEOUT_MS;
         s.wasConnected = slot.connected;
-        ManagerLog.info(s.account.label + ": gửi đăng nhập vào " + s.account.server + ".");
+        ManagerLog.info(s.account, "gửi đăng nhập vào " + s.account.server + ".");
     }
 
     private void fail(Session s, String why) throws Exception {
@@ -1103,7 +1111,7 @@ public final class SlotController implements LoginTarget {
         }
         s.state = AccountSession.State.FAILED;
         s.error = why;
-        ManagerLog.error(s.account.label + ": " + why + " Không thử lại.");
+        ManagerLog.error(s.account, why + " Không thử lại.");
     }
 
     private void titleSlot(int slotId, String label) {

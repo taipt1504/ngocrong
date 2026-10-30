@@ -38,9 +38,10 @@ final class SettingsDialog extends JDialog {
     private final JComboBox<String> capsule = new JComboBox<>(new String[] {
         "Không dùng capsule", "Chỉ capsule đặc biệt (không mất)", "Cả capsule thường (mất 1 cái mỗi lần)"});
     private final JSpinner saveHops;
+    private final JSpinner maxSlots;
     private Settings result;
 
-    SettingsDialog(Window owner, Settings s, String defaultJar, Path storeDir) {
+    SettingsDialog(Window owner, Settings s, String defaultJar, Path storeDir, int gameSlots) {
         super(owner, "Cài đặt", ModalityType.APPLICATION_MODAL);
         gameJar.setText(s.gameJar);
         gameJar.setToolTipText("Để trống: dùng file game mở cùng emulator (" + defaultJar + ")");
@@ -52,6 +53,12 @@ final class SettingsDialog extends JDialog {
         maxDialing = new JSpinner(new SpinnerNumberModel(s.maxDialing, 1, 10, 1));
         capsule.setSelectedIndex(s.capsuleMode);
         saveHops = new JSpinner(new SpinnerNumberModel(s.capsuleSaveHops, 1, 30, 1));
+        maxSlots = new JSpinner(new SpinnerNumberModel(s.maxSlots, 1, Settings.MAX_SLOTS_LIMIT, 1));
+        JButton jvm = new JButton("Heap và JVM…");
+        jvm.addActionListener(e -> JvmGuide.show(this, gameSlots, (Integer) maxSlots.getValue()));
+        JPanel slotsRow = new JPanel(new BorderLayout(6, 0));
+        slotsRow.add(maxSlots, BorderLayout.CENTER);
+        slotsRow.add(jvm, BorderLayout.EAST);
 
         JButton browse = new JButton("Chọn…");
         browse.addActionListener(e -> {
@@ -69,6 +76,7 @@ final class SettingsDialog extends JDialog {
         form.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
         int y = 0;
         y = row(form, y, "File game nạp vào slot", jar);
+        y = row(form, y, "Số slot (tài khoản) chạy cùng lúc", slotsRow);
         y = row(form, y, "Giãn cách giữa hai tài khoản (giây)", gap);
         y = row(form, y, "", stopOnError);
         y = row(form, y, "Cảnh báo khi số tài khoản dùng IP máy vượt", ipWarn);
@@ -96,7 +104,8 @@ final class SettingsDialog extends JDialog {
         save.addActionListener(e -> {
             result = new Settings(gameJar.getText().trim(), (Integer) gap.getValue(), stopOnError.isSelected(),
                 (Integer) ipWarn.getValue(), (Integer) dial.getValue(), (Integer) keyWait.getValue(),
-                (Integer) maxDialing.getValue(), capsule.getSelectedIndex(), (Integer) saveHops.getValue());
+                (Integer) maxDialing.getValue(), capsule.getSelectedIndex(), (Integer) saveHops.getValue(),
+                (Integer) maxSlots.getValue());
             dispose();
         });
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));

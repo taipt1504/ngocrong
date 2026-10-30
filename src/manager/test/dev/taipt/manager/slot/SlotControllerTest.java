@@ -18,27 +18,27 @@ public class SlotControllerTest {
 
     @Test
     public void preferredSlotWinsWhenEmpty() {
-        assertEquals(3, SlotController.pickSlot(ids(4), new HashSet<>(Arrays.asList(2, 3)), 3));
+        assertEquals(3, SlotController.pickSlot(ids(4), new HashSet<>(Arrays.asList(2, 3)), 3, 10));
     }
 
     @Test
     public void busyPreferredSlotFallsBackToFirstEmpty() {
-        assertEquals(2, SlotController.pickSlot(ids(4), new HashSet<>(Arrays.asList(2, 4)), 3));
+        assertEquals(2, SlotController.pickSlot(ids(4), new HashSet<>(Arrays.asList(2, 4)), 3, 10));
     }
 
     @Test
     public void autoPicksFirstEmpty() {
-        assertEquals(4, SlotController.pickSlot(ids(4), new HashSet<>(Collections.singletonList(4)), 0));
+        assertEquals(4, SlotController.pickSlot(ids(4), new HashSet<>(Collections.singletonList(4)), 0, 10));
     }
 
     @Test
     public void noEmptySlotOpensANewTabBelowTheLimit() {
-        assertEquals(SlotController.NEW_TAB, SlotController.pickSlot(ids(9), new HashSet<>(), 0));
+        assertEquals(SlotController.NEW_TAB, SlotController.pickSlot(ids(9), new HashSet<>(), 0, 10));
     }
 
     @Test
     public void noEmptySlotAtTheLimitMeansNone() {
-        assertEquals(0, SlotController.pickSlot(ids(10), new HashSet<>(), 5));
+        assertEquals(0, SlotController.pickSlot(ids(10), new HashSet<>(), 5, 10));
     }
 
     @Test

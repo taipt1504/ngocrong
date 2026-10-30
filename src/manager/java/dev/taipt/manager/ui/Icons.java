@@ -41,6 +41,12 @@ final class Icons {
     static final String SHIELD = "shield";
     static final String EYE = "eye";
     static final String DRAGON_BALL = "ball";
+    static final String BOLT = "bolt";
+    static final String CROWN = "crown";
+    static final String PICK = "pick";
+    static final String CHAT = "chat";
+    static final String MONITOR = "monitor";
+    static final String REFRESH = "refresh";
     static final String EXPORT = "export";
     static final String IMPORT = "import";
 
@@ -55,12 +61,18 @@ final class Icons {
     /** Icon kind of a mod catalog category (ModCatalog.CATEGORIES), or of "Tất cả". */
     static String ofCategory(String category) {
         switch (category) {
-            case "Đánh quái": return SWORD;
-            case "Item": return ITEM;
-            case "Đậu & TDLT": return BEAN;
-            case "Đệ tử": return PET;
-            case "Boss & sinh tồn": return SHIELD;
-            case "Nhẹ máy & hiển thị": return EYE;
+            case "Auto luyện tập": return SWORD;
+            case "Auto skill": return BOLT;
+            case "Auto map": return MAP;
+            case "Auto boss": return CROWN;
+            case "Auto nhặt": return PICK;
+            case "Auto đậu thần": return BEAN;
+            case "Auto item": return ITEM;
+            case "Auto up đệ": return PET;
+            case "Auto login": return REFRESH;
+            case "Auto chat": return CHAT;
+            case "Cấu hình đồ hoạ": return MONITOR;
+            case "Cấu hình hiển thị": return EYE;
             default: return DRAGON_BALL;
         }
     }
@@ -306,6 +318,73 @@ final class Icons {
                     star(g, 8, 8.4, 3.6, 1.5);
                     g.setColor(new Color(255, 255, 255, 150));
                     g.fill(new Ellipse2D.Double(4, 3.5, 3, 2));
+                    break;
+                }
+                case BOLT: {
+                    GeneralPath p = new GeneralPath();
+                    p.moveTo(9.5, 1.5);
+                    p.lineTo(3.5, 9);
+                    p.lineTo(7.5, 9);
+                    p.lineTo(6.5, 14.5);
+                    p.lineTo(12.5, 7);
+                    p.lineTo(8.5, 7);
+                    p.closePath();
+                    g.draw(p);
+                    break;
+                }
+                case CROWN: {
+                    GeneralPath p = new GeneralPath();
+                    p.moveTo(2.5, 12.5);
+                    p.lineTo(2, 4.5);
+                    p.lineTo(5.5, 8);
+                    p.lineTo(8, 3);
+                    p.lineTo(10.5, 8);
+                    p.lineTo(14, 4.5);
+                    p.lineTo(13.5, 12.5);
+                    p.closePath();
+                    g.draw(p);
+                    g.draw(new Line2D.Double(3, 14.5, 13, 14.5));
+                    break;
+                }
+                case PICK: {
+                    g.draw(new RoundRectangle2D.Double(2.5, 8.5, 11, 5.5, 2, 2));
+                    g.draw(new Line2D.Double(8, 1.5, 8, 9));
+                    GeneralPath head = new GeneralPath();
+                    head.moveTo(5, 6);
+                    head.lineTo(8, 9);
+                    head.lineTo(11, 6);
+                    g.draw(head);
+                    break;
+                }
+                case CHAT: {
+                    GeneralPath p = new GeneralPath();
+                    p.moveTo(4.5, 2.5);
+                    p.lineTo(11.5, 2.5);
+                    p.quadTo(14, 2.5, 14, 5);
+                    p.lineTo(14, 8.5);
+                    p.quadTo(14, 11, 11.5, 11);
+                    p.lineTo(7, 11);
+                    p.lineTo(4, 14);
+                    p.lineTo(4, 11);
+                    p.quadTo(2, 10.8, 2, 8.5);
+                    p.lineTo(2, 5);
+                    p.quadTo(2, 2.5, 4.5, 2.5);
+                    p.closePath();
+                    g.draw(p);
+                    break;
+                }
+                case MONITOR:
+                    g.draw(new RoundRectangle2D.Double(1.5, 2.5, 13, 9, 2, 2));
+                    g.draw(new Line2D.Double(8, 11.5, 8, 14));
+                    g.draw(new Line2D.Double(5, 14, 11, 14));
+                    break;
+                case REFRESH: {
+                    g.draw(new java.awt.geom.Arc2D.Double(2.5, 2.5, 11, 11, 60, 280, java.awt.geom.Arc2D.OPEN));
+                    GeneralPath head = new GeneralPath();
+                    head.moveTo(13.5, 2);
+                    head.lineTo(11, 3.3);
+                    head.lineTo(13, 5.8);
+                    g.draw(head);
                     break;
                 }
                 default:

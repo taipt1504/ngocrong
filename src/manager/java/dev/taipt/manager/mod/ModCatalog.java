@@ -129,7 +129,7 @@ public final class ModCatalog {
             "Server đo thời gian di chuyển (CHECK_MOVE)"));
         l.add(num("tg", "Di chuyển", "Tốc game (0–100, cao = nhanh)", 0, 100, "60", "trong cơ chế khi ≤ 60",
             "Như \"Tốc Game\" của mod: mỗi khung hình dài 100 − giá trị (ms); game gốc là 60. Cùng một biến với "
-                + "\"Độ dài khung hình\" ở thẻ Nhẹ máy: một nhóm chỉ quản lý một trong hai"));
+                + "\"Độ dài khung hình\" ở thẻ Cấu hình đồ hoạ: một nhóm chỉ quản lý một trong hai"));
         l.add(num("td", "Nhẹ máy", "Độ dài khung hình (ms)", 0, 100, "40", "trong cơ chế khi ≥ 40 ms",
             "Lớn hơn 40 làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
         l.add(num("kts", "Đánh quái", "Bán kính tàn sát (px, -1 = không giới hạn)", -1, 5000, "-1", "",
@@ -222,25 +222,25 @@ public final class ModCatalog {
             false, "", "Đi bộ tới shop làng nhà, mở \"Cửa hàng\", bán từng món, rồi quay lại chỗ cũ"));
         l.add(new Feature("ahs", "Hồi sinh", "Hồi sinh bằng ngọc", Type.BOOL, 0, 1, "1", Tier.SPENDS, false, false,
             "", "Một lần mỗi lần chết, sau 1,5–2,5 s, cần ≥ 2 ngọc; dừng khi đủ số lần tối đa"));
-        l.add(bool("farmsuper", "Đánh quái", "Tàn sát v2: đánh cả siêu quái", Tier.SAFE, false, ""));
+        l.add(bool("farmsuper", "Đánh quái", "đánh cả siêu quái", Tier.SAFE, false, ""));
         l.add(bool("dbq", "Đánh quái", "Đóng băng quái", Tier.SAFE, false,
             "Mọi quái đứng yên ở điểm sinh, mọi hành tinh, không cần skill. Quái chỉ đi lại ở phía client; server vẫn "
                 + "cho quái đánh như thường"));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
-            l.add(new Feature("farmskill" + i, "Đánh quái", "Tàn sát v2: skill " + SkillNames.PLANETS[i] + " (theo thứ tự ưu tiên)",
+            l.add(new Feature("farmskill" + i, "Đánh quái", "skill " + SkillNames.PLANETS[i] + " (theo thứ tự ưu tiên)",
                 Type.TEXT, 0, 0, i == 1 ? "17" : "", Tier.SAFE, false, false, "",
                 "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
                     + "skill không có trên thanh thì bỏ qua" + (i == 1 ? ". Mặc định Namek: Đấm Liên hoàn (17)" : "")));
         }
-        l.add(new Feature("farmmobs", "Đánh quái", "Tàn sát v2: chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
+        l.add(new Feature("farmmobs", "Đánh quái", "chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
-        l.add(bool("farmhop", "Đánh quái", "Tàn sát v2: tự đổi khu", Tier.SAFE, false,
+        l.add(bool("farmhop", "Đánh quái", "tự đổi khu", Tier.SAFE, false,
             "Đổi khu khi hết quái sống 45 s, khi có boss, hoặc khi khu khác đánh được nhiều quái hơn (đo theo tỉ lệ quái "
                 + "sống đủ lâu để đòn của mình tới server). Thử khu mới tối đa 3 phút một lần, mỗi lần một yêu cầu như người chơi"));
-        l.add(bool("farmrest", "Đánh quái", "Tàn sát v2: nghỉ khi máu thấp", Tier.SAFE, false,
+        l.add(bool("farmrest", "Đánh quái", "nghỉ khi máu thấp", Tier.SAFE, false,
             "Máu dưới 30 % hoặc sắp chết mà không có đậu hồi: ngừng đánh, đứng xa quái tới khi máu lên lại (50 % khi "
                 + "không có đậu, 80 % khi có). Tắt: cứ đánh tiếp, hợp nhân vật có hút máu. Ăn đậu là setting riêng"));
-        l.add(bool("farm", "Đánh quái", "Tàn sát v2", Tier.SAFE, false,
+        l.add(bool("farm", "Đánh quái", "Tàn sát", Tier.SAFE, false,
             "Đánh quái tới khi chết, ra đòn nhanh nhất có thể để gây nhiều sát thương nhất. Có TDLT thì dịch chuyển tới quái "
                 + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình; tắt Tàn sát cũ, "
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật. Bán kính = kts"));
@@ -329,47 +329,56 @@ public final class ModCatalog {
         }
     }
 
+    /** The feature groups of the "Nhóm mod" tab, in the order the user asked for (docs/control-manager/enhance-plan.md). */
     public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
-        "Đánh quái", "Item", "Đậu & TDLT", "Đệ tử", "Boss & sinh tồn", "Nhẹ máy & hiển thị", "Khác"));
+        "Auto luyện tập", "Auto skill", "Auto map", "Auto boss", "Auto nhặt", "Auto đậu thần", "Auto item", "Auto up đệ",
+        "Auto login", "Auto chat", "Cấu hình đồ hoạ", "Cấu hình hiển thị", "Khác"));
 
     private static final List<Component> COMPONENTS = Collections.unmodifiableList(Arrays.asList(
-        new Component("farm", "Đánh quái", "Tàn sát v2", "farm",
+        new Component("farm", "Auto luyện tập", "Tàn sát", "farm",
             "Chọn quái theo đường đi và thời gian giết, đánh qua đường của game, tự nhặt đồ của mình.",
             "farm", "farmhop", "farmrest", "farmmobs", "farmsuper", "dbq", "farmskill0", "farmskill1", "farmskill2", "kts"),
-        new Component("ttnl", "Đánh quái", "Auto TTNL", "ttnl", "", "ttnl", "ttnlmode", "ttnlpct"),
-        new Component("target", "Đánh quái", "Tự đánh và mục tiêu", "ak",
-            "Như bấm đánh hai lần; có thể khoá mục tiêu theo tên.", "ak", "keep", "keepnames", "switch"),
-        new Component("pick", "Item", "Nhặt đồ", "anhat", "Không chạy khi Tàn sát v2 bật (Tàn sát tự nhặt đồ của mình).",
+        new Component("autohit", "Auto luyện tập", "Tự đánh", "ak",
+            "Đánh mục tiêu đang chọn bằng skill đang chọn, như bấm đánh hai lần; không đánh hết quái trong map.", "ak"),
+        new Component("goback", "Auto luyện tập", "Go back", "gb", "Về lại map và khu cũ khi rời đi (chết, bị đưa về nhà).",
+            "gb"),
+        new Component("ttnl", "Auto skill", "Auto TTNL", "ttnl", "", "ttnl", "ttnlmode", "ttnlpct"),
+        new Component("namek", "Auto skill", "Hồi máu Namek", "ahsnm", "", "ahsnm", "ahsnmmode", "ahsnmpct"),
+        new Component("move", "Auto map", "Di chuyển", null,
+            "Đường đi ngắn nhất qua cổng map; capsule chọn ở \"Đi tới map…\" (đặc biệt > thường > đi).",
+            "speed", "tg", "xmapdelay"),
+        new Component("boss", "Auto boss", "Boss", null, "", "bossnames", "view1", "bossnotice", "sb", "bosszone", "akb",
+            "bossmode", "bosshp", "fb", "nb"),
+        new Component("target", "Auto boss", "Khoá mục tiêu", "keep", "Đánh và giữ mục tiêu theo tên (boss, người, quái).",
+            "keep", "keepnames", "switch"),
+        new Component("pick", "Auto nhặt", "Nhặt đồ", "anhat", "Không chạy khi Tàn sát bật (Tàn sát tự nhặt đồ của mình).",
             "anhat", "x", "pickmode", "pickmove", "pickids", "nopickids"),
-        new Component("buff", "Item", "Item buff", null,
-            "Dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.", "amd", "acn", "abh", "abk", "agx", "aad", "akt", "itemlist"),
-        new Component("capsule", "Item", "Capsule kì bí và nho", null, "", "cskb", "anho"),
-        new Component("sell", "Item", "Bán đồ khi túi đầy", "sell",
+        new Component("drop", "Auto nhặt", "Vứt đồ rác khi túi đầy", "drop", "", "drop", "dropids", "dropfree", "dropmax"),
+        new Component("sell", "Auto nhặt", "Bán đồ khi túi đầy", "sell",
             "Đi bộ tới shop làng nhà, bán từng món, quay lại. Không bao giờ bán đồ sao/+N/set.",
             "sell", "sellids", "sellfree", "sellmax"),
-        new Component("drop", "Item", "Vứt đồ rác khi túi đầy", "drop", "", "drop", "dropids", "dropfree", "dropmax"),
-        new Component("bean", "Đậu & TDLT", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
+        new Component("bean", "Auto đậu thần", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
             "eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau", "chodau", "donatereserve",
             "donatemax"),
-        new Component("tdlt", "Đậu & TDLT", "TDLT (tự động luyện tập)", "tdlt",
-            "TDLT cho phép Tàn sát v2 dịch chuyển tới quái như vòng tự đánh của game.",
+        new Component("buff", "Auto item", "Item buff", null,
+            "Dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.", "amd", "acn", "abh", "abk", "agx", "aad", "akt", "itemlist"),
+        new Component("tdlt", "Auto item", "TDLT (tự động luyện tập)", "tdlt",
+            "TDLT cho phép Tàn sát dịch chuyển tới quái như vòng tự đánh của game.",
             "tdlt", "tdltbuy", "tdltmin", "tdltrefill", "tdltmax"),
-        new Component("pet", "Đệ tử", "Đệ tử", null, "", "petmode", "petcall", "petcallhit", "porata", "petgoalm", "kvt"),
-        new Component("kaioken", "Đệ tử", "Up đệ Kaioken", "kok", "", "kok", "kokmode", "koktarget", "kokmove", "kokmobs"),
-        new Component("boss", "Boss & sinh tồn", "Boss", null, "", "bossnames", "view1", "bossnotice", "sb", "bosszone", "akb",
-            "bossmode", "bosshp", "fb", "nb"),
-        new Component("namek", "Boss & sinh tồn", "Hồi máu Namek", "ahsnm", "", "ahsnm", "ahsnmmode", "ahsnmpct"),
-        new Component("flag", "Boss & sinh tồn", "Cờ chống PK", "cflag", "", "cflag"),
-        new Component("revive", "Boss & sinh tồn", "Hồi sinh bằng ngọc", "ahs", "", "ahs", "ahsmax"),
-        new Component("move", "Boss & sinh tồn", "Di chuyển", null, "", "gb", "sz", "checklag", "speed", "tg", "xmapdelay"),
-        new Component("light", "Nhẹ máy & hiển thị", "Nhẹ máy", null, "Nên bật khi chạy nhiều slot.",
-            "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "td"),
-        new Component("views", "Nhẹ máy & hiển thị", "Bảng thông tin trong game", null, "",
+        new Component("capsule", "Auto item", "Capsule kì bí và nho", null, "", "cskb", "anho"),
+        new Component("pet", "Auto up đệ", "Đệ tử", null, "", "petmode", "petcall", "petcallhit", "porata", "petgoalm", "kvt"),
+        new Component("kaioken", "Auto up đệ", "Up đệ Kaioken", "kok", "", "kok", "kokmode", "koktarget", "kokmove", "kokmobs"),
+        new Component("flag", "Auto up đệ", "Cờ chống PK", "cflag", "", "cflag"),
+        new Component("relogin", "Auto login", "Sau khi mất kết nối", null,
+            "Tự đăng nhập lại bật theo từng tài khoản (Sửa tài khoản).", "sz", "checklag"),
+        new Component("schedule", "Auto login", "Lịch tắt / bật", "onoff", "", "onoff", "offat", "onat"),
+        new Component("chat", "Auto chat", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
+        new Component("light", "Cấu hình đồ hoạ", "Cấu hình đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
+            "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "td", "bg", "bgpath", "bgcolor"),
+        new Component("views", "Cấu hình hiển thị", "Cấu hình hiển thị", null, "",
             "view2", "view3", "view4", "view5", "view6"),
-        new Component("background", "Nhẹ máy & hiển thị", "Nền", null, "", "bg", "bgpath", "bgcolor"),
-        new Component("chat", "Khác", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
-        new Component("follow", "Khác", "Đi theo nhân vật", "gsm", "", "gsm", "gsmname"),
-        new Component("schedule", "Khác", "Lịch tắt / bật", "onoff", "", "onoff", "offat", "onat")));
+        new Component("revive", "Khác", "Hồi sinh bằng ngọc", "ahs", "", "ahs", "ahsmax"),
+        new Component("follow", "Khác", "Đi theo nhân vật", "gsm", "", "gsm", "gsmname")));
 
     public static List<Component> components() {
         return COMPONENTS;

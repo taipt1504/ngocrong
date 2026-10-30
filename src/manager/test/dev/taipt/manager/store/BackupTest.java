@@ -42,7 +42,7 @@ public class BackupTest {
         s.saveAccounts(Arrays.asList(
             new Account("a1", "Acc chính", "user1", "p=a:s s#!", "Vũ trụ 4", 1, "px1", "đệ\ntử", "g1", true),
             new Account("a2", "", "user2", "x", "Vũ trụ 15", 0, "", "", "", false)));
-        s.saveSettings(new Settings("/no/such/game.jar", 15, false, 3, 2000, 4000, 1, 2, 5));
+        s.saveSettings(new Settings("/no/such/game.jar", 15, false, 3, 2000, 4000, 1, 2, 5, 12));
         s.writeFile("accounts/a1/rms/Setup_Char.rs", RMS);
         s.writeFile("maps.properties", "maps=1|x".getBytes(StandardCharsets.UTF_8));
         return dir;

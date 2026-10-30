@@ -115,7 +115,7 @@ public final class LoginOrchestrator {
                 dequeue(a.id);
                 AccountSession before = target.session(a.id);
                 if (before.state == AccountSession.State.IN_GAME || before.state.busy()) {
-                    ManagerLog.info(a.label + ": đã " + before.state.label.toLowerCase() + ", bỏ qua.");
+                    ManagerLog.info(a, "đã " + before.state.label.toLowerCase() + ", bỏ qua.");
                     done++;
                     notifyListeners();
                     continue;
@@ -165,7 +165,7 @@ public final class LoginOrchestrator {
                 return s;
             }
             if (System.currentTimeMillis() > end) {
-                ManagerLog.error(a.label + ": không có kết quả sau " + ACCOUNT_TIMEOUT_MS / 1000 + " s.");
+                ManagerLog.error(a, "không có kết quả sau " + ACCOUNT_TIMEOUT_MS / 1000 + " s.");
                 return new AccountSession(AccountSession.State.FAILED, 0, "", "", "timeout", s.attempt);
             }
             try {

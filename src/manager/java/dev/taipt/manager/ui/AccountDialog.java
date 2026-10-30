@@ -24,8 +24,8 @@ import javax.swing.JTextField;
 import org.microemu.app.util.ProxyInfo;
 import org.microemu.app.util.ProxyManager;
 
+import dev.taipt.manager.Settings;
 import dev.taipt.manager.account.Account;
-import dev.taipt.manager.slot.SlotController;
 
 /** Add / edit one account. showDialog() returns the new Account, or null when cancelled. */
 final class AccountDialog extends JDialog {
@@ -81,7 +81,7 @@ final class AccountDialog extends JDialog {
         }
         server.setEditable(true);
         slot.addItem(new Choice("0", "Tự động (slot trống đầu tiên)"));
-        for (int i = 1; i <= SlotController.MAX_SLOTS; i++) {
+        for (int i = 1; i <= Settings.MAX_SLOTS_LIMIT; i++) {
             slot.addItem(new Choice(String.valueOf(i), "Slot " + i));
         }
         proxy.addItem(new Choice("", "Không dùng (IP máy)"));
@@ -99,7 +99,7 @@ final class AccountDialog extends JDialog {
             username.setText(editing.username);
             password.setText(editing.password);
             server.setSelectedItem(editing.server);
-            slot.setSelectedIndex(Math.max(0, Math.min(SlotController.MAX_SLOTS, editing.preferredSlot)));
+            slot.setSelectedIndex(Math.max(0, Math.min(Settings.MAX_SLOTS_LIMIT, editing.preferredSlot)));
             select(proxy, editing.proxyId, "(không còn) " + editing.proxyId);
             note.setText(editing.note);
             autoLogin.setSelected(editing.autoLogin);

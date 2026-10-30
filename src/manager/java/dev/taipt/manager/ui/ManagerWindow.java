@@ -65,7 +65,6 @@ import dev.taipt.manager.store.ManagerStore;
 
 /** The Control Manager window: account table, slot list, log. Swing thread only. */
 public final class ManagerWindow extends JFrame {
-    private static final int MAX_LOG_LINES = 500;
 
     private final ManagerStore store;
     private final Path storeDir;
@@ -84,7 +83,7 @@ public final class ManagerWindow extends JFrame {
     private final EmptyTable table = new EmptyTable(model, "Chưa có tài khoản nào.\nBấm \"Thêm\" (" + shortcutName("N") + ") hoặc nhập cấu hình đã xuất (nút cạnh Cài đặt).");
     private final TableRowSorter<AccountModel> sorter = new TableRowSorter<>(model);
     private final SlotModel slotModel = new SlotModel();
-    private final JTextArea log = new JTextArea();
+    private final LogTabs log = new LogTabs();
     private final JTextField search = new JTextField(14);
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
@@ -111,12 +110,14 @@ public final class ManagerWindow extends JFrame {
         }
         slots.setGameJar(settings.gameJar);
         slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
+        slots.setMaxSlots(settings.maxSlots);
         slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
         slots.setModValues(this::modValuesFor);
 
         buildUi();
         model.fireTableDataChanged(); // the sorter was built before the accounts were loaded
-        ManagerLog.addListener((time, level, text) -> SwingUtilities.invokeLater(() -> appendLog(time, level, text)));
+        ManagerLog.addListener((time, level, account, text) ->
+            SwingUtilities.invokeLater(() -> log.append(time, level, account, text)));
         slots.addListener((s, sess) -> {
             slotInfos = s;
             sessions = sess;
@@ -284,13 +285,14 @@ public final class ManagerWindow extends JFrame {
         slotTable.setRowHeight(26);
         slotTable.setDefaultRenderer(Object.class, new SlotRenderer());
         slotTable.getColumnModel().getColumn(0).setMaxWidth(40);
-        log.setEditable(false);
-        log.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
-        log.setLineWrap(true);
-        log.setMargin(new java.awt.Insets(Theme.S1, Theme.S2, Theme.S1, Theme.S2));
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
+                log.showAccount(accounts.get(table.convertRowIndexToModel(table.getSelectedRow())).id);
+            }
+        });
         JSplitPane right = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
             titled("Slot emulator", Icons.SLOT, new JScrollPane(slotTable)),
-            titled("Nhật ký", Icons.LOG, new JScrollPane(log)));
+            titled("Nhật ký", Icons.LOG, log));
         right.setResizeWeight(0.4);
         right.setBorder(null);
 
@@ -316,7 +318,7 @@ public final class ManagerWindow extends JFrame {
     }
 
     /** A list or table under a section title, in place of a titled border. */
-    private static JComponent titled(String title, String icon, JScrollPane body) {
+    private static JComponent titled(String title, String icon, JComponent body) {
         JPanel p = new JPanel(new BorderLayout());
         JLabel head = Theme.header(title, icon);
         head.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S1, 0));
@@ -509,13 +511,23 @@ public final class ManagerWindow extends JFrame {
     }
 
     private void editSettings() {
-        Settings s = new SettingsDialog(this, settings, slots.effectiveGameJar(), storeDir).showDialog();
+        Settings s = new SettingsDialog(this, settings, slots.effectiveGameJar(), storeDir, gameSlots()).showDialog();
         if (s != null && saveSettings(s)) {
             slots.setGameJar(s.gameJar);
             slots.setDialing(s.dialMs, s.keyWaitMs, s.maxDialing);
+            slots.setMaxSlots(s.maxSlots);
             slots.setTravel(s.capsuleMode, s.capsuleSaveHops);
             ManagerLog.info("Lưu cài đặt.");
         }
+    }
+
+    /** Slots with a game loaded, for the heap-per-slot figure of the JVM guide. */
+    private int gameSlots() {
+        int n = 0;
+        for (SlotInfo s : slotInfos) {
+            if (s.emu != SlotInfo.Emu.EMPTY) n++;
+        }
+        return n;
     }
 
     // ---- config file (store/Backup) -----------------------------------------------------------------------------
@@ -599,6 +611,8 @@ public final class ManagerWindow extends JFrame {
             settings = store.loadSettings();
             slots.setGameJar(settings.gameJar);
             slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
+            slots.setMaxSlots(settings.maxSlots);
+        slots.setMaxSlots(settings.maxSlots);
             slots.setTravel(settings.capsuleMode, settings.capsuleSaveHops);
             dev.taipt.manager.mod.SkillNames.init(storeDir);
             dev.taipt.manager.store.MapNames.init(storeDir);
@@ -875,7 +889,7 @@ public final class ManagerWindow extends JFrame {
             }
         }
         header.setText(inGame + "/" + accounts.size() + " tài khoản trong game · " + used + "/" + slotInfos.size()
-            + " slot đang dùng (tối đa " + SlotController.MAX_SLOTS + ")");
+            + " slot đang dùng (tối đa " + settings.maxSlots + ")");
         boolean running = loginAll.running();
         loginAllButton.setText(checked.isEmpty() ? "Đăng nhập tất cả" : "Đăng nhập đã chọn (" + checked.size() + ")");
         loginAllButton.setEnabled(!running);
@@ -923,19 +937,6 @@ public final class ManagerWindow extends JFrame {
     private static String proxyName(String id) {
         ProxyInfo p = ProxyManager.getInstance().getProxyById(id);
         return p != null ? p.name : id + " (không còn)";
-    }
-
-    private void appendLog(String time, ManagerLog.Level level, String text) {
-        String mark = level == ManagerLog.Level.ERROR ? "[lỗi] " : level == ManagerLog.Level.WARN ? "[!] " : "";
-        log.append(time + "  " + mark + text + "\n");
-        int extra = log.getLineCount() - MAX_LOG_LINES;
-        if (extra > 0) {
-            try {
-                log.replaceRange("", 0, log.getLineEndOffset(extra - 1));
-            } catch (javax.swing.text.BadLocationException ignored) {
-            }
-        }
-        log.setCaretPosition(log.getDocument().getLength());
     }
 
     private void error(String text) {

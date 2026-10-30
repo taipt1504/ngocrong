@@ -9,8 +9,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
@@ -22,29 +20,19 @@ final class Banner extends JPanel {
     Banner(JLabel stats) {
         super(new BorderLayout(12, 0));
         setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 16));
+        setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 16));
 
-        JLabel logo = new JLabel(Icons.icon(Icons.DRAGON_BALL, 36));
+        JLabel logo = new JLabel(Icons.icon(Icons.DRAGON_BALL, 28));
         JLabel title = new JLabel("TaiPT.DEV Control Manager");
         title.setForeground(Color.WHITE);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
-        JLabel sub = new JLabel("Quản lý nhiều tài khoản · nhóm mod · tự đăng nhập · đi tới map");
-        sub.setForeground(new Color(0xC9, 0xD2, 0xE6));
-        sub.setFont(sub.getFont().deriveFont(12f));
-        JPanel text = new JPanel();
-        text.setOpaque(false);
-        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-        text.add(title);
-        text.add(Box.createVerticalStrut(2));
-        text.add(sub);
-
         stats.setForeground(new Color(0xFF, 0xD2, 0x8A));
         stats.setFont(stats.getFont().deriveFont(Font.BOLD, 12.5f));
 
         JPanel left = new JPanel(new BorderLayout(12, 0));
         left.setOpaque(false);
         left.add(logo, BorderLayout.WEST);
-        left.add(text, BorderLayout.CENTER);
+        left.add(title, BorderLayout.CENTER);
         add(left, BorderLayout.WEST);
         add(stats, BorderLayout.EAST);
     }
