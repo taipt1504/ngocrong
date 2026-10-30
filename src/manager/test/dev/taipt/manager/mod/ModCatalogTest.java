@@ -67,12 +67,11 @@ public class ModCatalogTest {
     public void applyArgsFollowCatalogOrderParametersFirstAndBufferBeforeItsBuff() {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("dbq", "1");
-        v.put("acn", "1");
-        v.put("acn.buf", "10");
+        v.put("itemuse", "381:10, 382:5");
         v.put("kok", "1");
         v.put("speed", "4");
         v.put("autologin", "1"); // the manager's own: never sent
-        assertEquals(Arrays.asList("speed", "4", "dbq", "1", "kok", "1", "acn.buf", "10", "acn", "1"),
+        assertEquals(Arrays.asList("speed", "4", "itemuse", "381:10,382:5", "dbq", "1", "kok", "1"),
             ModCatalog.applyArgs(v));
     }
 
@@ -87,16 +86,6 @@ public class ModCatalogTest {
     }
 
     @Test
-    public void timedBuffGetsDefaultBufferWhenMissing() {
-        Map<String, String> v = new LinkedHashMap<>();
-        v.put("acn", "1");
-        assertEquals(Arrays.asList("acn.buf", "5", "acn", "1"), ModCatalog.applyArgs(v));
-        v.clear();
-        v.put("amd", "1"); // the detector keeps working about 5 min after its icon ends
-        assertEquals(Arrays.asList("amd.buf", "300", "amd", "1"), ModCatalog.applyArgs(v));
-    }
-
-    @Test
     public void checksAndMechanics() {
         ModCatalog.Feature speed = ModCatalog.get("speed");
         assertNull(speed.check("4"));
@@ -104,7 +93,6 @@ public class ModCatalogTest {
         assertFalse(speed.outsideMechanics("4"));
         assertTrue(speed.outsideMechanics("8"));
         assertTrue(ModCatalog.get("tg").outsideMechanics("80"));
-        assertEquals("acn", ModCatalog.get("acn.buf").key);
     }
 
     @Test
@@ -113,15 +101,14 @@ public class ModCatalogTest {
         ManagerStore s = new ManagerStore(dir);
         Map<String, String> v = new LinkedHashMap<>();
         v.put("dbq", "1");
-        v.put("amd", "1");
-        v.put("amd.buf", "7");
+        v.put("itemuse", "379:300");
         v.put("speed", "4");
         ModProfile a = new ModProfile(null, "Dò capsule", v);
         ModProfile b = new ModProfile(null, "Farm", new LinkedHashMap<>());
         s.saveProfiles(Arrays.asList(a, b));
         List<ModProfile> out = new ManagerStore(dir).loadProfiles();
         assertEquals(Arrays.asList(a, b), out);
-        assertEquals(Arrays.asList("speed", "dbq", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
+        assertEquals(Arrays.asList("speed", "itemuse", "dbq"), new java.util.ArrayList<>(out.get(0).values.keySet()));
     }
 
     /** The groups and cards are the user's request item for item (docs/control-manager/enhance-plan.md 1). */
@@ -176,6 +163,16 @@ public class ModCatalogTest {
         assertEquals("8,7", out.get("autoskill0"));
         assertEquals("17,8,7", out.get("autoskill1"));
         assertFalse(out.containsKey("ttnl") || out.containsKey("ahsnm"));
+        v.clear();
+        v.put("acn", "1");
+        v.put("acn.buf", "10");
+        v.put("amd", "1");
+        v.put("abh", "0");
+        v.put("itemlist", "385-2760");
+        v.put("cskb", "1");
+        out = ManagerStore.migrate(v);
+        assertEquals("379:300,381:10,385:5,380:0", out.get("itemuse"));
+        assertFalse(out.containsKey("acn") || out.containsKey("acn.buf") || out.containsKey("abh") || out.containsKey("cskb"));
     }
 
     @Test

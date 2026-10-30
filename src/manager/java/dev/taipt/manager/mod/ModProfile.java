@@ -12,7 +12,7 @@ import java.util.UUID;
 public final class ModProfile {
     public final String id;
     public final String name;
-    /** key -> value, plus "<key>.buf" for timed buffs. */
+    /** key -> value. */
     public final Map<String, String> values;
 
     public ModProfile(String id, String name, Map<String, String> values) {

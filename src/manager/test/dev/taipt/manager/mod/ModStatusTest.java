@@ -29,27 +29,19 @@ public class ModStatusTest {
 
     @Test
     public void missingItemIsNeedNotChanged() {
-        ModStatus s = ModStatus.compute(map("cskb", "1"), map("cskb", "0"), "cskb=need:item 380", new HashMap<>(),
+        ModStatus s = ModStatus.compute(map("petx2", "1"), map("petx2", "0"), "petx2=need:item 1628", new HashMap<>(),
             new HashSet<>());
         assertEquals(ModStatus.State.NEED, s.state);
         assertEquals(1, s.details.size());
-        assertTrue(s.details.get(0).contains("item 380"));
+        assertTrue(s.details.get(0).contains("item 1628"));
     }
 
     @Test
     public void buffSchedulerNeedShows() {
-        ModStatus s = ModStatus.compute(map("amd.buf", "5", "amd", "1"), map("amd", "1"), "amd.buf=ok;amd=ok",
-            map("amd", "need:item 379"), new HashSet<>());
+        ModStatus s = ModStatus.compute(map("itemuse", "379:300"), map("itemuse", "379:300"), "itemuse=ok",
+            map("379", "need:item 379"), new HashSet<>());
         assertEquals(ModStatus.State.NEED, s.state);
         assertTrue(s.details.get(0).contains("item 379"));
-    }
-
-    @Test
-    public void selfOffAfterMatchingIsNotAChange() {
-        Set<String> matched = new HashSet<>();
-        ModStatus.compute(map("cskb", "1"), map("cskb", "1"), "cskb=ok", new HashMap<>(), matched);
-        ModStatus s = ModStatus.compute(map("cskb", "1"), map("cskb", "0"), "cskb=ok", new HashMap<>(), matched);
-        assertEquals(ModStatus.State.SELF_OFF, s.state);
     }
 
     @Test

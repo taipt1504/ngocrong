@@ -40,8 +40,6 @@ public final class ModCatalog {
         public final Tier tier;
         /** Turns itself off by design (no mobs, no item...): drift is shown as "đã tự tắt", never re-applied. */
         public final boolean selfOff;
-        /** Timed buff item: has a buffer in seconds, key + ".buf" (MODS.md 4.4). */
-        public final boolean timed;
         /** When the value is within the game's own mechanics (MODS.md 2.9); "" when always. */
         public final String mechanics;
         public final String note;
@@ -53,7 +51,7 @@ public final class ModCatalog {
         public boolean managerOnly;
 
         Feature(String key, String section, String label, Type type, int min, int max, String def, Tier tier,
-                boolean selfOff, boolean timed, String mechanics, String note) {
+                boolean selfOff, String mechanics, String note) {
             this.key = key;
             this.section = section;
             this.label = label;
@@ -63,7 +61,6 @@ public final class ModCatalog {
             this.def = def;
             this.tier = tier;
             this.selfOff = selfOff;
-            this.timed = timed;
             this.mechanics = mechanics;
             this.note = note;
         }
@@ -105,16 +102,6 @@ public final class ModCatalog {
         }
     }
 
-    public static final int DEFAULT_BUFFER_SEC = 5;
-
-    /**
-     * The buffer of a timed feature when the group does not set one. Máy dò capsule kì bí (379): its effect lasts
-     * about 5 min after the icon's countdown ends (seen by the user on Vũ trụ 15), so it is used again 300 s later.
-     */
-    public static int defaultBuffer(String key) {
-        return key.equals("amd") ? 300 : DEFAULT_BUFFER_SEC;
-    }
-
     private static final List<Feature> ALL;
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 
@@ -126,7 +113,7 @@ public final class ModCatalog {
         l.add(num("tg", "Cấu hình đồ hoạ", "Tốc game (0–100, cao = nhanh)", 0, 100, "60", "trong cơ chế khi ≤ 60",
             "Mỗi khung hình dài 100 − giá trị (ms); game gốc là 60. Thấp hơn làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
         Feature petmode = new Feature("petmode", "Auto up đệ", "Trạng thái đệ", Type.ENUM, -1, 3, "1", Tier.SAFE, false,
-            false, "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử");
+            "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử");
         petmode.options = new String[] {"-1|Giữ nguyên", "0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
         l.add(petmode);
         l.add(num("eatpct", "Auto đậu thần", "Ăn đậu khi HP hoặc KI sư phụ ≤ %", 0, 90, "20", "trong cơ chế ở 20 % khi có TDLT", ""));
@@ -135,23 +122,33 @@ public final class ModCatalog {
         l.add(num("beanmax", "Auto đậu thần", "Ăn tối đa N đậu mỗi giờ", 0, 360, "60", "", "Game giới hạn 1 hạt / 10 s"));
         l.add(num("donatereserve", "Auto đậu thần", "Cho đậu: giữ lại N đậu trong rương", 0, 999, "10", "", ""));
         l.add(num("donatemax", "Auto đậu thần", "Cho đậu: tối đa mỗi phiên", 0, 500, "20", "", ""));
-        l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "", Tier.SAFE, false, false, "",
+        l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "", Tier.SAFE, false, "",
             "Bỏ ngay khi có trong túi, từng món; không bỏ đồ có sao, +N, set, \"không giao dịch\"; không bỏ ở map 21–23"));
         l.add(new Feature("bossnames", "Auto boss", "Tên boss cần auto đánh, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "",
-            Tier.SAFE, false, false, "", "Dùng cho tấn công, khoá mục tiêu và thông báo boss"));
+            Tier.SAFE, false, "", "Dùng cho tấn công, khoá mục tiêu và thông báo boss"));
         l.add(new Feature("pickids", "Auto nhặt", "Item cần nhặt (không chọn = mọi món)", Type.TEXT, 0, 0, "", Tier.SAFE,
-            false, false, "", ""));
+            false, "", ""));
         l.add(new Feature("nopickids", "Auto nhặt", "Item không nhặt", Type.TEXT, 0, 0, "342, 343, 344, 345", Tier.SAFE,
-            false, false, "", ""));
+            false, "", ""));
         l.add(choice("atcmode", "Auto chat", "Kênh", "0", "", "0|Chat trong map", "1|Chat thế giới (≥ 5 ngọc)"));
         l.add(new Feature("atctext", "Auto chat", "Nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "", Tier.SAFE,
-            false, false, "", "Gửi lần lượt từng câu"));
+            false, "", "Gửi lần lượt từng câu"));
         l.add(num("atcdelay", "Auto chat", "Mỗi câu cách (ms)", 1000, 3600000, "6000", "", ""));
         l.add(new Feature("bgpath", "Cấu hình đồ hoạ", "Ảnh nền: đường dẫn file", Type.NAMES, 0, 0, "", Tier.SAFE, false,
-            false, "", "Ảnh PNG trên máy"));
+            "", "Ảnh PNG trên máy"));
         l.add(num("bgcolor", "Cấu hình đồ hoạ", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
-        l.add(new Feature("itemlist", "Auto item", "Dùng item theo danh sách: id-hiệu ứng, cách nhau bằng dấu phẩy", Type.NAMES,
-            0, 0, "", Tier.CONSUMES, false, false, "", "Ví dụ 381-2754: dùng item 381 khi không có hiệu ứng 2754"));
+        l.add(new Feature("itemuse", "Auto item", "Item dùng tự động", Type.NAMES, 0, 0, "", Tier.CONSUMES, false, "", "Dùng lại sau khi hết hiệu lực + đệm (giây) + ngẫu nhiên 0–3 s. Viên Capsule kì bí: mở khi có; Nho: ăn khi"
+                + " thể lực thấp; Máy dò capsule: chỉ ở map Tương lai"));
+        l.add(num("petgoal", "Auto up đệ", "Khi đệ đạt sức mạnh (triệu, 0 = tắt)", 0, 2000000, "0", "", ""));
+        Feature goalMode = new Feature("petgoalmode", "Auto up đệ", "Thì chuyển đệ sang", Type.ENUM, 0, 3, "3", Tier.SAFE,
+            false, "", "Thay cho \"Trạng thái đệ\" từ lúc đạt ngưỡng");
+        goalMode.options = new String[] {"0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
+        l.add(goalMode);
+        l.add(num("flagonmin", "Auto up đệ", "Bật lại cờ sau (phút không bị đánh)", 1, 600, "10", "", ""));
+        for (int i = 0; i < SkillNames.PLANETS.length; i++) {
+            l.add(new Feature("petcallskill" + i, "Auto up đệ", "Skill đánh giúp đệ " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
+                "", Tier.SAFE, false, "", "Skill đầu tiên đã học trong danh sách; trống = skill tốn ít KI nhất"));
+        }
         l.add(num("farmhpmin", "Auto luyện tập", "Chỉ đánh quái có HP tối đa từ (0 = không giới hạn)", 0,
             Integer.MAX_VALUE, "0", "", "So với HP đầy của quái, không phải HP đang còn"));
         l.add(num("farmhpmax", "Auto luyện tập", "Tới (0 = không giới hạn)", 0, Integer.MAX_VALUE, "0", "",
@@ -166,36 +163,36 @@ public final class ModCatalog {
             "Chọn đúng \"Thu hoạch\", không bao giờ chọn mục tốn ngọc (bản mod có thể tiêu ngọc khi cây đang nâng cấp)"));
         l.add(bool("xindau", "Auto đậu thần", "Xin đậu bang", Tier.SAFE, false, "Khi ít đậu và chưa có yêu cầu đang mở, 5 phút / lần"));
         l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu tài khoản mình trong bang", Type.BOOL, 0, 1, "1", Tier.SPENDS,
-            false, false, "", "Chỉ cho tài khoản do manager quản lý, lấy từ rương, giữ lại một ít"));
-        l.add(bool("tdlt", "Auto item", "TDLT (521): dùng khi hết hiệu lực", Tier.CONSUMES, false,
+            false, "", "Chỉ cho tài khoản do manager quản lý, lấy từ rương, giữ lại một ít"));
+        l.add(bool("tdlt", "Auto up đệ", "TDLT (521): dùng khi hết hiệu lực", Tier.CONSUMES, false,
             "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát dịch chuyển tới quái"));
         l.add(new Feature("drop", "Auto nhặt", "Item auto bỏ trong hành trang", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
-            false, "", "Từng món, xác nhận đúng ô đã yêu cầu"));
+            "", "Từng món, xác nhận đúng ô đã yêu cầu"));
         l.add(bool("farmsuper", "Auto luyện tập", "Đánh siêu quái", Tier.SAFE, false, "Tàn sát đánh cả siêu quái"));
         l.add(bool("dbq", "Auto luyện tập", "Đóng băng quái", Tier.SAFE, false,
             "Mọi quái đứng yên ở điểm sinh, mọi hành tinh, không cần skill. Quái chỉ đi lại ở phía client; server vẫn "
                 + "cho quái đánh như thường"));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("farmskill" + i, "Auto luyện tập", "Skill " + SkillNames.PLANETS[i] + " (theo thứ tự ưu tiên)",
-                Type.TEXT, 0, 0, i == 1 ? "17" : "", Tier.SAFE, false, false, "",
+                Type.TEXT, 0, 0, i == 1 ? "17" : "", Tier.SAFE, false, "",
                 "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
                     + "skill không có trên thanh thì bỏ qua" + (i == 1 ? ". Mặc định Namek: Đấm Liên hoàn (17)" : "")));
         }
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("skilllock" + i, "Auto skill", "Skill đóng băng " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
-                "", Tier.SAFE, false, false, "", "Chạm hoặc phím tắt vào skill này không có tác dụng"));
+                "", Tier.SAFE, false, "", "Chạm hoặc phím tắt vào skill này không có tác dụng"));
         }
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("autoskill" + i, "Auto skill", "Skill tự dùng " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
-                "", Tier.SAFE, false, false, "",
+                "", Tier.SAFE, false, "",
                 "Dùng khi hồi chiêu xong và đủ KI; TTNL khi HP hoặc KI ≤ 50 %, Trị thương khi HP < 70 %"));
         }
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("bossskill" + i, "Auto boss", "Skill săn boss " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
-                "", Tier.SAFE, false, false, "", "Đánh boss bằng skill đầu tiên trong danh sách đã hồi xong"));
+                "", Tier.SAFE, false, "", "Đánh boss bằng skill đầu tiên trong danh sách đã hồi xong"));
         }
         l.add(new Feature("farmmobs", "Auto luyện tập", "Chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
-            false, false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
+            false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
             "Đổi khu khi hết quái sống 45 s, khi có boss, hoặc khi khu khác đánh được nhiều quái hơn (đo theo tỉ lệ quái "
                 + "sống đủ lâu để đòn của mình tới server). Thử khu mới tối đa 3 phút một lần, mỗi lần một yêu cầu như người chơi"));
@@ -210,6 +207,17 @@ public final class ModCatalog {
             "Đánh mục tiêu đang chọn bằng skill đang chọn, như bấm đánh hai lần; không gửi gói đánh tự dựng"));
         l.add(bool("kok", "Auto up đệ", "Up đệ Kaioken", Tier.SAFE, false,
             "Nảy lên xuống tại chỗ để đệ không dùng Kaioken lên quái"));
+        l.add(bool("petbean", "Auto up đệ", "Cho đệ ăn đậu khi đệ xin", Tier.CONSUMES, false,
+            "Ăn một hạt (một hạt hồi cả sư phụ và đệ) qua đường ăn đậu của game"));
+        l.add(bool("antiidle", "Auto up đệ", "Chống mất kết nối", Tier.SAFE, false,
+            "Đứng yên 4–7 phút thì bước 12 px sang bên, lần sau bước lại, như người chơi; không chạy khi Tàn sát"));
+        l.add(bool("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", Tier.SAFE, false, "Máu tụt là tắt cờ, như chọn ở bảng cờ"));
+        l.add(bool("flagon", "Auto up đệ", "Tự bật cờ khi không bị đánh", Tier.SAFE, false,
+            "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết)"));
+        l.add(bool("petx2", "Auto up đệ", "Bùa x2 tn,sm đệ tử (1628)", Tier.CONSUMES, false,
+            "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)"));
+        l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
+            "Đang hợp thể thì dùng bông tai Porata để tách, cứ 10 s thử một lần"));
         l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
         l.add(bool("annguoi", "Cấu hình đồ hoạ", "Ẩn người chơi khác", Tier.SAFE, false, ""));
         l.add(bool("tdhs", "Cấu hình đồ hoạ", "Ẩn hiệu ứng Thái dương hạ san", Tier.SAFE, false, ""));
@@ -221,15 +229,6 @@ public final class ModCatalog {
             "Đánh boss có tên trong danh sách khi nó xuất hiện trong khu và khoá mục tiêu vào boss đó"));
         l.add(bool("anhat", "Auto nhặt", "Auto nhặt", Tier.SAFE, false,
             "Không chạy khi Tàn sát bật (Tàn sát tự nhặt đồ của mình)"));
-        l.add(timed("amd", "Máy dò capsule kì bí (379)", "Chỉ dùng ở map Tương lai; quái rơi Viên Capsule kì bí"));
-        l.add(timed("acn", "Cuồng nộ (381)", ""));
-        l.add(timed("abh", "Bổ huyết (382)", ""));
-        l.add(timed("abk", "Bổ khí (383)", ""));
-        l.add(timed("agx", "Giáp xên (384)", ""));
-        l.add(timed("aad", "Ẩn danh (385)", ""));
-        l.add(timed("akt", "Khẩu trang (764)", ""));
-        l.add(bool("cskb", "Auto item", "Mở Viên Capsule kì bí (380)", Tier.CONSUMES, true, "Bật cần có item; tự tắt khi hết"));
-        l.add(bool("anho", "Auto item", "Nho (thể lực thấp)", Tier.CONSUMES, false, ""));
         l.add(bool("xdh", "Cấu hình đồ hoạ", "Xoá đồ hoạ", Tier.SAFE, false, "Nên bật khi chạy nhiều slot"));
         l.add(bool("anquai", "Cấu hình đồ hoạ", "Ẩn quái", Tier.SAFE, false, ""));
         l.add(bool("anitem", "Cấu hình đồ hoạ", "Ẩn đồ rơi", Tier.SAFE, false, ""));
@@ -358,19 +357,18 @@ public final class ModCatalog {
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
         new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6"),
         new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", "view1", "", "view1", "bossnotice"),
-        partial("items", "Auto item", "Item dùng tự động", null,
-            "Dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.",
-            "liệt kê mọi item dùng được trong túi để chọn, mỗi item một mức đệm",
-            "amd", "acn", "abh", "abk", "agx", "aad", "akt", "tdlt", "cskb", "anho", "itemlist"),
-        partial("petcall", "Auto up đệ", "Đánh quái khi đệ gọi", "petcall", "", "chọn skill để đánh", "petcall"),
-        todo("petbean", "Auto up đệ", "Cho đệ ăn đậu khi đệ xin", "Đệ xin đậu thì cho ăn đậu"),
-        todo("antiidle", "Auto up đệ", "Chống mất kết nối", "Di chuyển rất ngắn để không bị coi là treo máy"),
+        new Component("items", "Auto item", "Item dùng tự động", null,
+            "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm.", "itemuse"),
+        new Component("petcall", "Auto up đệ", "Đánh quái khi đệ gọi", "petcall", "Đánh quái gần nhất một lần.",
+            "petcall", "petcallskill0", "petcallskill1", "petcallskill2"),
+        new Component("petbean", "Auto up đệ", "Cho đệ ăn đậu khi đệ xin", "petbean", "", "petbean"),
+        new Component("antiidle", "Auto up đệ", "Chống mất kết nối", "antiidle", "", "antiidle"),
         new Component("kaioken", "Auto up đệ", "Up đệ Kaioken", "kok", "", "kok"),
-        todo("petgoal", "Auto up đệ", "Đổi trạng thái đệ theo sức mạnh", "Đệ tới ngưỡng sức mạnh thì đổi trạng thái"),
-        todo("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", "Bị đánh thì tắt cờ"),
-        todo("flagon", "Auto up đệ", "Tự bật cờ khi không bị đánh", "Không bị đánh trong X phút thì bật cờ"),
-        todo("petitems", "Auto up đệ", "Item cho đệ: TDLT và x2 tiềm năng", "Tự dùng TDLT và x2 tiềm năng sức mạnh cho đệ"),
-        todo("petunfuse", "Auto up đệ", "Tự tách hợp thể", "Đang hợp thể thì tách ra để đệ tự đánh quái"),
+        new Component("petgoal", "Auto up đệ", "Đổi trạng thái đệ theo sức mạnh", null, "", "petgoal", "petgoalmode"),
+        new Component("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", "flagoff", "", "flagoff"),
+        new Component("flagon", "Auto up đệ", "Tự bật cờ khi không bị đánh", "flagon", "", "flagon", "flagonmin"),
+        new Component("petitems", "Auto up đệ", "Item cho đệ: TDLT và x2 tiềm năng", null, "", "tdlt", "petx2"),
+        new Component("petunfuse", "Auto up đệ", "Tự tách hợp thể", "petunfuse", "", "petunfuse"),
         new Component("petmode", "Auto up đệ", "Trạng thái đệ", null, "", "petmode"),
         new Component("autologin", "Auto login", "Auto login", "autologin",
             "Tự đăng nhập lại khi mất kết nối; mặc định bật. Về lại map, khu cũ là việc của Go back.", "autologin"),
@@ -389,7 +387,7 @@ public final class ModCatalog {
         return ALL;
     }
 
-    /** @return the feature for a key, also for "<key>.buf"; null when unknown */
+    /** @return the feature for a key; null when unknown */
     public static Feature get(String key) {
         int dot = key.indexOf('.');
         return BY_KEY.get(dot < 0 ? key : key.substring(0, dot));
@@ -409,7 +407,7 @@ public final class ModCatalog {
     }
 
     /**
-     * The command arguments for the hook: key, value pairs in apply order, each buffer right before its buff.
+     * The command arguments for the hook: key, value pairs in apply order.
      * Unknown keys and invalid values are dropped.
      */
     public static List<String> applyArgs(Map<String, String> values) {
@@ -419,23 +417,11 @@ public final class ModCatalog {
             if (v == null || f.check(v) != null || f.managerOnly) {
                 continue;
             }
-            if (f.timed) {
-                String buf = values.getOrDefault(f.key + ".buf", String.valueOf(defaultBuffer(f.key)));
-                out.addAll(Arrays.asList(f.key + ".buf", validBuffer(buf)));
-            }
             out.add(f.key);
             out.add(f.type == Type.TEXT ? v.replaceAll("\\s", "")
                 : f.type == Type.NAMES ? v.trim().replaceAll("\\s*,\\s*", ",") : v); // as the game reports it
         }
         return out;
-    }
-
-    static String validBuffer(String v) {
-        try {
-            return String.valueOf(Math.max(0, Math.min(3600, Integer.parseInt(v))));
-        } catch (NumberFormatException e) {
-            return String.valueOf(DEFAULT_BUFFER_SEC);
-        }
     }
 
     private static Feature manager(Feature f) {
@@ -449,22 +435,17 @@ public final class ModCatalog {
     }
 
     private static Feature bool(String key, String section, String label, Tier tier, boolean selfOff, String note) {
-        return new Feature(key, section, label, Type.BOOL, 0, 1, "1", tier, selfOff, false, "", note);
-    }
-
-    private static Feature timed(String key, String label, String note) {
-        return new Feature(key, "Auto item", label, Type.BOOL, 0, 1, "1", Tier.CONSUMES, false, true,
-            "dùng sau khi hết hiệu lực + đệm + 0–3 s", note);
+        return new Feature(key, section, label, Type.BOOL, 0, 1, "1", tier, selfOff, "", note);
     }
 
     private static Feature choice(String key, String section, String label, String def, String note, String... options) {
-        Feature f = new Feature(key, section, label, Type.ENUM, 0, options.length - 1, def, Tier.SAFE, false, false, "", note);
+        Feature f = new Feature(key, section, label, Type.ENUM, 0, options.length - 1, def, Tier.SAFE, false, "", note);
         f.options = options;
         return f;
     }
 
     private static Feature num(String key, String section, String label, int min, int max, String def,
                                String mechanics, String note) {
-        return new Feature(key, section, label, Type.INT, min, max, def, Tier.SAFE, false, false, mechanics, note);
+        return new Feature(key, section, label, Type.INT, min, max, def, Tier.SAFE, false, mechanics, note);
     }
 }

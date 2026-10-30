@@ -34,6 +34,8 @@ public final class ItemNames {
     }
 
     private static final Map<Integer, Item> items = new TreeMap<>();
+    /** Template ids seen in the bag of any character in this run (Auto item offers these). */
+    private static final java.util.Set<Integer> inBags = new java.util.TreeSet<>();
     private static String lastLearned = "";
     private static volatile Path file;
 
@@ -88,6 +90,23 @@ public final class ItemNames {
             }
         }
         return changed;
+    }
+
+    /** From a slot snapshot ("templateId|qty" lines); any thread. */
+    public static synchronized void seeBag(String bag) {
+        if (bag == null || bag.isEmpty()) return;
+        for (String line : bag.split("\n")) {
+            int bar = line.indexOf('|');
+            try {
+                inBags.add(Integer.parseInt((bar < 0 ? line : line.substring(0, bar)).trim()));
+            } catch (NumberFormatException ignored) {
+                // another format
+            }
+        }
+    }
+
+    public static synchronized java.util.Set<Integer> seenInBags() {
+        return new java.util.TreeSet<>(inBags);
     }
 
     /** A placeholder for an id the table does not have (typed by hand, or from a newer server). */

@@ -149,6 +149,27 @@ public final class ManagerStore {
         if ("1".equals(v.remove("sz")) && !v.containsKey("gb")) {
             v.put("gb", "1");
         }
+        // the old buff switches, "id-icon" list, capsule and grape switches are entries of Auto item's list now
+        StringBuilder use = new StringBuilder(v.getOrDefault("itemuse", ""));
+        String[][] buffs = {{"amd", "379"}, {"acn", "381"}, {"abh", "382"}, {"abk", "383"}, {"agx", "384"}, {"aad", "385"},
+            {"akt", "764"}};
+        for (String[] b : buffs) {
+            String on = v.remove(b[0]);
+            String buf = v.remove(b[0] + ".buf");
+            if ("1".equals(on)) {
+                use.append(use.length() > 0 ? "," : "").append(b[1]).append(':')
+                    .append(buf != null ? buf.trim() : b[0].equals("amd") ? "300" : "5");
+            }
+        }
+        for (String pair : v.getOrDefault("itemlist", "").split(",")) {
+            int dash = pair.indexOf('-');
+            String id = (dash < 0 ? pair : pair.substring(0, dash)).trim();
+            if (id.matches("\\d+")) use.append(use.length() > 0 ? "," : "").append(id).append(":5");
+        }
+        v.remove("itemlist");
+        if ("1".equals(v.remove("cskb"))) use.append(use.length() > 0 ? "," : "").append("380:0");
+        if ("1".equals(v.remove("anho"))) use.append(use.length() > 0 ? "," : "").append("211:0,212:0");
+        if (use.length() > 0) v.put("itemuse", use.toString());
         // the mod's TTNL and Namek heal are skills of "Skill được chọn" now (skills a planet does not have are skipped)
         boolean ttnl = "1".equals(v.remove("ttnl"));
         boolean heal = "1".equals(v.remove("ahsnm"));
@@ -166,10 +187,8 @@ public final class ManagerStore {
     private static Map<String, String> sortByCatalog(Map<String, String> values) {
         Map<String, String> out = new LinkedHashMap<>();
         for (ModCatalog.Feature f : ModCatalog.all()) {
-            for (String k : new String[] {f.key + ".buf", f.key}) {
-                if (values.containsKey(k)) {
-                    out.put(k, values.remove(k));
-                }
+            if (values.containsKey(f.key)) {
+                out.put(f.key, values.remove(f.key));
             }
         }
         out.putAll(values); // keys from a newer catalog are kept, not lost

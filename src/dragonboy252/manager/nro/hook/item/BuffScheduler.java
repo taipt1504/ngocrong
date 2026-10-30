@@ -2,97 +2,62 @@ package nro.hook.item;
 
 import java.util.Hashtable;
 import java.util.Random;
+import java.util.Vector;
 
-import nro.hook.core.Values;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.model.Char;
 import nro.model.Item;
+import nro.model.ItemTemplate;
+import nro.model.ItemTemplates;
 import nro.model.ItemTime;
 
 /**
- * Uses timed buff items for the Control Manager (MODS.md 4.4), replacing the mod's AutoUseBuffItems flags for the
- * keys the manager manages: the mod re-uses as soon as the icon is gone, polled by game tick; this waits for the effect
- * to end, adds the buffer and 0-3 s, and checks by wall clock. Game thread only.
+ * "Item dùng tự động" of Auto item (docs/control-manager/enhance-plan.md 1): any item the player chose, each with its
+ * buffer in seconds ("itemuse" = "id:buf,id:buf"). A timed item is used once its effect has ended plus the buffer and
+ * 0-3 s (BuffTimer); its effect is the game's ItemTime icon, which is the item's template icon. Two items work their
+ * own way, as the mod did: Viên Capsule kì bí (380) is opened while there is one, Nho (211, 212) is eaten when the
+ * stamina is low. The detector (379) is only used in the Tương lai maps. Game thread only.
  */
 public final class BuffScheduler {
    /** Spacing between two different buff items used back to back. */
    private static final long SPACING_MS = 1500L;
    /** Tương lai maps, where the Máy dò (379) makes mobs drop Viên Capsule kì bí (private-server source, features/items.md). */
    private static final int[] FUTURE_MAPS = {92, 93, 94, 96, 97, 98, 99, 100};
+   private static final int CAPSULE = 380;
+   private static final int DETECTOR = 379;
 
-   public static final String[] KEYS = {"acn", "abh", "abk", "agx", "aad", "akt", "amd"};
-   private static final short[] ITEMS = {381, 382, 383, 384, 385, 764, 379};
-   private static final int[] ICONS = {2754, 2755, 2756, 2757, 2760, 7149, 2758};
+   public static final String[] KEYS = {"itemuse"};
 
-   private static final BuffTimer[] TIMERS = new BuffTimer[KEYS.length];
-   private static final boolean[] ENABLED = new boolean[KEYS.length];
+   /** BuffTimer per chosen timed item, in the player's order; a timer is kept across sets while its item stays. */
+   private static final Vector timers = new Vector();
+   private static String value = "";
+   private static boolean openCapsules;
    private static final Random RANDOM = new Random();
    private static long lastUseAt;
 
-   static {
-      for (int i = 0; i < KEYS.length; i++) {
-         TIMERS[i] = new BuffTimer(ITEMS[i]);
-      }
-   }
-
    private BuffScheduler() {
-   }
-
-   private static int index(String key) {
-      for (int i = 0; i < KEYS.length; i++) {
-         if (KEYS[i].equals(key)) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   private static void setEnabled(int i, boolean on) {
-      if (ENABLED[i] != on) {
-         TIMERS[i].reset();
-      }
-
-      ENABLED[i] = on;
-   }
-
-   private static boolean isEnabled(int i) {
-      return ENABLED[i];
-   }
-
-   private static void setBufferSec(int i, int sec) {
-      TIMERS[i].bufferMs = Math.max(0, sec) * 1000L;
-   }
-
-   private static int bufferSec(int i) {
-      return (int)(TIMERS[i].bufferMs / 1000L);
-   }
-
-   private static String status(int i) {
-      return ENABLED[i] ? TIMERS[i].status() : "";
    }
 
    /** Called every game tick while in game. */
    public static void tick() {
       long now = System.currentTimeMillis();
-      for (int i = 0; i < KEYS.length; i++) {
-         if (!ENABLED[i]) {
-            continue;
-         }
-
-         ItemTime t = ItemTime.getItemById(ICONS[i]);
-         int bag = Item.findBagIndexByTemplateId(ITEMS[i]);
-         if (TIMERS[i].step(now, t != null ? Math.max(0, t.coutTime) : -1, bag >= 0, blocked(i), now - lastUseAt >= SPACING_MS,
-            RANDOM.nextDouble())) {
+      TaiptMod.autoOpenMysteryCapsule = openCapsules && Item.findBagItemByTemplateId((short)CAPSULE) != null;
+      for (int i = 0; i < timers.size(); i++) {
+         BuffTimer t = (BuffTimer)timers.elementAt(i);
+         ItemTemplate tpl = ItemTemplates.get((short)t.itemId);
+         ItemTime it = tpl != null ? ItemTime.getItemById(tpl.iconID) : null;
+         int bag = Item.findBagIndexByTemplateId((short)t.itemId);
+         if (t.step(now, it != null ? Math.max(0, it.coutTime) : -1, bag >= 0, blocked(t.itemId),
+            now - lastUseAt >= SPACING_MS, RANDOM.nextDouble())) {
             AutoUseBuffItems.useItemAtIndex(bag);
             lastUseAt = now;
          }
       }
    }
 
-   private static String blocked(int i) {
+   private static String blocked(int itemId) {
       if (TaiptMod.isMeDead()) {
          return "chết";
       }
@@ -101,7 +66,7 @@ public final class BuffScheduler {
          return "đang tải map";
       }
 
-      if (ITEMS[i] == 379 && !isFutureMap(TileMap.mapID)) {
+      if (itemId == DETECTOR && !isFutureMap(TileMap.mapID)) {
          return "không phải map Tương lai";
       }
 
@@ -118,30 +83,60 @@ public final class BuffScheduler {
       return false;
    }
 
-   /** A buff key, or a buff key + ".buf" (its buffer in seconds). */
    public static String get(String key) {
-      if (key.endsWith(".buf")) {
-         return String.valueOf(bufferSec(index(key.substring(0, key.length() - 4))));
-      }
-
-      return Values.bool(isEnabled(index(key)));
+      return value;
    }
 
-   public static String set(String key, String value) {
-      if (key.endsWith(".buf")) {
-         setBufferSec(index(key.substring(0, key.length() - 4)), Integer.parseInt(value));
-      } else {
-         setEnabled(index(key), Values.on(value));
+   public static String set(String key, String v) {
+      Vector next = new Vector();
+      boolean capsule = false;
+      boolean grapes = false;
+      int from = 0;
+      while (from < v.length()) {
+         int comma = v.indexOf(',', from);
+         String part = (comma < 0 ? v.substring(from) : v.substring(from, comma)).trim();
+         from = comma < 0 ? v.length() : comma + 1;
+         int colon = part.indexOf(':');
+         try {
+            int id = Integer.parseInt((colon < 0 ? part : part.substring(0, colon)).trim());
+            int buf = colon < 0 ? 5 : Integer.parseInt(part.substring(colon + 1).trim());
+            if (id == CAPSULE) {
+               capsule = true;
+            } else if (id == 211 || id == 212) {
+               grapes = true;
+            } else {
+               BuffTimer t = find(id);
+               if (t == null) t = new BuffTimer(id);
+               t.bufferMs = Math.max(0, Math.min(3600, buf)) * 1000L;
+               next.addElement(t);
+            }
+         } catch (NumberFormatException e) {
+            // a malformed part is skipped
+         }
       }
 
+      timers.removeAllElements();
+      for (int i = 0; i < next.size(); i++) timers.addElement(next.elementAt(i));
+      openCapsules = capsule;
+      AutoUseBuffItems.isAutoNho = grapes;
+      value = v;
       return "ok";
    }
 
+   private static BuffTimer find(int id) {
+      for (int i = 0; i < timers.size(); i++) {
+         BuffTimer t = (BuffTimer)timers.elementAt(i);
+         if (t.itemId == id) return t;
+      }
+
+      return null;
+   }
+
    public static void report(Hashtable h) {
-      for (int i = 0; i < KEYS.length; i++) {
-         String st = status(i);
-         if (st.length() > 0) {
-            h.put("buff." + KEYS[i], st);
+      for (int i = 0; i < timers.size(); i++) {
+         BuffTimer t = (BuffTimer)timers.elementAt(i);
+         if (t.status().length() > 0) {
+            h.put("buff." + t.itemId, t.status());
          }
       }
    }

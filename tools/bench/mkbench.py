@@ -3,12 +3,12 @@
 python3 tools/bench/mkbench.py WORK HOME STEP SERVER --group NAME k=v,k=v ... --order NAME:SEC ...
 
 WORK: scratch folder (holds HOME/, the step file in WORK/driver/, and the cred file WORK/cred). Every group gets the
-safe values below (no dropping, capsule opening, detector use). A group "Bench idle" (farm off) is
+safe values below (no dropping, no auto item use). A group "Bench idle" (farm off) is
 added and used before login and at the end.
 """
 import os, sys
 
-SAFE = {'drop': '0', 'cskb': '0', 'amd': '0'}
+SAFE = {'drop': '0', 'itemuse': '', 'petx2': '0', 'petbean': '0'}
 
 
 def main(argv):

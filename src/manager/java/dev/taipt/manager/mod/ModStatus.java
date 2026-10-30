@@ -64,6 +64,14 @@ public final class ModStatus {
             if (b != null && (b.startsWith("need:") || b.startsWith("idle:"))) {
                 need.add(f.label + ": " + b.substring(5));
             }
+            if (key.equals("itemuse")) { // Auto item reports per item id
+                for (Map.Entry<String, String> it : buff.entrySet()) {
+                    String v = it.getValue();
+                    if (it.getKey().matches("\\d+") && (v.startsWith("need:") || v.startsWith("idle:"))) {
+                        need.add(itemName(Integer.parseInt(it.getKey())) + ": " + v.substring(5));
+                    }
+                }
+            }
             String now = actual.get(key);
             if (now == null) {
                 continue;
@@ -84,6 +92,11 @@ public final class ModStatus {
         State st = !need.isEmpty() ? State.NEED : !changed.isEmpty() ? State.CHANGED
             : !selfOff.isEmpty() ? State.SELF_OFF : State.OK;
         return new ModStatus(st, all);
+    }
+
+    private static String itemName(int id) {
+        dev.taipt.manager.store.ItemNames.Item it = dev.taipt.manager.store.ItemNames.get(id);
+        return it != null ? it.name : "item " + id;
     }
 
     private static boolean containsKey(List<String> lines, String label) {

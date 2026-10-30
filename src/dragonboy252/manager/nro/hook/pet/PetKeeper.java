@@ -15,12 +15,18 @@ import nro.net.Service;
 import nro.screen.GameScr;
 
 /**
- * Pet features for the Control Manager (features/pet-beans-tdlt.md 1, 2, 3; items.md F33). Game thread only.
- * - Mode: sets the pet panel status (follow / defend / attack / home) with one PET_STATUS per change, like the panel.
+ * Auto up đệ (docs/control-manager/enhance-plan.md 1; features/pet-beans-tdlt.md; items.md F33). Game thread only.
+ * - Mode: sets the pet panel status (follow / defend / attack / home) with one PET_STATUS per change, like the panel;
+ *   once the pet's power reaches the goal, the goal's status instead.
  * - Call: when *our* pet says "sao sư phụ..." (the mod answers anyone in the map), or after 15-25 min without the
- *   master attacking, the master hits one nearby mob through the stock attack path, once.
- * - Power: reports the pet's power for the manager's "stop at pet power" goal (the mod's version exits the game).
- * - Porata: keep fused: use the earring only when not fused (using it while fused splits the fusion).
+ *   master attacking, the master hits the nearest mob once through the stock attack path, with the planet's chosen
+ *   skill (the cheapest attack skill when none is chosen).
+ * - Beans: when our pet asks for beans, eat one (one bean heals master and pet), through the stock bean path.
+ * - Anti idle: standing still for 4-7 min, step 12 px aside and back like a player, so the session is not idle.
+ * - Flag: hit (HP went down) -> take the flag down; not hit for N minutes -> raise the flag held before again.
+ * - Unfuse: fused -> use the Porata earring, which splits the fusion, so the pet fights and gains on its own.
+ * - x2: keep "Bùa x2 tn,sm đệ tử" (1628) going: used again 30 min (its length) + 5 s after the last use, or after its
+ *   icon is gone when the game shows one.
  */
 public final class PetKeeper {
    private static final long CALL_FRESH_MS = 10000L;
@@ -29,7 +35,32 @@ public final class PetKeeper {
    /** -1 unmanaged, else 0 follow, 1 defend, 2 attack, 3 home. */
    private static int mode = -1;
    private static boolean answerCall;
-   private static boolean keepFused;
+   private static boolean unfuse;
+   private static boolean beanOnAsk;
+   private static boolean antiIdle;
+   private static boolean flagOff;
+   private static boolean flagOn;
+   private static int flagOnMin = 10;
+   private static boolean x2;
+   /** Pet power goal (millions) and the status to set once reached; 0 = none. */
+   private static int goalMillions;
+   private static int goalMode = 3;
+   private static final int[][] callSkills = {new int[0], new int[0], new int[0]};
+
+   private static long beanAskedAt = -1L;
+   private static long beanAnswered = -1L;
+   private static int idleX = -1;
+   private static int idleY = -1;
+   private static long idleSince;
+   private static long idleLimit;
+   private static int idleBack;
+   private static long lastHp = -1L;
+   private static long hurtAt;
+   private static byte heldFlag = 8;
+   private static long flagSentAt;
+   private static long x2Due;
+   private static final int X2 = 1628;
+   private static final long X2_MS = 30L * 60000L + 5000L;
 
    private static long calledAt = -1L;
    private static long answeredCall = -1L;
@@ -55,9 +86,13 @@ public final class PetKeeper {
 
    /** From Char.addInfo (patched by tools/manager/apply_hooks.py): chat bubbles of every char in the map. */
    public static void onChat(Char c, String text) {
-      if (c != null && text != null && c.charID == -Char.myCharz().charID
-         && text.toLowerCase().startsWith("sao sư phụ")) {
-         calledAt = System.currentTimeMillis();
+      if (c != null && text != null && c.charID == -Char.myCharz().charID) {
+         String t = text.toLowerCase();
+         if (t.startsWith("sao sư phụ")) {
+            calledAt = System.currentTimeMillis();
+         } else if (t.indexOf("đậu") >= 0) {
+            beanAskedAt = System.currentTimeMillis();
+         }
       }
    }
 
@@ -66,7 +101,8 @@ public final class PetKeeper {
    }
 
    public static void tick() {
-      if (mode < 0 && !answerCall && !keepFused) {
+      if (mode < 0 && !answerCall && !unfuse && !beanOnAsk && !antiIdle && !flagOff && !flagOn && !x2
+         && goalMillions <= 0) {
          return;
       }
 
@@ -78,7 +114,7 @@ public final class PetKeeper {
          return;
       }
 
-      if (mode >= 0) {
+      if (mode >= 0 || goalReached()) {
          modeStep(now);
       }
 
@@ -86,14 +122,136 @@ public final class PetKeeper {
          callStep(me, now);
       }
 
-      if (keepFused) {
-         fusionStep(me, now);
+      if (unfuse) {
+         unfuseStep(me, now);
       }
+
+      if (beanOnAsk && beanAskedAt > beanAnswered && now - beanAskedAt < CALL_FRESH_MS) {
+         beanAnswered = beanAskedAt;
+         if (nro.hook.supply.BeanKeeper.canEat(me)) {
+            GameScr.gI().doUseHP(); // stock path, its own 10 s cooldown
+            state = "đệ xin đậu: đã ăn";
+         } else {
+            state = "need:đệ xin đậu nhưng không có đậu";
+         }
+      }
+
+      if (antiIdle) {
+         idleStep(me, now);
+      }
+
+      if (flagOff || flagOn) {
+         flagStep(me, now);
+      }
+
+      if (x2) {
+         x2Step(now);
+      }
+   }
+
+   private static boolean goalReached() {
+      return goalMillions > 0 && Char.myCharz().havePet && Char.myPetz().cPower >= goalMillions * 1000000L;
+   }
+
+   private static void unfuseStep(Char me, long now) {
+      if (!me.isNhapThe || now - lastFusionUse < 10000L) {
+         return;
+      }
+
+      int idx = earring();
+      if (idx < 0) {
+         state = "need:không có bông tai Porata để tách";
+         return;
+      }
+
+      Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1); // the earring while fused splits the fusion
+      lastFusionUse = now;
+   }
+
+   private static int earring() {
+      short[] ids = {921, 454, 1884};
+      for (int i = 0; i < ids.length; i++) {
+         int idx = Item.findBagIndexByTemplateId(ids[i]);
+         if (idx >= 0) return idx;
+      }
+
+      return -1;
+   }
+
+   private static void idleStep(Char me, long now) {
+      if (me.cx != idleX || me.cy != idleY || FarmEngine.running() || nro.hook.core.TripLock.busy()) {
+         if (idleBack != 0 && me.currentMovePoint == null) {
+            idleBack = 0;
+         }
+
+         idleX = me.cx;
+         idleY = me.cy;
+         idleSince = now;
+         idleLimit = 240000L + RANDOM.nextInt(180000);
+         return;
+      }
+
+      if (now - idleSince < idleLimit) {
+         return;
+      }
+
+      // a short step aside; the next idle period steps back
+      int dx = idleBack == 0 ? (RANDOM.nextBoolean() ? 12 : -12) : -idleBack;
+      idleBack = idleBack == 0 ? dx : 0;
+      me.currentMovePoint = new nro.map.MovePoint(me.cx + dx, me.cy);
+      idleSince = now;
+      state = "chống treo: bước " + dx + " px";
+   }
+
+   private static void flagStep(Char me, long now) {
+      if (lastHp >= 0L && me.cHP < lastHp) {
+         hurtAt = now;
+      }
+
+      lastHp = me.cHP;
+      if (now - flagSentAt < 3000L) {
+         return;
+      }
+
+      if (flagOff && me.cFlag > 0 && now - hurtAt < 1500L) {
+         heldFlag = me.cFlag;
+         Service.gI().getFlag((byte)1, (byte)0); // the flag panel's own request
+         flagSentAt = now;
+         state = "bị đánh: tắt cờ";
+      } else if (flagOn && me.cFlag == 0 && now - hurtAt >= flagOnMin * 60000L) {
+         Service.gI().getFlag((byte)1, heldFlag);
+         flagSentAt = now;
+         state = flagOnMin + " phút không bị đánh: bật cờ";
+      }
+   }
+
+   private static void x2Step(long now) {
+      nro.model.ItemTemplate t = nro.model.ItemTemplates.get((short)X2);
+      if (t != null && nro.model.ItemTime.getItemById(t.iconID) != null) {
+         x2Due = now + 5000L; // shown: used again 5 s after its icon is gone
+         return;
+      }
+
+      if (now < x2Due || TaiptMod.isMeDead() || Char.isLoadingMap) {
+         return;
+      }
+
+      int idx = Item.findBagIndexByTemplateId((short)X2);
+      if (idx < 0) {
+         state = "need:không có Bùa x2 tn,sm đệ tử (" + X2 + ")";
+         x2Due = now + 60000L;
+         return;
+      }
+
+      Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1);
+      x2Due = now + X2_MS;
+      state = "đã dùng x2 tiềm năng sức mạnh cho đệ";
    }
 
    private static void modeStep(long now) {
       Char pet = Char.myPetz();
-      if (pet.petStatus == mode || mode > 3) {
+      int mode = goalReached() ? goalMode : PetKeeper.mode;
+      if (mode < 0 || pet.petStatus == mode || mode > 3) {
          modeTries = 0;
          return;
       }
@@ -146,7 +304,8 @@ public final class PetKeeper {
       }
 
       Mob mob = nearestMob(me, 300);
-      Skill skill = cheapestSkill(me);
+      Skill skill = chosenSkill(me);
+      if (skill == null) skill = cheapestSkill(me);
       if (mob == null || skill == null) {
          state = "need:không có quái gần để đánh giúp đệ";
          return;
@@ -180,25 +339,6 @@ public final class PetKeeper {
       }
    }
 
-   private static void fusionStep(Char me, long now) {
-      if (me.isNhapThe || now - lastFusionUse < 10000L) {
-         return;
-      }
-
-      int idx = Item.findBagIndexByTemplateId((short)921);
-      if (idx < 0) {
-         idx = Item.findBagIndexByTemplateId((short)454);
-      }
-
-      if (idx < 0) {
-         state = "need:không có bông tai Porata";
-         return;
-      }
-
-      Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1);
-      lastFusionUse = now;
-   }
-
    private static Mob nearestMob(Char me, int maxPx) {
       Mob best = null;
       int bestD = Integer.MAX_VALUE;
@@ -215,6 +355,17 @@ public final class PetKeeper {
       return best;
    }
 
+   /** The planet's "Đánh quái khi đệ gọi" skill list: its first learned skill. */
+   private static Skill chosenSkill(Char me) {
+      int[] ids = callSkills[me.cgender >= 0 && me.cgender < 3 ? me.cgender : 0];
+      for (int i = 0; i < ids.length; i++) {
+         Skill s = nro.mod.auto.AutoSkillExecutor.getSkillByTemplateId(ids[i]);
+         if (s != null) return s;
+      }
+
+      return null;
+   }
+
    private static Skill cheapestSkill(Char me) {
       Skill best = null;
       for (int i = 0; GameScr.keySkill != null && i < GameScr.keySkill.length; i++) {
@@ -227,21 +378,52 @@ public final class PetKeeper {
       return best;
    }
 
-   public static final String[] KEYS = {"petmode", "petcall"};
+   public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
+      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonmin", "petx2", "petunfuse"};
    /** Pet info is asked for at most this often (the mod asked every ~0.8 s; the stock client only on the panel). */
    private static final long PET_INFO_MS = 60000L;
-   /** Pet power goal in millions; the manager acts on it (features/pet-beans-tdlt.md 3). */
-   private static int goalMillions;
    private static long lastPetPoll;
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
+      if (key.startsWith("petcallskill")) return Values.ids(callSkills[key.charAt(12) - '0']);
+      if (key.equals("petbean")) return Values.bool(beanOnAsk);
+      if (key.equals("antiidle")) return Values.bool(antiIdle);
+      if (key.equals("petgoal")) return String.valueOf(goalMillions);
+      if (key.equals("petgoalmode")) return String.valueOf(goalMode);
+      if (key.equals("flagoff")) return Values.bool(flagOff);
+      if (key.equals("flagon")) return Values.bool(flagOn);
+      if (key.equals("flagonmin")) return String.valueOf(flagOnMin);
+      if (key.equals("petx2")) return Values.bool(x2);
+      if (key.equals("petunfuse")) return Values.bool(unfuse);
       return Values.bool(answerCall);
    }
 
    public static String set(String key, String value) {
+      boolean on = Values.on(value);
       if (key.equals("petmode")) {
          mode = Values.clamp(value, -1, 3);
+      } else if (key.startsWith("petcallskill")) {
+         callSkills[key.charAt(12) - '0'] = Values.parseIds(value);
+      } else if (key.equals("petbean")) {
+         beanOnAsk = on;
+      } else if (key.equals("antiidle")) {
+         antiIdle = on;
+         idleX = -1;
+      } else if (key.equals("petgoal")) {
+         goalMillions = Values.clamp(value, 0, 2000000);
+      } else if (key.equals("petgoalmode")) {
+         goalMode = Values.clamp(value, 0, 3);
+      } else if (key.equals("flagoff")) {
+         flagOff = on;
+      } else if (key.equals("flagon")) {
+         flagOn = on;
+      } else if (key.equals("flagonmin")) {
+         flagOnMin = Values.clamp(value, 1, 600);
+      } else if (key.equals("petx2")) {
+         x2 = on;
+      } else if (key.equals("petunfuse")) {
+         unfuse = on;
       } else {
          answerCall = Values.on(value);
          configure();
@@ -270,7 +452,7 @@ public final class PetKeeper {
          h.put("pet.status", String.valueOf(pet.petStatus));
       }
 
-      if (mode >= 0 || answerCall || keepFused) {
+      if (mode >= 0 || answerCall || unfuse || beanOnAsk || antiIdle || flagOff || flagOn || x2 || goalMillions > 0) {
          h.put("buff.petmode", state());
       }
    }

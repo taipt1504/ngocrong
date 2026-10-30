@@ -285,6 +285,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             control = mapPicker(f, v);
         } else if (f.key.equals("pickids") || f.key.equals("nopickids") || f.key.equals("dropids")) {
             control = itemPicker(f, v);
+        } else if (f.key.equals("itemuse")) {
+            control = itemUse(f, v);
         } else switch (f.type) {
             case BOOL: {
                 JCheckBox cb = new JCheckBox(shortLabel(f, c), "1".equals(v));
@@ -345,26 +347,8 @@ final class FeatureCards extends JPanel implements Scrollable {
 
         if (f.type == ModCatalog.Type.BOOL) {
             GridBagConstraints g = cell(0, y);
-            g.gridwidth = f.timed ? 1 : 3;
+            g.gridwidth = 3;
             body.add(control, g);
-            if (f.timed) {
-                int buf;
-                try {
-                    buf = Integer.parseInt(values.getOrDefault(f.key + ".buf", String.valueOf(ModCatalog.defaultBuffer(f.key))));
-                } catch (NumberFormatException e) {
-                    buf = ModCatalog.defaultBuffer(f.key);
-                }
-                JPanel bp = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-                bp.setOpaque(false);
-                JSpinner sp = new JSpinner(new SpinnerNumberModel(Math.max(0, Math.min(3600, buf)), 0, 3600, 1));
-                sp.setPreferredSize(new Dimension(70, sp.getPreferredSize().height));
-                sp.setEnabled(can && "1".equals(v));
-                sp.addChangeListener(e -> set(f.key + ".buf", String.valueOf(sp.getValue())));
-                bp.add(muted("đệm"));
-                bp.add(sp);
-                bp.add(muted("giây"));
-                body.add(bp, cell(1, y));
-            }
             body.add(badgeFor(f), cell(2, y));
         } else {
             JLabel l = new JLabel(shortLabel(f, c));
@@ -467,6 +451,38 @@ final class FeatureCards extends JPanel implements Scrollable {
         return p;
     }
 
+    /** Auto item's list: each chosen item with its icon and buffer, and the editor. */
+    private JComponent itemUse(ModCatalog.Feature f, String value) {
+        JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
+        p.setOpaque(false);
+        int n = 0;
+        for (String part : value.split(",")) {
+            String[] a = part.trim().split(":");
+            try {
+                int id = Integer.parseInt(a[0].trim());
+                dev.taipt.manager.store.ItemNames.Item it = dev.taipt.manager.store.ItemNames.get(id);
+                JLabel l = new JLabel((it != null ? it.name : "item " + id) + (a.length > 1 ? " · " + a[1].trim() + " s" : ""),
+                    it != null ? ItemPickerDialog.icon(it.icon, 18) : null, JLabel.LEFT);
+                p.add(l);
+                n++;
+            } catch (NumberFormatException ignored) {
+                // skipped
+            }
+        }
+        if (n == 0) p.add(muted("chưa chọn"));
+        JButton edit = new JButton("Chọn item…");
+        edit.addActionListener(e -> {
+            String r = new ItemUseDialog(javax.swing.SwingUtilities.getWindowAncestor(this), values.getOrDefault(f.key, ""))
+                .showDialog();
+            if (r != null) {
+                set(f.key, r);
+                javax.swing.SwingUtilities.invokeLater(this::rebuild);
+            }
+        });
+        p.add(edit);
+        return p;
+    }
+
     /** "Map đích": the chosen map's name, a picker and a way to clear it. */
     private JComponent mapPicker(ModCatalog.Feature f, String value) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
@@ -554,10 +570,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             if (on) {
                 values.putIfAbsent(f.key, f.type == ModCatalog.Type.BOOL
                     ? (f.key.equals(c.mainKey) || f.onByDefault ? "1" : "0") : f.def);
-                if (f.timed) values.putIfAbsent(f.key + ".buf", String.valueOf(ModCatalog.defaultBuffer(f.key)));
             } else {
                 values.remove(f.key);
-                values.remove(f.key + ".buf");
             }
         }
     }
@@ -630,7 +644,6 @@ final class FeatureCards extends JPanel implements Scrollable {
         String v = values.get(f.key);
         if (v != null && f.check(v) == null && f.outsideMechanics(v)) return badge("ngoài cơ chế", Theme.err());
         if (f.tier == ModCatalog.Tier.SPENDS) return badge(f.tier.badge, Theme.err());
-        if (f.tier == ModCatalog.Tier.CONSUMES && f.timed) return new JLabel("");
         return new JLabel("");
     }
 

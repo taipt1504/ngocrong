@@ -556,6 +556,7 @@ public final class SlotController implements LoginTarget {
             MapNames.learn(info.maps);
             dev.taipt.manager.store.MobNames.learn(info.mobTypes);
             dev.taipt.manager.store.ItemNames.learn(info.items);
+            dev.taipt.manager.store.ItemNames.seeBag(info.bag);
             if (knownServers.addAll(info.servers)) {
                 servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
             }

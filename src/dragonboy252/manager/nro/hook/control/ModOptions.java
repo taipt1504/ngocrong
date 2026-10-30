@@ -3,13 +3,12 @@ package nro.hook.control;
 import nro.hook.core.Values;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoChat;
-import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.CustomBackground;
 import nro.mod.auto.HideObjects;
 
 /**
  * Settings of the mod's features that only had an in-game form or chat command before the in-game menu was removed
- * (boss names and notice, pick lists, auto chat, hide players, background, item list). The Control Manager is the only place they are set; nothing is kept in RMS.
+ * (boss names and notice, pick lists, auto chat, hide players, background). The Control Manager is the only place they are set; nothing is kept in RMS.
  * Game thread only.
  */
 final class ModOptions {
@@ -17,7 +16,7 @@ final class ModOptions {
       "bossnames", "bossnotice",
       "pickids", "nopickids",
       "atc", "atcmode", "atctext", "atcdelay",
-      "annguoi", "tdhs", "bg", "bgpath", "bgcolor", "itemlist"
+      "annguoi", "tdhs", "bg", "bgpath", "bgcolor"
    };
 
    /**
@@ -80,8 +79,6 @@ final class ModOptions {
          }
       } else if (key.equals("bgcolor")) {
          TaiptMod.backgroundColor = Values.clamp(value, -1, 0xFFFFFF);
-      } else if (key.equals("itemlist")) {
-         AutoUseBuffItems.itemConfigList = list(value);
       }
 
       return "ok";

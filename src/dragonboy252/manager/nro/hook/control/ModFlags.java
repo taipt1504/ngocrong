@@ -7,12 +7,10 @@ import nro.mod.TaiptMod;
 import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
-import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.GoBack;
 import nro.mod.auto.HideObjects;
 import nro.mod.auto.KeepTarget;
 import nro.mod.auto.ReduceGraphics;
-import nro.model.Item;
 import nro.util.Rms;
 
 /**
@@ -24,7 +22,6 @@ final class ModFlags {
       "kok",
       "view1", "akb",
       "anhat",
-      "cskb", "anho",
       "gb", "speed", "tg",
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "dbq"
    };
@@ -37,8 +34,6 @@ final class ModFlags {
       if (key.equals("view1")) return Values.bool(ModInfoOverlay.showBossNotice);
       if (key.equals("akb")) return Values.bool(AutoAttack.autoAttackBoss);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
-      if (key.equals("cskb")) return Values.bool(TaiptMod.autoOpenMysteryCapsule);
-      if (key.equals("anho")) return Values.bool(AutoUseBuffItems.isAutoNho);
       if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : "1";
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
@@ -71,15 +66,6 @@ final class ModFlags {
          if (!on) {
             AutoPick.isPicking = false;
          }
-      } else if (key.equals("cskb")) {
-         if (on && Item.findBagItemByTemplateId((short)380) == null) {
-            TaiptMod.autoOpenMysteryCapsule = false;
-            return "need:item 380";
-         }
-
-         TaiptMod.autoOpenMysteryCapsule = on;
-      } else if (key.equals("anho")) {
-         AutoUseBuffItems.isAutoNho = on;
       } else if (key.equals("gb")) {
          // 0 off, 1 back to the map and zone, 2 also to the same point
          GoBack.isEnabled = !value.trim().equals("0");
