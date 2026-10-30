@@ -143,7 +143,9 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
 - [x] Cấu trúc 13 nhóm, xoá tính năng ngoài task, chuyển dữ liệu cũ, Auto login theo nhóm (lượt 2).
 - [x] Các thẻ của mục 1 (lượt 3), trừ tiêu chí "khu ít người" của đổi khu (cần bench A/B).
 - [x] Xem nhanh sư phụ / đệ / hành trang và lịch sử nhặt (tab Tài khoản).
-- [ ] Bench A/B đổi khu; thử thật từng tính năng mới; icon boss; D (hành trang lưới M×N, UI client).
+- [x] D: hành trang một tab dạng lưới M×N (`Panel.paintInventory`), kiểm bằng ảnh chụp trong s101.
+- [x] Tàn sát giữ nguyên lõi sau các thay đổi: s101 (farm-strategy.md mục 29).
+- [ ] Bench A/B đổi khu; thử thật từng tính năng mới còn lại; icon boss; khảo sát thêm UI client; rương dạng lưới.
 
 ## 6. Đã làm
 

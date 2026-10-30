@@ -884,3 +884,23 @@ vật về 0 HP lúc bảo trì) bỏ. (s98 trước đó bỏ: nhân vật bị
 - TN/phút chênh +7 % nghiêng về NEW nhưng lệch giữa các đoạn (534–683 k) lớn hơn chênh lệch: chỉ chắc phần đòn phí.
 - Exp mỗi đòn hai nhóm như nhau, tỉ lệ đòn lớn 5 % như s97: không còn sự kiện x3 trong lần đo này. TN/phút cao ở s95–s96
   (11 % đòn lớn ở s96) nhiều khả năng do sự kiện.
+
+## 29. s101: kiểm tra lại sau khi dựng lại các nhóm mod (Vũ trụ 4, map 93, Xên con cấp 2, 2026-10-31)
+
+Mục đích: đảm bảo lõi Tàn sát không đổi sau các thay đổi ở `enhance-plan.md` (bỏ `farmrest` vốn mặc định tắt; thêm ngưỡng HP, danh
+sách nhặt, Auto skill, đều chỉ chạy khi nhóm đặt). Cấu hình như s99 NEW: `farm=1`, `farmmobs=59`, `tg=100`, gần như một mình
+(0,1 người), một đoạn 8,8 phút.
+
+| Số đo | s99 NEW | s101 |
+|---|---|---|
+| TN/phút | 632 k (534–683 k mỗi đoạn) | 547 k |
+| trúng/phút | 95,6 | 95,3 |
+| đòn phí/phút | 0,3 | 0,5 |
+| exp mỗi đòn: trung vị | 12,1 k | 12,1 k |
+| đòn trả lớn (> 20 k) | 5,3 % | 1,9 % |
+
+- Nhịp ra đòn, số đòn trúng, exp mỗi đòn như cũ: lõi Tàn sát giữ nguyên.
+- TN/phút thấp hơn chỉ do ít đòn trả lớn ngẫu nhiên (như s97, mục 27).
+- Lịch sử nhặt ghi 25 lần nhặt server xác nhận trong lượt (`picks.csv`).
+- Hành trang lưới (ảnh chụp cuối lượt): 4 cột ở bề rộng bảng mặc định, đầu bảng "Hành trang 11/20". Icon chưa tải hiện chấm như
+  client gốc và hiện ra khi game tải xong.
