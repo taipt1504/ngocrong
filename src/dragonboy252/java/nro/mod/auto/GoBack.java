@@ -2,7 +2,9 @@ package nro.mod.auto;
 
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
+import nro.mod.xmap.AutoMove;
 import nro.mod.xmap.XMap;
+import nro.model.Char;
 import nro.net.Service;
 
 public class GoBack {
@@ -17,6 +19,10 @@ public class GoBack {
    public static int unusedInt;
    public static long lastXmapTime;
    public static boolean isEnabled;
+   /** "Trở lại đúng vị trí": also walk back to where the character last stood in the saved map (x, y). */
+   public static boolean exactPosition;
+   public static int savedX = -1;
+   public static int savedY = -1;
 
    public static void update() {
       if (TaiptMod.isMeDead()) {
@@ -44,9 +50,11 @@ public class GoBack {
                savedMapId = TileMap.mapID;
                savedZoneId = TileMap.zoneID;
                lastXmapTime = System.currentTimeMillis();
+               savePosition();
             } else if (TileMap.mapID == savedMapId) {
                savedZoneId = TileMap.zoneID;
                lastXmapTime = System.currentTimeMillis();
+               savePosition();
             }
          } else {
             if (TileMap.mapID == savedMapId) {
@@ -55,6 +63,7 @@ public class GoBack {
                      Service.gI().requestChangeZone(savedZoneId);
                   } else {
                      isGoingBack = false;
+                     walkToSavedPosition();
                   }
 
                   lastActionTime = System.currentTimeMillis();
@@ -64,6 +73,21 @@ public class GoBack {
                lastActionTime = System.currentTimeMillis();
             }
          }
+      }
+   }
+
+   private static void savePosition() {
+      if (!AutoMove.isMoving) { // not halfway along our own walk back
+         savedX = Char.myCharz().cx;
+         savedY = Char.myCharz().cy;
+      }
+   }
+
+   /** Back in the saved map and zone: walk the path to the saved point, like the mod's "mv x y". */
+   public static void walkToSavedPosition() {
+      Char me = Char.myCharz();
+      if (exactPosition && savedX >= 0 && (Math.abs(me.cx - savedX) > 24 || Math.abs(me.cy - savedY) > 24)) {
+         AutoMove.moveTo(savedX, savedY);
       }
    }
 }

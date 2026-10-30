@@ -41,7 +41,7 @@ final class ModFlags {
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
       if (key.equals("cskb")) return Values.bool(TaiptMod.autoOpenMysteryCapsule);
       if (key.equals("anho")) return Values.bool(AutoUseBuffItems.isAutoNho);
-      if (key.equals("gb")) return Values.bool(GoBack.isEnabled);
+      if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : "1";
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
@@ -85,10 +85,14 @@ final class ModFlags {
       } else if (key.equals("anho")) {
          AutoUseBuffItems.isAutoNho = on;
       } else if (key.equals("gb")) {
-         GoBack.isEnabled = on;
-         if (!on) {
+         // 0 off, 1 back to the map and zone, 2 also to the same point
+         GoBack.isEnabled = !value.trim().equals("0");
+         GoBack.exactPosition = value.trim().equals("2");
+         if (!GoBack.isEnabled) {
             GoBack.savedMapId = -1;
             GoBack.savedZoneId = -1;
+            GoBack.savedX = -1;
+            GoBack.savedY = -1;
          }
       } else if (key.equals("speed")) {
          int n = Integer.parseInt(value);

@@ -126,6 +126,8 @@ public final class SlotController implements LoginTarget {
         /** In game: current map id, and since when the account is in game. */
         int mapId = -1;
         int zone = -1;
+        /** In game: "x,y" of the character, for Go back to the same point after a drop. */
+        String pos = "";
         /** Go back: tries so far to get back to the zone held before a drop, and when the last one was sent. */
         int zoneAsks;
         long zoneAskedAt;
@@ -156,6 +158,8 @@ public final class SlotController implements LoginTarget {
     private final Map<String, Integer> returnMap = new HashMap<>();
     /** Go back: the map and zone the account held when it dropped, poll thread only. */
     private final Map<String, int[]> returnZone = new HashMap<>();
+    /** Go back "đúng vị trí": the point ("x,y") held when it dropped, walked to once back in the zone. */
+    private final Map<String, String> returnPos = new HashMap<>();
     private final Set<String> knownServers = new LinkedHashSet<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -330,6 +334,7 @@ public final class SlotController implements LoginTarget {
             retries.remove(a.id);
             returnMap.remove(a.id);
             returnZone.remove(a.id);
+            returnPos.remove(a.id);
             doLogin(a);
         }));
     }
@@ -596,6 +601,11 @@ public final class SlotController implements LoginTarget {
         if (slot.zone == back[1] || s.zoneAsks >= 3) {
             returnZone.remove(s.account.id);
             s.zone = slot.zone;
+            String p = returnPos.remove(s.account.id);
+            if (slot.zone == back[1] && p != null && "2".equals(modValues.apply(s.account.id).get("gb"))) {
+                link(s.slotId).post(loaders.get(s.slotId), "act", "move", p);
+                ManagerLog.info(s.account, "về lại vị trí " + p + " như trước khi mất kết nối.");
+            }
             return;
         }
         if (now - s.zoneAskedAt >= 15_000L) {
@@ -704,6 +714,7 @@ public final class SlotController implements LoginTarget {
                         zoneBack(s, slot, now);
                     } else {
                         s.zone = slot.zone;
+                        s.pos = slot.pos;
                     }
                     if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
                         retries.remove(s.account.id);
@@ -718,6 +729,7 @@ public final class SlotController implements LoginTarget {
                         returnMap.put(s.account.id, s.mapId);
                         if (s.zone >= 0) {
                             returnZone.put(s.account.id, new int[] {s.mapId, s.zone});
+                            if (!s.pos.isEmpty()) returnPos.put(s.account.id, s.pos);
                         }
                     }
                     if (!scheduleRetry(s, why, true)) {

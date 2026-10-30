@@ -191,7 +191,7 @@ public final class ModCatalog {
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật"));
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",
             "Về map và khu cũ khi bị đưa đi (chết, về nhà) và sau khi mất kết nối, đăng nhập lại",
-            "0|Tắt", "1|Trở lại bình thường (map và khu)"));
+            "0|Tắt", "1|Trở lại bình thường (map và khu)", "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
         l.add(bool("ttnl", "Auto skill", "TTNL", Tier.SAFE, false, "Cần skill TTNL trên thanh; dùng khi hồi chiêu xong"));
         l.add(bool("ahsnm", "Auto skill", "Trị thương (Namek)", Tier.SAFE, false, "Cần skill Trị thương (7); dùng khi hồi chiêu xong"));
         l.add(bool("ak", "Auto luyện tập", "Tự đánh", Tier.SAFE, false,
@@ -306,7 +306,8 @@ public final class ModCatalog {
         new Component("farmmobs", "Auto luyện tập", "Chỉ định quái để đánh", null, "", "farmmobs"),
         new Component("farmsuper", "Auto luyện tập", "Đánh siêu quái", "farmsuper", "", "farmsuper"),
         new Component("dbq", "Auto luyện tập", "Đóng băng quái", "dbq", "", "dbq"),
-        partial("goback", "Auto luyện tập", "Go back", null, "", "chế độ \"trở lại đúng vị trí\"", "gb"),
+        new Component("goback", "Auto luyện tập", "Go back", null,
+            "Đúng vị trí: chỗ đứng cuối cùng trong map đó, đi bộ theo đường như lệnh \"mv x y\" của mod.", "gb"),
         new Component("farmskill", "Auto luyện tập", "Skill auto luyện tập", null,
             "Skill Tàn sát dùng ở từng hành tinh.", "farmskill0", "farmskill1", "farmskill2"),
         todo("skilllock", "Auto skill", "Đóng băng skill", "Skill bị đóng băng thì không bấm được, theo từng hành tinh"),
