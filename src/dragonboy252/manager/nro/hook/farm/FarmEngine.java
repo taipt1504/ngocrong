@@ -80,6 +80,12 @@ public final class FarmEngine {
     * 250 ms 80 % and 661 k, none 65 % and 520 k.
     */
    private static final long PACE_EARLY_MS = 100L;
+   /**
+    * No two attack packets closer than this, whatever the skill's cooldown: the 2.5.2 PC client's
+    * Service.sendPlayerAttack drops an attack sent less than 500 ms after the previous one (docs/control-manager/
+    * research/v252.md section 6), so a faster one would only stand out.
+    */
+   private static final long MIN_ATTACK_GAP_MS = 500L;
    /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    /**
@@ -481,7 +487,8 @@ public final class FarmEngine {
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
          long paced = landFor == lastQuickSend && skill.template.id == lastQuickSkill ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
-         if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS || now < paced) {
+         if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS || now < paced
+            || lastQuickSend > 0L && now - lastQuickSend < MIN_ATTACK_GAP_MS) {
             state = "cd:" + id;
             decideNow = true; // fire on the frame the cooldown ends
             return;
