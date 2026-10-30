@@ -1,0 +1,120 @@
+package nro.hook.combat;
+
+import java.util.Hashtable;
+
+import nro.hook.core.Values;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoHealNamek;
+import nro.mod.auto.AutoSkillExecutor;
+import nro.model.Char;
+import nro.model.Skill;
+import nro.screen.GameScr;
+
+/**
+ * Auto skill (docs/control-manager/enhance-plan.md 1): per planet, skills the player cannot tap or hotkey ("Đóng băng
+ * skill", GameScr.lockedSkills), and skills used on their own once their cooldown is over ("Skill được chọn"). When to
+ * use is the mod's choice: Tái tạo năng lượng (8) when HP or KI is at half or less, Trị thương (7) on ourselves under
+ * 70 % HP, any other skill as soon as it is ready and affordable, the way the mod's TTNL used it (select twice). One
+ * skill per second; the skill selected before is selected again 1.5 s later. Game thread only.
+ */
+public final class SkillKeeper {
+   public static final String[] KEYS = {"skilllock0", "skilllock1", "skilllock2", "autoskill0", "autoskill1", "autoskill2"};
+   private static final int TTNL = 8;
+   private static final int HEAL = 7;
+   private static final long GAP_MS = 1000L;
+   private static final long RESTORE_MS = 1500L;
+   /** A skill tried this recently is not tried again, whatever its cooldown says (the server may not have used it). */
+   private static final long RETRY_MS = 3000L;
+
+   private static final int[][] locks = {new int[0], new int[0], new int[0]};
+   private static final int[][] autos = {new int[0], new int[0], new int[0]};
+   private static final Hashtable triedAt = new Hashtable();
+   private static long nextAt;
+   private static Skill restore;
+   private static long restoreAt;
+
+   private SkillKeeper() {
+   }
+
+   public static String get(String key) {
+      int p = key.charAt(key.length() - 1) - '0';
+      return Values.ids(key.startsWith("skilllock") ? locks[p] : autos[p]);
+   }
+
+   public static String set(String key, String value) {
+      int p = key.charAt(key.length() - 1) - '0';
+      if (key.startsWith("skilllock")) {
+         locks[p] = Values.parseIds(value);
+      } else {
+         autos[p] = Values.parseIds(value);
+      }
+
+      return "ok";
+   }
+
+   public static void tick() {
+      Char me = Char.myCharz();
+      int g = me.cgender >= 0 && me.cgender < 3 ? me.cgender : 0;
+      short[] lock = new short[locks[g].length];
+      for (int i = 0; i < lock.length; i++) lock[i] = (short)locks[g][i];
+      GameScr.lockedSkills = lock;
+
+      long now = System.currentTimeMillis();
+      if (restore != null && now >= restoreAt) {
+         if (me.myskill != restore) GameScr.gI().selectSkill(restore, true);
+         restore = null;
+      }
+
+      if (autos[g].length == 0 || now < nextAt || TaiptMod.isMeDead() || TileMap.mapID == me.cgender + 21
+         || GameScr.gI().isCharging()) {
+         return;
+      }
+
+      for (int i = 0; i < autos[g].length; i++) {
+         int id = autos[g][i];
+         Skill s = AutoSkillExecutor.getSkillByTemplateId(id);
+         if (s == null || !ready(s, now) || !AutoSkillExecutor.hasEnoughMana(s) || !wanted(me, id)) {
+            continue;
+         }
+
+         Skill before = me.myskill;
+         if (id == HEAL) {
+            nro.net.Service.gI().selectSkill(HEAL);
+            AutoHealNamek.healChar(me);
+            if (before != null) nro.net.Service.gI().selectSkill(before.template.id);
+         } else {
+            AutoSkillExecutor.useBuffSkill(s);
+            if (before != null && before != s) {
+               restore = before;
+               restoreAt = now + RESTORE_MS;
+            }
+         }
+
+         triedAt.put(new Integer(id), new Long(now));
+         nextAt = now + GAP_MS;
+         return;
+      }
+   }
+
+   private static boolean ready(Skill s, long now) {
+      Long t = (Long)triedAt.get(new Integer(s.template.id));
+      if (t != null && now - t.longValue() < Math.max(RETRY_MS, (long)s.coolDown)) {
+         return false;
+      }
+
+      return s.lastTimeUseThisSkill == 0L || AutoSkillExecutor.getCooldownRemaining(s) <= 0;
+   }
+
+   private static boolean wanted(Char me, int id) {
+      if (id == TTNL) {
+         return me.cHP * 2L <= me.cHPFull || me.cMP * 2L <= me.cMPFull;
+      }
+
+      if (id == HEAL) {
+         return me.cHP * 10L < me.cHPFull * 7L;
+      }
+
+      return true;
+   }
+}

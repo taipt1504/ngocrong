@@ -3013,7 +3013,7 @@ public final class GameScr extends mScreen implements IChatable {
 
                         Skill skill;
                         if ((skill = onScreenSkill[this.selectedIndexSkill]) != null) {
-                           this.doSelectSkill(skill, true);
+                           this.doPlayerSelectSkill(skill);
                         }
                      }
                   }
@@ -3622,43 +3622,43 @@ public final class GameScr extends mScreen implements IChatable {
                         if (TField.isQwerty) {
                            if (GameCanvas.keyAsciiPress == 113) {
                               if (keySkill[0] != null) {
-                                 this.doSelectSkill(keySkill[0], true);
+                                 this.doPlayerSelectSkill(keySkill[0]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 119) {
                               if (keySkill[1] != null) {
-                                 this.doSelectSkill(keySkill[1], true);
+                                 this.doPlayerSelectSkill(keySkill[1]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 101) {
                               if (keySkill[2] != null) {
-                                 this.doSelectSkill(keySkill[2], true);
+                                 this.doPlayerSelectSkill(keySkill[2]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 114) {
                               if (keySkill[3] != null) {
-                                 this.doSelectSkill(keySkill[3], true);
+                                 this.doPlayerSelectSkill(keySkill[3]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 116) {
                               if (keySkill[4] != null) {
-                                 this.doSelectSkill(keySkill[4], true);
+                                 this.doPlayerSelectSkill(keySkill[4]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 121) {
                               if (keySkill[5] != null) {
-                                 this.doSelectSkill(keySkill[5], true);
+                                 this.doPlayerSelectSkill(keySkill[5]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 117) {
                               if (keySkill[6] != null) {
-                                 this.doSelectSkill(keySkill[6], true);
+                                 this.doPlayerSelectSkill(keySkill[6]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 105) {
                               if (keySkill[7] != null) {
-                                 this.doSelectSkill(keySkill[7], true);
+                                 this.doPlayerSelectSkill(keySkill[7]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 111) {
                               if (keySkill[8] != null) {
-                                 this.doSelectSkill(keySkill[8], true);
+                                 this.doPlayerSelectSkill(keySkill[8]);
                               }
                            } else if (GameCanvas.keyAsciiPress == 112) {
                               if (keySkill[9] != null) {
-                                 this.doSelectSkill(keySkill[9], true);
+                                 this.doPlayerSelectSkill(keySkill[9]);
                               }
                            } else if (GameCanvas.keyAsciiPress != 50 && GameCanvas.keyAsciiPress != 53) {
                               ChatTextField.gI().startChat(GameCanvas.keyAsciiPress, this, "");
@@ -3667,23 +3667,23 @@ public final class GameScr extends mScreen implements IChatable {
                            ChatTextField.gI().startChat(GameCanvas.keyAsciiPress, this, "");
                         } else if (GameCanvas.keyAsciiPress == 55) {
                            if (keySkill[0] != null) {
-                              this.doSelectSkill(keySkill[0], true);
+                              this.doPlayerSelectSkill(keySkill[0]);
                            }
                         } else if (GameCanvas.keyAsciiPress == 56) {
                            if (keySkill[1] != null) {
-                              this.doSelectSkill(keySkill[1], true);
+                              this.doPlayerSelectSkill(keySkill[1]);
                            }
                         } else if (GameCanvas.keyAsciiPress == 57) {
                            if (keySkill[2] != null) {
-                              this.doSelectSkill(keySkill[2], true);
+                              this.doPlayerSelectSkill(keySkill[2]);
                            }
                         } else if (GameCanvas.keyAsciiPress == 49) {
                            if (keySkill[3] != null) {
-                              this.doSelectSkill(keySkill[3], true);
+                              this.doPlayerSelectSkill(keySkill[3]);
                            }
                         } else if (GameCanvas.keyAsciiPress == 51) {
                            if (keySkill[4] != null) {
-                              this.doSelectSkill(keySkill[4], true);
+                              this.doPlayerSelectSkill(keySkill[4]);
                            }
                         } else if (GameCanvas.keyAsciiPress == 48) {
                            ChatTextField.gI().startChat("");
@@ -5214,6 +5214,20 @@ public final class GameScr extends mScreen implements IChatable {
 
    public final void keyPress(int keyCode) {
       super.keyPress(keyCode);
+   }
+
+   /** Skills the player locked ("Đóng băng skill" of the Control Manager): a tap or a hotkey on them does nothing. */
+   public static short[] lockedSkills = new short[0];
+
+   /** A skill chosen by the player (tap, hotkey), not by an auto feature. */
+   private void doPlayerSelectSkill(Skill skill) {
+      for (int i = 0; i < lockedSkills.length; i++) {
+         if (skill != null && skill.template.id == lockedSkills[i]) {
+            return;
+         }
+      }
+
+      this.doSelectSkill(skill, true);
    }
 
    public void doSelectSkill(Skill skill, boolean isShortcut) {

@@ -181,6 +181,15 @@ public final class ModCatalog {
                 "Để trống = tự chọn skill sát thương cao nhất. Dùng skill đầu tiên trong danh sách đã hồi xong; "
                     + "skill không có trên thanh thì bỏ qua" + (i == 1 ? ". Mặc định Namek: Đấm Liên hoàn (17)" : "")));
         }
+        for (int i = 0; i < SkillNames.PLANETS.length; i++) {
+            l.add(new Feature("skilllock" + i, "Auto skill", "Skill đóng băng " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
+                "", Tier.SAFE, false, false, "", "Chạm hoặc phím tắt vào skill này không có tác dụng"));
+        }
+        for (int i = 0; i < SkillNames.PLANETS.length; i++) {
+            l.add(new Feature("autoskill" + i, "Auto skill", "Skill tự dùng " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
+                "", Tier.SAFE, false, false, "",
+                "Dùng khi hồi chiêu xong và đủ KI; TTNL khi HP hoặc KI ≤ 50 %, Trị thương khi HP < 70 %"));
+        }
         l.add(new Feature("farmmobs", "Auto luyện tập", "Chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
@@ -193,8 +202,6 @@ public final class ModCatalog {
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",
             "Về map và khu cũ khi bị đưa đi (chết, về nhà) và sau khi mất kết nối, đăng nhập lại",
             "0|Tắt", "1|Trở lại bình thường (map và khu)", "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
-        l.add(bool("ttnl", "Auto skill", "TTNL", Tier.SAFE, false, "Cần skill TTNL trên thanh; dùng khi hồi chiêu xong"));
-        l.add(bool("ahsnm", "Auto skill", "Trị thương (Namek)", Tier.SAFE, false, "Cần skill Trị thương (7); dùng khi hồi chiêu xong"));
         l.add(bool("ak", "Auto luyện tập", "Tự đánh", Tier.SAFE, false,
             "Đánh mục tiêu đang chọn bằng skill đang chọn, như bấm đánh hai lần; không gửi gói đánh tự dựng"));
         l.add(bool("kok", "Auto up đệ", "Up đệ Kaioken", Tier.SAFE, false,
@@ -315,9 +322,12 @@ public final class ModCatalog {
             "Đúng vị trí: chỗ đứng cuối cùng trong map đó, đi bộ theo đường như lệnh \"mv x y\" của mod.", "gb"),
         new Component("farmskill", "Auto luyện tập", "Skill auto luyện tập", null,
             "Skill Tàn sát dùng ở từng hành tinh.", "farmskill0", "farmskill1", "farmskill2"),
-        todo("skilllock", "Auto skill", "Đóng băng skill", "Skill bị đóng băng thì không bấm được, theo từng hành tinh"),
-        partial("autoskill", "Auto skill", "Skill được chọn", null, "Tự dùng skill khi hồi chiêu xong.",
-            "chọn skill bất kỳ theo hành tinh (hiện có TTNL và Trị thương)", "ttnl", "ahsnm"),
+        new Component("skilllock", "Auto skill", "Đóng băng skill", null,
+            "Skill đóng băng không dùng được bằng tay (chạm, phím tắt); auto của mod vẫn theo danh sách riêng.",
+            "skilllock0", "skilllock1", "skilllock2"),
+        new Component("autoskill", "Auto skill", "Skill được chọn", null,
+            "Tự dùng skill khi hồi chiêu xong, cả khi không Tàn sát; mỗi giây một skill, rồi chọn lại skill đang dùng.",
+            "autoskill0", "autoskill1", "autoskill2"),
         new Component("mapgoal", "Auto map", "Map đích", null,
             "Sau khi mất kết nối, Go back đưa về chỗ cũ trước; map đích chờ lần vào game hoặc lần áp nhóm sau.", "mapgoal"),
         new Component("mapvehicle", "Auto map", "Phương tiện", null,

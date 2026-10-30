@@ -66,13 +66,13 @@ public class ModCatalogTest {
     @Test
     public void applyArgsFollowCatalogOrderParametersFirstAndBufferBeforeItsBuff() {
         Map<String, String> v = new LinkedHashMap<>();
-        v.put("ttnl", "1");
+        v.put("dbq", "1");
         v.put("acn", "1");
         v.put("acn.buf", "10");
         v.put("kok", "1");
         v.put("speed", "4");
         v.put("autologin", "1"); // the manager's own: never sent
-        assertEquals(Arrays.asList("speed", "4", "ttnl", "1", "kok", "1", "acn.buf", "10", "acn", "1"),
+        assertEquals(Arrays.asList("speed", "4", "dbq", "1", "kok", "1", "acn.buf", "10", "acn", "1"),
             ModCatalog.applyArgs(v));
     }
 
@@ -80,7 +80,7 @@ public class ModCatalogTest {
     public void unmanagedKeysAreNotSentAndInvalidValuesAreDropped() {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("speed", "99");
-        v.put("ttnl", "yes");
+        v.put("dbq", "yes");
         v.put("nope", "1");
         v.put("tg", "60");
         assertEquals(Arrays.asList("tg", "60"), ModCatalog.applyArgs(v));
@@ -112,7 +112,7 @@ public class ModCatalogTest {
         Path dir = tmp.getRoot().toPath().resolve("m");
         ManagerStore s = new ManagerStore(dir);
         Map<String, String> v = new LinkedHashMap<>();
-        v.put("ttnl", "1");
+        v.put("dbq", "1");
         v.put("amd", "1");
         v.put("amd.buf", "7");
         v.put("speed", "4");
@@ -121,7 +121,7 @@ public class ModCatalogTest {
         s.saveProfiles(Arrays.asList(a, b));
         List<ModProfile> out = new ManagerStore(dir).loadProfiles();
         assertEquals(Arrays.asList(a, b), out);
-        assertEquals(Arrays.asList("speed", "ttnl", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
+        assertEquals(Arrays.asList("speed", "dbq", "amd.buf", "amd"), new java.util.ArrayList<>(out.get(0).values.keySet()));
     }
 
     /** The groups and cards are the user's request item for item (docs/control-manager/enhance-plan.md 1). */
@@ -168,6 +168,14 @@ public class ModCatalogTest {
         assertEquals("1", out.get("gb"));
         assertFalse(out.containsKey("td") || out.containsKey("sz") || out.containsKey("kts"));
         assertEquals("1", out.get("farm"));
+        v.clear();
+        v.put("ttnl", "1");
+        v.put("ahsnm", "1");
+        v.put("autoskill1", "17");
+        out = ManagerStore.migrate(v);
+        assertEquals("8,7", out.get("autoskill0"));
+        assertEquals("17,8,7", out.get("autoskill1"));
+        assertFalse(out.containsKey("ttnl") || out.containsKey("ahsnm"));
     }
 
     @Test

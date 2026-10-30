@@ -380,7 +380,9 @@ final class FeatureCards extends JPanel implements Scrollable {
     private JComponent skillPicker(ModCatalog.Feature f, int planet, String value) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         p.setOpaque(false);
-        JLabel shown = new JLabel(SkillNames.describe(planet, value));
+        boolean byDamage = f.key.startsWith("farmskill") || f.key.startsWith("bossskill") || f.key.startsWith("petcallskill");
+        String empty = byDamage ? "tự chọn theo sát thương" : "chưa chọn";
+        JLabel shown = new JLabel(SkillNames.describe(planet, value, empty));
         JButton pick = new JButton("Chọn skill…");
         pick.addActionListener(e -> {
             List<Integer> order = new ArrayList<>();
@@ -401,15 +403,18 @@ final class FeatureCards extends JPanel implements Scrollable {
                 boxes.put(s.getKey(), cb);
                 list.add(cb);
             }
-            String head = "<html>Skill " + SkillNames.PLANETS[planet] + ", ưu tiên theo thứ tự tích chọn. Bỏ hết = tự chọn"
-                + " theo sát thương." + (SkillNames.learned(planet) ? ""
+            String what = f.key.startsWith("skilllock") ? "bị đóng băng: chạm hoặc phím tắt vào skill này không có tác dụng."
+                : f.key.startsWith("autoskill") ? "tự dùng khi hồi chiêu xong (TTNL khi HP hoặc KI ≤ 50 %, Trị thương khi"
+                    + " HP < 70 %)."
+                : "ưu tiên theo thứ tự tích chọn. Bỏ hết = tự chọn theo sát thương.";
+            String head = "<html>Skill " + SkillNames.PLANETS[planet] + " " + what + (SkillNames.learned(planet) ? ""
                 : "<br>Danh sách thường gặp; đăng nhập một nhân vật " + SkillNames.PLANETS[planet]
                     + " để lấy đúng danh sách từ game.")
                 + "</html>";
             JPanel all = new JPanel(new BorderLayout(0, 8));
             all.add(new JLabel(head), BorderLayout.NORTH);
             all.add(list, BorderLayout.CENTER);
-            if (JOptionPane.showConfirmDialog(this, all, "Skill Tàn sát v2", JOptionPane.OK_CANCEL_OPTION,
+            if (JOptionPane.showConfirmDialog(this, all, f.label, JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
                 return;
             }
@@ -418,7 +423,7 @@ final class FeatureCards extends JPanel implements Scrollable {
                 if (boxes.containsKey(id)) b.append(b.length() > 0 ? "," : "").append(id);
             }
             set(f.key, b.toString());
-            shown.setText(SkillNames.describe(planet, b.toString()));
+            shown.setText(SkillNames.describe(planet, b.toString(), empty));
         });
         p.add(shown);
         p.add(pick);

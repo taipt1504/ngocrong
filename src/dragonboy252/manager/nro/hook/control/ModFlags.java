@@ -7,7 +7,6 @@ import nro.mod.TaiptMod;
 import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
-import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.GoBack;
 import nro.mod.auto.HideObjects;
@@ -22,7 +21,7 @@ import nro.util.Rms;
  */
 final class ModFlags {
    static final String[] KEYS = {
-      "ttnl", "kok",
+      "kok",
       "view1", "akb",
       "anhat",
       "cskb", "anho",
@@ -34,7 +33,6 @@ final class ModFlags {
    }
 
    static String get(String key) {
-      if (key.equals("ttnl")) return Values.bool(AutoSkillExecutor.isAutoTtnl);
       if (key.equals("kok")) return Values.bool(AutoKaioken.autoKaioken);
       if (key.equals("view1")) return Values.bool(ModInfoOverlay.showBossNotice);
       if (key.equals("akb")) return Values.bool(AutoAttack.autoAttackBoss);
@@ -59,9 +57,7 @@ final class ModFlags {
 
    static String set(String key, String value) {
       boolean on = Values.on(value);
-      if (key.equals("ttnl")) {
-         AutoSkillExecutor.isAutoTtnl = on;
-      } else if (key.equals("kok")) {
+      if (key.equals("kok")) {
          AutoKaioken.autoKaioken = on;
       } else if (key.equals("view1")) {
          ModInfoOverlay.showBossNotice = on;

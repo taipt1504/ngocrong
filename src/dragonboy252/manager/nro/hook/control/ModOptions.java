@@ -3,21 +3,19 @@ package nro.hook.control;
 import nro.hook.core.Values;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoChat;
-import nro.mod.auto.AutoHealNamek;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.CustomBackground;
 import nro.mod.auto.HideObjects;
 
 /**
  * Settings of the mod's features that only had an in-game form or chat command before the in-game menu was removed
- * (boss names and notice, pick lists, Namek heal, auto chat, hide players, background, item list). The Control Manager is the only place they are set; nothing is kept in RMS.
+ * (boss names and notice, pick lists, auto chat, hide players, background, item list). The Control Manager is the only place they are set; nothing is kept in RMS.
  * Game thread only.
  */
 final class ModOptions {
    static final String[] KEYS = {
       "bossnames", "bossnotice",
       "pickids", "nopickids",
-      "ahsnm",
       "atc", "atcmode", "atctext", "atcdelay",
       "annguoi", "tdhs", "bg", "bgpath", "bgcolor", "itemlist"
    };
@@ -50,8 +48,6 @@ final class ModOptions {
       } else if (key.equals("nopickids")) {
          nro.hook.farm.FarmEngine.setPickLists(null, Values.parseIds(value));
          TaiptMod.ignoreItemIds = ids(value);
-      } else if (key.equals("ahsnm")) {
-         AutoHealNamek.isEnabled = on;
       } else if (key.equals("atc")) {
          AutoChat.isEnabled = on && TaiptMod.autoChatContent.length() > 0;
          if (on && !AutoChat.isEnabled) {

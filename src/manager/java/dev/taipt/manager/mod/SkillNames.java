@@ -131,12 +131,23 @@ public final class SkillNames {
     }
 
     /** Planet index of feature key "farmskillN", or -1 for other keys. */
+    /** Skill lists by planet: "farmskill1", "autoskill0", "skilllock2"... -> the planet; -1 for other keys. */
     public static int planetOf(String key) {
-        return key.startsWith("farmskill") && key.length() == 10 ? key.charAt(9) - '0' : -1;
+        for (String p : new String[] {"farmskill", "skilllock", "autoskill", "bossskill", "petcallskill"}) {
+            if (key.startsWith(p) && key.length() == p.length() + 1) {
+                int n = key.charAt(p.length()) - '0';
+                return n >= 0 && n < PLANETS.length ? n : -1;
+            }
+        }
+        return -1;
     }
 
     /** "id name, id name" for a value "9,1". */
     public static String describe(int planet, String ids) {
+        return describe(planet, ids, "tự chọn theo sát thương");
+    }
+
+    public static String describe(int planet, String ids, String whenEmpty) {
         Map<Integer, String> names = skills(planet);
         StringBuilder b = new StringBuilder();
         for (String s : ids.split(",")) {
@@ -150,6 +161,6 @@ public final class SkillNames {
             }
             b.append(b.length() > 0 ? ", " : "").append(n != null ? n : "id " + s);
         }
-        return b.length() > 0 ? b.toString() : "tự chọn theo sát thương";
+        return b.length() > 0 ? b.toString() : whenEmpty;
     }
 }

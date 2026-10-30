@@ -199,6 +199,7 @@ public final class ManagerHook {
          try {
             PetKeeper.tick();
             TargetKeeper.tick();
+            nro.hook.combat.SkillKeeper.tick();
             BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();

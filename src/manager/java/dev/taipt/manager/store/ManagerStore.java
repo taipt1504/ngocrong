@@ -123,7 +123,7 @@ public final class ManagerStore {
         "tdltbuy", "tdltmin", "tdltrefill", "tdltmax", "gsm", "gsmname", "onoff", "offat", "onat", "farmrest", "kts", "nb",
         "keep", "keepnames", "switch", "xmapdelay", "kokmode", "koktarget", "kokmove", "kokmobs", "pickmode", "pickmove",
         "x", "sb", "bosszone", "bosshp", "bossmode", "fb", "petcallhit", "kvt", "dropfree", "dropmax", "td", "ttnlmode",
-        "ttnlpct", "ahsnmmode", "ahsnmpct", "petgoalm", "porata", "cflag"};
+        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag"};
 
     /**
      * Values saved before the mod groups were rebuilt (docs/control-manager/enhance-plan.md 1): "Độ dài khung hình"
@@ -133,7 +133,7 @@ public final class ManagerStore {
     public static Map<String, String> migrate(Map<String, String> values) {
         Map<String, String> v = new LinkedHashMap<>(values);
         for (String k : REMOVED) {
-            if (!k.equals("td") && !k.equals("sz")) {
+            if (!k.equals("td") && !k.equals("sz") && !k.equals("ttnl") && !k.equals("ahsnm")) {
                 v.remove(k);
                 v.remove(k + ".buf");
             }
@@ -148,6 +148,16 @@ public final class ManagerStore {
         }
         if ("1".equals(v.remove("sz")) && !v.containsKey("gb")) {
             v.put("gb", "1");
+        }
+        // the mod's TTNL and Namek heal are skills of "Skill được chọn" now (skills a planet does not have are skipped)
+        boolean ttnl = "1".equals(v.remove("ttnl"));
+        boolean heal = "1".equals(v.remove("ahsnm"));
+        if (ttnl || heal) {
+            for (int i = 0; i < 3; i++) {
+                String old = v.getOrDefault("autoskill" + i, "").trim();
+                String add = (ttnl ? "8" : "") + (ttnl && heal ? "," : "") + (heal ? "7" : "");
+                v.put("autoskill" + i, old.isEmpty() ? add : old + "," + add);
+            }
         }
         return v;
     }
