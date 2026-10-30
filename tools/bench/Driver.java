@@ -75,6 +75,21 @@ public class Driver {
                 slots.getClass().getMethod("gotoMap", java.util.Collection.class, int.class).invoke(slots, java.util.Collections.singletonList(id), Integer.parseInt(s[2]));
                 break;
             }
+            case "act": { // act|label|action[|arg]: a one-shot action of the hook (SlotController.act)
+                Object slots = field(w, "slots");
+                java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
+                String id = null;
+                for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
+                slots.getClass().getMethod("act", java.util.Collection.class, String.class, String.class, String.class)
+                    .invoke(slots, java.util.Collections.singletonList(id), s[2], s.length > 3 ? s[3] : "", "driver " + s[2]);
+                break;
+            }
+            case "shotemu": { // the emulator window (the game's screen), not the manager's
+                for (Window x : Window.getWindows()) {
+                    if (x instanceof JFrame && x.isShowing() && x != w) shot(x, s[1]);
+                }
+                break;
+            }
             case "group": onEdt(() -> { javax.swing.JList<?> l = list(w); for (int i = 0; i < l.getModel().getSize(); i++) if (String.valueOf(l.getModel().getElementAt(i)).equals(s[1])) l.setSelectedIndex(i); }); break;
             case "press": click(w, s[1], true); break;
             case "tab": onEdt(() -> tabs(w).setSelectedIndex(Integer.parseInt(s[1]))); break;
