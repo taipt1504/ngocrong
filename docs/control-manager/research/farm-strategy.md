@@ -844,3 +844,21 @@ bằng giao thức 2.5.2 (mã build + `"2.5.2"`), vào game ngay lần thử đ�
 - Skill 4 hồi chiêu 500 ms nên sàn gần như không chặn đòn nào (khoảng gửi giống s95); TN/phút ngang s95. Tỉ lệ trả
   cao hơn và ít đòn phí hơn là do khu (khoảng 5 người, có boss), không do sàn.
 - Khu đổi 0 → 2 → 3 trong lúc chạy dù `farmhop=0`; engine không ghi lần đổi khu nào. Như s93: chưa rõ ai đổi.
+
+### s97: chạy lại s96 (Vũ trụ 4, map 92, khu 0, 2026-10-31)
+
+Khu đổi và lần chết ở s96 là do người dùng tự tránh boss Super Black Goku, nên đo lại cùng cấu hình: 6 đoạn × 150 s
+(9 phút), khoảng 3 người trong khu, không boss, không chết, không đổi khu.
+
+| Số đo | s97 | s96 | s95 |
+|---|---|---|---|
+| TN/phút | 588 k (từng đoạn 522–686 k) | 672 k | 676 k |
+| trúng/phút | 95,1 | 91,8 | 80,7 |
+| đòn phí/phút | 0,8 | 2,9 | 9,3 |
+| khoảng gửi hai đòn | p10 539, p50 601, p90 723 ms; không khoảng nào < 500 | 532 / 601 / 727 | 531 / 600 / 727 |
+| exp mỗi đòn: trung vị / trung bình | 11,3 k / 11,9 k | 11,1 k / 14,6 k | |
+| đòn trả lớn (> 20 k) | 5,2 % số đòn, 21 % tổng exp | 11,2 %, 41 % | |
+
+- Số đòn trúng mỗi phút cao nhất từ trước tới giờ, gần như không đòn phí; sàn 500 ms không làm chậm skill 4.
+- TN/phút thấp hơn s96 chỉ vì ít đòn trả lớn ngẫu nhiên (mục 1.2 `tansat-audit.md`: không điều khiển được); exp trung
+  vị mỗi đòn như nhau.
