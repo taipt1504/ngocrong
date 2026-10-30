@@ -145,7 +145,14 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
 - [x] Xem nhanh sư phụ / đệ / hành trang và lịch sử nhặt (tab Tài khoản).
 - [x] D: hành trang một tab dạng lưới M×N (`Panel.paintInventory`), kiểm bằng ảnh chụp trong s101.
 - [x] Tàn sát giữ nguyên lõi sau các thay đổi: s101 (farm-strategy.md mục 29).
-- [ ] Bench A/B đổi khu; thử thật từng tính năng mới còn lại; icon boss; khảo sát thêm UI client; rương dạng lưới.
+- [x] Icon boss: hook gửi icon đầu của boss trong map (`bossicons`); manager lưu `bosses.properties`; danh sách boss chọn theo
+  tên và icon.
+- [x] Rương dạng lưới như hành trang (`Panel.paintBox`, chưa thử trong game).
+- [ ] Bench A/B đổi khu: cần tài khoản farm được ở server đông. Lần thử s102 (block 1, Vũ trụ 15) bị huỷ vì nhân vật chưa mở
+  được map 94 (cần làm nhiệm vụ). Hai nhánh:
+  - A: hiện tại, theo trần khu và hết quái;
+  - B: chỉ đổi khi hết quái, sang khu ít người nhất.
+- [ ] Thử thật: Auto skill, Auto boss, Rà boss, Auto item, Auto up đệ, Map đích, Go back đúng vị trí, rương lưới.
 
 ## 6. Đã làm
 
