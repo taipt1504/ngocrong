@@ -52,6 +52,7 @@ public final class Launcher {
         dev.taipt.manager.store.MobNames.init(dir);
         dev.taipt.manager.store.ItemNames.init(dir);
         dev.taipt.manager.store.ItemIcons.init(dir);
+        dev.taipt.manager.store.BossNames.init(dir);
         SlotController slots = new SlotController(main.multiScreenPanel, gameJar);
         LoginOrchestrator loginAll = new LoginOrchestrator(slots);
         SwingUtilities.invokeLater(() -> {

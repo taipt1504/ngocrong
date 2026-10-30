@@ -252,6 +252,15 @@ public final class ManagerHook {
    private static long lastZonePoll;
 
    /** From Char.addInfo (patched by tools/manager/apply_hooks.py): chat bubbles of every char in the map. */
+   /** The small image of a char's head, as the panel paints our own; -1 when its part is unknown. */
+   private static int headIcon(Char c) {
+      try {
+         return GameScr.parts[c.head].pi[Char.CharInfo[0][0][0]].id;
+      } catch (Throwable t) {
+         return -1;
+      }
+   }
+
    /** Quick view figures of the master or the pet (read only). */
    private static void stats(Hashtable h, String p, Char c) {
       h.put(p + "name", c.cName != null ? c.cName : "");
@@ -715,6 +724,7 @@ public final class ManagerHook {
          h.put("stamina", String.valueOf(Char.myCharz().cStamina));
          StringBuffer players = new StringBuffer();
          StringBuffer bosses = new StringBuffer();
+         StringBuffer bossIcons = new StringBuffer();
          for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
             Char c = (Char)GameScr.vCharInMap.elementAt(i);
             if (c == null || c.isPet || c.isMiniPet || c.cName == null || c.cName.length() == 0
@@ -724,10 +734,15 @@ public final class ManagerHook {
 
             StringBuffer to = c.charID > 0 ? players : bosses;
             to.append(to.length() > 0 ? "\n" : "").append(c.cName);
+            if (c.charID <= 0) {
+               int icon = headIcon(c);
+               if (icon >= 0) bossIcons.append(bossIcons.length() > 0 ? "\n" : "").append(c.cName).append('|').append(icon);
+            }
          }
 
          h.put("players", players.toString());
          h.put("bosses", bosses.toString());
+         h.put("bossicons", bossIcons.toString());
       }
 
       h.put("modResult", modResult);

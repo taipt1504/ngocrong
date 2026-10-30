@@ -287,6 +287,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             control = itemPicker(f, v);
         } else if (f.key.equals("itemuse")) {
             control = itemUse(f, v);
+        } else if (f.key.equals("bossnames")) {
+            control = bossPicker(f, v);
         } else switch (f.type) {
             case BOOL: {
                 JCheckBox cb = new JCheckBox(shortLabel(f, c), "1".equals(v));
@@ -449,6 +451,68 @@ final class FeatureCards extends JPanel implements Scrollable {
         });
         p.add(pick);
         return p;
+    }
+
+    /** Auto boss's list: each boss with its head icon (once a character saw it), and the picker. */
+    private JComponent bossPicker(ModCatalog.Feature f, String value) {
+        JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
+        p.setOpaque(false);
+        java.util.List<String> chosen = new ArrayList<>();
+        for (String n : value.split(",")) {
+            if (!n.trim().isEmpty()) chosen.add(n.trim());
+        }
+        for (String n : chosen) {
+            p.add(new JLabel(n, ItemPickerDialog.icon(dev.taipt.manager.store.BossNames.icon(n), 18), JLabel.LEFT));
+        }
+        if (chosen.isEmpty()) p.add(muted("chưa chọn"));
+        JButton pick = new JButton("Chọn boss…", Icons.icon(Icons.CROWN, 14));
+        pick.addActionListener(e -> {
+            Map<String, Integer> known = dev.taipt.manager.store.BossNames.all();
+            JPanel list = new JPanel(new GridLayout(0, 1));
+            Map<String, JCheckBox> boxes = new LinkedHashMap<>();
+            for (Map.Entry<String, Integer> b : known.entrySet()) {
+                JCheckBox cb = new JCheckBox(b.getKey(), ItemPickerDialog.icon(b.getValue(), 22), containsIgnoreCase(chosen, b.getKey()));
+                boxes.put(b.getKey(), cb);
+                list.add(cb);
+            }
+            if (known.isEmpty()) list.add(muted("Chưa gặp boss nào: tên boss sẽ hiện ở đây khi một nhân vật thấy boss trong map."));
+            StringBuilder other = new StringBuilder();
+            for (String n : chosen) {
+                if (!containsIgnoreCase(new ArrayList<>(known.keySet()), n)) other.append(other.length() > 0 ? ", " : "").append(n);
+            }
+            JTextField extra = new JTextField(other.toString(), 28);
+            Theme.search(extra, "Tên khác, cách nhau bằng dấu phẩy (khớp một phần tên)");
+            extra.putClientProperty("JTextField.leadingIcon", null);
+            JScrollPane scroll = new JScrollPane(list);
+            scroll.setPreferredSize(new Dimension(360, 300));
+            JPanel all = new JPanel(new BorderLayout(0, 8));
+            all.add(new JLabel("<html>Boss đã gặp (tích để đánh). Tên khớp một phần: \"Fide\" khớp mọi boss Fide.</html>"),
+                BorderLayout.NORTH);
+            all.add(scroll, BorderLayout.CENTER);
+            all.add(extra, BorderLayout.SOUTH);
+            if (JOptionPane.showConfirmDialog(this, all, f.label, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE)
+                != JOptionPane.OK_OPTION) {
+                return;
+            }
+            StringBuilder b = new StringBuilder();
+            for (Map.Entry<String, JCheckBox> c : boxes.entrySet()) {
+                if (c.getValue().isSelected()) b.append(b.length() > 0 ? ", " : "").append(c.getKey());
+            }
+            for (String n : extra.getText().split(",")) {
+                if (!n.trim().isEmpty()) b.append(b.length() > 0 ? ", " : "").append(n.trim());
+            }
+            set(f.key, b.toString());
+            javax.swing.SwingUtilities.invokeLater(this::rebuild);
+        });
+        p.add(pick);
+        return p;
+    }
+
+    private static boolean containsIgnoreCase(java.util.List<String> list, String s) {
+        for (String x : list) {
+            if (x.equalsIgnoreCase(s)) return true;
+        }
+        return false;
     }
 
     /** Auto item's list: each chosen item with its icon and buffer, and the editor. */

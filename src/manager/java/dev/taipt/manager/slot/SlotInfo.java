@@ -77,6 +77,8 @@ public final class SlotInfo {
     public final String bag;
     /** In game: the hook's last picks, "seq|ms|templateId|qty|mapId" lines (store.PickHistory). */
     public final String picks;
+    /** In game: bosses in the map with their head icon, "name|iconId" lines (store.BossNames). */
+    public final String bossIcons;
     public final String route;
     public final String capsuleMaps;
     public final String gotoState;
@@ -137,6 +139,7 @@ public final class SlotInfo {
         this.items = str(s.get("items"));
         this.bag = str(s.get("bag"));
         this.picks = str(s.get("picks"));
+        this.bossIcons = str(s.get("bossicons"));
         this.route = str(s.get("travel.route"));
         this.capsuleMaps = str(s.get("travel.capsule"));
         this.gotoState = str(s.get("goto"));
