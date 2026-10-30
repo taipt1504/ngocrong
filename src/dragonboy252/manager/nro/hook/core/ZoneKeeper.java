@@ -7,7 +7,9 @@ import nro.screen.GameScr;
 /**
  * Zone changes the way a player makes them (docs/control-manager/features/movement.md 0.6): open the zone list,
  * pick, send one request, wait for the map to reload; at least 10 s between requests (servers refuse faster ones),
- * give up after 6 tries or 120 s. Game thread only.
+ * give up after 6 tries or 120 s. A given zone that refused us twice is given up at once and reported
+ * (takeFailedZone): Đảo Balê, Vũ trụ 15, zone 0 took 38 requests over 4 minutes without one landing (s105), while the
+ * farm stood still waiting for it. Game thread only.
  */
 public final class ZoneKeeper {
    private static final long GAP_MS = 10000L;
@@ -28,6 +30,10 @@ public final class ZoneKeeper {
    private static long lastRequestAt = -GAP_MS;
    private static int requestedZone = -1;
    private static String state = "";
+   /** A zone asked for by id that refused us, for the caller to avoid; -1 when none. */
+   private static int failedZone = -1;
+   /** Requests a given zone may refuse before it is given up. */
+   private static final int TARGET_TRIES = 2;
 
    private ZoneKeeper() {
    }
@@ -49,6 +55,13 @@ public final class ZoneKeeper {
       listSeen = GameScr.gI().zones;
       requestedZone = -1;
       state = "list";
+   }
+
+   /** The zone that last refused us (then forgotten), or -1. */
+   public static int takeFailedZone() {
+      int z = failedZone;
+      failedZone = -1;
+      return z;
    }
 
    public static boolean busy() {
@@ -77,6 +90,12 @@ public final class ZoneKeeper {
          }
 
          if (now - lastRequestAt < MOVE_WAIT_MS) {
+            return;
+         }
+
+         if (target >= 0 && tries >= TARGET_TRIES) {
+            failedZone = target;
+            finish("need:khu " + target + " không vào được");
             return;
          }
 

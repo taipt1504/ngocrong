@@ -171,6 +171,11 @@ final class ZoneHop {
          newBucket(now);
       }
 
+      int refused = ZoneKeeper.takeFailedZone();
+      if (refused >= 0) {
+         leftAt.put(new Integer(refused), new Long(now)); // not tried again for AVOID_MS: pick another zone
+      }
+
       GameScr g = GameScr.gI();
       if (g.zones != null && g.zones != listRef) {
          listRef = g.zones;
