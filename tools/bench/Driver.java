@@ -52,10 +52,10 @@ public class Driver {
             case "wait": Thread.sleep(Long.parseLong(s[1]) * 1000); break;
             case "shot": shot(w, s[1]); break;
             case "shotmain": shot((Window) find("TaiPT.DEV"), s[1]); break;
-            case "add": click(w, "Thêm", false); fill(s[1], s[2], s[3], s[4]); break;
+            case "add": click(w, "Thêm tài khoản", false); fill(s[1], s[2], s[3], s[4]); break;
             case "addfile": {
                 List<String> c = Files.readAllLines(new File(s[2]).toPath());
-                click(w, "Thêm", false);
+                click(w, "Thêm tài khoản", false);
                 fill(s[1], c.get(0), c.get(1), s[3]);
                 break;
             }
@@ -174,7 +174,10 @@ public class Driver {
 
     static AbstractButton button(Container c, String text) {
         for (Component k : c.getComponents()) {
-            if (k instanceof AbstractButton && text.equals(((AbstractButton) k).getText())) return (AbstractButton) k;
+            if (k instanceof AbstractButton && (text.equals(((AbstractButton) k).getText())
+                || ((AbstractButton) k).getToolTipText() != null && ((AbstractButton) k).getToolTipText().startsWith(text + " ("))) {
+                return (AbstractButton) k; // or by tooltip "Thêm tài khoản (⌘N)": the text "Thêm" is also the mod group's
+            }
             if (k instanceof Container) {
                 AbstractButton b = button((Container) k, text);
                 if (b != null) return b;
