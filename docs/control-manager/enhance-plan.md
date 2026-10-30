@@ -141,7 +141,9 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
 
 - [x] A — xem mục 6.
 - [x] Cấu trúc 13 nhóm, xoá tính năng ngoài task, chuyển dữ liệu cũ, Auto login theo nhóm (lượt 2).
-- [ ] Các thẻ "chưa làm" / "đang làm" trong mục 1; B, C, D.
+- [x] Các thẻ của mục 1 (lượt 3), trừ tiêu chí "khu ít người" của đổi khu (cần bench A/B).
+- [x] Xem nhanh sư phụ / đệ / hành trang và lịch sử nhặt (tab Tài khoản).
+- [ ] Bench A/B đổi khu; thử thật từng tính năng mới; icon boss; D (hành trang lưới M×N, UI client).
 
 ## 6. Đã làm
 
@@ -163,3 +165,49 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
   - ước số slot chứa được;
   - gợi ý `-Xmx`.
   `./gradlew runManager -Pxmx=4g`, hoặc `java -Xmx4g -jar build/libs/manager.jar build/libs/game.jar`.
+
+**Lượt 3 (2026-10-31):**
+- Auto luyện tập:
+  - `farmhpmin`, `farmhpmax`: lọc theo HP đầy của quái trong `FarmPlanner.eligible`.
+  - `gb` = 2: GoBack lưu chỗ đứng cuối trong map, về tới khu thì đi bộ tới đó (`AutoMove.moveTo`). Sau khi mất kết nối,
+    manager gửi `act move x,y`.
+- Auto map:
+  - `mapgoal` (manager): đi tới khi vào game hoặc áp nhóm; sau khi mất kết nối, Go back đi trước.
+  - `mapcs194`: mặc định bật. `mapcs193`: mặc định tắt, vì tiêu item.
+  - Travel nhận bit cho phép: đặc biệt trước thường, mỗi lần bay tốn 1 bước.
+  - `capsuleMode` cũ trong `settings.properties` được chuyển vào các nhóm một lần.
+- Danh mục item:
+  - hook `ItemCatalog` gửi template `id|type|icon|name|timed`; manager lưu ở `items.txt`;
+  - icon là PNG game đã lưu trong RMS, đọc trên luồng game và chép vào `manager/icons/`;
+  - không xin gì từ server.
+- Auto nhặt:
+  - chọn item theo tên và icon (`ItemPickerDialog`);
+  - Tàn sát nhặt đồ của mình cũng theo danh sách nhặt / không nhặt;
+  - item bỏ thì bỏ ngay.
+- Auto skill (`SkillKeeper`):
+  - Đóng băng skill: `GameScr.doPlayerSelectSkill` bỏ qua skill bị khoá khi chạm hoặc bấm phím tắt.
+  - Skill được chọn: dùng khi hồi chiêu xong. TTNL khi HP hoặc KI ≤ 50 %, Trị thương khi HP < 70 %.
+  - Mỗi giây một skill, 1,5 s sau chọn lại skill cũ.
+- Auto boss:
+  - `akb` đánh boss có tên trong danh sách ở mọi mức HP (sửa lỗi so tên chữ hoa) và khoá mục tiêu vào boss đó.
+  - `bossskill0..2`: skill dùng khi đánh boss.
+  - `bossscan` (manager): mỗi tài khoản đứng một khu; một tài khoản thấy boss thì các tài khoản khác cùng map xin vào khu đó;
+    mỗi tài khoản 15 s một lần xin.
+- Auto item (`itemuse` = "id:đệm,…"):
+  - Chỉ có item có thời hạn: mô tả nhắc "phút", "giây" hoặc "trong vòng". Hiệu ứng nhận theo icon của item.
+  - Item không chắc có icon hiệu ứng: thử một lần là dừng.
+  - Không bao giờ dùng: item đổi hoặc nâng skill đệ, bông tai, capsule 193/194, TDLT, bùa x2 đệ.
+  - Capsule kì bí và Nho dùng theo cách riêng.
+- Auto up đệ (`PetKeeper`):
+  - skill đánh giúp đệ khi đệ gọi;
+  - ăn đậu khi đệ xin (nhận ra bằng chữ "đậu" trong lời đệ; chưa thử thật);
+  - chống treo: đứng yên 4–7 phút thì bước 12 px;
+  - đổi trạng thái khi đệ đạt ngưỡng sức mạnh;
+  - tắt cờ khi bị đánh, bật lại đúng cờ đó sau N phút;
+  - bùa x2 tn,sm đệ tử (1628): 30 phút một lần;
+  - tách hợp thể.
+- Lịch sử nhặt (`PickLog`):
+  - lấy từ `Controller.ITEMMAP_MYPICK` khi server xác nhận;
+  - manager ghi `accounts/<id>/picks.csv`, xem theo giờ và gộp theo item.
+- Xem nhanh: sư phụ, đệ, hành trang (có icon), lịch sử nhặt.
+
