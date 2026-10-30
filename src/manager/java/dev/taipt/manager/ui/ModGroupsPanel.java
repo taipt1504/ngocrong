@@ -62,7 +62,18 @@ final class ModGroupsPanel extends JPanel {
 
     private final Host host;
     private final DefaultListModel<ModProfile> groupModel = new DefaultListModel<>();
-    private final JList<ModProfile> groups = new JList<>(groupModel);
+    private final JList<ModProfile> groups = new JList<ModProfile>(groupModel) {
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            super.paintComponent(g);
+            if (groupModel.isEmpty()) {
+                g.setColor(Theme.muted());
+                g.setFont(getFont());
+                g.drawString("Chưa có nhóm nào.", Theme.S3, Theme.S4 + 8);
+                g.drawString("Bấm \"Thêm\" để tạo nhóm đầu tiên.", Theme.S3, Theme.S4 + 28);
+            }
+        }
+    };
     private final FeatureCards cards = new FeatureCards(() -> setDirty(true));
     private final JCheckBox onlyManaged = new JCheckBox("Chỉ hiện tính năng đang quản lý");
     private String category = "";
@@ -86,32 +97,49 @@ final class ModGroupsPanel extends JPanel {
                 select(groups.getSelectedValue());
             }
         });
-        JButton add = new JButton("Thêm");
-        JButton rename = new JButton("Đổi tên");
-        JButton copy = new JButton("Nhân bản");
-        JButton delete = new JButton("Xoá");
-        add.setIcon(Icons.icon(Icons.ADD, 14));
-        rename.setIcon(Icons.icon(Icons.EDIT, 14));
-        copy.setIcon(Icons.icon(Icons.GROUP, 14));
-        delete.setIcon(Icons.icon(Icons.DELETE, 14));
+        groups.setFixedCellHeight(30);
+        groups.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean focus) {
+                super.getListCellRendererComponent(l, v, i, sel, focus);
+                ModProfile p = (ModProfile) v;
+                int n = 0;
+                for (Account a : host.accounts()) {
+                    if (a.profileId.equals(p.id)) n++;
+                }
+                setText(p.name + (n > 0 ? "   · " + n + " tài khoản" : ""));
+                setIcon(Icons.icon(Icons.GROUP, 14));
+                setIconTextGap(8);
+                setBorder(BorderFactory.createEmptyBorder(0, Theme.S2, 0, Theme.S2));
+                return this;
+            }
+        });
+        JButton add = Theme.tool(new JButton("Thêm", Icons.icon(Icons.ADD, 14)));
+        JButton rename = Theme.tool(new JButton("Đổi tên", Icons.icon(Icons.EDIT, 14)));
+        JButton copy = Theme.tool(new JButton("Nhân bản", Icons.icon(Icons.GROUP, 14)));
+        JButton delete = Theme.tool(new JButton("Xoá", Icons.icon(Icons.DELETE, 14)));
         add.addActionListener(e -> addGroup(null));
         copy.addActionListener(e -> {
             if (current != null) addGroup(current);
         });
         rename.addActionListener(e -> renameGroup());
         delete.addActionListener(e -> deleteGroup());
-        JPanel groupButtons = new JPanel(new GridLayout(2, 2, 4, 4));
+        JPanel groupButtons = new JPanel(new GridLayout(2, 2, Theme.S1, Theme.S1));
+        groupButtons.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S1, Theme.S2, Theme.S1));
         groupButtons.add(add);
         groupButtons.add(rename);
         groupButtons.add(copy);
         groupButtons.add(delete);
-        JPanel left = new JPanel(new BorderLayout(0, 6));
-        left.setBorder(BorderFactory.createTitledBorder("Nhóm mod"));
-        left.add(new JScrollPane(groups), BorderLayout.CENTER);
+        JScrollPane groupScroll = new JScrollPane(groups);
+        groupScroll.setBorder(Theme.lines(1, 0, 1, 0));
+        JPanel left = new JPanel(new BorderLayout());
+        left.add(head("Nhóm mod", Icons.GROUP), BorderLayout.NORTH);
+        left.add(groupScroll, BorderLayout.CENTER);
         left.add(groupButtons, BorderLayout.SOUTH);
-        left.setPreferredSize(new Dimension(220, 400));
+        left.setPreferredSize(new Dimension(230, 400));
 
-        JPanel filters = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 2));
+        // category chips (wrap to a second line when narrow), then search and "only managed"
+        JPanel filters = new JPanel(new WrapLayout(FlowLayout.LEFT, Theme.S1, Theme.S1 / 2));
         javax.swing.ButtonGroup cats = new javax.swing.ButtonGroup();
         List<String> catNames = new ArrayList<>();
         catNames.add("Tất cả");
@@ -119,6 +147,7 @@ final class ModGroupsPanel extends JPanel {
         for (String c : catNames) {
             javax.swing.JToggleButton b = new javax.swing.JToggleButton(c, Icons.icon(Icons.ofCategory(c), 14), c.equals("Tất cả"));
             b.setFocusable(false);
+            b.putClientProperty("JButton.buttonType", "roundRect");
             b.addActionListener(e -> {
                 category = c.equals("Tất cả") ? "" : c;
                 applyFilter();
@@ -126,7 +155,8 @@ final class ModGroupsPanel extends JPanel {
             cats.add(b);
             filters.add(b);
         }
-        javax.swing.JTextField search = new javax.swing.JTextField(12);
+        javax.swing.JTextField search = new javax.swing.JTextField(18);
+        Theme.search(search, "Tìm tính năng…");
         search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
             public void removeUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
@@ -134,44 +164,68 @@ final class ModGroupsPanel extends JPanel {
         });
         onlyManaged.setFocusable(false);
         onlyManaged.addActionListener(e -> applyFilter());
-        JPanel filterRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 2));
-        filterRight.add(new JLabel("Tìm"));
-        filterRight.add(search);
-        filterRight.add(onlyManaged);
-        JPanel filterBar = new JPanel(new BorderLayout());
-        filterBar.add(filters, BorderLayout.CENTER);
-        filterBar.add(filterRight, BorderLayout.SOUTH);
+        JPanel searchRow = new JPanel(new BorderLayout(Theme.S2, 0));
+        searchRow.add(search, BorderLayout.WEST);
+        searchRow.add(onlyManaged, BorderLayout.CENTER);
+        JPanel filterBar = new JPanel(new BorderLayout(0, Theme.S2));
+        filterBar.setBorder(BorderFactory.createEmptyBorder(0, Theme.S2, Theme.S2, Theme.S2));
+        filterBar.add(filters, BorderLayout.NORTH);
+        filterBar.add(searchRow, BorderLayout.SOUTH);
         javax.swing.JScrollPane cardScroll = new javax.swing.JScrollPane(cards);
         cardScroll.getVerticalScrollBar().setUnitIncrement(16);
-        cardScroll.setBorder(BorderFactory.createEmptyBorder());
-        JPanel center = new JPanel(new BorderLayout(0, 4));
-        center.setBorder(BorderFactory.createTitledBorder("Tính năng của nhóm"));
-        center.add(filterBar, BorderLayout.NORTH);
+        cardScroll.setBorder(Theme.lines(1, 0, 0, 0));
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(head("Tính năng của nhóm", Icons.SWORD), BorderLayout.NORTH);
+        top.add(filterBar, BorderLayout.CENTER);
+        filters.addComponentListener(new java.awt.event.ComponentAdapter() {
+            private int width = -1;
+
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                if (filters.getWidth() != width) { // the wrapped height depends on the width: ask for it again
+                    width = filters.getWidth();
+                    javax.swing.SwingUtilities.invokeLater(top::revalidate);
+                }
+            }
+        });
+        JPanel center = new JPanel(new BorderLayout());
+        center.add(top, BorderLayout.NORTH);
         center.add(cardScroll, BorderLayout.CENTER);
 
-        JTable memberTable = new JTable(members);
-        memberTable.setRowHeight(22);
+        EmptyTable memberTable = new EmptyTable(members, "Chưa có tài khoản.\nThêm ở tab Tài khoản.");
+        memberTable.setRowHeight(26);
         memberTable.getColumnModel().getColumn(0).setMaxWidth(30);
         JButton save = new JButton("Lưu");
         save.addActionListener(e -> save(false));
         saveApply.addActionListener(e -> save(true));
-        JPanel saveRow = new JPanel(new GridLayout(3, 1, 4, 4));
-        saveRow.add(save);
-        saveRow.add(saveApply);
-        saveRow.add(dirtyLabel);
-        JPanel right = new JPanel(new BorderLayout(0, 6));
-        right.setBorder(BorderFactory.createTitledBorder("Thành viên"));
-        right.add(new JScrollPane(memberTable), BorderLayout.CENTER);
+        saveApply.setIcon(Icons.icon(Icons.APPLY, 14, java.awt.Color.WHITE));
+        Theme.primary(saveApply);
+        dirtyLabel.setBorder(BorderFactory.createEmptyBorder(0, Theme.S1, 0, 0));
+        JPanel saveButtons = new JPanel(new BorderLayout(Theme.S2, 0));
+        saveButtons.add(save, BorderLayout.WEST);
+        saveButtons.add(saveApply, BorderLayout.CENTER);
+        JPanel saveRow = new JPanel(new BorderLayout(0, Theme.S1));
+        saveRow.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S2, Theme.S2));
+        saveRow.add(dirtyLabel, BorderLayout.NORTH);
+        saveRow.add(saveButtons, BorderLayout.CENTER);
+        JScrollPane memberScroll = new JScrollPane(memberTable);
+        memberScroll.setBorder(Theme.lines(1, 0, 1, 0));
+        JPanel right = new JPanel(new BorderLayout());
+        right.add(head("Thành viên", Icons.USER), BorderLayout.NORTH);
+        right.add(memberScroll, BorderLayout.CENTER);
         right.add(saveRow, BorderLayout.SOUTH);
-        right.setPreferredSize(new Dimension(280, 400));
+        right.setPreferredSize(new Dimension(300, 400));
 
         JSplitPane inner = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, center, right);
         inner.setResizeWeight(1);
+        inner.setBorder(null);
         JSplitPane outer = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, inner);
+        outer.setBorder(null);
         add(outer, BorderLayout.CENTER);
-        JLabel hint = new JLabel("  Mod được áp một lần khi tài khoản vào game và khi bấm \"Lưu và áp dụng\". "
+        JLabel hint = Theme.note("Mod được áp một lần khi tài khoản vào game và khi bấm \"Lưu và áp dụng\". "
             + "Item buff: dùng lại sau khi hết hiệu lực + đệm + ngẫu nhiên 0–3 s.");
-        hint.setForeground(Color.GRAY);
+        hint.setBorder(BorderFactory.createCompoundBorder(Theme.lines(1, 0, 0, 0),
+            BorderFactory.createEmptyBorder(Theme.S1, Theme.S3, Theme.S1, Theme.S3)));
         add(hint, BorderLayout.SOUTH);
         ManagerStore.Draft draft = host.loadDraft();
         reload(draft != null ? draft.profileId : null);
@@ -217,6 +271,7 @@ final class ModGroupsPanel extends JPanel {
     /** Account states changed: refresh the member list's "trong game" column and the apply button. */
     void refreshMembers() {
         members.fireTableDataChanged();
+        groups.repaint(); // member counts
         updateButtons();
     }
 
@@ -350,8 +405,8 @@ final class ModGroupsPanel extends JPanel {
         } else if (!d) {
             host.clearDraft();
         }
-        dirtyLabel.setText(d ? "Có thay đổi chưa lưu" : " ");
-        dirtyLabel.setForeground(new Color(170, 110, 0));
+        dirtyLabel.setText(d ? "● Có thay đổi chưa lưu" : " ");
+        dirtyLabel.setForeground(Theme.waitColor());
         updateButtons();
     }
 
@@ -401,6 +456,18 @@ final class ModGroupsPanel extends JPanel {
             setDirty(true);
             fireTableRowsUpdated(r, r);
         }
+    }
+
+    /** The theme changed: rebuild the cards, which keep their colors. */
+    void restyle() {
+        applyFilter();
+        groups.repaint();
+    }
+
+    private static JLabel head(String text, String icon) {
+        JLabel l = Theme.header(text, icon);
+        l.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S2, 0));
+        return l;
     }
 
     private void applyFilter() {

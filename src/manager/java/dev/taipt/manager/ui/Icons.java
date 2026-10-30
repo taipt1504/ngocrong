@@ -44,7 +44,6 @@ final class Icons {
     static final String EXPORT = "export";
     static final String IMPORT = "import";
 
-    static final Color INK = new Color(0x3A, 0x45, 0x5C);
     static final Color ACCENT = new Color(0xE8, 0x7A, 0x1E);
     static final Color GOOD = new Color(0x2E, 0x9E, 0x5B);
     static final Color BAD = new Color(0xD0, 0x3B, 0x3B);
@@ -92,7 +91,7 @@ final class Icons {
             case SETTINGS:
                 return BLUE;
             default:
-                return INK;
+                return null; // text color of the current theme, read when painted
         }
     }
 
@@ -124,7 +123,7 @@ final class Icons {
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.translate(x, y);
             g.scale(size / 16.0, size / 16.0);
-            Color col = c != null && !c.isEnabled() ? new Color(0xB0, 0xB4, 0xBC) : color;
+            Color col = c != null && !c.isEnabled() ? Theme.muted() : color != null ? color : Theme.ink();
             g.setColor(col);
             g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             draw(g, col);

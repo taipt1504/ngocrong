@@ -92,7 +92,7 @@ final class AccountDialog extends JDialog {
         }
         char echo = password.getEchoChar();
         showPassword.addActionListener(e -> password.setEchoChar(showPassword.isSelected() ? (char) 0 : echo));
-        error.setForeground(new Color(200, 40, 40));
+        error.setForeground(Theme.err());
 
         if (editing != null) {
             label.setText(editing.label);
@@ -122,7 +122,7 @@ final class AccountDialog extends JDialog {
         y = row(form, y, "Ghi chú", note);
         y = row(form, y, "", autoLogin);
         JLabel hint = new JLabel("<html>Mật khẩu lưu trên máy này, quyền chỉ chủ máy đọc được, ngoài thư mục dự án.</html>");
-        hint.setForeground(Color.GRAY);
+        hint.setForeground(Theme.muted());
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.gridy = y++;

@@ -6,6 +6,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
@@ -64,10 +65,6 @@ import dev.taipt.manager.store.ManagerStore;
 
 /** The Control Manager window: account table, slot list, log. Swing thread only. */
 public final class ManagerWindow extends JFrame {
-    private static final Color OK = new Color(0, 140, 80);
-    private static final Color BUSY = new Color(0, 100, 200);
-    private static final Color WAIT = new Color(170, 110, 0);
-    private static final Color ERR = new Color(200, 40, 40);
     private static final int MAX_LOG_LINES = 500;
 
     private final ManagerStore store;
@@ -84,7 +81,7 @@ public final class ManagerWindow extends JFrame {
     private List<SlotInfo> slotInfos = Collections.emptyList();
 
     private final AccountModel model = new AccountModel();
-    private final JTable table = new JTable(model);
+    private final EmptyTable table = new EmptyTable(model, "Chưa có tài khoản nào.\nBấm \"Thêm\" (" + shortcutName("N") + ") hoặc nhập cấu hình đã xuất (nút cạnh Cài đặt).");
     private final TableRowSorter<AccountModel> sorter = new TableRowSorter<>(model);
     private final SlotModel slotModel = new SlotModel();
     private final JTextArea log = new JTextArea();
@@ -131,12 +128,16 @@ public final class ManagerWindow extends JFrame {
     }
 
     private void buildUi() {
-        JButton add = new JButton("Thêm tài khoản");
-        JButton edit = new JButton("Sửa");
-        JButton delete = new JButton("Xoá");
-        JButton login = new JButton("Đăng nhập");
-        JButton logout = new JButton("Thoát");
-        JButton settingsButton = new JButton("Cài đặt");
+        JButton add = Theme.tool(new JButton("Thêm", Icons.icon(Icons.ADD, 16)));
+        JButton edit = Theme.tool(new JButton("Sửa", Icons.icon(Icons.EDIT, 16)));
+        JButton delete = Theme.tool(new JButton("Xoá", Icons.icon(Icons.DELETE, 16)));
+        JButton login = Theme.tool(new JButton("Đăng nhập", Icons.icon(Icons.LOGIN, 16)));
+        JButton logout = Theme.tool(new JButton("Thoát", Icons.icon(Icons.LOGOUT, 16)));
+        JButton settingsButton = Theme.tool(new JButton(Icons.icon(Icons.SETTINGS, 16)));
+        settingsButton.setToolTipText("Cài đặt");
+        add.setToolTipText("Thêm tài khoản (" + shortcutName("N") + ")");
+        edit.setToolTipText("Sửa tài khoản đang chọn (Enter hoặc nháy đúp)");
+        delete.setToolTipText("Xoá tài khoản đang chọn (Delete)");
         add.addActionListener(e -> addAccount());
         edit.addActionListener(e -> withSelected(this::editAccount));
         delete.addActionListener(e -> withSelected(this::deleteAccount));
@@ -146,77 +147,99 @@ public final class ManagerWindow extends JFrame {
         stopButton.addActionListener(e -> loginAll.stop());
         logoutChecked.addActionListener(e -> logoutCheckedAccounts());
         settingsButton.addActionListener(e -> editSettings());
-        add.setIcon(Icons.icon(Icons.ADD, 16));
-        edit.setIcon(Icons.icon(Icons.EDIT, 16));
-        delete.setIcon(Icons.icon(Icons.DELETE, 16));
-        login.setIcon(Icons.icon(Icons.LOGIN, 16));
-        logout.setIcon(Icons.icon(Icons.LOGOUT, 16));
-        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16));
+        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16, java.awt.Color.WHITE));
+        Theme.primary(loginAllButton);
         stopButton.setIcon(Icons.icon(Icons.STOP, 16));
         logoutChecked.setIcon(Icons.icon(Icons.LOGOUT, 16));
-        settingsButton.setIcon(Icons.icon(Icons.SETTINGS, 16));
-        JButton exportButton = new JButton("Xuất cấu hình…", Icons.icon(Icons.EXPORT, 16));
-        JButton importButton = new JButton("Nhập cấu hình…", Icons.icon(Icons.IMPORT, 16));
-        exportButton.addActionListener(e -> exportConfig());
-        importButton.addActionListener(e -> importConfig());
+        Theme.tool(stopButton);
+        Theme.tool(logoutChecked);
+        JButton assignGroup = Theme.tool(new JButton("Gán nhóm…", Icons.icon(Icons.GROUP, 16)));
+        JButton applyMods = Theme.tool(new JButton("Áp dụng mod", Icons.icon(Icons.APPLY, 16)));
+        assignGroup.addActionListener(e -> assignGroup());
+        applyMods.addActionListener(e -> applyModsToChosen());
+        JButton gotoMap = Theme.tool(new JButton("Đi tới map…", Icons.icon(Icons.MAP, 16)));
+        gotoMap.addActionListener(e -> gotoMapChosen());
+        JButton actions = Theme.tool(new JButton("Thao tác ▾"));
+        actions.addActionListener(e -> actionsMenu(actions));
+        JButton data = Theme.tool(new JButton(Icons.icon(Icons.EXPORT, 16)));
+        data.setToolTipText("Xuất / nhập cấu hình");
+        data.addActionListener(e -> {
+            JPopupMenu m = new JPopupMenu();
+            JMenuItem export = new JMenuItem("Xuất cấu hình…", Icons.icon(Icons.EXPORT, 16));
+            JMenuItem imp = new JMenuItem("Nhập cấu hình…", Icons.icon(Icons.IMPORT, 16));
+            export.addActionListener(ev -> exportConfig());
+            imp.addActionListener(ev -> importConfig());
+            m.add(export);
+            m.add(imp);
+            m.show(data, 0, data.getHeight());
+        });
+        javax.swing.JToggleButton darkButton = Theme.tool(new javax.swing.JToggleButton(Theme.dark() ? "☀" : "☾", Theme.dark()));
+        darkButton.setToolTipText("Đổi giao diện sáng / tối");
+        darkButton.setFont(darkButton.getFont().deriveFont(16f));
+        darkButton.addActionListener(e -> {
+            Theme.setDark(darkButton.isSelected());
+            darkButton.setText(darkButton.isSelected() ? "☀" : "☾");
+            if (groupsPanel != null) groupsPanel.restyle();
+        });
 
-        JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
+        // one row of tools, grouped: account | session | queue | mods and travel | data, settings, theme
+        JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 2, Theme.S1));
         bar.add(add);
         bar.add(edit);
         bar.add(delete);
-        bar.add(Box.createHorizontalStrut(12));
+        bar.add(separator());
         bar.add(login);
         bar.add(logout);
-        bar.add(Box.createHorizontalStrut(12));
+        bar.add(separator());
         bar.add(loginAllButton);
         bar.add(stopButton);
         bar.add(logoutChecked);
-        bar.add(Box.createHorizontalStrut(12));
-        JButton assignGroup = new JButton("Gán nhóm mod…");
-        JButton applyMods = new JButton("Áp dụng mod");
-        assignGroup.setIcon(Icons.icon(Icons.GROUP, 16));
-        applyMods.setIcon(Icons.icon(Icons.APPLY, 16));
-        assignGroup.addActionListener(e -> assignGroup());
-        applyMods.addActionListener(e -> applyModsToChosen());
+        bar.add(separator());
         bar.add(assignGroup);
         bar.add(applyMods);
-        JButton gotoMap = new JButton("Đi tới map…", Icons.icon(Icons.MAP, 16));
-        gotoMap.addActionListener(e -> gotoMapChosen());
         bar.add(gotoMap);
-        JButton actions = new JButton("Thao tác…");
-        actions.addActionListener(e -> actionsMenu(actions));
         bar.add(actions);
+        bar.add(separator());
+        bar.add(data);
+        bar.add(settingsButton);
+        bar.add(darkButton);
+        JPanel tools = bar; // one wrapping row: WrapLayout grows it to a second line when the window is narrow
+        tools.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S2, 0, Theme.S2));
+
+        Theme.search(search, "Tìm tài khoản, server, nhóm… (" + shortcutName("F") + ")");
         search.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { filter(); }
             public void removeUpdate(DocumentEvent e) { filter(); }
             public void changedUpdate(DocumentEvent e) { filter(); }
         });
-
-        JPanel top = new JPanel(new BorderLayout());
-        top.setBorder(BorderFactory.createEmptyBorder(6, 10, 0, 6));
-        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        tools.add(new JLabel("Tìm", Icons.icon(Icons.SEARCH, 14), JLabel.LEFT));
-        tools.add(search);
-        tools.add(exportButton);
-        tools.add(importButton);
-        tools.add(settingsButton);
-        top.add(tools, BorderLayout.EAST);
-        progressPanel.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
+        progressPanel.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S3, Theme.S1, Theme.S3));
         progressPanel.add(progressText, BorderLayout.WEST);
         progressPanel.add(progress, BorderLayout.CENTER);
 
         JPanel north = new JPanel();
         north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
-        for (JComponent c : new JComponent[] {top, bar, progressPanel}) {
+        tools.addComponentListener(new java.awt.event.ComponentAdapter() {
+            private int width = -1;
+
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                if (tools.getWidth() != width) { // the wrapped height depends on the width: ask for it again
+                    width = tools.getWidth();
+                    SwingUtilities.invokeLater(north::revalidate);
+                }
+            }
+        });
+        JComponent rule = new javax.swing.JSeparator();
+        for (JComponent c : new JComponent[] {tools, rule, progressPanel}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             north.add(c);
         }
 
         table.setRowSorter(sorter);
-        table.setRowHeight(26);
+        table.setRowHeight(30);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDefaultRenderer(Object.class, new StatusRenderer());
-        int[] widths = {30, 130, 110, 90, 60, 80, 110, 110, 110, 220};
+        int[] widths = {30, 130, 110, 90, 80, 70, 110, 180, 120, 220};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -239,36 +262,89 @@ public final class ManagerWindow extends JFrame {
                 popup(e);
             }
         });
+        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_ENTER, 0, () -> withSelected(this::editAccount));
+        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_DELETE, 0, () -> withSelected(this::deleteAccount));
+        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_BACK_SPACE, 0, () -> withSelected(this::deleteAccount));
+        int menu = java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
+        key(getRootPane(), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_F, menu, search::requestFocusInWindow);
+        key(getRootPane(), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_N, menu, this::addAccount);
 
-        JTable slotTable = new JTable(slotModel);
-        slotTable.setRowHeight(22);
+        JPanel tableHead = new JPanel(new BorderLayout(Theme.S2, 0));
+        tableHead.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S3, Theme.S1, Theme.S2));
+        tableHead.add(Theme.header("Tài khoản", Icons.USER), BorderLayout.WEST);
+        search.setColumns(26);
+        tableHead.add(search, BorderLayout.EAST);
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(Theme.lines(1, 0, 0, 0));
+        JPanel left = new JPanel(new BorderLayout());
+        left.add(tableHead, BorderLayout.NORTH);
+        left.add(tableScroll, BorderLayout.CENTER);
+
+        JTable slotTable = new EmptyTable(slotModel, "Chưa có slot nào");
+        slotTable.setRowHeight(26);
         slotTable.setDefaultRenderer(Object.class, new SlotRenderer());
         slotTable.getColumnModel().getColumn(0).setMaxWidth(40);
         log.setEditable(false);
         log.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
         log.setLineWrap(true);
-        JPanel right = new JPanel(new BorderLayout());
-        JScrollPane slotScroll = new JScrollPane(slotTable);
-        slotScroll.setBorder(section("Slot emulator", Icons.SLOT));
-        slotScroll.setPreferredSize(new Dimension(320, 290));
-        JScrollPane logScroll = new JScrollPane(log);
-        logScroll.setBorder(section("Nhật ký", Icons.LOG));
-        right.add(slotScroll, BorderLayout.NORTH);
-        right.add(logScroll, BorderLayout.CENTER);
+        log.setMargin(new java.awt.Insets(Theme.S1, Theme.S2, Theme.S1, Theme.S2));
+        JSplitPane right = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+            titled("Slot emulator", Icons.SLOT, new JScrollPane(slotTable)),
+            titled("Nhật ký", Icons.LOG, new JScrollPane(log)));
+        right.setResizeWeight(0.4);
+        right.setBorder(null);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(table), right);
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
         split.setResizeWeight(1);
+        split.setBorder(null);
         JPanel accountsTab = new JPanel(new BorderLayout());
         accountsTab.add(north, BorderLayout.NORTH);
         accountsTab.add(split, BorderLayout.CENTER);
         groupsPanel = new ModGroupsPanel(new GroupsHost());
         JTabbedPane tabs = new JTabbedPane();
+        tabs.putClientProperty("JTabbedPane.tabType", "underlined");
+        tabs.putClientProperty("JTabbedPane.tabAreaAlignment", "leading");
         tabs.addTab("Tài khoản", Icons.icon(Icons.USER, 16), accountsTab);
         tabs.addTab("Nhóm mod", Icons.icon(Icons.GROUP, 16), groupsPanel);
+        tabs.setSelectedIndex("groups".equals(Theme.recall("tab", "")) ? 1 : 0);
+        tabs.addChangeListener(e -> Theme.remember("tab", tabs.getSelectedIndex() == 1 ? "groups" : "accounts"));
         getContentPane().add(new Banner(header), BorderLayout.NORTH);
         getContentPane().add(tabs, BorderLayout.CENTER);
-        setSize(1240, 680);
-        split.setDividerLocation(880);
+        setSize(1320, 780);
+        split.setDividerLocation(900);
+        right.setDividerLocation(260);
+    }
+
+    /** A list or table under a section title, in place of a titled border. */
+    private static JComponent titled(String title, String icon, JScrollPane body) {
+        JPanel p = new JPanel(new BorderLayout());
+        JLabel head = Theme.header(title, icon);
+        head.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S1, 0));
+        body.setBorder(Theme.lines(1, 0, 0, 0));
+        p.add(head, BorderLayout.NORTH);
+        p.add(body, BorderLayout.CENTER);
+        return p;
+    }
+
+    private static JComponent separator() {
+        javax.swing.JSeparator s = new javax.swing.JSeparator(javax.swing.SwingConstants.VERTICAL);
+        s.setPreferredSize(new Dimension(Theme.S3, 22));
+        return s;
+    }
+
+    private static void key(JComponent c, int when, int code, int mods, Runnable action) {
+        String name = "key-" + code + "-" + mods;
+        c.getInputMap(when).put(javax.swing.KeyStroke.getKeyStroke(code, mods), name);
+        c.getActionMap().put(name, new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    private static String shortcutName(String key) {
+        return (System.getProperty("os.name", "").toLowerCase().contains("mac") ? "⌘" : "Ctrl+") + key;
     }
 
     // ---- actions ------------------------------------------------------------------------------------------------
@@ -410,14 +486,14 @@ public final class ManagerWindow extends JFrame {
         if (sharedIp > settings.ipWarnLimit) {
             JLabel warn = new JLabel("<html><b>" + sharedIp + " tài khoản sẽ dùng chung IP máy</b> (ngưỡng cảnh báo: "
                 + settings.ipWarnLimit + "). Server chính thức có giới hạn tài khoản theo IP nhưng không công bố con số.</html>");
-            warn.setForeground(WAIT);
+            warn.setForeground(Theme.waitColor());
             warn.setAlignmentX(Component.LEFT_ALIGNMENT);
             warn.setPreferredSize(new Dimension(420, 50));
             p.add(Box.createVerticalStrut(8));
             p.add(warn);
         }
         JLabel note = new JLabel("<html>Đăng nhập lần lượt từng tài khoản. Tài khoản lỗi không được thử lại tự động.</html>");
-        note.setForeground(Color.GRAY);
+        note.setForeground(Theme.muted());
         note.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(Box.createVerticalStrut(8));
         p.add(note);
@@ -448,7 +524,7 @@ public final class ManagerWindow extends JFrame {
         JCheckBox withPasswords = new JCheckBox("Kèm mật khẩu tài khoản và proxy", true);
         JLabel warn = new JLabel("<html>File chứa mật khẩu ở dạng chữ thường nếu tích ô trên. Không gửi file cho người"
             + " khác, không đưa lên mạng.<br>Bỏ tích thì nhập ở máy khác phải gõ lại mật khẩu.</html>");
-        warn.setForeground(WAIT);
+        warn.setForeground(Theme.waitColor());
         JPanel p = new JPanel(new BorderLayout(0, 8));
         p.add(withPasswords, BorderLayout.NORTH);
         p.add(warn, BorderLayout.CENTER);
@@ -874,28 +950,28 @@ public final class ManagerWindow extends JFrame {
         AccountSession s = session(a);
         if (loginAll.queued().contains(a.id) && !s.state.busy()) {
             int n = new ArrayList<>(loginAll.queued()).indexOf(a.id) + 1;
-            return new Object[] {"Đang chờ", WAIT, "thứ " + n + " trong hàng đợi"};
+            return new Object[] {"Đang chờ", Theme.waitColor(), "thứ " + n + " trong hàng đợi"};
         }
         String detail = "";
-        Color c = Color.GRAY;
+        Color c = Theme.muted();
         switch (s.state) {
             case IN_GAME:
-                c = OK;
+                c = Theme.ok();
                 detail = s.charName + (s.map.isEmpty() ? "" : " · " + s.map) + farmText(s.slotId);
                 break;
             case FAILED:
             case DISCONNECTED:
-                c = ERR;
+                c = Theme.err();
                 detail = s.error;
                 break;
             case WAITING:
-                c = WAIT;
+                c = Theme.waitColor();
                 detail = s.error;
                 break;
             case LOADING:
             case READY:
             case LOGGING_IN:
-                c = BUSY;
+                c = Theme.busy();
                 break;
             default:
                 break;
@@ -913,8 +989,8 @@ public final class ManagerWindow extends JFrame {
     /** Mod column: label, color, (unused), tooltip with the details. */
     private static Object[] modStatus(AccountSession s) {
         ModStatus m = s.mod;
-        Color c = m.state == ModStatus.State.OK ? OK : m.state == ModStatus.State.NEED ? WAIT
-            : m.state == ModStatus.State.CHANGED ? ERR : m.state == ModStatus.State.SELF_OFF ? BUSY : Color.GRAY;
+        Color c = m.state == ModStatus.State.OK ? Theme.ok() : m.state == ModStatus.State.NEED ? Theme.waitColor()
+            : m.state == ModStatus.State.CHANGED ? Theme.err() : m.state == ModStatus.State.SELF_OFF ? Theme.busy() : Theme.muted();
         return new Object[] {m.state.label, c, "", String.join("\n", m.details)};
     }
 
@@ -973,20 +1049,6 @@ public final class ManagerWindow extends JFrame {
         }
     }
 
-    /** Titled border with a small icon in front of the title. */
-    private static javax.swing.border.Border section(String title, String icon) {
-        javax.swing.border.TitledBorder b = BorderFactory.createTitledBorder("    " + title);
-        b.setTitleFont(b.getTitleFont() != null ? b.getTitleFont().deriveFont(Font.BOLD) : new Font(Font.DIALOG, Font.BOLD, 12));
-        javax.swing.Icon ic = Icons.icon(icon, 13);
-        return new javax.swing.border.CompoundBorder(b, BorderFactory.createEmptyBorder()) {
-            @Override
-            public void paintBorder(Component c, java.awt.Graphics g, int x, int y, int w, int h) {
-                super.paintBorder(c, g, x, y, w, h);
-                ic.paintIcon(c, g, x + 10, y + 1);
-            }
-        };
-    }
-
     /** A filled dot in the status color, in front of status texts. */
     private static javax.swing.Icon dot(Color col) {
         return new javax.swing.Icon() {
@@ -1004,17 +1066,47 @@ public final class ManagerWindow extends JFrame {
         };
     }
 
+    /** Status and mod columns as colored chips (dot + text on a tinted pill); other cells as plain text. */
     private static final class StatusRenderer extends DefaultTableCellRenderer {
+        private Color chip;
+
         @Override
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focus, int r, int c) {
             Object[] st = v instanceof Object[] ? (Object[]) v : null;
             super.getTableCellRendererComponent(t, st != null ? st[0] : v, sel, focus, r, c);
-            setIcon(st != null && st[1] instanceof Color && st.length == 3 ? dot((Color) st[1]) : null);
-            setForeground(st != null && !sel ? (Color) st[1] : sel ? t.getSelectionForeground() : t.getForeground());
-            setFont(st != null ? getFont().deriveFont(Font.BOLD) : getFont());
+            chip = st != null && st[1] instanceof Color && !String.valueOf(st[0]).isEmpty() ? (Color) st[1] : null;
+            setIcon(chip != null ? dot(chip) : null);
+            setIconTextGap(6);
+            setForeground(chip != null && !sel ? chip : sel ? t.getSelectionForeground() : t.getForeground());
+            setFont(chip != null ? t.getFont().deriveFont(Font.BOLD) : t.getFont());
+            setBorder(BorderFactory.createEmptyBorder(0, chip != null ? 10 : 6, 0, 6));
             String tip = st != null && st.length > 3 ? (String) st[3] : !(v instanceof Object[]) && v != null ? v.toString() : null;
             setToolTipText(tip == null || tip.isEmpty() ? null : tip);
             return this;
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g0) {
+            if (chip == null) {
+                super.paintComponent(g0);
+                return;
+            }
+            java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            if (isOpaque()) {
+                g.setColor(getBackground());
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+            java.awt.FontMetrics fm = g.getFontMetrics(getFont());
+            int w = Math.min(getWidth() - 6, 10 + 6 + fm.stringWidth(getText()) + 14);
+            int h = getHeight() - 8;
+            g.setColor(Theme.tint(chip));
+            g.fillRoundRect(3, 4, w, h, h, h);
+            g.dispose();
+            boolean opaque = isOpaque();
+            setOpaque(false); // the background is painted above, under the pill
+            super.paintComponent(g0);
+            setOpaque(opaque);
         }
     }
 
@@ -1067,8 +1159,8 @@ public final class ManagerWindow extends JFrame {
             String s = String.valueOf(v);
             Color col = t.getForeground();
             if (c == 1) {
-                col = s.equals("trống") ? Color.GRAY : s.equals("trong game") ? OK
-                    : s.startsWith("lỗi") || s.contains("mất kết nối") ? ERR : BUSY;
+                col = s.equals("trống") ? Theme.muted() : s.equals("trong game") ? Theme.ok()
+                    : s.startsWith("lỗi") || s.contains("mất kết nối") ? Theme.err() : Theme.busy();
             }
             setForeground(sel ? t.getSelectionForeground() : col);
             setIcon(c == 1 ? dot(col) : null);

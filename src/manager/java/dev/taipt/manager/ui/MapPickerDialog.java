@@ -108,7 +108,7 @@ final class MapPickerDialog extends JDialog {
         cap.add(capsule);
         bottom.add(cap);
         JLabel note = new JLabel(hint);
-        note.setForeground(java.awt.Color.GRAY);
+        note.setForeground(Theme.muted());
         bottom.add(note);
 
         JButton cancel = new JButton("Huỷ");

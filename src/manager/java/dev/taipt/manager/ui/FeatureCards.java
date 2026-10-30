@@ -50,12 +50,6 @@ import dev.taipt.manager.store.MobNames;
  * Swing thread only.
  */
 final class FeatureCards extends JPanel implements Scrollable {
-    private static final Color CARD = new Color(250, 250, 252);
-    private static final Color CARD_ON = new Color(236, 244, 255);
-    private static final Color LINE = new Color(214, 218, 226);
-    private static final Color MUTED = new Color(110, 115, 125);
-    private static final Color ITEM = new Color(150, 95, 0);
-    private static final Color SPEND = new Color(190, 40, 40);
 
     private Map<String, String> values = new LinkedHashMap<>();
     private final Runnable onChange;
@@ -68,7 +62,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     FeatureCards(Runnable onChange) {
         this.onChange = onChange;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+        setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S2, Theme.S2));
     }
 
     /** Shows a group's values (the map is edited in place). editable is false when no group is selected. */
@@ -93,12 +87,12 @@ final class FeatureCards extends JPanel implements Scrollable {
             if (onlyManaged && !managed(c)) continue;
             if (!query.isEmpty() && !matches(c)) continue;
             add(card(c));
-            add(Box.createVerticalStrut(8));
+            add(Box.createVerticalStrut(Theme.S1 + 2));
             shown++;
         }
         if (shown == 0) {
             JLabel none = new JLabel("Không có tính năng nào khớp bộ lọc.");
-            none.setForeground(MUTED);
+            none.setForeground(Theme.muted());
             add(none);
         }
         add(Box.createVerticalGlue());
@@ -121,31 +115,43 @@ final class FeatureCards extends JPanel implements Scrollable {
 
     private JComponent card(ModCatalog.Component c) {
         boolean on = managed(c);
-        JPanel card = new JPanel(new BorderLayout(0, 4));
-        card.setBackground(on ? CARD_ON : CARD);
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(on ? new Color(150, 185, 235) : LINE),
-            BorderFactory.createEmptyBorder(6, 8, 8, 10)));
+        JPanel card = new JPanel(new BorderLayout(0, 0)) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g0) {
+                java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(on ? Theme.cardOn() : Theme.card());
+                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g.setColor(on ? Theme.lineOn() : Theme.line());
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g.dispose();
+            }
+        };
+        card.setOpaque(false);
+        card.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S2, Theme.S1, Theme.S3));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel head = new JPanel(new BorderLayout());
+        // one line: [chevron] [Quản lý] [icon title] [badges] ............ [Bật | n/m bật]
+        JPanel head = new JPanel(new GridBagLayout());
         head.setOpaque(false);
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        left.setOpaque(false);
         boolean open = expanded.getOrDefault(c.id, on);
+        Runnable flip = () -> {
+            expanded.put(c.id, !open);
+            rebuild();
+        };
         JButton toggle = new JButton(open ? "▾" : "▸");
         toggle.setBorderPainted(false);
         toggle.setContentAreaFilled(false);
         toggle.setFocusable(false);
         toggle.setMargin(new Insets(0, 0, 0, 0));
+        toggle.setPreferredSize(new Dimension(20, 24));
         toggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         toggle.setToolTipText(open ? "Thu gọn" : "Mở rộng");
-        toggle.addActionListener(e -> {
-            expanded.put(c.id, !open);
-            rebuild();
-        });
+        toggle.addActionListener(e -> flip.run());
         JCheckBox manage = new JCheckBox("Quản lý", on);
         manage.setOpaque(false);
         manage.setEnabled(editable);
+        manage.setFont(manage.getFont().deriveFont(11.5f));
         manage.setToolTipText("Không tích: nhóm không đụng tới tính năng này, để nguyên như trong game");
         manage.addActionListener(e -> {
             setManaged(c, manage.isSelected());
@@ -155,29 +161,47 @@ final class FeatureCards extends JPanel implements Scrollable {
         JLabel title = new JLabel(c.title, Icons.icon(Icons.ofCategory(c.category), 16), JLabel.LEFT);
         title.setIconTextGap(6);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 13f));
-        left.add(toggle);
-        left.add(manage);
-        left.add(title);
-        for (JLabel badge : badges(c)) left.add(badge);
-        head.add(left, BorderLayout.WEST);
-
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        right.setOpaque(false);
+        title.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        title.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                flip.run();
+            }
+        });
+        JPanel badgeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S1, 0));
+        badgeRow.setOpaque(false);
+        for (JLabel badge : badges(c)) badgeRow.add(badge);
+        JComponent right;
         if (c.mainKey != null) {
             JCheckBox main = new JCheckBox("Bật", "1".equals(values.get(c.mainKey)));
             main.setOpaque(false);
             main.setEnabled(editable && on);
+            main.setFont(main.getFont().deriveFont(Font.BOLD));
             main.addActionListener(e -> set(c.mainKey, main.isSelected() ? "1" : "0"));
-            right.add(main);
+            right = main;
         } else {
-            right.add(muted(summary(c)));
+            right = muted(summary(c));
         }
-        head.add(right, BorderLayout.EAST);
+        GridBagConstraints hg = new GridBagConstraints();
+        hg.anchor = GridBagConstraints.CENTER;
+        hg.gridy = 0;
+        hg.insets = new Insets(0, 0, 0, Theme.S2);
+        head.add(toggle, hg);
+        head.add(manage, hg);
+        head.add(title, hg);
+        head.add(badgeRow, hg);
+        hg.weightx = 1;
+        head.add(Box.createHorizontalGlue(), hg);
+        hg.weightx = 0;
+        hg.insets = new Insets(0, 0, 0, 0);
+        head.add(right, hg);
         card.add(head, BorderLayout.NORTH);
 
         if (open) {
             JPanel body = new JPanel(new GridBagLayout());
             body.setOpaque(false);
+            body.setBorder(BorderFactory.createCompoundBorder(Theme.lines(1, 0, 0, 0),
+                BorderFactory.createEmptyBorder(Theme.S1, 0, Theme.S2, 0)));
             int y = 0;
             if (!c.description.isEmpty()) {
                 GridBagConstraints g = cell(0, y++);
@@ -243,7 +267,7 @@ final class FeatureCards extends JPanel implements Scrollable {
                 JTextField tf = new JTextField(v, 22);
                 Runnable commit = () -> {
                     String err = f.check(tf.getText().trim());
-                    tf.setBorder(err == null ? new JTextField().getBorder() : BorderFactory.createLineBorder(SPEND));
+                    tf.setBorder(err == null ? new JTextField().getBorder() : BorderFactory.createLineBorder(Theme.err()));
                     tf.setToolTipText(err);
                     if (err == null && !tf.getText().trim().equals(values.getOrDefault(f.key, ""))) set(f.key, tf.getText().trim());
                 };
@@ -461,32 +485,42 @@ final class FeatureCards extends JPanel implements Scrollable {
             outside |= v != null && f.check(v) == null && f.outsideMechanics(v);
         }
         List<JLabel> out = new ArrayList<>();
-        if (item) out.add(badge("tiêu item", ITEM));
-        if (spend) out.add(badge("tiêu tài nguyên", SPEND));
-        if (outside) out.add(badge("ngoài cơ chế game", SPEND));
+        if (item) out.add(badge("tiêu item", Theme.waitColor()));
+        if (spend) out.add(badge("tiêu tài nguyên", Theme.err()));
+        if (outside) out.add(badge("ngoài cơ chế game", Theme.err()));
         return out;
     }
 
     private JComponent badgeFor(ModCatalog.Feature f) {
         String v = values.get(f.key);
-        if (v != null && f.check(v) == null && f.outsideMechanics(v)) return badge("ngoài cơ chế", SPEND);
-        if (f.tier == ModCatalog.Tier.SPENDS) return badge(f.tier.badge, SPEND);
+        if (v != null && f.check(v) == null && f.outsideMechanics(v)) return badge("ngoài cơ chế", Theme.err());
+        if (f.tier == ModCatalog.Tier.SPENDS) return badge(f.tier.badge, Theme.err());
         if (f.tier == ModCatalog.Tier.CONSUMES && f.timed) return new JLabel("");
         return new JLabel("");
     }
 
+    /** A small rounded tag: tinted fill, colored text. */
     private static JLabel badge(String text, Color c) {
-        JLabel l = new JLabel(text);
+        JLabel l = new JLabel(text) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g0) {
+                java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(Theme.tint(c));
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+                g.dispose();
+                super.paintComponent(g0);
+            }
+        };
         l.setForeground(c);
-        l.setFont(l.getFont().deriveFont(Font.PLAIN, 11f));
-        l.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(c),
-            BorderFactory.createEmptyBorder(0, 4, 0, 4)));
+        l.setFont(l.getFont().deriveFont(Font.BOLD, 10.5f));
+        l.setBorder(BorderFactory.createEmptyBorder(1, 7, 1, 7));
         return l;
     }
 
     private static JLabel muted(String text) {
         JLabel l = new JLabel(text);
-        l.setForeground(MUTED);
+        l.setForeground(Theme.muted());
         l.setFont(l.getFont().deriveFont(11.5f));
         return l;
     }
@@ -515,7 +549,7 @@ final class FeatureCards extends JPanel implements Scrollable {
         g.gridx = x;
         g.gridy = y;
         g.anchor = GridBagConstraints.WEST;
-        g.insets = new Insets(3, x == 0 ? 26 : 10, 3, 0);
+        g.insets = new Insets(3, x == 0 ? 28 : 10, 3, 0);
         if (x == 2) g.weightx = 1;
         return g;
     }

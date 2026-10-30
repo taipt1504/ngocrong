@@ -82,7 +82,7 @@ final class SettingsDialog extends JDialog {
             + "Server chính thức có giới hạn tài khoản theo IP nhưng không công bố con số.<br>"
             + "Gọi lại server đông chỉ áp cho tài khoản bật \"Tự đăng nhập lại\". Gọi càng dày, nhiều slot cùng gọi"
             + " trên một IP thì càng dễ bị server chặn IP.</html>");
-        info.setForeground(Color.GRAY);
+        info.setForeground(Theme.muted());
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = y;
         c.gridwidth = 2;

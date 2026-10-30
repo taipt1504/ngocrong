@@ -53,6 +53,7 @@ public final class Launcher {
         SlotController slots = new SlotController(main.multiScreenPanel, gameJar);
         LoginOrchestrator loginAll = new LoginOrchestrator(slots);
         SwingUtilities.invokeLater(() -> {
+            dev.taipt.manager.ui.Theme.install(dir); // the emulator window is restyled too
             ManagerWindow window = new ManagerWindow(new ManagerStore(dir), dir, slots, loginAll);
             JMenu menu = new JMenu("Control Manager");
             JMenuItem open = new JMenuItem("Mở Control Manager");

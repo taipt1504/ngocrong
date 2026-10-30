@@ -8,6 +8,8 @@ tasks.named('test') { inputs.dir('../dragonboy252/manager/nro/hook') }
 
 dependencies {
     implementation project(':emulator')
+    // Look and feel (light/dark); bundled into manager.jar so "java -jar manager.jar" needs no extra file
+    implementation 'com.formdev:flatlaf:3.5.4'
     testImplementation 'junit:junit:4.13.2'
 }
 
@@ -23,4 +25,12 @@ tasks.register('runManager', JavaExec) {
     def jarPath = providers.gradleProperty('gameJar')
         .orElse(gameJar.flatMap { it.archiveFile }.map { it.asFile.absolutePath })
     argumentProviders.add({ [jarPath.get()] } as CommandLineArgumentProvider)
+}
+
+jar {
+    from({ configurations.runtimeClasspath.filter { it.name.startsWith('flatlaf') }.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class',
+            'META-INF/versions/*/module-info.class'
+    }
+    manifest.attributes('Multi-Release': 'true') // FlatLaf's Java 9+ classes
 }

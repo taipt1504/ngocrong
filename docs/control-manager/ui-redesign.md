@@ -46,3 +46,17 @@ của `ui-ux-pro-max` bị auto mode chặn chạy; đã đọc thẳng dữ li�
    danh mục dạng thanh một dòng cuộn ngang hoặc danh sách bên trái; empty state cho danh sách nhóm và thành viên; "Lưu
    và áp dụng" là nút chính, "Lưu" phụ.
 4. **Kiểm:** chụp lại hai tab trước/sau, chạy `./gradlew -q test`, không đổi khoá mod hay hành vi.
+
+## 4. Đã làm (lượt 1, 2026-10-31)
+
+- FlatLaf 3.5.4 (Apache 2.0) đóng gói luôn trong `manager.jar`; sáng/tối đổi bằng nút ☾/☀ trên thanh công cụ, nhớ
+  trong `manager/ui.properties` cùng tab đang mở. Cửa sổ emulator dùng chung look and feel.
+- `ui.Theme`: token màu trạng thái (chạy xanh lá, lỗi đỏ, chờ hổ phách, đang làm xanh dương), bề mặt, đường kẻ, khoảng
+  cách 4/8/12/16, kiểu chữ tiêu đề / ghi chú, nút chính màu cam, ô tìm có placeholder. Icon vẽ tay lấy màu chữ theo theme.
+- Tab Tài khoản: một thanh công cụ chia nhóm (tài khoản | phiên | hàng đợi | mod và di chuyển | dữ liệu, cài đặt, giao
+  diện), "Đăng nhập tất cả" là nút chính; tìm kiếm ngay trên bảng; cột trạng thái và mod thành chip màu; slot và nhật
+  ký trong split dọc kéo được; bảng trống có hướng dẫn; phím tắt ⌘/Ctrl+F, ⌘/Ctrl+N, Enter sửa, Delete xoá.
+- Tab Nhóm mod: tiêu đề mục thay `TitledBorder`; danh sách nhóm hiện số tài khoản và hướng dẫn khi trống; chip danh
+  mục bo tròn; thẻ tính năng một dòng thẳng hàng (mũi tên, Quản lý, tên, nhãn, Bật), bấm tên để mở; nhãn tiêu item /
+  tài nguyên dạng pill; "Lưu và áp dụng" là nút chính, "Lưu" phụ, dấu ● khi có thay đổi chưa lưu.
+- Không đổi khoá mod, dữ liệu lưu hay hành vi.
