@@ -443,8 +443,8 @@ final class FeatureCards extends JPanel implements Scrollable {
         JButton pick = new JButton("Chọn item…");
         pick.addActionListener(e -> {
             String r = new ItemPickerDialog(javax.swing.SwingUtilities.getWindowAncestor(this), f.label,
-                f.note.isEmpty() ? "Tích các item cần có trong danh sách." : f.note, values.getOrDefault(f.key, f.def))
-                .showDialog();
+                f.note.isEmpty() ? "Tích các item cần có trong danh sách." : f.note, values.getOrDefault(f.key, f.def),
+                !f.key.equals("dropids")).showDialog();
             if (r != null) {
                 set(f.key, r);
                 javax.swing.SwingUtilities.invokeLater(this::rebuild);

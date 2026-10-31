@@ -48,6 +48,20 @@ public final class ItemCatalog {
       return list;
    }
 
+   /** Template ids of the items lying in the map now, "a,b,c" (the manager learns what can be picked up). */
+   public static String ground() {
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; i < nro.screen.GameScr.vItemMap.size(); i++) {
+         nro.model.ItemMap it = (nro.model.ItemMap)nro.screen.GameScr.vItemMap.elementAt(i);
+         if (it != null && it.template != null) {
+            if (b.length() > 0) b.append(',');
+            b.append(it.template.id);
+         }
+      }
+
+      return b.toString();
+   }
+
    /** The bag in slot order, "templateId|quantity" per filled slot. */
    public static String bag() {
       Item[] bag = Char.myCharz().arrItemBag;

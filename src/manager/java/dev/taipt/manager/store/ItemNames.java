@@ -37,6 +37,54 @@ public final class ItemNames {
     }
 
     private static final Map<Integer, Item> items = new TreeMap<>();
+    /** Template ids seen lying in a map or picked up, by any character, ever (kept in ground.txt). */
+    private static final java.util.Set<Integer> onGround = new java.util.TreeSet<>();
+    private static volatile Path groundFile;
+
+    /**
+     * Item types that can lie on the ground (mob drops, boss drops, quest items, events): equipment, gold, gems, dragon
+     * balls, stones, crystals, consumables, pieces... Not outfits (5), skill books (7, 35, 37), charms (13), belts (17),
+     * pets (18), earrings (19), satellites (22), mounts (23, 24), flags (28), training armour (32), titles (36),
+     * auras (38), beans (6): those come from shops, NPCs or upgrades, never from the ground.
+     */
+    private static final java.util.Set<Integer> GROUND_TYPES = new java.util.HashSet<>(java.util.Arrays.asList(
+        0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 14, 15, 16, 25, 27, 29, 30, 31, 33, 34));
+
+    /** Whether an item can be picked up from the ground: seen there once, or of a type that drops. */
+    public static synchronized boolean pickable(Item it) {
+        return it != null && (onGround.contains(it.id) || GROUND_TYPES.contains(it.type));
+    }
+
+    public static synchronized boolean seenOnGround(int id) {
+        return onGround.contains(id);
+    }
+
+    /** From a slot snapshot ("a,b,c") or a pick; any thread. */
+    public static void seeGround(String ids) {
+        if (ids == null || ids.isEmpty()) return;
+        boolean changed = false;
+        synchronized (ItemNames.class) {
+            for (String s : ids.split(",")) {
+                try {
+                    changed |= onGround.add(Integer.parseInt(s.trim()));
+                } catch (NumberFormatException ignored) {
+                    // skipped
+                }
+            }
+        }
+        Path f = groundFile;
+        if (!changed || f == null) return;
+        StringBuilder b = new StringBuilder();
+        synchronized (ItemNames.class) {
+            for (Integer id : onGround) b.append(b.length() > 0 ? "," : "").append(id);
+        }
+        try {
+            Files.write(f, b.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            ManagerLog.warn("không lưu được " + f + ": " + e);
+        }
+    }
+
     /** Template ids seen in the bag of any character in this run (Auto item offers these). */
     private static final java.util.Set<Integer> inBags = new java.util.TreeSet<>();
     private static String lastLearned = "";
@@ -47,8 +95,19 @@ public final class ItemNames {
 
     public static synchronized void init(Path dir) {
         file = dir.resolve("items.txt");
+        groundFile = dir.resolve("ground.txt");
         items.clear();
         loadBundled();
+        onGround.clear();
+        if (Files.isRegularFile(groundFile)) {
+            try {
+                for (String s : new String(Files.readAllBytes(groundFile), StandardCharsets.UTF_8).split(",")) {
+                    if (!s.trim().isEmpty()) onGround.add(Integer.parseInt(s.trim()));
+                }
+            } catch (IOException | NumberFormatException e) {
+                ManagerLog.warn("không đọc được " + groundFile + ": " + e);
+            }
+        }
         if (Files.isRegularFile(file)) {
             try {
                 parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));

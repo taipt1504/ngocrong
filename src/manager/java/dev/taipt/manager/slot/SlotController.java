@@ -560,6 +560,7 @@ public final class SlotController implements LoginTarget {
             dev.taipt.manager.store.MobNames.learn(info.mobTypes);
             dev.taipt.manager.store.ItemNames.learn(info.items);
             dev.taipt.manager.store.ItemNames.seeBag(info.bag);
+            dev.taipt.manager.store.ItemNames.seeGround(info.ground);
             dev.taipt.manager.store.BossNames.learn(info.bossIcons);
             if (knownServers.addAll(info.servers)) {
                 servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
@@ -1047,7 +1048,9 @@ public final class SlotController implements LoginTarget {
     private void recordPicks(Session s, SlotInfo slot) {
         List<dev.taipt.manager.store.PickHistory.Pick> picks =
             dev.taipt.manager.store.PickHistory.newPicks(slot.picks, s.pickSeq);
-        if (picks.isEmpty() || "0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
+        if (picks.isEmpty()) return;
+        for (dev.taipt.manager.store.PickHistory.Pick p : picks) dev.taipt.manager.store.ItemNames.seeGround(String.valueOf(p.item));
+        if ("0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
         try {
             dev.taipt.manager.store.PickHistory.append(pickFile(s.account.id), picks);
         } catch (IOException e) {

@@ -40,6 +40,7 @@ final class ItemPickerDialog extends JDialog {
 
     private final List<ItemNames.Item> rows = new ArrayList<>();
     private final Set<Integer> chosen;
+    private boolean groundOnly;
     private final JTextField search = new JTextField(22);
     private String result;
 
@@ -62,7 +63,7 @@ final class ItemPickerDialog extends JDialog {
             switch (c) {
                 case 0: return chosen.contains(it.id);
                 case 1: return it;
-                case 2: return it.name;
+                case 2: return groundOnly && ItemNames.seenOnGround(it.id) ? it.name + "  · đã thấy rơi" : it.name;
                 default: return it.id;
             }
         }
@@ -77,9 +78,10 @@ final class ItemPickerDialog extends JDialog {
     private final JLabel count = new JLabel();
 
     /**
-     * @param ids comma separated ids chosen now
+     * @param ids        comma separated ids chosen now
+     * @param groundOnly only items that can be picked up from the ground (Auto nhặt lists), those seen dropped first
      */
-    ItemPickerDialog(Window owner, String title, String help, String ids) {
+    ItemPickerDialog(Window owner, String title, String help, String ids, boolean groundOnly) {
         super(owner, title, ModalityType.APPLICATION_MODAL);
         chosen = new LinkedHashSet<>();
         for (String s : ids.split(",")) {
@@ -95,9 +97,16 @@ final class ItemPickerDialog extends JDialog {
         for (Integer id : chosen) {
             if (ItemNames.get(id) == null) rows.add(ItemNames.unknown(id)); // typed by hand, name unknown
         }
-        for (ItemNames.Item it : ItemNames.all()) {
-            if (!chosen.contains(it.id)) rows.add(it);
+        if (groundOnly) {
+            for (ItemNames.Item it : ItemNames.all()) {
+                if (!chosen.contains(it.id) && ItemNames.seenOnGround(it.id)) rows.add(it);
+            }
         }
+        for (ItemNames.Item it : ItemNames.all()) {
+            if (chosen.contains(it.id) || groundOnly && (ItemNames.seenOnGround(it.id) || !ItemNames.pickable(it))) continue;
+            rows.add(it);
+        }
+        this.groundOnly = groundOnly;
 
         JTable table = new EmptyTable(model, "Chưa có danh sách item: đăng nhập một nhân vật một lần để lấy từ game.");
         table.setRowHeight(ICON + 6);

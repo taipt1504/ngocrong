@@ -75,6 +75,8 @@ public final class SlotInfo {
     /** In game: the game's item templates "id|type|iconId|name" lines (store.ItemNames), the bag "templateId|qty". */
     public final String items;
     public final String bag;
+    /** In game: template ids of the items lying in the map, "a,b,c" (store.ItemNames.seeGround). */
+    public final String ground;
     /** In game: the hook's last picks, "seq|ms|templateId|qty|mapId" lines (store.PickHistory). */
     public final String picks;
     /** In game: bosses in the map with their head icon, "name|iconId" lines (store.BossNames). */
@@ -140,6 +142,7 @@ public final class SlotInfo {
         this.maps = str(s.get("maps"));
         this.items = str(s.get("items"));
         this.bag = str(s.get("bag"));
+        this.ground = str(s.get("ground"));
         this.picks = str(s.get("picks"));
         this.bossIcons = str(s.get("bossicons"));
         this.icons = str(s.get("icons"));
