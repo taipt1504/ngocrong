@@ -58,9 +58,14 @@ final class ModFlags {
          ModInfoOverlay.showBossNotice = on;
          Rms.saveRMSInt("PaintBoss", on ? 1 : 0);
       } else if (key.equals("akb")) {
-         // "Boss cần auto đánh": attack the listed bosses and keep them as the target
-         AutoAttack.autoAttackBoss = on;
-         KeepTarget.autoTargetByName = on;
+         // "Boss cần auto đánh": attack the listed bosses and keep them as the target. An empty list would match every
+         // boss (BossInfo.isWatchedBoss matches "" in any name), so it means none
+         boolean listed = TaiptMod.bossNames != null && TaiptMod.bossNames.trim().length() > 0;
+         AutoAttack.autoAttackBoss = on && listed;
+         KeepTarget.autoTargetByName = on && listed;
+         if (on && !listed) {
+            return "need:danh sách boss";
+         }
       } else if (key.equals("anhat")) {
          AutoPick.isAutoPick = on;
          if (!on) {
