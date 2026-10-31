@@ -881,7 +881,7 @@ public final class SlotController implements LoginTarget {
         if (!s.modKeysChecked && !slot.modKeys.isEmpty()) {
             s.modKeysChecked = true;
             Set<String> hook = new HashSet<>(Arrays.asList(slot.modKeys.split(",")));
-            Set<String> cat = new HashSet<>(ModCatalog.keys());
+            Set<String> cat = new HashSet<>(ModCatalog.hookKeys()); // manager-only keys never reach the game
             if (!hook.equals(cat)) {
                 ManagerLog.warn("Slot " + s.slotId + ": key mod của game khác catalog của manager (game "
                     + hook.size() + ", manager " + cat.size() + "). Build lại game.jar.");
