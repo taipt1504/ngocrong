@@ -366,7 +366,8 @@ public final class FarmEngine {
          return;
       }
 
-      if (ZoneHop.tick(now, hopZone, hopZone ? bossInZone() : null)) {
+      String boss = bossInZone(); // left at once even with "Tự đổi khu" off: a boss kills a farming character
+      if (ZoneHop.tick(now, hopZone || boss != null, boss)) {
          state = "zone:" + ZoneKeeper.state();
          return;
       }
@@ -835,12 +836,13 @@ public final class FarmEngine {
       return seen.isEmpty() ? "" : b.toString();
    }
 
-   /** A boss (named non-player char that is not a pet) in the zone, or null. */
+   /** A boss (named non-player char that is not a pet) in the zone that "Boss cần auto đánh" does not hunt, or null. */
    private static String bossInZone() {
       for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
          Char c = (Char)GameScr.vCharInMap.elementAt(i);
          if (c != null && c.charID <= 0 && !c.isPet && !c.isMiniPet && c.cName != null && c.cName.trim().length() > 0
-            && c.cName.charAt(0) != '$' && c.cName.charAt(0) != '#' && !c.cName.startsWith("Đệ tử")) {
+            && c.cName.charAt(0) != '$' && c.cName.charAt(0) != '#' && !c.cName.startsWith("Đệ tử")
+            && !(nro.mod.auto.AutoAttack.autoAttackBoss && nro.mod.auto.BossInfo.isWatchedBoss(c.cName))) {
             return c.cName.trim();
          }
       }

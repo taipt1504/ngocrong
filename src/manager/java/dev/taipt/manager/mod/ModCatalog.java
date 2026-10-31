@@ -194,11 +194,12 @@ public final class ModCatalog {
         l.add(new Feature("farmmobs", "Auto luyện tập", "Chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
-            "Đổi khu khi hết quái sống 45 s, khi có boss, hoặc khi khu khác đánh được nhiều quái hơn (đo theo tỉ lệ quái "
+            "Đổi khu khi hết quái sống 45 s, hoặc khi khu khác đánh được nhiều quái hơn (đo theo tỉ lệ quái "
                 + "sống đủ lâu để đòn của mình tới server). Thử khu mới tối đa 3 phút một lần, mỗi lần một yêu cầu như người chơi"));
         l.add(bool("farm", "Auto luyện tập", "Tàn sát", Tier.SAFE, false,
             "Đánh quái tới khi chết, ra đòn nhanh nhất có thể để gây nhiều sát thương nhất. Có TDLT thì dịch chuyển tới quái "
-                + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình; tắt Tàn sát cũ, "
+                + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình. Gặp boss không có trong "
+                + "danh sách Boss cần auto đánh thì đổi khu ngay, kể cả khi tắt Tự đổi khu; tắt Tàn sát cũ, "
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật"));
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",
             "Về map và khu cũ khi bị đưa đi (chết, về nhà) và sau khi mất kết nối, đăng nhập lại",
