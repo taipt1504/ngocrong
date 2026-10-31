@@ -14,9 +14,9 @@ import java.util.TreeMap;
 import dev.taipt.manager.ManagerLog;
 
 /**
- * The game's item templates (id, type, icon, name) for the item pickers, Auto item and quick view. A character in game
- * reports them (snapshot "items" = "id|type|iconId|name" lines, hook.item.ItemCatalog); the last full table is kept in
- * items.txt, so the pickers work with no account in game.
+ * The game's item templates (id, type, icon, name) for the item pickers, Auto item and quick view. The table bundled
+ * with the manager (items.tsv, from the game's data) is there from the start; a character in game reports the current
+ * one (snapshot "items" = "id|type|iconId|name|timed" lines, hook.item.ItemCatalog), kept in items.txt, which wins.
  */
 public final class ItemNames {
     public static final class Item {
@@ -48,11 +48,26 @@ public final class ItemNames {
     public static synchronized void init(Path dir) {
         file = dir.resolve("items.txt");
         items.clear();
+        loadBundled();
         if (Files.isRegularFile(file)) {
             try {
                 parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
             } catch (IOException e) {
                 ManagerLog.warn("không đọc được " + file + ": " + e);
+            }
+        }
+    }
+
+    /** The bundled table: "id, type, gender, name, description, level, powerRequire, iconId, partId, isUpToUp" (TSV). */
+    private static void loadBundled() {
+        for (String[] p : GameData.rows("items.tsv")) {
+            if (p.length < 8) continue;
+            try {
+                String d = p[4].toLowerCase();
+                items.put(Integer.parseInt(p[0].trim()), new Item(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()),
+                    Integer.parseInt(p[7].trim()), p[3].trim(), d.contains("phút") || d.contains("giây") || d.contains("trong vòng")));
+            } catch (NumberFormatException ignored) {
+                // skipped
             }
         }
     }

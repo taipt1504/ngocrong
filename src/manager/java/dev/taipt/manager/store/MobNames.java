@@ -86,6 +86,23 @@ public final class MobNames {
         return changed;
     }
 
+    private static Map<Integer, String> kinds;
+
+    /** Every mob kind of the bundled table (mobs.tsv): template id -> "name · HP". */
+    public static synchronized Map<Integer, String> allKinds() {
+        if (kinds == null) {
+            kinds = new java.util.TreeMap<>();
+            for (String[] p : GameData.rows("mobs.tsv")) {
+                try {
+                    if (p.length >= 4) kinds.put(Integer.parseInt(p[0].trim()), p[2].trim() + " · HP " + p[3].trim());
+                } catch (NumberFormatException ignored) {
+                    // skipped
+                }
+            }
+        }
+        return Collections.unmodifiableMap(kinds);
+    }
+
     /** map id -> (template id -> name). */
     public static synchronized Map<Integer, Map<Integer, String>> byMap() {
         Map<Integer, Map<Integer, String>> out = new LinkedHashMap<>();
@@ -108,6 +125,14 @@ public final class MobNames {
                 }
             } catch (NumberFormatException ignored) {
                 // shown as is
+            }
+            if (name == null) {
+                try {
+                    String k = allKinds().get(Integer.parseInt(s.trim()));
+                    if (k != null) name = k.substring(0, k.indexOf(" · "));
+                } catch (NumberFormatException ignored) {
+                    // shown as is
+                }
             }
             b.append(b.length() > 0 ? ", " : "").append(name != null ? name + " (" + s.trim() + ")" : s.trim());
         }

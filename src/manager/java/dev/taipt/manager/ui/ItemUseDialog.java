@@ -26,8 +26,8 @@ import dev.taipt.manager.store.ItemIcons;
 import dev.taipt.manager.store.ItemNames;
 
 /**
- * "Item dùng tự động" of Auto item: the timed items (consumables whose description gives a length) the characters had
- * in their bags, plus the known buff items and those already chosen; tick an item and set its buffer in seconds. Items
+ * "Item dùng tự động" of Auto item: every timed item of the game (consumables whose description gives a length), those
+ * a character had in its bag first, plus the capsule and grapes; searchable, tick an item and set its buffer in seconds. Items
  * that change the pet or fusion, capsules for the map list, TDLT and the pet's x2 charm are never offered (the hook
  * refuses them too: hook.item.BuffScheduler.NEVER).
  */
@@ -38,6 +38,8 @@ final class ItemUseDialog extends JDialog {
         454, 521, 759, 921, 1628, 1884, 1890));
 
     private final List<ItemNames.Item> rows = new ArrayList<>();
+    private final List<ItemNames.Item> all = new ArrayList<>();
+    private Set<Integer> inBags = java.util.Collections.emptySet();
     private final Map<Integer, Integer> chosen = new LinkedHashMap<>();
     private String result;
 
@@ -60,7 +62,7 @@ final class ItemUseDialog extends JDialog {
             switch (c) {
                 case 0: return chosen.containsKey(it.id);
                 case 1: return it;
-                case 2: return it.name + "  (" + it.id + ")";
+                case 2: return it.name + "  (" + it.id + ")" + (inBags.contains(it.id) ? "  · trong túi" : "");
                 default: return chosen.getOrDefault(it.id, defaultBuffer(it.id));
             }
         }
@@ -87,17 +89,25 @@ final class ItemUseDialog extends JDialog {
                 // dropped
             }
         }
+        Set<Integer> inBags = ItemNames.seenInBags();
         Set<Integer> ids = new LinkedHashSet<>(chosen.keySet());
+        for (Integer id : KNOWN) {
+            if (inBags.contains(id)) ids.add(id);
+        }
+        for (Integer id : inBags) {
+            if (usable(ItemNames.get(id))) ids.add(id);
+        }
         ids.addAll(KNOWN);
-        for (Integer id : ItemNames.seenInBags()) {
-            ItemNames.Item it = ItemNames.get(id);
-            if (it != null && it.timed && (it.type == 27 || it.type == 29)) ids.add(id);
+        for (ItemNames.Item it : ItemNames.all()) {
+            if (usable(it)) ids.add(it.id);
         }
         for (Integer id : ids) {
             if (NEVER.contains(id)) continue;
             ItemNames.Item it = ItemNames.get(id);
-            rows.add(it != null ? it : ItemNames.unknown(id));
+            all.add(it != null ? it : ItemNames.unknown(id));
         }
+        this.inBags = inBags;
+        rows.addAll(all);
 
         JTable table = new EmptyTable(model, "");
         table.setRowHeight(ItemPickerDialog.ICON + 6);
@@ -134,15 +144,41 @@ final class ItemUseDialog extends JDialog {
         buttons.add(ok);
         getRootPane().setDefaultButton(ok);
 
+        javax.swing.JTextField search = new javax.swing.JTextField(20);
+        Theme.search(search, "Tìm theo tên hoặc id…");
+        javax.swing.JCheckBox bagOnly = new javax.swing.JCheckBox("Chỉ item đã có trong túi");
+        Runnable filter = () -> {
+            if (table.isEditing()) table.getCellEditor().stopCellEditing();
+            String q = search.getText().trim().toLowerCase();
+            rows.clear();
+            for (ItemNames.Item it : all) {
+                if (bagOnly.isSelected() && !inBags.contains(it.id) && !chosen.containsKey(it.id)) continue;
+                if (!q.isEmpty() && !it.name.toLowerCase().contains(q) && !String.valueOf(it.id).equals(q)) continue;
+                rows.add(it);
+            }
+            model.fireTableDataChanged();
+        };
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filter.run(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { filter.run(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { filter.run(); }
+        });
+        bagOnly.addActionListener(e -> filter.run());
+        JPanel tools = new JPanel(new BorderLayout(Theme.S2, 0));
+        tools.add(search, BorderLayout.CENTER);
+        tools.add(bagOnly, BorderLayout.EAST);
         JScrollPane scroll = new JScrollPane(table);
         scroll.setPreferredSize(new Dimension(480, 380));
-        JPanel all = new JPanel(new BorderLayout(0, Theme.S2));
-        all.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S3, Theme.S2, Theme.S3));
-        all.add(Theme.note("<html>Item dùng được mà nhân vật đã có trong túi (đăng nhập để cập nhật danh sách). Dùng lại sau"
-            + " khi hết hiệu lực + đệm + 0–3 s.</html>"), BorderLayout.NORTH);
-        all.add(scroll, BorderLayout.CENTER);
-        all.add(buttons, BorderLayout.SOUTH);
-        getContentPane().add(all);
+        JPanel top = new JPanel(new BorderLayout(0, Theme.S2));
+        top.add(Theme.note("<html>Mọi item có thời hạn của game; item nhân vật đã có trong túi lên đầu. Dùng lại sau khi hết"
+            + " hiệu lực + đệm + 0–3 s; không có trong túi thì bỏ qua.</html>"), BorderLayout.NORTH);
+        top.add(tools, BorderLayout.CENTER);
+        JPanel content = new JPanel(new BorderLayout(0, Theme.S2));
+        content.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S3, Theme.S2, Theme.S3));
+        content.add(top, BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+        content.add(buttons, BorderLayout.SOUTH);
+        getContentPane().add(content);
         pack();
         setLocationRelativeTo(owner);
         addWindowListener(new java.awt.event.WindowAdapter() {
@@ -157,6 +193,11 @@ final class ItemUseDialog extends JDialog {
     String showDialog() {
         setVisible(true);
         return result;
+    }
+
+    /** A consumable whose effect has a length, the kind Auto item can keep going. */
+    private static boolean usable(ItemNames.Item it) {
+        return it != null && it.timed && (it.type == 27 || it.type == 29);
     }
 
     /** The detector keeps working about 5 min after its icon ends (seen on Vũ trụ 15); capsule and grapes have none. */

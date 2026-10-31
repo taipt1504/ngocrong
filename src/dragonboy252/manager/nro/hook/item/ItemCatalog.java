@@ -64,13 +64,21 @@ public final class ItemCatalog {
       return b.toString();
    }
 
-   /** Icon ids the manager asked for, and what the game thread read for them (empty: the game has none). */
+   /** Icon ids the manager asked for, what the game thread read for them (empty: none), and those asked of the server. */
    private static final java.util.Vector wanted = new java.util.Vector();
    private static final java.util.Hashtable read = new java.util.Hashtable();
+   private static final java.util.Hashtable askedAt = new java.util.Hashtable();
+   private static final java.util.Hashtable checkedAt = new java.util.Hashtable();
+   /** The server's answer is waited for this long before the icon counts as missing. */
+   private static final long ASK_WAIT_MS = 15000L;
+   /** At most this many icons asked of the server per second, like a panel scrolling through items. */
+   private static final int ASK_PER_SECOND = 4;
+   private static long askSecond;
+   private static int askedThisSecond;
 
    /**
-    * For the manager's thread: the icon's PNG once the game thread read it from RMS, byte[0] when the game never
-    * saved it, null while it is not read yet (the id is queued). The RMS is only touched on the game thread.
+    * For the manager's thread: the icon's PNG once the game thread has it, byte[0] when the game cannot get it, null
+    * while it is not there yet (the id is queued). Game data is only touched on the game thread.
     */
    public static synchronized byte[] icon(int iconId) {
       Integer k = new Integer(iconId);
@@ -79,20 +87,62 @@ public final class ItemCatalog {
       return b;
    }
 
-   /** Game thread: reads a few queued icons. */
+   /**
+    * Game thread: icons the manager wants. One the game saved (RMS) is read at once; one it never had is fetched the
+    * way the client fetches any icon it is about to paint (SmallImage.createImage: the stock icon request, whose
+    * answer the game saves in RMS), a few per second, then read when the answer is in.
+    */
    public static void tick() {
-      for (int n = 0; n < 10; n++) {
-         Integer k;
-         synchronized (ItemCatalog.class) {
-            if (wanted.isEmpty()) return;
-            k = (Integer)wanted.elementAt(0);
-            wanted.removeElementAt(0);
+      long now = System.currentTimeMillis();
+      if (now / 1000L != askSecond) {
+         askSecond = now / 1000L;
+         askedThisSecond = 0;
+      }
+
+      Integer[] ids;
+      synchronized (ItemCatalog.class) {
+         ids = new Integer[wanted.size()];
+         wanted.copyInto(ids);
+      }
+
+      int reads = 0;
+      for (int i = 0; i < ids.length && reads < 10; i++) {
+         Integer k = ids[i];
+         Long asked = (Long)askedAt.get(k);
+         Long checked = (Long)checkedAt.get(k);
+         if (asked != null && checked != null && now - checked.longValue() < 1000L) {
+            continue; // waiting for the server: look in RMS once a second
          }
 
+         reads++;
+         checkedAt.put(k, new Long(now));
          byte[] b = Rms.loadRMS(mGraphics.zoomLevel + "Small" + k.intValue());
+         if (b == null && asked == null) {
+            if (askedThisSecond >= ASK_PER_SECOND || nro.gfx.SmallImage.imgNew == null
+               || k.intValue() < 0 || k.intValue() >= nro.gfx.SmallImage.imgNew.length) {
+               continue; // later, or never for an id the game has no slot for
+            }
+
+            if (nro.gfx.SmallImage.imgNew[k.intValue()] == null) {
+               nro.gfx.SmallImage.createImage(k.intValue()); // the stock path: asks the server for this icon
+               askedThisSecond++;
+            }
+
+            askedAt.put(k, new Long(now));
+            continue;
+         }
+
+         if (b == null && now - asked.longValue() < ASK_WAIT_MS) {
+            continue;
+         }
+
          synchronized (ItemCatalog.class) {
+            wanted.removeElement(k);
             read.put(k, b != null ? b : new byte[0]);
          }
+
+         askedAt.remove(k);
+         checkedAt.remove(k);
       }
    }
 }

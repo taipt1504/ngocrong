@@ -382,7 +382,8 @@ final class FeatureCards extends JPanel implements Scrollable {
             JPanel list = new JPanel(new GridLayout(0, 1));
             Map<Integer, JCheckBox> boxes = new LinkedHashMap<>();
             for (Map.Entry<Integer, String> s : SkillNames.skills(planet).entrySet()) {
-                JCheckBox cb = new JCheckBox(s.getValue() + "  (id " + s.getKey() + ")", order.contains(s.getKey()));
+                JCheckBox cb = new JCheckBox(s.getValue() + "  (id " + s.getKey() + ")",
+                    ItemPickerDialog.icon(SkillNames.iconOf(s.getKey()), 20), order.contains(s.getKey()));
                 cb.addActionListener(ev -> {
                     if (cb.isSelected()) order.add(s.getKey()); else order.remove(s.getKey());
                 });
@@ -606,8 +607,19 @@ final class FeatureCards extends JPanel implements Scrollable {
                     list.add(cb);
                 }
             }
-            if (byMap.isEmpty()) {
-                list.add(new JLabel("Chưa có danh sách quái: cho một nhân vật vào map cần đánh để lấy từ game."));
+            // every kind of the game's data, for maps no character has been in yet
+            JLabel allHead = new JLabel("Mọi loại quái (dữ liệu game)");
+            allHead.setFont(allHead.getFont().deriveFont(Font.BOLD));
+            list.add(allHead);
+            Set<Integer> listed = new java.util.HashSet<>();
+            for (Map<Integer, String> m : byMap.values()) listed.addAll(m.keySet());
+            for (Map.Entry<Integer, String> mob : MobNames.allKinds().entrySet()) {
+                if (listed.contains(mob.getKey())) continue;
+                JCheckBox cb = new JCheckBox("   " + mob.getValue() + "  (id " + mob.getKey() + ")", chosen.contains(mob.getKey()));
+                cb.addActionListener(ev -> {
+                    if (cb.isSelected()) chosen.add(mob.getKey()); else chosen.remove(mob.getKey());
+                });
+                list.add(cb);
             }
             JScrollPane scroll = new JScrollPane(list);
             scroll.setPreferredSize(new Dimension(420, 360));

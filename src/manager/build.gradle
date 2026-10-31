@@ -29,6 +29,13 @@ tasks.register('runManager', JavaExec) {
     if (providers.gradleProperty('xmx').isPresent()) maxHeapSize = providers.gradleProperty('xmx').get()
 }
 
+// Item, map, mob and skill names, types and icon ids as the game's data had them (docs/research/data/*.tsv): the
+// pickers show names and icons before any character has been in game; what a game reports later wins (store.*Names)
+processResources {
+    from(rootProject.files('docs/research/data/items.tsv', 'docs/research/data/maps.tsv', 'docs/research/data/mobs.tsv',
+        'docs/research/data/skill_templates.tsv')) { into 'dev/taipt/manager/store' }
+}
+
 jar {
     from({ configurations.runtimeClasspath.filter { it.name.startsWith('flatlaf') }.collect { zipTree(it) } }) {
         exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class',

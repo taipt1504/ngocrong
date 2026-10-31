@@ -126,11 +126,28 @@ public final class SkillNames {
         return l != null ? l : DEFAULTS.get(planet);
     }
 
+    private static Map<Integer, Integer> icons;
+
+    /** The small image of a skill template (skill_templates.tsv bundled with the manager), or -1. */
+    public static synchronized int iconOf(int templateId) {
+        if (icons == null) {
+            icons = new java.util.HashMap<>();
+            for (String[] p : dev.taipt.manager.store.GameData.rows("/dev/taipt/manager/store/skill_templates.tsv")) {
+                try {
+                    if (p.length >= 8) icons.put(Integer.parseInt(p[2].trim()), Integer.parseInt(p[7].trim()));
+                } catch (NumberFormatException ignored) {
+                    // skipped
+                }
+            }
+        }
+        Integer i = icons.get(templateId);
+        return i != null ? i : -1;
+    }
+
     public static boolean learned(int planet) {
         return LEARNED.containsKey(planet);
     }
 
-    /** Planet index of feature key "farmskillN", or -1 for other keys. */
     /** Skill lists by planet: "farmskill1", "autoskill0", "skilllock2"... -> the planet; -1 for other keys. */
     public static int planetOf(String key) {
         for (String p : new String[] {"farmskill", "skilllock", "autoskill", "bossskill", "petcallskill"}) {

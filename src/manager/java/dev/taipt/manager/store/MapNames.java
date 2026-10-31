@@ -28,6 +28,7 @@ public final class MapNames {
     public static void init(Path dir) {
         file = dir.resolve("maps.properties");
         if (!Files.isRegularFile(file)) {
+            bundled();
             return;
         }
         Properties p = new Properties();
@@ -38,6 +39,23 @@ public final class MapNames {
             return;
         }
         learn(p.getProperty("maps", ""), false);
+    }
+
+    /** Before any character was in game: every map of the bundled table (maps.tsv) under one group. */
+    private static void bundled() {
+        Map<Integer, String> all = new LinkedHashMap<>();
+        for (String[] p : GameData.rows("maps.tsv")) {
+            try {
+                if (p.length >= 2 && !p[1].trim().isEmpty()) all.put(Integer.parseInt(p[0].trim()), p[1].trim());
+            } catch (NumberFormatException ignored) {
+                // skipped
+            }
+        }
+        if (!all.isEmpty()) {
+            Map<String, Map<Integer, String>> out = new LinkedHashMap<>();
+            out.put("Mọi map (dữ liệu game)", Collections.unmodifiableMap(all));
+            planets = Collections.unmodifiableMap(out);
+        }
     }
 
     /** From a slot snapshot; any thread. */
