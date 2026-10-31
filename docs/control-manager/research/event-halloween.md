@@ -33,9 +33,18 @@ Ghi chú:
 - **Siêu Thị (84) có 50 khu**; lượt rà chỉ đi 15 khu đầu. Số Ma trơi ở 84 là mức tối thiểu. Rà hết 50 khu với 12 s mỗi
   khu mất khoảng 10 phút, nên tool cần chọn khu (khu vừa thấy, số người trong danh sách khu), không rà mù.
 - **Số thứ tự trong tên lên tới khoảng 160 với Zombie, 47 với Bí ma.** Mỗi loại có nhiều con cùng lúc.
-- **HP giảm rất chậm**, vài nghìn tới khoảng 100 000 trên 500 000, dù người chơi khác đang đánh. Có thể mỗi đòn bị giới
-  hạn sát thương. [PRIV] `injured()` ép mỗi đòn còn 1 HP và boss đánh trả ngay người vừa đánh. Chưa kiểm chứng trên
-  server thật: đây là câu hỏi số 1 (mục 6).
+- **Mỗi đòn trừ một lượng cố định, không theo sức đánh** [LIVE, Vũ trụ 15, 01/11]. Test đánh một Bí ma 500 000 HP:
+  - nhân vật sức đánh 63 083, skill "Chiêu đấm Demon" cấp 7;
+  - mỗi đòn trừ đúng 4 500 HP, đòn chí mạng 10 750 (87 + 10 đòn, tổng khớp 500 000);
+  - hạ được sau 106 lần ra chiêu trong 93 s, đứng một mình trong khu;
+  - Bí ma đánh trả rất nhẹ: HP của mình chỉ mất 1 rồi hồi ngay.
+  Sức đánh không quyết định tốc độ hạ; tốc độ ra đòn và tỉ lệ chí mạng mới quyết định. Zombie 10 000 000 HP cần khoảng
+  2 200 đòn, tức khoảng 30 phút một mình, nếu cùng cơ chế (chưa thử).
+- **Hạ Bí ma không thấy rơi gì.** Không có item rơi, không có thông báo, Kẹo bàn tay trong túi giữ nguyên 15. Có thể phần
+  thưởng là ngẫu nhiên, hoặc cần điều kiện chưa biết. Kẹo bàn tay rơi tự do (owner −1) vẫn thấy ở khu 0 của map 37.
+- **Con thứ hai không đánh được.** Sau khi hạ con đầu, skill đang chọn đổi thành "Liên hoàn" cấp 4. Auto-fire của client
+  gốc không ra đòn nào vào Bí ma 39 trong khoảng 60 s, rồi con đó rời khu. Chưa rõ nguyên nhân. Tool phải tự chọn skill
+  đánh được Char, không dựa vào skill đang chọn.
 - **Dơi Nhí không thấy** trong 2 phiên, kể cả ở Làng Mori, Làng Kakarot và Vách núi Aru. Có thể chỉ ra vào "những ngày
   bầu trời đen tối" [POST]. Ngoại hình của nó chưa biết.
 - Cùng map còn có boss thường như Raiti, Thỏ đại ca, Ăn trộm, Broly, S Virus. Bộ lọc phải theo tên loại sự kiện, không
@@ -151,15 +160,15 @@ Code dự kiến:
 
 ## 6. Câu hỏi mở (cần thử trên server thật)
 
-1. **Mỗi đòn trừ bao nhiêu HP sinh vật, và cần bao nhiêu đòn để hạ một con 500 000 HP?**
-   - Câu này quyết định tool có đáng làm không.
-   - Thử: đánh một Ma trơi hoặc Bí ma vài chục đòn, ghi HP trước và sau. Đây là chơi bình thường, không tiêu tài nguyên.
-2. **Ai được rơi đồ khi con boss chết:** người hạ, hay người gây nhiều sát thương nhất? Có cần Túi Đựng Ngọc với Bí ma
+1. ~~Mỗi đòn trừ bao nhiêu HP?~~ Đã trả lời ở mục 1: 4 500 cố định, chí mạng 10 750; khoảng 110 đòn, 1,5 phút một con
+   500 000 HP.
+2. **Hạ Bí ma được gì?** Lần hạ đầu không rơi gì. Cần hạ thêm vài con để biết tỉ lệ.
+3. **Ai được rơi đồ khi con boss chết:** người hạ, hay người gây nhiều sát thương nhất? Có cần Túi Đựng Ngọc với Bí ma
    và Xương khô không?
-3. **Dơi Nhí ra vào giờ nào?** Có lịch "bầu trời đen tối" không?
-4. **Quái thường có rơi Ngọc Bí hoặc kẹo không?** Rơi bao nhiêu mỗi giờ? Thử bằng một lượt Tàn sát + Auto nhặt 30 phút.
-5. **Sinh vật hồi sinh sau bao lâu**, và có đi theo lịch map cố định không?
-6. **Id thật của "Túi Đựng Ngọc"**: mở shop Santa xem, không mua.
+4. **Dơi Nhí ra vào giờ nào?** Có lịch "bầu trời đen tối" không?
+5. **Quái thường có rơi Ngọc Bí hoặc kẹo không?** Rơi bao nhiêu mỗi giờ? Thử bằng một lượt Tàn sát + Auto nhặt 30 phút.
+6. **Sinh vật hồi sinh sau bao lâu**, và có đi theo lịch map cố định không?
+7. **Id thật của "Túi Đựng Ngọc"**: mở shop Santa xem, không mua.
 
 ## 7. Cần người dùng cho phép (tài khoản thật)
 
