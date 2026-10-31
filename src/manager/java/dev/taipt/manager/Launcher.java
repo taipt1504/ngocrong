@@ -54,6 +54,7 @@ public final class Launcher {
         dev.taipt.manager.store.ItemIcons.init(dir);
         dev.taipt.manager.store.BossNames.init(dir);
         SlotController slots = new SlotController(main.multiScreenPanel, gameJar);
+        dev.taipt.manager.store.IconHarvest.start(Config.getConfigPath().toPath(), slots.effectiveGameJar());
         LoginOrchestrator loginAll = new LoginOrchestrator(slots);
         SwingUtilities.invokeLater(() -> {
             dev.taipt.manager.ui.Theme.install(dir); // the emulator window is restyled too

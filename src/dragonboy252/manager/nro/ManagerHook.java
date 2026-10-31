@@ -714,6 +714,8 @@ public final class ManagerHook {
          h.put("items", ItemCatalog.list());
          h.put("bag", ItemCatalog.bag());
          h.put("picks", nro.hook.item.PickLog.text());
+         h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
+            + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size());
          stats(h, "me.", Char.myCharz());
          h.put("me.tn", String.valueOf(Char.myCharz().cTiemNang));
          h.put("me.gold", String.valueOf(Char.myCharz().xu));

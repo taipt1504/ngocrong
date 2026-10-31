@@ -91,7 +91,7 @@ public class Driver {
                 for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
                 Object info = slots.getClass().getMethod("infoOf", String.class).invoke(slots, id);
                 if (info == null) { System.out.println("[dump] not in game"); break; }
-                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState"}) {
+                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState", "icons"}) {
                     Object v = info.getClass().getField(f).get(info);
                     String t = String.valueOf(v).replace('\n', ';');
                     System.out.println("[dump] " + f + " = " + (t.length() > 600 ? t.substring(0, 600) + "…" : t));

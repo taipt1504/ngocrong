@@ -143,7 +143,13 @@ public final class SmallImage {
 
          if (!flag) {
             imgNew[id] = new Small(imgEmpty, id);
-            Service.gI().requestIcon(id);
+            // as client 2.5.2: in game the server answers icon requests sent while a map loads (GameCanvas sends the
+            // queue then); asked at once, they go unanswered and the icon stays a dot
+            if (GameCanvas.currentScreen == GameCanvas.selectCharScr) {
+               Service.gI().requestIcon(id);
+            } else {
+               vt_images_watingDowload.addElement(imgNew[id]);
+            }
          }
       }
    }
@@ -167,6 +173,23 @@ public final class SmallImage {
          if (i > 200 && GameCanvas.lowGraphic) {
             imgNew = new Small[maxSmall];
          }
+      }
+   }
+
+   /** Icons the server sent that could not be read (for the Control Manager's checks). */
+   public static int loadFailed;
+
+   /** An icon the server sent: into its slot, made again when it was cleared meanwhile (client 2.5.2 method_187). */
+   public static void setLoaded(int id, Image img) {
+      Small[] a = imgNew;
+      if (img == null || a == null || id < 0 || id >= a.length) {
+         return;
+      }
+
+      if (a[id] == null) {
+         a[id] = new Small(img, id);
+      } else {
+         a[id].img = img;
       }
    }
 

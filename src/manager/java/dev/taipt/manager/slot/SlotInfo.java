@@ -79,6 +79,8 @@ public final class SlotInfo {
     public final String picks;
     /** In game: bosses in the map with their head icon, "name|iconId" lines (store.BossNames). */
     public final String bossIcons;
+    /** Icon fetching figures of the game ("recv N, queue N, asked N, found N"), for checks. */
+    public final String icons;
     public final String route;
     public final String capsuleMaps;
     public final String gotoState;
@@ -140,6 +142,7 @@ public final class SlotInfo {
         this.bag = str(s.get("bag"));
         this.picks = str(s.get("picks"));
         this.bossIcons = str(s.get("bossicons"));
+        this.icons = str(s.get("icons"));
         this.route = str(s.get("travel.route"));
         this.capsuleMaps = str(s.get("travel.capsule"));
         this.gotoState = str(s.get("goto"));

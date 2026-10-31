@@ -82,8 +82,17 @@ public final class ItemIcons {
         return out;
     }
 
-    /** The bytes a game returned for an icon, or null when it has none (asked again after the next login). */
-    public static void put(int iconId, byte[] png) {
+    /** Whether the icon is in the cache already (memory or disk). */
+    public static synchronized boolean cached(int iconId) {
+        Path d = dir;
+        return cache.containsKey(iconId) || d != null && Files.isRegularFile(d.resolve(iconId + ".png"));
+    }
+
+    /**
+     * The bytes a game returned for an icon, or null when it has none (asked again after the next login).
+     * @return whether it was an image and is kept
+     */
+    public static boolean put(int iconId, byte[] png) {
         BufferedImage img = null;
         if (png != null) {
             try {
@@ -95,7 +104,7 @@ public final class ItemIcons {
         synchronized (ItemIcons.class) {
             if (img == null) {
                 absent.add(iconId);
-                return;
+                return false;
             }
             cache.put(iconId, img);
         }
@@ -109,6 +118,7 @@ public final class ItemIcons {
             }
         }
         for (Listener l : listeners) l.onIcons();
+        return true;
     }
 
     /** Not read by the game yet: asked again on a later poll. */

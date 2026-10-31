@@ -3232,12 +3232,12 @@ public final class Controller implements IMessageHandler {
                byte[] abyte2;
                try {
                   abyte2 = NinjaUtil.readByteArray(msg);
-                  if (SmallImage.imgNew != null) {
-                     SmallImage.imgNew[l].img = createImage(abyte2);
-                  }
+                  // as client 2.5.2 does: the slot may have been cleared (SmallImage.update) since the request
+                  SmallImage.setLoaded(l, createImage(abyte2));
                } catch (Exception exception38) {
                   abyte2 = null;
-                  if (SmallImage.imgNew != null && SmallImage.imgNew[l] != null) {
+                  SmallImage.loadFailed++;
+                  if (SmallImage.imgNew != null && l >= 0 && l < SmallImage.imgNew.length && SmallImage.imgNew[l] != null) {
                      SmallImage.imgNew[l].img = Image.createRGBImage(new int[]{-2013265920}, 1, 1, true);
                   }
                }
