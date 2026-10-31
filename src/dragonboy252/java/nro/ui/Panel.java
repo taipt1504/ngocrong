@@ -336,13 +336,21 @@ public final class Panel implements IActionListener, IChatable {
       if (this.currentListLength > 0) {
          boolean flag = false;
          if (this.invGrid && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8])) {
-            // the bag grid: up and down move one row of cells
+            // the bag grid: up and down move one list row (worn items) or one row of cells
             flag = true;
             int cols = this.invCols();
+            int rows = this.invRows;
             if (GameCanvas.keyPressed[2]) {
-               this.selected = this.selected > cols ? this.selected - cols : 0;
+               if (this.selected > rows + cols) {
+                  this.selected -= cols;
+               } else if (this.selected > rows) {
+                  this.selected = rows;
+               } else {
+                  this.selected = Math.max(0, this.selected - 1);
+               }
             } else {
-               this.selected = this.selected <= 0 ? 1 : Math.min(this.selected + cols, this.currentListLength - 1);
+               this.selected = this.selected < rows ? this.selected + 1
+                  : Math.min(this.selected <= rows ? rows + 1 : this.selected + cols, this.currentListLength - 1);
             }
 
             this.lastSelect[this.currentTabIndex] = this.selected;
@@ -2159,7 +2167,7 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    /**
-    * The bag (body items first, then the bag) as one M x N grid instead of pages of 20 rows (Control Manager request,
+    * The bag (worn items as the stock list rows, then the bag) as one M x N grid instead of pages of 20 rows (Control Manager request,
     * docs/control-manager/enhance-plan.md 3): the header shows how full the bag is, a cell holds the icon, its level
     * and quantity; the name and options appear in the detail popup when a cell is chosen. Selection indexes are the
     * list's (0 = header, 1.. = items), so every action on an item works as before.
@@ -2179,11 +2187,12 @@ public final class Panel implements IActionListener, IChatable {
    }
 
    /**
-    * Items as one M x N grid under a fixed header bar at headerY: first (worn items, their own background) then
-    * second. List index 0 is the header, index i the (i - 1)-th cell, as the paged list had them.
+    * Items under a fixed header bar at headerY: first (worn items) as the stock list rows, then second as one M x N
+    * grid. List index 0 is the header, 1..first.length the rows, then the cells, as the paged list had them.
     */
    private void paintItemGrid(mGraphics g, Item[] aitem, Item[] aitem1, String header, int headerY) {
       this.invGrid = true;
+      this.invRows = aitem.length;
       g.setColor(16711680);
       int count = aitem.length + aitem1.length;
       this.currentListLength = this.invListLength(count);
@@ -2201,16 +2210,24 @@ public final class Panel implements IActionListener, IChatable {
 
       try {
          for (int k3 = 1; k3 < this.currentListLength; k3++) {
-            int idx = k3 - 1;
+            if (k3 <= aitem.length) {
+               int ry = this.yScroll + k3 * this.ITEM_HEIGHT;
+               if (ry - this.cmy <= this.yScroll + this.hScroll && ry - this.cmy >= this.yScroll - this.ITEM_HEIGHT) {
+                  this.paintItemRow(g, aitem[k3 - 1], k3, ry);
+               }
+
+               continue;
+            }
+
+            int idx = k3 - 1 - aitem.length;
             int x = this.xScroll + idx % cols * cell;
-            int y = this.yScroll + this.ITEM_HEIGHT + idx / cols * cell;
+            int y = this.yScroll + this.ITEM_HEIGHT * (aitem.length + 1) + idx / cols * cell;
             if (y - this.cmy > this.yScroll + this.hScroll || y - this.cmy < this.yScroll - cell) {
                continue;
             }
 
-            boolean body = idx < aitem.length;
-            Item item = body ? aitem[idx] : aitem1[idx - aitem.length];
-            int bg = k3 == this.selected ? 16383818 : (body ? 15196114 : 15723751);
+            Item item = aitem1[idx];
+            int bg = k3 == this.selected ? 16383818 : 15723751;
             if (item != null && item.itemOption != null) {
                for (int l2 = 0; l2 < item.itemOption.length; l2++) {
                   byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
@@ -2222,7 +2239,7 @@ public final class Panel implements IActionListener, IChatable {
 
             g.setColor(bg);
             g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
-            g.setColor(k3 == this.selected ? 9541120 : (body ? 9993045 : 11837316));
+            g.setColor(k3 == this.selected ? 9541120 : 11837316);
             g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
             if (item == null) {
                continue;
@@ -2260,8 +2277,82 @@ public final class Panel implements IActionListener, IChatable {
       this.paintScrollArrow(g);
    }
 
+   /** One worn item as the stock list row: icon box, name with level, first options. */
+   private void paintItemRow(mGraphics g, Item item, int k3, int l) {
+      int l3 = this.xScroll + 36;
+      int i1 = this.wScroll - 36;
+      int j1 = this.ITEM_HEIGHT - 1;
+      int k1 = this.xScroll;
+      g.setColor(k3 == this.selected ? 16383818 : 15196114);
+      g._fillRect(l3, l, i1, j1);
+      g.setColor(k3 == this.selected ? 9541120 : 9993045);
+      if (item != null && item.itemOption != null) {
+         for (int l2 = 0; l2 < item.itemOption.length; l2++) {
+            byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
+            if (item.itemOption[l2].optionTemplate.id == 72 && item.itemOption[l2].param > 0 && getColorItemBg(b0) != -1) {
+               g.setColor(getColorItemBg(b0));
+            }
+         }
+      }
+
+      g._fillRect(k1, l, 34, j1);
+      if (item == null) {
+         return;
+      }
+
+      if (item.isSelect && GameCanvas.panel.type == 12) {
+         g.setColor(k3 == this.selected ? 7040779 : 6047789);
+         g._fillRect(k1, l, 34, j1);
+      }
+
+      String s = "";
+      if (item.itemOption != null) {
+         for (int i4 = 0; i4 < item.itemOption.length; i4++) {
+            if (item.itemOption[i4].optionTemplate.id == 72) {
+               s = " [+" + item.itemOption[i4].param + "]";
+            }
+         }
+      }
+
+      Item.paintItemIdName(g, item, s, l3, l);
+      if (item.itemOption != null) {
+         String s1 = "";
+         if (item.itemOption.length > 0
+            && item.itemOption[0] != null
+            && item.itemOption[0].optionTemplate.id != 102
+            && item.itemOption[0].optionTemplate.id != 107) {
+            s1 = s1 + item.itemOption[0].getOptionString();
+         }
+
+         if (item.itemOption.length > 1 && item.itemOption[1] != null && item.itemOption[1].optionTemplate.id != 102
+            && item.itemOption[1].optionTemplate.id != 107) {
+            s1 = s1 + "," + item.itemOption[1].getOptionString();
+         }
+
+         (item.compare < 0 && item.template.type != 5 ? mFont.tahoma_7_red : mFont.tahoma_7_blue).drawString(g, s1, l3 + 5, l + 11, 0);
+      }
+
+      SmallImage.drawSmallImage(g, item.template.iconID, k1 + 17, l + j1 / 2, 0, 3);
+      if (item.itemOption != null) {
+         for (int j4 = 0; j4 < item.itemOption.length; j4++) {
+            this.paintOptItem(g, item.itemOption[j4].optionTemplate.id, k1, l, j1);
+         }
+
+         for (int k4 = 0; k4 < item.itemOption.length; k4++) {
+            paintOptSlotItem(g, item.itemOption[k4].optionTemplate.id, item.itemOption[k4].param, k1, l, 34, j1);
+         }
+      }
+
+      if (item.quantity > 1) {
+         mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l + j1 - mFont.tahoma_7_yellow.getWidth(), 1);
+      }
+   }
+
    /** The bag grid is shown (set by paintInventory, cleared at each paint): touch and keys work on cells. */
    public boolean invGrid;
+
+   /** List rows (worn items) above the grid: list indexes 1..invRows are rows, the next ones cells. */
+   private int invRows;
 
    private int invCols() {
       return Math.max(4, this.wScroll / 38);
@@ -2278,13 +2369,24 @@ public final class Panel implements IActionListener, IChatable {
       return count + 1;
    }
 
-   private int invContentHeight(int count) {
-      return this.ITEM_HEIGHT + (count + this.invCols() - 1) / this.invCols() * this.invCell();
+   /** Height of the header, rows list rows and the grid of the other count - rows items. */
+   private int invContentHeight(int rows, int count) {
+      this.invRows = rows;
+      return this.ITEM_HEIGHT * (rows + 1) + (count - rows + this.invCols() - 1) / this.invCols() * this.invCell();
    }
 
-   /** Top of a list index's cell within the scrolled content (0 for the header). */
+   /** Top of a list index's row or cell within the scrolled content (0 for the header). */
    private int invRowY(int index) {
-      return index <= 0 ? 0 : this.ITEM_HEIGHT + (index - 1) / this.invCols() * this.invCell();
+      if (index <= this.invRows) {
+         return index <= 0 ? 0 : index * this.ITEM_HEIGHT;
+      }
+
+      return this.ITEM_HEIGHT * (this.invRows + 1) + (index - 1 - this.invRows) / this.invCols() * this.invCell();
+   }
+
+   /** Height of a list index's row or cell. */
+   private int invItemHeight(int index) {
+      return index <= this.invRows ? this.ITEM_HEIGHT : this.invCell();
    }
 
    /** The list index under a point: a row of the list, or a cell of the bag grid (-1 beside the grid). */
@@ -2298,12 +2400,17 @@ public final class Panel implements IActionListener, IChatable {
          return 0;
       }
 
+      if (y < this.invRows * this.ITEM_HEIGHT) {
+         return y / this.ITEM_HEIGHT + 1;
+      }
+
+      y -= this.invRows * this.ITEM_HEIGHT;
       int col = (px - this.xScroll) / this.invCell();
       if (px < this.xScroll || col >= this.invCols()) {
          return -1;
       }
 
-      return y / this.invCell() * this.invCols() + col + 1;
+      return y / this.invCell() * this.invCols() + col + 1 + this.invRows;
    }
 
    public void paintClans(mGraphics g) {
@@ -2573,7 +2680,7 @@ public final class Panel implements IActionListener, IChatable {
                }
 
 
-               GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invCell()
+               GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
                   : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
                this.addItemDetail(this.currItem);
             } else {
@@ -5196,7 +5303,7 @@ public final class Panel implements IActionListener, IChatable {
       int count = Char.myCharz().arrItemBody.length + Char.myCharz().arrItemBag.length;
       this.currentListLength = this.invListLength(count);
       this.ITEM_HEIGHT = 24;
-      this.cmyLim = this.invContentHeight(count) - this.hScroll;
+      this.cmyLim = this.invContentHeight(Char.myCharz().arrItemBody.length, count) - this.hScroll;
       int i = this.cmyLast[this.currentTabIndex];
       this.cmtoY = i;
       this.cmy = i;
@@ -5668,7 +5775,7 @@ public final class Panel implements IActionListener, IChatable {
       if (this.currentTabIndex == this.currentTabName.length - 1 && GameCanvas.panel2 == null && this.typeShop != 2) {
          int count = Char.myCharz().arrItemBody.length + Char.myCharz().arrItemBag.length;
          this.currentListLength = this.invListLength(count);
-         this.cmyLim = this.invContentHeight(count) - this.hScroll; // the bag grid (paintInventory)
+         this.cmyLim = this.invContentHeight(Char.myCharz().arrItemBody.length, count) - this.hScroll; // the bag grid (paintInventory)
       } else {
          this.currentListLength = Char.myCharz().arrItemShop[this.currentTabIndex].length;
          this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
@@ -5701,7 +5808,7 @@ public final class Panel implements IActionListener, IChatable {
       int count = Char.myCharz().arrItemBox.length;
       this.currentListLength = this.invListLength(count);
       this.ITEM_HEIGHT = 24;
-      this.cmyLim = this.invContentHeight(count) - this.hScroll;
+      this.cmyLim = this.invContentHeight(0, count) - this.hScroll;
       if (this.cmyLim < 0) {
          this.cmyLim = 9;
       }
@@ -6923,14 +7030,14 @@ public final class Panel implements IActionListener, IChatable {
                myvector.addElement(new Command(mResources.MOVEOUT, this, 2011, this.currItem));
             }
 
-            GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invCell()
+            GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
                : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
             this.addItemDetail(this.currItem);
          } else {
             this.cp = null;
          }
 
-         this.cmyLim = (this.invGrid ? this.invContentHeight(this.currentListLength - 1) : this.currentListLength * this.ITEM_HEIGHT)
+         this.cmyLim = (this.invGrid ? this.invContentHeight(this.invRows, this.currentListLength - 1) : this.currentListLength * this.ITEM_HEIGHT)
             - this.hScroll;
       }
    }
