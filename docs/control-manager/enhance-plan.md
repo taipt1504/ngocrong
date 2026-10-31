@@ -148,10 +148,8 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
 - [x] Icon boss: hook gửi icon đầu của boss trong map (`bossicons`); manager lưu `bosses.properties`; danh sách boss chọn theo
   tên và icon.
 - [x] Rương dạng lưới như hành trang (`Panel.paintBox`, chưa thử trong game).
-- [ ] Bench A/B đổi khu: cần tài khoản farm được ở server đông. Lần thử s102 (block 1, Vũ trụ 15) bị huỷ vì nhân vật chưa mở
-  được map 94 (cần làm nhiệm vụ). Hai nhánh:
-  - A: hiện tại, theo trần khu và hết quái;
-  - B: chỉ đổi khi hết quái, sang khu ít người nhất.
+- [x] Bench A/B đổi khu (s106, farm-strategy.md mục 30): hai cách ngang nhau, giữ cách hiện tại (đã gồm "hết quái thì sang
+  khu ít người"). Sửa lỗi kẹt khi một khu từ chối.
 - [ ] Thử thật: Auto skill, Auto boss, Rà boss, Auto item, Auto up đệ, Map đích, Go back đúng vị trí, rương lưới.
 
 ## 6. Đã làm

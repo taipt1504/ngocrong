@@ -904,3 +904,24 @@ sách nhặt, Auto skill, đều chỉ chạy khi nhóm đặt). Cấu hình nh�
 - Lịch sử nhặt ghi 25 lần nhặt server xác nhận trong lượt (`picks.csv`).
 - Hành trang lưới (ảnh chụp cuối lượt): 4 cột ở bề rộng bảng mặc định, đầu bảng "Hành trang 11/20". Icon chưa tải hiện chấm như
   client gốc và hiện ra khi game tải xong.
+
+## 30. s106: đổi khu A (trần khu + hết quái) và B (chỉ khi hết quái, sang khu ít người) (Vũ trụ 15, Đảo Balê, 2026-10-31)
+
+Yêu cầu của người dùng: "tự động đổi sang khu ít người khi hết quái". Hai nhánh, chạy xen kẽ, mỗi nhánh 2 đoạn 5 phút.
+Cấu hình: `farm=1`, `farmhop=1`, `farmsuper=1`, `tg=100`. Nhánh B bật bằng khoá tạm `farmhopb`, chỉ có trong jar bench.
+Tài khoản block 3, vào khu 17.
+
+| đoạn | khu | TN/phút | trúng/phút | đòn phí/phút | người |
+|---|---|---|---|---|---|
+| A1 | 17 → 15 | 663 k | 21,1 | 25,6 | 4,5 |
+| B1 | 15 | 2 048 k | 48,8 | 19,0 | 5,0 |
+| A2 | 15 | 2 595 k | 59,8 | 10,2 | 4,1 |
+| B2 | 15 | 2 543 k | 60,5 | 9,8 | 3,9 |
+
+- Hai đoạn sau, cùng khu 15: A và B ngang nhau (2 595 k và 2 543 k). A1 thấp vì bắt đầu ở khu 17 (trần 65 %) rồi mới
+  sang khu 15.
+- Nhánh A còn thử sang khu 0 (trần 80 % < 85 %), nhưng khu 0 không cho vào. Server không báo gì cho 38 lần xin trong s105.
+  Bản sửa: một khu từ chối 2 lần thì bỏ và né 3 phút. Vì vậy nhân vật không kẹt mà ở lại khu 15.
+- Kết luận: không có bằng chứng B hơn A. Giữ A. A đã gồm "hết quái thì sang khu ít người nhất" (45 s không còn quái sống),
+  thêm phần chọn khu theo trần đã đo ở mục 10.
+- s105 (bản chưa sửa) cho thấy lỗi kẹt: hết quái, xin khu 0 mãi, nhân vật đứng yên khoảng 4 phút.
