@@ -47,6 +47,14 @@ public final class FarmEngine {
     * the game then changes map on its own (Char.isInWaypoint; seen on Vũ trụ 15: home → Làng Mori → Đồi nấm tím).
     */
    private static final int WAYPOINT_MARGIN_PX = 60;
+   /** A climb over a wall not finished in this long is dropped (a ceiling over us); the stock walk then goes on. */
+   private static final long CLIMB_MS = 3000L;
+   /** Walls higher than this many tiles are not climbed (UNREACHABLE_CLICKS then leaves the mob). */
+   private static final int CLIMB_MAX_TILES = 12;
+   /** The first leg goes at least this far up: a point within 16 px is only snapped to by Char, no jump. */
+   private static final int CLIMB_RISE_PX = 24;
+   /** A wall higher up than the first one found (the second leg hit it): climb again from there, this many times. */
+   private static final int CLIMB_TRIES = 4;
    private static final int PICK_TRIES = 3;
    private static final long PICK_RETRY_MS = 1000L;
    /**
@@ -117,6 +125,14 @@ public final class FarmEngine {
    private static long lastDecide;
    private static long enabledAt;
    private static long lastTeleport;
+   /** Without TDLT: the point above a wall the stock walk stopped at (climbWall), and until when it is followed. */
+   private static MovePoint climb;
+   /** The second leg of a climb: across, over the wall's top. */
+   private static MovePoint climbNext;
+   /** Climbs started towards climbMob: a wall that stops CLIMB_TRIES of them is left to the stock walk (and skip). */
+   private static int climbMob = -1;
+   private static int climbs;
+   private static long climbUntil;
    private static int targetId = -1;
    private static long targetHpSeen = -1L;
    private static final long[] dmgSamples = new long[8];
@@ -472,12 +488,19 @@ public final class FarmEngine {
          return;
       }
 
+      if (!teleporting() && !inReach(me, mob) && climbWall(me, mob, now)) {
+         state = "climb:" + id;
+         return;
+      }
+
       if (me.mobFocus != mob || GameScr.gI().auto <= 0) {
          Track t = (Track)tracks.get(new Integer(mob.mobId));
          if (t != null && ++t.clicksNoFire > UNREACHABLE_CLICKS) {
             // the stock auto keeps dropping it (a ceiling between us, out of reach): leave it for a while
             t.blockedUntil = now + UNREACHABLE_MS;
             t.clicksNoFire = 0;
+            if (TRACE) trace(now, "BLOCK mob=" + mob.mobId + " at=" + mob.getX() + "," + mob.getY() + " me=" + me.cx + "," + me.cy
+               + " st=" + me.statusMe + " v=" + me.cvx + "," + me.cvy + " mp=" + (me.currentMovePoint != null) + " climbs=" + climbs);
             targetId = -1;
             state = "skip:" + mob.mobId;
             return;
@@ -489,6 +512,81 @@ public final class FarmEngine {
       }
 
       state = "attack:" + id;
+   }
+
+   /**
+    * Without TDLT the stock walk to a mob behind a wall jumps once, hits it, and Char drops the move point (cx clamped,
+    * cvy 0); the auto-fire then walks into it again until the mob is skipped. A player flies over it: tap a point above
+    * the wall. This sets that point (stock flight and charMove, no teleport) when we stand against a wall towards the
+    * mob, and holds the stock auto-fire until it is reached. True while climbing.
+    */
+   private static boolean climbWall(Char me, Mob mob, long now) {
+      if (climb != null) {
+         if (me.currentMovePoint == climb && now < climbUntil) {
+            GameScr.gI().auto = 0; // its walk to the mob would replace the point within 5 frames
+            return true;
+         }
+
+         boolean reached = me.currentMovePoint == null && now < climbUntil;
+         climb = null;
+         if (reached && climbNext != null) {
+            // not below where we hover: Char flies across only to a point above its feet + 10 (lower, it just falls)
+            MovePoint next = new MovePoint(climbNext.xEnd, Math.min(climbNext.yEnd, me.cy));
+            climbNext = null;
+            moveTo(me, next, next.xEnd > me.cx ? 1 : -1, now);
+            return true;
+         }
+
+         climbNext = null; // done, replaced or timed out: the stock walk goes on, unless a wall still stops us
+      }
+
+      if (mob.mobId != climbMob) {
+         climbMob = mob.mobId;
+         climbs = 0;
+      }
+
+      int d = mob.getX() > me.cx ? 1 : -1;
+      int bit = d == 1 ? 4 : 8;
+      int px = d == 1 ? me.cx + me.chw + 1 : me.cx - me.chw - 2;
+      if (me.cvx != 0 || !TileMap.tileTypeAt(px, me.cy - 1, bit) && !TileMap.tileTypeAt(px, me.cy - me.chh, bit)
+         || climbs >= CLIMB_TRIES) {
+         return false;
+      }
+
+      // the wall's top: the first tile up its column without the wall side (the body, chh, fits in one tile)
+      int size = TileMap.size;
+      int y = TileMap.tileYofPixel(me.cy - 1);
+      for (int n = 0; TileMap.tileTypeAt(px, y, bit); n++) {
+         y -= size;
+         if (n >= CLIMB_MAX_TILES || y < 0) {
+            return false;
+         }
+      }
+
+      int x = TileMap.tileXofPixel(px) + size / 2;
+      if (nearWaypoint(x, y)) {
+         return false;
+      }
+
+      // up first (the stock jump: a point straight above), then across at that height: flying at the wall's side
+      // makes Char drop the point again. At least CLIMB_RISE_PX up, so it is a real jump, not the stock snap.
+      int top = Math.min(y + size - 2, me.cy - CLIMB_RISE_PX);
+      climbNext = new MovePoint(x + d * size / 2 + d * me.chw, top);
+      climbs++;
+      moveTo(me, new MovePoint(me.cx, top), d, now);
+      return true;
+   }
+
+   /** A tap on a point (GameScr's tap to move): the stock walk and flight take the character there. */
+   private static void moveTo(Char me, MovePoint p, int d, long now) {
+      climb = p;
+      climbUntil = now + CLIMB_MS;
+      GameScr.gI().auto = 0;
+      me.delayFall = 20; // as a tap in the air: hover there instead of falling back
+      me.endMovePointCommand = null;
+      me.cdir = d;
+      me.currentMovePoint = p;
+      if (TRACE) trace(now, "CLIMB " + me.cx + "," + me.cy + " -> " + p.xEnd + "," + p.yEnd);
    }
 
    /** Close enough to fire without the stock walk: within the skill's reach, as doFire measures it (dx - 20). */
