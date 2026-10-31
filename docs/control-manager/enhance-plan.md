@@ -251,3 +251,17 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
   - tên item, map, quái, icon skill lấy từ dữ liệu game kèm theo (`docs/research/data/*.tsv`).
 - Bản PC (Unity) cũng tải icon từ server: trong `resources.assets` chỉ có Small1085 và Small1086, giống bản J2ME.
 
+**Icon: nguyên nhân gốc và cách sửa (s112–s114):**
+- Server chỉ trả khoảng 130 yêu cầu icon (`-67`) mỗi lần đăng nhập. s113: client gửi 258, server trả 139. Sau đó server không
+  trả thêm: xin chậm (2–3 s một icon), xin sau khi đổi map, xin lại đều không có trả lời. Server cũng không gửi icon qua lệnh
+  khác (`66`, `-74`). Đây là giới hạn phía server, không vượt được nếu không tự chế gói tin.
+- Cách sửa:
+  - Kho icon dùng chung `manager/icons/` cho mọi slot và mọi lần đăng nhập.
+  - Game mới nạp nhận cả kho (`ManagerHook.putIcons` vào `SmallImage.shared`) và đọc kho trước khi xin server.
+  - Icon server gửi được giữ lại (`SmallImage.fresh`, `takeFreshIcons`) và chuyển cho các game khác đang chạy.
+  - Mỗi lần đăng nhập kho tăng thêm khoảng 130 icon mới.
+- s114, hai lần đăng nhập liền nhau:
+  - lần 2 chỉ cần xin 127 icon và được trả đủ (lần 1: xin 250, được 130);
+  - hành trang hiện đủ icon;
+  - kho có 282 icon.
+
