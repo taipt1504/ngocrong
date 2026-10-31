@@ -1096,20 +1096,19 @@ public final class ManagerWindow extends JFrame {
             }
             java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-            if (isOpaque()) {
-                g.setColor(getBackground());
-                g.fillRect(0, 0, getWidth(), getHeight());
-            }
+            g.setColor(getBackground()); // always: isOpaque() is false where it matches the table, not the selection
+            g.fillRect(0, 0, getWidth(), getHeight());
             java.awt.FontMetrics fm = g.getFontMetrics(getFont());
             int w = Math.min(getWidth() - 6, 10 + 6 + fm.stringWidth(getText()) + 14);
             int h = getHeight() - 8;
             g.setColor(Theme.tint(chip));
             g.fillRoundRect(3, 4, w, h, h, h);
             g.dispose();
-            boolean opaque = isOpaque();
-            setOpaque(false); // the background is painted above, under the pill
+            // the background is painted above, under the pill. Restore true, not isOpaque(): that one is computed per
+            // cell (false on unselected rows) and saving it left the renderer transparent for the selected row
+            setOpaque(false);
             super.paintComponent(g0);
-            setOpaque(opaque);
+            setOpaque(true);
         }
     }
 
