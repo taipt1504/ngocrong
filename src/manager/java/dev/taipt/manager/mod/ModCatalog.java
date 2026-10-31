@@ -204,6 +204,18 @@ public final class ModCatalog {
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",
             "Về map và khu cũ khi bị đưa đi (chết, về nhà) và sau khi mất kết nối, đăng nhập lại",
             "0|Tắt", "1|Trở lại bình thường (map và khu)", "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
+        l.add(bool("evhunt", "Săn boss sự kiện", "Săn boss sự kiện", Tier.SAFE, false,
+            "Đi các map có boss đã chọn, dò từng khu (10 s một khu, như người chơi), đánh tới khi boss chết bằng đường đánh"
+                + " của game rồi nhặt đồ rơi của mình. Tắt Tàn sát, Tự đánh và Boss cần auto đánh trong lúc chạy"));
+        l.add(on(bool("evzombie", "Săn boss sự kiện", "Zombie (nên săn: rơi cải trang, pet vĩnh viễn)", Tier.SAFE, false,
+            "Khu 2 trở lên ở Nam Kamê, Thung lũng đen, Vách núi Aru; 10 triệu HP, mỗi đòn trừ một lượng cố định")));
+        l.add(bool("evbima", "Săn boss sự kiện", "Bí ma (rơi Kẹo bàn tay)", Tier.SAFE, false,
+            "Kẹo bàn tay cũng rơi khi đánh quái thường: Tàn sát + Auto nhặt (901) thường lợi hơn săn Bí ma"));
+        l.add(bool("evmatroi", "Săn boss sự kiện", "Ma trơi (cần Túi Đựng Ngọc)", Tier.SAFE, false,
+            "Cần Túi Đựng Ngọc trong hành trang (bán ở NPC Santa), hạ boss mới rơi Ngọc Bí và mất túi; không có túi thì"
+                + " bỏ qua và báo"));
+        l.add(bool("evdoinhi", "Săn boss sự kiện", "Dơi nhí (cần Túi Đựng Ngọc; chưa gặp lần nào)", Tier.SAFE, false,
+            "Như Ma trơi: cần Túi Đựng Ngọc trong hành trang"));
         l.add(bool("ak", "Auto luyện tập", "Tự đánh", Tier.SAFE, false,
             "Đánh mục tiêu đang chọn bằng skill đang chọn, như bấm đánh hai lần; không gửi gói đánh tự dựng"));
         l.add(bool("kok", "Auto up đệ", "Up đệ Kaioken", Tier.SAFE, false,
@@ -300,7 +312,7 @@ public final class ModCatalog {
     /** The mod groups of the user's request (enhance-plan.md 1), same names, same order. */
     public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
         "Auto luyện tập", "Auto skill", "Auto map", "Auto boss", "Auto nhặt", "Auto đậu thần", "Cấu hình đồ hoạ",
-        "Cấu hình hiển thị", "Auto item", "Auto up đệ", "Auto login", "Auto chat", "Lịch sử nhặt"));
+        "Cấu hình hiển thị", "Auto item", "Auto up đệ", "Auto login", "Auto chat", "Lịch sử nhặt", "Săn boss sự kiện"));
 
     /** A card of the request that is not built yet. */
     private static Component todo(String id, String category, String title, String what) {
@@ -377,7 +389,14 @@ public final class ModCatalog {
             "Tự đăng nhập lại khi mất kết nối; mặc định bật. Về lại map, khu cũ là việc của Go back.", "autologin"),
         new Component("chat", "Auto chat", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
         new Component("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", "pickhist",
-            "Mọi món nhặt được mà server xác nhận, theo giờ và gộp theo item; xem ở tab Tài khoản.", "pickhist")));
+            "Mọi món nhặt được mà server xác nhận, theo giờ và gộp theo item; xem ở tab Tài khoản.", "pickhist"),
+        new Component("evhunt", "Săn boss sự kiện", "Săn boss Halloween", "evhunt",
+            "Dò khu tìm boss đã chọn, khu từng gặp boss được xem trước; đánh bằng skill ra đòn nhanh nhất (mỗi đòn trừ HP"
+                + " boss một lượng cố định). Item nhặt được, số boss đã hạ: tab Tài khoản → Xem nhanh → Săn boss.",
+            "evhunt"),
+        new Component("evboss", "Săn boss sự kiện", "Boss cần săn", null,
+            "Chỉ boss của server, không bao giờ người chơi bị lây mang hình boss. Ma trơi, Dơi nhí cần Túi Đựng Ngọc.",
+            "evzombie", "evbima", "evmatroi", "evdoinhi")));
 
     public static List<Component> components() {
         return COMPONENTS;

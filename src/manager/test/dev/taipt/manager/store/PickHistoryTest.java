@@ -3,8 +3,12 @@ package dev.taipt.manager.store;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,5 +45,44 @@ public class PickHistoryTest {
         Map<Integer, long[]> g = PickHistory.byItem(back);
         assertEquals(Integer.valueOf(76), g.keySet().iterator().next());
         assertArrayEquals(new long[] {350L, 2L}, g.get(76));
+    }
+
+    @Test
+    public void readsOldLinesAndLinesWithASource() throws Exception {
+        Path f = tmp.getRoot().toPath().resolve("a").resolve("picks.csv");
+        Files.createDirectories(f.getParent());
+        Files.write(f, "1000;901;1;37\n".getBytes(StandardCharsets.UTF_8)); // written before sources existed
+        PickHistory.append(f, Arrays.asList(new PickHistory.Pick(2000, 708, 1, 84, "Ma trơi"),
+            new PickHistory.Pick(3000, 76, 5, 84)));
+        List<PickHistory.Pick> all = PickHistory.read(f);
+        assertEquals(3, all.size());
+        assertEquals("", all.get(0).source);
+        assertEquals("Ma trơi", all.get(1).source);
+        assertEquals("", all.get(2).source);
+    }
+
+    @Test
+    public void snapshotLinesWithAndWithoutSource() {
+        int[] last = {0};
+        List<PickHistory.Pick> p = PickHistory.newPicks("1|1000|901|1|37|Bí ma\n2|1100|76|3|37|\n3|1200|20|1|5", last);
+        assertEquals(3, p.size());
+        assertEquals("Bí ma", p.get(0).source);
+        assertEquals("", p.get(1).source);
+        assertEquals("", p.get(2).source);
+        assertEquals(3, last[0]);
+    }
+
+    @Test
+    public void eventLootCountsOnlyBossPicksAndNamesTheBosses() {
+        List<PickHistory.Pick> all = Arrays.asList(new PickHistory.Pick(1, 901, 1, 37, "Bí ma"),
+            new PickHistory.Pick(2, 901, 2, 29, "Bí ma"), new PickHistory.Pick(3, 901, 1, 99, "Ma trơi"),
+            new PickHistory.Pick(4, 76, 9, 37), new PickHistory.Pick(5, 708, 1, 84, "Ma trơi"));
+        Map<Integer, String> from = new HashMap<>();
+        Map<Integer, long[]> loot = PickHistory.eventLoot(all, from);
+        assertEquals(Arrays.asList(901, 708), new java.util.ArrayList<>(loot.keySet()));
+        assertEquals(4L, loot.get(901)[0]);
+        assertEquals(3L, loot.get(901)[1]);
+        assertEquals("Bí ma, Ma trơi", from.get(901));
+        assertEquals("Ma trơi", from.get(708));
     }
 }

@@ -1,0 +1,554 @@
+package nro.hook.farm;
+
+import java.util.Hashtable;
+import java.util.Vector;
+import nro.hook.core.TripLock;
+import nro.hook.core.Travel;
+import nro.hook.core.Values;
+import nro.hook.core.ZoneKeeper;
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.model.Char;
+import nro.model.Skill;
+import nro.net.Service;
+import nro.screen.GameScr;
+
+/**
+ * Săn boss sự kiện Halloween (docs/control-manager/research/event-halloween.md): goes through the maps where the
+ * chosen creatures live, zone by zone, attacks one until it dies, picks what it leaves and moves on.
+ * - The creatures are server bosses: charID < 0, cTypePk 5, named "Bí ma 47", "Ma trơi 41"... Players wearing their
+ *   disguise are never targets (positive id).
+ * - Every hit takes a fixed amount of HP whatever the damage, so the skill is the fastest attack skill we can afford.
+ * - Without TDLT: the stock sticky fire on charFocus (the double tap) and the stock walk, as a player. With TDLT, as
+ *   Tàn sát: teleport onto it and send the stock attack packet as soon as the skill is cooled down (no animation).
+ * - Zone changes through ZoneKeeper (one request, 10 s apart, as a player); trips through Travel under TripLock.
+ * While on, the farm engine, auto attack and the stock TDLT loop stand back. Game thread only.
+ */
+public final class EventHunter {
+   /**
+    * In-game name prefixes (the game's spelling, not the post's), the maps they were seen on, the lowest zone, and
+    * whether they only reward with a Túi Đựng Ngọc in the bag (the admin's post: Ma Trơi, Dơi Nhí).
+    */
+   static final String[] NAMES = {"Bí ma", "Ma trơi", "Zombie", "Dơi nhí"};
+   static final int[][] MAPS = {{37, 29, 33}, {99, 100, 84}, {37, 29, 42}, {7, 14, 0, 42}};
+   static final int[] MIN_ZONE = {0, 0, 2, 0};
+   static final boolean[] NEEDS_BAG = {false, true, false, true};
+   public static final String[] KEYS = {"evhunt", "evbima", "evmatroi", "evzombie", "evdoinhi"};
+
+   /** Zones of one map tried before the next map, so a 50-zone map does not starve the others. */
+   static final int ZONES_PER_MAP = 15;
+   private static final long LIST_WAIT_MS = 3000L;
+   /** After entering a zone: the chars arrive with the zone, this only lets the map settle. */
+   private static final long SETTLE_MS = 1500L;
+   private static final long ARM_MS = 1000L;
+   /** A target present this long without one of our casts: select the skill again, walk to it. */
+   private static final long STALL_MS = 6000L;
+   private static final int STALL_GIVE_UP = 3;
+   private static final long SKIP_MS = 120000L;
+   /** Picks this long after a kill are the kill's (Lịch sử nhặt source). */
+   private static final long LOOT_MS = 30000L;
+
+   private static boolean enabled;
+   /** Zombie by default: it drops disguises and permanent pets; Bí ma's candy also drops from plain mobs. */
+   private static final boolean[] want = {false, false, true, false};
+
+   private static String state = "";
+   private static Char target;
+   private static int targetType = -1;
+   private static long armAt, castSeen, castSeenAt, selectAt, hpSeen, lastSend;
+   private static int stalls;
+   private static final Hashtable skipped = new Hashtable();
+   private static final int[] kills = new int[NAMES.length];
+   private static long startedAt;
+   private static int lootType = -1;
+   private static long lootUntil;
+
+   private static int mapIndex;
+   private static int scanMap = -1;
+   private static int scanZone = -1;
+   private static long zoneAt;
+   private static long listAskedAt;
+   private static int[] listSeen;
+   private static final Hashtable visited = new Hashtable();
+   /** map id -> Vector of zones a target was last seen in, newest first. */
+   private static final Hashtable hot = new Hashtable();
+   private static int travelMap = -1;
+
+   private EventHunter() {
+   }
+
+   public static boolean running() {
+      return enabled;
+   }
+
+   /**
+    * The creature type of a char, or -1: a server boss (negative id, attackable by all) whose name starts with one of
+    * the names (case-insensitive).
+    */
+   static int typeOf(String name, int charId, int typePk) {
+      if (name == null || charId >= 0 || typePk != 5) return -1;
+      String n = name.toLowerCase();
+      for (int i = 0; i < NAMES.length; i++) {
+         if (n.startsWith(NAMES[i].toLowerCase())) return i;
+      }
+
+      return -1;
+   }
+
+   /**
+    * The next zone to look in: zones a target was seen in first (newest first), then the list order; never the
+    * current one, a visited one, a full one or one below minZone. -1 when none is left.
+    */
+   static int nextZone(int[] zones, int[] num, int[] max, int here, Vector hotZones, Hashtable done, int minZone) {
+      if (zones == null) return -1;
+      for (int i = 0; hotZones != null && i < hotZones.size(); i++) {
+         int z = ((Integer)hotZones.elementAt(i)).intValue();
+         for (int j = 0; j < zones.length; j++) {
+            if (zones[j] == z && usable(zones, num, max, j, here, done, minZone)) return z;
+         }
+      }
+
+      for (int j = 0; j < zones.length; j++) {
+         if (usable(zones, num, max, j, here, done, minZone)) return zones[j];
+      }
+
+      return -1;
+   }
+
+   private static boolean usable(int[] zones, int[] num, int[] max, int j, int here, Hashtable done, int minZone) {
+      int z = zones[j];
+      boolean full = num != null && max != null && j < num.length && j < max.length && max[j] > 0 && num[j] >= max[j];
+      return z != here && z >= minZone && !full && !done.containsKey(new Integer(z));
+   }
+
+   public static void tick() {
+      if (!enabled) {
+         return;
+      }
+
+      GameScr.isAutoPlay = false; // one decision maker: the stock TDLT loop re-picks skills and mobs
+      nro.mod.auto.AutoPick.isAutoPick = false;
+      long now = System.currentTimeMillis();
+      if (TaiptMod.isMeDead() || Char.isLoadingMap) {
+         target = null;
+         state = TaiptMod.isMeDead() ? "wait:chết" : "wait:đổi map";
+         return;
+      }
+
+      if (TripLock.busy() && !TripLock.owner().equals("event")) {
+         state = "wait:" + TripLock.owner();
+         return;
+      }
+
+      Char me = Char.myCharz();
+      checkBag(now);
+      if (travelMap >= 0) {
+         travel(now);
+         return;
+      }
+
+      if (target != null) {
+         follow(me, now);
+         if (target != null) return;
+      }
+
+      if (FarmEngine.pickUp(me, now, false)) {
+         state = "pick";
+         return;
+      }
+
+      Char c = find(me, now);
+      if (c != null) {
+         start(me, c, now);
+         return;
+      }
+
+      scan(me, now);
+   }
+
+   private static Char find(Char me, long now) {
+      Char best = null;
+      int bestD = Integer.MAX_VALUE;
+      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+         Char c = (Char)GameScr.vCharInMap.elementAt(i);
+         if (c == null || c.cHP <= 0L) continue;
+         int t = typeOf(c.cName, c.charID, c.cTypePk);
+         if (t < 0 || !hunted(t) || TileMap.zoneID < MIN_ZONE[t]) continue;
+         Long until = (Long)skipped.get(new Integer(c.charID));
+         if (until != null && until.longValue() > now) continue;
+         int d = Math.abs(me.cx - c.cx) + Math.abs(me.cy - c.cy);
+         if (d < bestD) {
+            bestD = d;
+            best = c;
+         }
+      }
+
+      return best;
+   }
+
+   private static void start(Char me, Char c, long now) {
+      target = c;
+      targetType = typeOf(c.cName, c.charID, c.cTypePk);
+      stalls = 0;
+      castSeen = me.myskill != null ? me.myskill.lastTimeUseThisSkill : 0L;
+      castSeenAt = now;
+      hpSeen = c.cHP;
+      armAt = 0L;
+      remember(TileMap.mapID, TileMap.zoneID);
+   }
+
+   /** Attacks the target until it dies or leaves. */
+   private static void follow(Char me, long now) {
+      Char c = target;
+      if (!GameScr.vCharInMap.contains(c) || c.cHP <= 0L) {
+         if (c.cHP <= 0L) {
+            kills[targetType]++;
+            lootType = targetType;
+            lootUntil = now + LOOT_MS;
+         }
+
+         drop();
+         return;
+      }
+
+      me.mobFocus = null;
+      me.npcFocus = null;
+      me.itemFocus = null;
+      if (me.charFocus != c) {
+         me.charFocus = c;
+         armAt = 0L;
+      }
+
+      Skill s = fastest(me);
+      if (s == null) {
+         state = "need:không có skill đánh được boss (cần skill đánh thường, đủ KI)";
+         return;
+      }
+
+      if (me.myskill != s) {
+         if (now - selectAt >= ARM_MS) {
+            GameScr.gI().doSelectSkill(s, true); // one cmd 34, as a key press; resets the sticky fire
+            selectAt = now;
+            armAt = 0L;
+         }
+
+         return;
+      }
+
+      boolean quick = FarmEngine.teleporting();
+      if (c.cHP < hpSeen || !quick && s.lastTimeUseThisSkill != castSeen) {
+         // progress: its HP went down, or (stock fire) one of our casts went out
+         hpSeen = c.cHP;
+         castSeen = s.lastTimeUseThisSkill;
+         castSeenAt = now;
+         stalls = 0;
+      } else if (now - castSeenAt > STALL_MS) {
+         castSeenAt = now;
+         if (++stalls >= STALL_GIVE_UP) {
+            skipped.put(new Integer(c.charID), new Long(now + SKIP_MS));
+            state = "need:không đánh được " + c.cName;
+            drop();
+            return;
+         }
+
+         if (!quick) me.currentMovePoint = new nro.map.MovePoint(c.cx, c.cy); // walk to it as a tap on the ground does
+         GameScr.gI().auto = 0;
+         armAt = 0L;
+      }
+
+      if (quick) {
+         quickHit(me, c, s, now);
+         return;
+      }
+
+      if (GameScr.gI().auto <= 0 && me.currentMovePoint == null && now - armAt >= ARM_MS) {
+         GameScr.gI().doDoubleClickToObj(c); // stock sticky fire: walks into reach, fires at the skill's pace
+         armAt = now;
+      }
+
+      state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
+   }
+
+   /** Under TDLT, as Tàn sát: stand on it with one move packet, then the stock attack packet at the skill's pace. */
+   private static void quickHit(Char me, Char c, Skill s, long now) {
+      GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
+      me.currentMovePoint = null;
+      if (!inReach(me, c, s)) {
+         if (now - FarmEngine.lastTeleport >= FarmEngine.TELE_GAP_MS) FarmEngine.teleportTo(me, c.cx, c.cy, now);
+         state = "tele:" + c.cName;
+         return;
+      }
+
+      if (now - s.lastTimeUseThisSkill < s.coolDown + FarmEngine.QUICK_MARGIN_MS
+         || now - lastSend < FarmEngine.MIN_ATTACK_GAP_MS) {
+         state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
+         return;
+      }
+
+      s.lastTimeUseThisSkill = now; // what the stock cast stamps
+      nro.util.MyVector v = new nro.util.MyVector("vChar");
+      v.addElement(c);
+      Service.gI().sendPlayerAttack(new nro.util.MyVector("vMob"), v, 2); // the stock packet for a char focus
+      lastSend = now;
+      state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
+   }
+
+   /** Within the skill's reach, as the stock fire measures it (dx - 20). */
+   private static boolean inReach(Char me, Char c, Skill s) {
+      return Math.abs(me.cx - c.cx) <= Math.max(24, s.dx - 20) && Math.abs(me.cy - c.cy) <= Math.max(24, s.dy);
+   }
+
+   private static void drop() {
+      Char me = Char.myCharz();
+      if (me.charFocus == target) me.charFocus = null;
+      GameScr.gI().auto = 0;
+      target = null;
+      targetType = -1;
+   }
+
+   /** The learned plain attack skill with the shortest cooldown we can afford: every hit takes the same HP. */
+   private static Skill fastest(Char me) {
+      Skill best = null;
+      for (int i = 0; i < me.vSkillFight.size(); i++) {
+         Skill s = (Skill)me.vSkillFight.elementAt(i);
+         if (s == null || s.template == null || s.template.type != 1 || s.template.isUseAlone()) continue;
+         if (me.cMP < FarmEngine.manaCost(me, s)) continue;
+         if (best == null || s.coolDown < best.coolDown) best = s;
+      }
+
+      return best;
+   }
+
+   private static void scan(Char me, long now) {
+      int[] maps = maps();
+      if (maps.length == 0) {
+         state = warning().length() > 0 ? "need:" + warning() : "need:chọn ít nhất một boss";
+         return;
+      }
+
+      int here = indexOf(maps, TileMap.mapID);
+      if (here < 0) {
+         go(maps[mapIndex % maps.length]);
+         return;
+      }
+
+      if (scanMap != TileMap.mapID) {
+         scanMap = TileMap.mapID;
+         visited.clear();
+         listSeen = GameScr.gI().zones;
+         listAskedAt = 0L;
+         zoneAt = now;
+      }
+
+      if (scanZone != TileMap.zoneID) {
+         scanZone = TileMap.zoneID;
+         visited.put(new Integer(TileMap.zoneID), Boolean.TRUE);
+         zoneAt = now;
+      }
+
+      if (ZoneKeeper.busy() || now - zoneAt < SETTLE_MS) {
+         state = "scan:khu " + TileMap.zoneID;
+         return;
+      }
+
+      ZoneKeeper.takeFailedZone();
+      GameScr g = GameScr.gI();
+      if (g.zones == null || g.zones == listSeen) {
+         if (listAskedAt == 0L || now - listAskedAt > LIST_WAIT_MS) {
+            Service.gI().openUIZone(); // silent: only fills GameScr.zones
+            listAskedAt = now;
+         }
+
+         state = "scan:danh sách khu";
+         return;
+      }
+
+      int z = visited.size() >= ZONES_PER_MAP ? -1
+         : nextZone(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, (Vector)hot.get(new Integer(TileMap.mapID)),
+            visited, minZone(TileMap.mapID));
+      if (z < 0) {
+         mapIndex = here + 1;
+         scanMap = -1;
+         go(maps[mapIndex % maps.length]);
+         return;
+      }
+
+      visited.put(new Integer(z), Boolean.TRUE); // a zone that refuses us is not asked again this round
+      ZoneKeeper.join(z);
+      state = "scan:sang khu " + z;
+   }
+
+   private static void go(int map) {
+      if (map == TileMap.mapID) {
+         scanMap = -1;
+         return;
+      }
+
+      travelMap = map;
+      state = "go:" + map;
+   }
+
+   private static void travel(long now) {
+      if (!TripLock.acquire("event")) {
+         return;
+      }
+
+      String r = Travel.to(travelMap);
+      if (r.equals("go")) {
+         state = "go:" + travelMap;
+         return;
+      }
+
+      TripLock.release("event");
+      if (!r.equals("ok")) {
+         state = "need:không tới được map " + travelMap;
+         mapIndex++;
+      }
+
+      travelMap = -1;
+   }
+
+   /** Chosen, and able to reward us: a creature that needs the bag is left alone while the bag has none. */
+   static boolean hunted(int t) {
+      return want[t] && (!NEEDS_BAG[t] || hasGemBag);
+   }
+
+   /** Whether the bag holds a Túi Đựng Ngọc, by name (its item id is not known yet); checked every few seconds. */
+   private static boolean hasGemBag;
+   private static long bagCheckedAt;
+
+   private static void checkBag(long now) {
+      if (now - bagCheckedAt < 5000L) return;
+      bagCheckedAt = now;
+      boolean found = false;
+      nro.model.Item[] bag = Char.myCharz().arrItemBag;
+      for (int i = 0; bag != null && i < bag.length && !found; i++) {
+         if (bag[i] == null || bag[i].template == null || bag[i].template.name == null) continue;
+         String n = bag[i].template.name.toLowerCase();
+         found = n.indexOf("túi đựng ngọc") >= 0 || n.indexOf("giỏ đựng ngọc") >= 0;
+      }
+
+      if (found != hasGemBag && target != null && NEEDS_BAG[targetType]) drop();
+      hasGemBag = found;
+   }
+
+   /** The chosen creatures that need a Túi Đựng Ngọc the bag does not have, for the manager's warning; "" when none. */
+   static String warning() {
+      StringBuffer b = new StringBuffer();
+      for (int t = 0; t < NAMES.length; t++) {
+         if (want[t] && NEEDS_BAG[t] && !hasGemBag) b.append(b.length() > 0 ? ", " : "").append(NAMES[t]);
+      }
+
+      return b.length() == 0 ? "" : b + ": cần Túi Đựng Ngọc trong hành trang (bán ở NPC Santa), không có thì hạ cũng không rơi"
+         + " Ngọc Bí; bỏ qua cho tới khi có túi";
+   }
+
+   /** The maps of the chosen creatures, in the order of NAMES, each once. */
+   static int[] maps() {
+      Vector v = new Vector();
+      for (int t = 0; t < NAMES.length; t++) {
+         if (!hunted(t)) continue;
+         for (int i = 0; i < MAPS[t].length; i++) {
+            Integer m = new Integer(MAPS[t][i]);
+            if (!v.contains(m)) v.addElement(m);
+         }
+      }
+
+      int[] out = new int[v.size()];
+      for (int i = 0; i < out.length; i++) out[i] = ((Integer)v.elementAt(i)).intValue();
+      return out;
+   }
+
+   /** The lowest zone worth a look on a map: the smallest of the chosen creatures that live there. */
+   private static int minZone(int map) {
+      int min = Integer.MAX_VALUE;
+      for (int t = 0; t < NAMES.length; t++) {
+         if (hunted(t) && indexOf(MAPS[t], map) >= 0) min = Math.min(min, MIN_ZONE[t]);
+      }
+
+      return min == Integer.MAX_VALUE ? 0 : min;
+   }
+
+   private static void remember(int map, int zone) {
+      Integer k = new Integer(map);
+      Vector v = (Vector)hot.get(k);
+      if (v == null) {
+         v = new Vector();
+         hot.put(k, v);
+      }
+
+      v.removeElement(new Integer(zone));
+      v.insertElementAt(new Integer(zone), 0);
+      if (v.size() > 5) v.removeElementAt(5);
+   }
+
+   private static int indexOf(String[] a, String v) {
+      for (int i = 0; i < a.length; i++) {
+         if (a[i].equals(v)) return i;
+      }
+
+      return -1;
+   }
+
+   private static int indexOf(int[] a, int v) {
+      for (int i = 0; i < a.length; i++) {
+         if (a[i] == v) return i;
+      }
+
+      return -1;
+   }
+
+   /** The creature a pick confirmed now belongs to (Lịch sử nhặt), or "". */
+   public static String pickSource() {
+      if (!enabled) return "";
+      if (target != null && targetType >= 0) return NAMES[targetType];
+      return lootType >= 0 && System.currentTimeMillis() < lootUntil ? NAMES[lootType] : "";
+   }
+
+   public static void report(Hashtable h) {
+      if (!enabled && startedAt == 0L) return;
+      h.put("event.state", enabled ? state : "off");
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; i < NAMES.length; i++) {
+         if (kills[i] > 0) b.append(b.length() > 0 ? "," : "").append(NAMES[i]).append(':').append(kills[i]);
+      }
+
+      h.put("event.kills", b.toString());
+      h.put("event.since", String.valueOf(startedAt));
+      h.put("event.warn", enabled ? warning() : "");
+   }
+
+   public static String get(String key) {
+      if (key.equals("evhunt")) return Values.bool(enabled);
+      int i = indexOf(KEYS, key) - 1;
+      return i >= 0 ? Values.bool(want[i]) : "0";
+   }
+
+   public static String set(String key, String value) {
+      boolean on = Values.on(value);
+      if (key.equals("evhunt")) {
+         if (enabled && !on) stop();
+         if (on && startedAt == 0L) startedAt = System.currentTimeMillis();
+         enabled = on;
+         return "ok";
+      }
+
+      int i = indexOf(KEYS, key) - 1;
+      if (i < 0) return "err:unknown key";
+      want[i] = on;
+      if (!on && targetType == i) drop();
+      return "ok";
+   }
+
+   private static void stop() {
+      drop();
+      if (travelMap >= 0) {
+         Travel.stop();
+         TripLock.release("event");
+         travelMap = -1;
+      }
+
+      scanMap = -1;
+      state = "";
+   }
+}

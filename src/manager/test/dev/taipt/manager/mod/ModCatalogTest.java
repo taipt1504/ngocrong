@@ -130,7 +130,8 @@ public class ModCatalogTest {
                 "Item cho đệ: TDLT và x2 tiềm năng", "Tự tách hợp thể", "Trạng thái đệ"},
             {"Auto login", "Auto login"},
             {"Auto chat", "Auto chat"},
-            {"Lịch sử nhặt", "Ghi lịch sử nhặt"}};
+            {"Lịch sử nhặt", "Ghi lịch sử nhặt"},
+            {"Săn boss sự kiện", "Săn boss Halloween", "Boss cần săn"}};
         java.util.List<String> groups = new java.util.ArrayList<>();
         java.util.List<String> cards = new java.util.ArrayList<>();
         for (String[] g : want) {

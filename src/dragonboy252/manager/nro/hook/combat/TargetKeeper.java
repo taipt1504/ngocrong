@@ -55,7 +55,7 @@ public final class TargetKeeper {
          return;
       }
 
-      if (FarmEngine.running() || TripLock.busy() || TaiptMod.isMeDead() || Char.isLoadingMap
+      if (FarmEngine.running() || nro.hook.farm.EventHunter.running() || TripLock.busy() || TaiptMod.isMeDead() || Char.isLoadingMap
          || GameScr.gI().mobCapcha != null) {
          return; // the farm engine or a trip owns the attack
       }

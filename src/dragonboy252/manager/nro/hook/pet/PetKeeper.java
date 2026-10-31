@@ -184,7 +184,7 @@ public final class PetKeeper {
    }
 
    private static void idleStep(Char me, long now) {
-      if (me.cx != idleX || me.cy != idleY || FarmEngine.running() || nro.hook.core.TripLock.busy()) {
+      if (me.cx != idleX || me.cy != idleY || FarmEngine.running() || nro.hook.farm.EventHunter.running() || nro.hook.core.TripLock.busy()) {
          if (idleBack != 0 && me.currentMovePoint == null) {
             idleBack = 0;
          }
@@ -307,7 +307,7 @@ public final class PetKeeper {
 
       answeredCall = calledAt;
       nextKeepAlive = now + 900000L + RANDOM.nextInt(600000);
-      if (now - lastMasterAttack < 10000L || FarmEngine.running() || GameScr.canAutoPlay && GameScr.isAutoPlay) {
+      if (now - lastMasterAttack < 10000L || FarmEngine.running() || nro.hook.farm.EventHunter.running() || GameScr.canAutoPlay && GameScr.isAutoPlay) {
          state = "đệ gọi: đang đánh rồi";
          return; // the master is attacking anyway, which is what the pet waits for
       }

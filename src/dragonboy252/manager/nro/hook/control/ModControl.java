@@ -18,7 +18,7 @@ import nro.hook.supply.TdltKeeper;
 public final class ModControl {
    /** Every key the hook implements, reported to the manager as "modKeys". */
    public static final String[] KEYS = concat(new String[][] {
-      FarmEngine.KEYS, SkillKeeper.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
+      FarmEngine.KEYS, nro.hook.farm.EventHunter.KEYS, SkillKeeper.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
       DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS});
 
    private ModControl() {
@@ -32,6 +32,7 @@ public final class ModControl {
    public static String get(String key) {
       String k = base(key);
       if (Values.contains(FarmEngine.KEYS, k)) return FarmEngine.get(key);
+      if (Values.contains(nro.hook.farm.EventHunter.KEYS, k)) return nro.hook.farm.EventHunter.get(key);
       if (Values.contains(SkillKeeper.KEYS, k)) return SkillKeeper.get(key);
       if (Values.contains(BeanKeeper.KEYS, k)) return BeanKeeper.get(key);
       if (Values.contains(PetKeeper.KEYS, k)) return PetKeeper.get(key);
@@ -47,6 +48,7 @@ public final class ModControl {
    public static String set(String key, String value) {
       String k = base(key);
       if (Values.contains(FarmEngine.KEYS, k)) return FarmEngine.set(key, value);
+      if (Values.contains(nro.hook.farm.EventHunter.KEYS, k)) return nro.hook.farm.EventHunter.set(key, value);
       if (Values.contains(SkillKeeper.KEYS, k)) return SkillKeeper.set(key, value);
       if (Values.contains(BeanKeeper.KEYS, k)) return BeanKeeper.set(key, value);
       if (Values.contains(PetKeeper.KEYS, k)) return PetKeeper.set(key, value);

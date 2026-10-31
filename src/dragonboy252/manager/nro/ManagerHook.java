@@ -259,6 +259,7 @@ public final class ManagerHook {
          try {
             ZoneKeeper.tick();
             FarmEngine.tick();
+            nro.hook.farm.EventHunter.tick();
          } catch (Throwable t) {
             error = "farm: " + t;
          }
@@ -315,7 +316,7 @@ public final class ManagerHook {
 
    /** Our own pick the server confirmed (Controller ITEMMAP_MYPICK): for the manager's pick history. */
    public static void onPick(int templateId, int quantity) {
-      nro.hook.item.PickLog.add(templateId, quantity, TileMap.mapID);
+      nro.hook.item.PickLog.add(templateId, quantity, TileMap.mapID, nro.hook.farm.EventHunter.pickSource());
    }
 
    public static void onChat(Char c, String text) {
@@ -341,7 +342,7 @@ public final class ManagerHook {
       // The attack packet leaves from the cast animation's paint (Char.paintCharWithSkill -> setAttack), and the
       // skill bar paint clears paintCanNotUseSkill: a farming slot off screen paints during casts and at 10 / s.
       Char me = Char.myCharz();
-      long gap = me != null && me.skillPaint != null ? 0L : FarmEngine.running() ? 100L : 1000L;
+      long gap = me != null && me.skillPaint != null ? 0L : FarmEngine.running() || nro.hook.farm.EventHunter.running() ? 100L : 1000L;
       if (now - lastPaint < gap && GameScr.gI().mobCapcha == null) {
          return false;
       }
@@ -727,6 +728,7 @@ public final class ManagerHook {
 
          h.put("modKeys", keys.toString());
          FarmEngine.report(h);
+         nro.hook.farm.EventHunter.report(h);
          BuffScheduler.report(h);
          PetKeeper.report(h);
          BeanKeeper.report(h);

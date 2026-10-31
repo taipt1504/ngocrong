@@ -40,7 +40,7 @@ public final class FarmEngine {
     * Time between two teleports under TDLT. The stock auto-play moves once per 20 frames (0.8 s at the stock speed);
     * 400 ms paid as well as 200 ms (farm-strategy.md 14.11).
     */
-   private static final long TELE_GAP_MS = 400L;
+   static final long TELE_GAP_MS = 400L;
    private static final int PICK_REACH_PX = 120;
    /**
     * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
@@ -77,7 +77,7 @@ public final class FarmEngine {
    /** Time from deciding on a mob to our hit reaching the server (cast, round trip) until both are measured. */
    private static final long LAND_LEAD_MS = 600L;
    /** A quick attack waits this much past the skill's cooldown, so network jitter never brings two attacks closer. */
-   private static final long QUICK_MARGIN_MS = 30L;
+   static final long QUICK_MARGIN_MS = 30L;
    /**
     * The server times a skill's cooldown from when it handled the last attack, not from when we sent it, and on
     * Vũ trụ 4 it handles them 54-445 ms after the send (s90). An attack sent less than 150 ms after the previous one's
@@ -92,7 +92,7 @@ public final class FarmEngine {
     * Service.sendPlayerAttack drops an attack sent less than 500 ms after the previous one (docs/control-manager/
     * research/v252.md section 6), so a faster one would only stand out.
     */
-   private static final long MIN_ATTACK_GAP_MS = 500L;
+   static final long MIN_ATTACK_GAP_MS = 500L;
    /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    private static boolean enabled;
@@ -124,7 +124,7 @@ public final class FarmEngine {
    private static final Hashtable tracks = new Hashtable();
    private static long lastDecide;
    private static long enabledAt;
-   private static long lastTeleport;
+   static long lastTeleport;
    /** Without TDLT: the point above a wall the stock walk stopped at (climbWall), and until when it is followed. */
    private static MovePoint climb;
    /** The second leg of a climb: across, over the wall's top. */
@@ -319,7 +319,7 @@ public final class FarmEngine {
    }
 
    public static void tick() {
-      if (!enabled) {
+      if (!enabled || EventHunter.running()) { // the event hunter owns the attack while it is on
          return;
       }
 
@@ -368,7 +368,7 @@ public final class FarmEngine {
       me.charFocus = null;
       // nor on an item the Auto nhặt lists exclude: the stock auto-fire picks a focused item up instead of attacking
       // (s117: gold picked with gold on the "không nhặt" list)
-      if (me.itemFocus != null && !wanted(me.itemFocus)) {
+      if (me.itemFocus != null && !wanted(me.itemFocus, true)) {
          me.itemFocus = null;
       }
 
@@ -388,7 +388,7 @@ public final class FarmEngine {
          return;
       }
 
-      if (pickUp(me, now)) {
+      if (pickUp(me, now, true)) {
          ZoneHop.sample(now, false);
          return;
       }
@@ -1029,7 +1029,8 @@ public final class FarmEngine {
    }
 
    /** Own (or free) drops near us are picked before the next mob; one item at a time, a few tries each. */
-   private static boolean pickUp(Char me, long now) {
+   /** @param useList false: every item of ours but the never-pick list (the event hunter's loot) */
+   static boolean pickUp(Char me, long now, boolean useList) {
       if (pickItemId >= 0) {
          ItemMap it = findItem(pickItemId);
          if (it == null) {
@@ -1071,7 +1072,7 @@ public final class FarmEngine {
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
          ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
          if ((it.playerId == me.charID || it.playerId == -1) && !pickSkipped.containsKey(new Integer(it.itemMapID))
-            && wanted(it)
+            && wanted(it, useList)
             && Math.abs(me.cx - it.x) <= PICK_REACH_PX
             && Math.abs(me.cy - it.y) <= PICK_REACH_PX && !nearWaypoint(it.x, it.y)) {
             pickItemId = it.itemMapID;
@@ -1120,7 +1121,7 @@ public final class FarmEngine {
    }
 
    /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
-   private static boolean teleporting() {
+   static boolean teleporting() {
       return GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended;
    }
 
@@ -1133,7 +1134,7 @@ public final class FarmEngine {
       return teleporting();
    }
 
-   private static void teleportTo(Char me, int x, int y, long now) {
+   static void teleportTo(Char me, int x, int y, long now) {
       me.cx = x;
       me.cy = y;
       me.currentMovePoint = null;
@@ -1231,7 +1232,7 @@ public final class FarmEngine {
       return best;
    }
 
-   private static long manaCost(Char me, Skill s) {
+   static long manaCost(Char me, Skill s) {
       if (s.template.manaUseType == 2) return 1L;
       if (s.template.manaUseType == 1) return s.manaUse * me.cMPFull / 100L;
       return s.manaUse;
@@ -1339,13 +1340,13 @@ public final class FarmEngine {
       if (never != null) pickNever = never;
    }
 
-   private static boolean wanted(ItemMap it) {
+   private static boolean wanted(ItemMap it, boolean useList) {
       int id = it.template != null ? it.template.id : -1;
       for (int i = 0; i < pickNever.length; i++) {
          if (pickNever[i] == id) return false;
       }
 
-      if (pickOnly.length == 0) return true;
+      if (pickOnly.length == 0 || !useList) return true;
       for (int i = 0; i < pickOnly.length; i++) {
          if (pickOnly[i] == id) return true;
       }

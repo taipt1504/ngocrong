@@ -13,7 +13,8 @@ import java.util.Map;
 
 /**
  * "Lịch sử nhặt": every pick the server confirmed for an account, appended to accounts/<id>/picks.csv as
- * "time ms;templateId;quantity;mapId" lines (hook.item.PickLog). Read back for the history views.
+ * "time ms;templateId;quantity;mapId[;source]" lines (hook.item.PickLog; source: the event boss the pick came from).
+ * Read back for the history views.
  */
 public final class PickHistory {
     public static final class Pick {
@@ -21,12 +22,19 @@ public final class PickHistory {
         public final int item;
         public final int quantity;
         public final int map;
+        /** The event boss the pick came from (Săn boss sự kiện), "" for any other pick. */
+        public final String source;
 
         public Pick(long at, int item, int quantity, int map) {
+            this(at, item, quantity, map, "");
+        }
+
+        public Pick(long at, int item, int quantity, int map, String source) {
             this.at = at;
             this.item = item;
             this.quantity = quantity;
             this.map = map;
+            this.source = source;
         }
     }
 
@@ -41,7 +49,9 @@ public final class PickHistory {
         if (picks.isEmpty()) return;
         StringBuilder b = new StringBuilder();
         for (Pick p : picks) {
-            b.append(p.at).append(';').append(p.item).append(';').append(p.quantity).append(';').append(p.map).append('\n');
+            b.append(p.at).append(';').append(p.item).append(';').append(p.quantity).append(';').append(p.map);
+            if (!p.source.isEmpty()) b.append(';').append(p.source.replace(';', ','));
+            b.append('\n');
         }
         Files.createDirectories(f.getParent());
         Files.write(f, b.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
@@ -55,7 +65,8 @@ public final class PickHistory {
             String[] p = line.split(";");
             if (p.length < 4) continue;
             try {
-                out.add(new Pick(Long.parseLong(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3])));
+                out.add(new Pick(Long.parseLong(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]),
+                    p.length > 4 ? p[4] : ""));
             } catch (NumberFormatException ignored) {
                 // skipped
             }
@@ -79,7 +90,27 @@ public final class PickHistory {
     }
 
     /**
-     * New picks of a snapshot "seq|ms|templateId|qty|mapId" lines, after lastSeq.
+     * The picks of Săn boss sự kiện (a source set), per item: total quantity and number of picks, the item picked most
+     * first.
+     * @param sources out: per item, the bosses it came from ("Bí ma, Ma trơi")
+     */
+    public static Map<Integer, long[]> eventLoot(List<Pick> picks, Map<Integer, String> sources) {
+        List<Pick> ev = new ArrayList<>();
+        for (Pick p : picks) {
+            if (p.source.isEmpty()) continue;
+            ev.add(p);
+            String had = sources.get(p.item);
+            if (had == null) {
+                sources.put(p.item, p.source);
+            } else if (!(", " + had + ", ").contains(", " + p.source + ", ")) {
+                sources.put(p.item, had + ", " + p.source);
+            }
+        }
+        return byItem(ev);
+    }
+
+    /**
+     * New picks of a snapshot "seq|ms|templateId|qty|mapId[|source]" lines, after lastSeq.
      * @param last in: [last sequence seen]; out: the highest sequence now (a game reload starts again at 1)
      */
     public static List<Pick> newPicks(String lines, int[] last) {
@@ -88,7 +119,7 @@ public final class PickHistory {
         int max = 0;
         List<String[]> rows = new ArrayList<>();
         for (String line : lines.split("\n")) {
-            String[] p = line.split("\\|");
+            String[] p = line.split("\\|", -1);
             if (p.length < 5) continue;
             try {
                 max = Math.max(max, Integer.parseInt(p[0]));
@@ -102,7 +133,7 @@ public final class PickHistory {
             try {
                 if (Integer.parseInt(p[0]) > last[0]) {
                     out.add(new Pick(Long.parseLong(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]),
-                        Integer.parseInt(p[4])));
+                        Integer.parseInt(p[4]), p.length > 5 ? p[5] : ""));
                 }
             } catch (NumberFormatException ignored) {
                 // skipped

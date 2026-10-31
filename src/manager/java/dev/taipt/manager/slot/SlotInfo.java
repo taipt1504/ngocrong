@@ -49,6 +49,8 @@ public final class SlotInfo {
     public final String modResult;
     /** Tàn sát v2 figures ("farm.<key>"): state, kills, kph, picks, respawnMs, dmg. */
     public final Map<String, String> farm;
+    /** Săn boss sự kiện (hook.farm.EventHunter): state, kills ("Bí ma:3,Ma trơi:1"), since (ms). */
+    public final Map<String, String> event;
     /** Resources spent by manager features this session ("spend.<key>"), e.g. gem revives. */
     public final Map<String, String> spend;
     /** Numbers for tuning the farm ("bench.*" without the prefix): fps, players, gains since entering the game. */
@@ -122,6 +124,7 @@ public final class SlotInfo {
         Map<String, String> fm = new HashMap<>();
         Map<String, String> sp = new HashMap<>();
         Map<String, String> bn = new HashMap<>();
+        Map<String, String> ev = new HashMap<>();
         Map<String, String> st = new HashMap<>();
         for (Map.Entry<String, String> e : s.entrySet()) {
             if (e.getKey().startsWith("me.") || e.getKey().startsWith("pet")) st.put(e.getKey(), e.getValue());
@@ -130,11 +133,13 @@ public final class SlotInfo {
             if (e.getKey().startsWith("farm.")) fm.put(e.getKey().substring(5), e.getValue());
             if (e.getKey().startsWith("spend.")) sp.put(e.getKey().substring(6), e.getValue());
             if (e.getKey().startsWith("bench.")) bn.put(e.getKey().substring(6), e.getValue());
+            if (e.getKey().startsWith("event.")) ev.put(e.getKey().substring(6), e.getValue());
         }
         this.mod = Collections.unmodifiableMap(m);
         this.buff = Collections.unmodifiableMap(bf);
         this.stats = Collections.unmodifiableMap(st);
         this.farm = Collections.unmodifiableMap(fm);
+        this.event = Collections.unmodifiableMap(ev);
         this.spend = Collections.unmodifiableMap(sp);
         this.bench = Collections.unmodifiableMap(bn);
         this.modResult = str(s.get("modResult"));

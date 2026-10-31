@@ -55,6 +55,28 @@ final class QuickViewDialog extends JDialog {
     private final List<PickHistory.Pick> picks = new ArrayList<>();
     private final List<Map.Entry<Integer, long[]>> byItem = new ArrayList<>();
     private final JLabel historyNote = Theme.note("");
+    private final JPanel hunt = new JPanel(new GridBagLayout());
+    private final List<Map.Entry<Integer, long[]>> loot = new ArrayList<>();
+    private final Map<Integer, String> lootFrom = new java.util.HashMap<>();
+    private final AbstractTableModel lootModel = new AbstractTableModel() {
+        @Override public int getRowCount() { return loot.size(); }
+
+        @Override public int getColumnCount() { return 5; }
+
+        @Override public String getColumnName(int c) { return new String[] {"", "Item", "Tổng số lượng", "Số lần nhặt", "Từ boss"}[c]; }
+
+        @Override
+        public Object getValueAt(int r, int c) {
+            Map.Entry<Integer, long[]> e = loot.get(r);
+            switch (c) {
+                case 0: return item(e.getKey());
+                case 1: return name(e.getKey());
+                case 2: return num(e.getValue()[0]);
+                case 3: return num(e.getValue()[1]);
+                default: return lootFrom.getOrDefault(e.getKey(), "");
+            }
+        }
+    };
     private long historyReadAt;
     private String bagShown = "";
 
@@ -127,6 +149,12 @@ final class QuickViewDialog extends JDialog {
         h.add(historyNote, BorderLayout.SOUTH);
         h.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S1, Theme.S1, Theme.S1));
         tabs.addTab("Lịch sử nhặt", Icons.icon(Icons.LOG, 14), h);
+        hunt.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S4, Theme.S2, Theme.S4));
+        JPanel hp = new JPanel(new BorderLayout(0, Theme.S1));
+        hp.add(hunt, BorderLayout.NORTH);
+        hp.add(new JScrollPane(table(lootModel, 0)), BorderLayout.CENTER);
+        hp.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S1, Theme.S1, Theme.S1));
+        tabs.addTab("Săn boss", Icons.icon(Icons.CROWN, 14), hp);
         getContentPane().add(tabs);
         setPreferredSize(new Dimension(560, 480));
         pack();
@@ -194,6 +222,7 @@ final class QuickViewDialog extends JDialog {
             }
             bagModel.fireTableDataChanged();
         }
+        fillHunt(i);
         long now = System.currentTimeMillis();
         if (now - historyReadAt >= 5000L) {
             historyReadAt = now;
@@ -206,6 +235,10 @@ final class QuickViewDialog extends JDialog {
                     byItem.addAll(PickHistory.byItem(all).entrySet());
                     timeModel.fireTableDataChanged();
                     itemModel.fireTableDataChanged();
+                    lootFrom.clear();
+                    loot.clear();
+                    loot.addAll(PickHistory.eventLoot(all, lootFrom).entrySet());
+                    lootModel.fireTableDataChanged();
                 }
                 historyNote.setText(all.isEmpty() ? "Chưa có món nào. Lịch sử ghi khi nhóm mod bật \"Ghi lịch sử nhặt\" (mặc định bật)."
                     : all.size() + " lần nhặt, từ " + new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date(all.get(0).at)));
@@ -213,6 +246,87 @@ final class QuickViewDialog extends JDialog {
                 historyNote.setText("Không đọc được lịch sử nhặt: " + e.getMessage());
             }
         }
+    }
+
+    /** Săn boss sự kiện: what the hunter does now and what it killed since it was turned on (this game session). */
+    private void fillHunt(SlotInfo i) {
+        hunt.removeAll();
+        GridBagConstraints g = new GridBagConstraints();
+        g.anchor = GridBagConstraints.WEST;
+        g.insets = new Insets(3, 0, 3, Theme.S4);
+        Map<String, String> e = i != null ? i.event : Collections.<String, String>emptyMap();
+        int y = 0;
+        if (e.isEmpty()) {
+            g.gridy = y;
+            hunt.add(Theme.note(i == null ? "Tài khoản không ở trong game."
+                : "Chưa săn trong lần vào game này: bật \"Săn boss Halloween\" trong nhóm mod (Săn boss sự kiện)."), g);
+        } else {
+            y = row(hunt, g, y, "Trạng thái", huntState(e.getOrDefault("state", "")));
+            if (!e.getOrDefault("warn", "").isEmpty()) {
+                JLabel w = new JLabel("<html>" + e.get("warn") + "</html>");
+                w.setForeground(Theme.waitColor());
+                g.gridy = y++;
+                g.gridx = 0;
+                g.gridwidth = 2;
+                hunt.add(w, g);
+                g.gridwidth = 1;
+            }
+            long since = 0L;
+            try {
+                since = Long.parseLong(e.getOrDefault("since", "0"));
+            } catch (NumberFormatException ignored) {
+                // unknown
+            }
+            int total = 0;
+            StringBuilder k = new StringBuilder();
+            for (String part : e.getOrDefault("kills", "").split(",")) {
+                int colon = part.lastIndexOf(':');
+                if (colon < 0) continue;
+                k.append(k.length() > 0 ? ", " : "").append(part, 0, colon).append(' ').append(part.substring(colon + 1));
+                try {
+                    total += Integer.parseInt(part.substring(colon + 1));
+                } catch (NumberFormatException ignored) {
+                    // skipped
+                }
+            }
+            y = row(hunt, g, y, "Đã hạ", k.length() == 0 ? "chưa con nào" : k.toString());
+            if (since > 0L) {
+                long min = Math.max(1L, (System.currentTimeMillis() - since) / 60000L);
+                y = row(hunt, g, y, "Thời gian", min + " phút, từ " + new SimpleDateFormat("HH:mm").format(new Date(since))
+                    + " (" + String.format(Locale.ROOT, "%.1f", total * 60.0 / min) + " con/giờ)");
+            }
+            g.gridy = y;
+            g.gridx = 0;
+            g.gridwidth = 2;
+            hunt.add(Theme.note("Item dưới đây: mọi lần nhặt khi đang săn hoặc trong 30 s sau khi hạ boss, mọi lần chạy."), g);
+        }
+        hunt.revalidate();
+        hunt.repaint();
+    }
+
+    private static String huntState(String s) {
+        if (s.isEmpty()) return "bắt đầu";
+        if (s.equals("off")) return "đã tắt";
+        if (s.equals("pick")) return "nhặt đồ";
+        if (s.startsWith("hit:")) {
+            String[] p = s.substring(4).split(" ");
+            String hp = p.length > 0 ? p[p.length - 1] : "";
+            int slash = hp.indexOf('/');
+            String name = s.substring(4, Math.max(4, s.length() - hp.length())).trim();
+            return slash < 0 ? "đánh " + name : "đánh " + name + " (" + num(hp.substring(0, slash)) + " / "
+                + num(hp.substring(slash + 1)) + " HP)";
+        }
+        if (s.startsWith("scan:")) return "dò " + s.substring(5);
+        if (s.startsWith("go:")) {
+            try {
+                return "đi tới " + MapNames.label(Integer.parseInt(s.substring(3)));
+            } catch (NumberFormatException e) {
+                return s;
+            }
+        }
+        if (s.startsWith("need:")) return "cần: " + s.substring(5);
+        if (s.startsWith("wait:")) return "chờ: " + s.substring(5);
+        return s;
     }
 
     private static void fill(JPanel p, Map<String, String> s, String prefix, String empty, String[][] extra) {

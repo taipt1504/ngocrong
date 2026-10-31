@@ -121,48 +121,49 @@ Server chưa xác nhận lần nhặt nào trong phiên, vì không nhặt.
 | Đổi khu | `ZoneKeeper.join` | Đủ |
 | Nhặt | `FarmEngine.pickUp` | Chỉ chạy khi Tàn sát bật |
 
-## 5. Đề xuất tool "Săn sự kiện" (một setting, mod tự lo chiến lược)
+## 5. Nhóm mod "Săn boss sự kiện" (đã build)
 
-Một setting chọn loại sinh vật (Ma trơi, Bí ma, Xương khô, Dơi Nhí, Zombie). Mod tự lo các bước sau:
+Code: `hook/farm/EventHunter.java`. Key `evhunt` (bật/tắt) và `evzombie`, `evbima`, `evmatroi`, `evdoinhi` (boss cần
+săn), trong nhóm "Săn boss sự kiện" của Control Manager. Item nhặt được và số boss đã hạ: tab Tài khoản → Xem nhanh →
+Săn boss.
 
-1. **Lịch map × khu theo loại**, khởi đầu từ bảng mục 1 và tự học: map/khu vừa thấy con nào thì ưu tiên.
-2. **Rà liên tục:**
-   - đi map;
-   - mở danh sách khu;
-   - đổi khu theo nhịp người (≥ khoảng 10 s một khu, như `ZoneKeeper`);
-   - thấy mục tiêu thì dừng và đánh;
-   - mục tiêu chết hoặc rời map thì rà tiếp.
-3. **Mục tiêu:**
-   - `charID < 0`, `cTypePk == 5`, còn sống;
-   - tên bắt đầu bằng tên loại đã chọn;
-   - không bao giờ là người chơi.
-4. **Đánh:**
-   - qua đường bắn của client gốc: focus `charFocus`, `doSelectSkill`, rồi `doFire` khi trong tầm, như lõi Tàn sát với
-     Mob;
-   - đứng sát theo cách đi của client gốc;
-   - có TDLT thì dịch chuyển, không có thì đi bộ (nguyên tắc 3).
-5. **Nhặt:** chỉ item `owner` là mình hoặc −1, thuộc danh sách sự kiện.
-6. **Giới hạn ngày:**
-   - đếm nhặt theo id mỗi ngày (PickLog đã có);
-   - đủ 50 một loại Ngọc Bí thì bỏ loại đó khỏi danh sách nhặt;
-   - bắt chữ server báo khi nhặt bị từ chối, nếu có.
-7. **Điều kiện thiếu thì báo `need:`, không tự làm:**
-   - thiếu Túi Đựng Ngọc với Ma trơi/Dơi Nhí;
-   - sức mạnh dưới 10 tỷ với đường xin kẹo;
-   - thiếu Cải trang Ma Quỷ.
-8. **Đo theo kết quả (nguyên tắc 5):** Ngọc Bí và kẹo mỗi giờ, so với Tàn sát + Auto nhặt ở map quái thường.
+- **Mục tiêu:** `charID < 0`, `cTypePk == 5`, còn sống, tên bắt đầu bằng tên loại đã chọn (không phân biệt hoa
+  thường). Không bao giờ là người chơi bị lây.
+- **Dò khu:**
+  - đi các map của loại đã chọn bằng Auto map (`Travel`, giữ `TripLock`);
+  - mỗi map tối đa 15 khu, khu từng gặp boss xem trước;
+  - đổi khu qua `ZoneKeeper` (10 s một lần, như người chơi);
+  - Zombie chỉ xem khu 2 trở lên.
+- **Đánh:**
+  - skill thường (type 1) hồi nhanh nhất, đủ KI, vì mỗi đòn trừ HP cố định;
+  - có TDLT: như Tàn sát, dịch chuyển tới boss và gửi gói đánh của client gốc khi skill hồi xong (cách nhau ≥ 500 ms);
+  - không có TDLT: auto-fire của client gốc, đi bộ;
+  - 3 lần 6 s không trừ được HP thì bỏ con đó 2 phút.
+- **Nhặt:** mọi đồ của mình hoặc đồ tự do (trừ danh sách "Item không nhặt"), không theo `pickids`. Lần nhặt khi đang
+  đánh hoặc trong 30 s sau khi hạ được ghi nguồn (tên boss) vào Lịch sử nhặt.
+- **Túi Đựng Ngọc:** Ma trơi và Dơi nhí chỉ rơi Ngọc Bí khi có túi [POST]. Không có túi (tìm theo tên item trong
+  hành trang) thì bỏ qua hai loại này và báo: dòng cảnh báo trong log của manager và trong tab Săn boss.
+- **Gợi ý:**
+  - Zombie bật mặc định (rơi cải trang, pet vĩnh viễn, theo người dùng);
+  - Bí ma tắt mặc định, vì Kẹo bàn tay cũng rơi khi đánh quái thường;
+  - "Xương khô" không thuộc sự kiện (theo người dùng), nên không có trong danh sách. Bài admin có nhắc "Bộ Xương" nhưng
+    không nói map hay phần thưởng.
+- Khi bật, Tàn sát, Tự đánh, Boss cần auto đánh, Đánh quái khi đệ gọi và vòng TDLT của client gốc đứng ngoài.
 
-Code dự kiến:
-- `hook/farm/EventHunter.java`: rà và lịch map/khu;
-- mở rộng đường bắn của FarmEngine cho mục tiêu Char;
-- key mới trong `ModCatalog` và `ModControl`;
-- snapshot `event.*` để manager hiện trạng thái.
+**Đo [LIVE] (Vũ trụ 15, 01/11, chỉ Bí ma, 21 phút mỗi lượt, cùng nhân vật có TDLT):**
+
+| Lượt | Cách đánh | Hạ | Con/giờ | Kẹo bàn tay nhặt |
+|---|---|---|---|---|
+| e5 | auto-fire client gốc, đi bộ | 4 | 11,4 | 0 |
+| e6 | có TDLT: dịch chuyển + gói đánh ngay khi hồi chiêu | 9 | 25,7 | 4 (từ Bí ma) |
+
+Lượt e6 có 4 Kẹo bàn tay từ 9 Bí ma. Ở lượt e5 và lần test đầu, 5 con hạ được không rơi gì: tỉ lệ rơi thấp.
 
 ## 6. Câu hỏi mở (cần thử trên server thật)
 
 1. ~~Mỗi đòn trừ bao nhiêu HP?~~ Đã trả lời ở mục 1: 4 500 cố định, chí mạng 10 750; khoảng 110 đòn, 1,5 phút một con
    500 000 HP.
-2. **Hạ Bí ma được gì?** Lần hạ đầu không rơi gì. Cần hạ thêm vài con để biết tỉ lệ.
+2. **Hạ Bí ma được gì?** Kẹo bàn tay: 4 cái từ 14 con qua 3 lượt (mục 5).
 3. **Ai được rơi đồ khi con boss chết:** người hạ, hay người gây nhiều sát thương nhất? Có cần Túi Đựng Ngọc với Bí ma
    và Xương khô không?
 4. **Dơi Nhí ra vào giờ nào?** Có lịch "bầu trời đen tối" không?

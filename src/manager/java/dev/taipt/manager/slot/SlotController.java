@@ -128,6 +128,8 @@ public final class SlotController implements LoginTarget {
         int zone = -1;
         /** Lịch sử nhặt: the last pick sequence of this game load already written. */
         final int[] pickSeq = {0};
+        /** Săn boss sự kiện: the hunter's last warning, logged once each time it changes. */
+        String eventWarn = "";
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         /** Go back: tries so far to get back to the zone held before a drop, and when the last one was sent. */
@@ -798,6 +800,11 @@ public final class SlotController implements LoginTarget {
                     }
                     travelProgress(s, slot);
                     recordPicks(s, slot);
+                    String warn = slot.event.getOrDefault("warn", "");
+                    if (!warn.equals(s.eventWarn)) {
+                        s.eventWarn = warn;
+                        if (!warn.isEmpty()) ManagerLog.warn(s.account, "Săn boss sự kiện: " + warn + ".");
+                    }
                 } else if (slot.connected && slot.screen == SlotInfo.Screen.OTHER) {
                     s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
                 } else if (++s.missing >= MISSING_POLLS) {

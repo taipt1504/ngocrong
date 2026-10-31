@@ -98,7 +98,7 @@ public class Driver {
                 for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
                 Object info = slots.getClass().getMethod("infoOf", String.class).invoke(slots, id);
                 if (info == null) { System.out.println("[dump] not in game"); break; }
-                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState", "icons", "pickers"}) {
+                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState", "icons", "pickers", "event"}) {
                     Object v = info.getClass().getField(f).get(info);
                     String t = String.valueOf(v).replace('\n', ';');
                     System.out.println("[dump] " + f + " = " + (t.length() > 600 ? t.substring(0, 600) + "…" : t));
@@ -126,6 +126,9 @@ public class Driver {
                 Thread.sleep(1500);
                 break;
             }
+            case "qtab": onEdt(() -> { // qtab|title prefix|index: a tab of a dialog (quick view...)
+                tabs((Container) find(s[1])).setSelectedIndex(Integer.parseInt(s[2]));
+            }); break;
             case "focus": onEdt(() -> table(w).requestFocusInWindow()); break;
             case "tab": onEdt(() -> tabs(w).setSelectedIndex(Integer.parseInt(s[1]))); break;
             case "drop": org.microemu.app.util.ProxyManager.getInstance().triggerSlotReconnect(Integer.parseInt(s[1])); break;

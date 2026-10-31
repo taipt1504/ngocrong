@@ -31,7 +31,7 @@ public class AutoAttack {
 
    public static void updateAttackBoss() {
       try {
-         if (!autoAttackBoss || TaiptMod.isMeDead()) {
+         if (!autoAttackBoss || TaiptMod.isMeDead() || nro.hook.farm.EventHunter.running()) { // the hunter fires the stock way
             return;
          }
 
