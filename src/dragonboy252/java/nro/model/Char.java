@@ -2967,21 +2967,20 @@ public class Char implements IMapObject {
       SmallImage.drawSmallImage(g, part.pi[CharInfo[0][0][0]].id, x, y, 0, 10);
    }
 
+   private static boolean usesImage(Part part, int frame, int imageId) {
+      return part != null && frame < part.pi.length && part.pi[frame] != null && part.pi[frame].id == imageId;
+   }
+
    public final boolean isPartImageInUse(int imageId) {
       Part part = GameScr.parts[this.head];
       Part part1 = GameScr.parts[this.leg];
       Part part2 = GameScr.parts[this.body];
 
+      // a part with fewer frames than CharInfo (the Halloween disguise 651-656 a creature puts on the player) must not
+      // throw: this runs on the game loop, which an exception stops for good
       for (int i = 0; i < CharInfo.length; i++) {
-         if (imageId == part.pi[CharInfo[i][0][0]].id) {
-            return true;
-         }
-
-         if (imageId == part1.pi[CharInfo[i][1][0]].id) {
-            return true;
-         }
-
-         if (imageId == part2.pi[CharInfo[i][2][0]].id) {
+         if (usesImage(part, CharInfo[i][0][0], imageId) || usesImage(part1, CharInfo[i][1][0], imageId)
+            || usesImage(part2, CharInfo[i][2][0], imageId)) {
             return true;
          }
       }

@@ -5448,14 +5448,15 @@ public final class GameScr extends mScreen implements IChatable {
          int i;
          int j;
          int k;
+         long hpFull = Math.max(1L, c.cHPFull); // 0 until the server sends it: no / by zero on the paint thread
          if (c.charID == Char.myCharz().charID) {
-            k = (int)(this.dHP * hpBarW / c.cHPFull);
-            i = (int)(this.dMP * mpBarW / c.cMPFull);
-            j = (int)(c.cHP * hpBarW / c.cHPFull);
+            k = (int)(this.dHP * hpBarW / hpFull);
+            i = (int)(this.dMP * mpBarW / Math.max(1L, c.cMPFull));
+            j = (int)(c.cHP * hpBarW / hpFull);
          } else {
-            k = (int)(c.cHPShow * hpBarW / c.cHPFull);
+            k = (int)(c.cHPShow * hpBarW / hpFull);
             i = c.perCentMp * mpBarW / 100;
-            j = (int)(c.cHP * hpBarW / c.cHPFull);
+            j = (int)(c.cHP * hpBarW / hpFull);
          }
 
          if (Char.myCharz().secondPower > 0) {
