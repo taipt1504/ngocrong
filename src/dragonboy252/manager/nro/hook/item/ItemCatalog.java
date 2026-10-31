@@ -81,8 +81,45 @@ public final class ItemCatalog {
       return b;
    }
 
+   /** Icon probe (research only, "act iconprobe gapMs,id,id..."): one stock icon request every gapMs. */
+   private static final java.util.Vector probe = new java.util.Vector();
+   private static long probeGap = 2000L;
+   private static long probeAt;
+   private static int probeSent;
+   private static int probeRecvAtStart = -1;
+   private static String probeLog = "";
+
+   public static void startProbe(String arg) {
+      int[] p = nro.hook.core.Values.parseIds(arg);
+      probe.removeAllElements();
+      probeGap = p.length > 0 ? p[0] : 2000L;
+      for (int i = 1; i < p.length; i++) probe.addElement(new Integer(p[i]));
+      probeSent = 0;
+      probeRecvAtStart = recv();
+      probeLog = "";
+   }
+
+   private static int recv() {
+      return nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1;
+   }
+
+   public static String probeState() {
+      return probeRecvAtStart < 0 ? "" : "sent " + probeSent + ", answered " + (recv() - probeRecvAtStart) + probeLog;
+   }
+
+   private static void probeStep(long now) {
+      if (probe.isEmpty() || now - probeAt < probeGap) return;
+      Integer id = (Integer)probe.elementAt(0);
+      probe.removeElementAt(0);
+      probeAt = now;
+      probeSent++;
+      nro.net.Service.gI().requestIcon(id.intValue());
+      probeLog = probeLog + " " + id + "@" + (recv() - probeRecvAtStart);
+   }
+
    /** Game thread: reads a few queued icons from RMS. */
    public static void tick() {
+      probeStep(System.currentTimeMillis());
       for (int n = 0; n < 10; n++) {
          Integer k;
          synchronized (ItemCatalog.class) {

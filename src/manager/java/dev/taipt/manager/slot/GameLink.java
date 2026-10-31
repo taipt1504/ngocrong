@@ -20,6 +20,8 @@ final class GameLink {
     private Method cancel;
     private Method setVisible;
     private Method icon;
+    private Method putIcons;
+    private Method takeFreshIcons;
 
     /** @return the latest snapshot, or null when the game has not ticked yet or has no hook */
     synchronized Map<String, String> snapshot(ClassLoader cl) {
@@ -91,6 +93,27 @@ final class GameLink {
         }
     }
 
+    /** Gives the game the icons the manager keeps (ManagerHook.putIcons); false for an older game. */
+    synchronized boolean putIcons(ClassLoader cl, int[] ids, byte[][] png) {
+        if (!bind(cl) || putIcons == null) return false;
+        try {
+            putIcons.invoke(null, ids, png);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    /** Icons the server sent the game since the last call, {int[] ids, byte[][] png}, or null. */
+    synchronized Object[] takeFreshIcons(ClassLoader cl) {
+        if (!bind(cl) || takeFreshIcons == null) return null;
+        try {
+            return (Object[]) takeFreshIcons.invoke(null);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     private boolean bind(ClassLoader cl) {
         if (cl == null) {
             return false;
@@ -102,6 +125,8 @@ final class GameLink {
             cancel = null;
             setVisible = null;
             icon = null;
+            putIcons = null;
+            takeFreshIcons = null;
             try {
                 Class<?> c = cl.loadClass("nro.ManagerHook");
                 snapshot = c.getMethod("snapshot");
@@ -110,8 +135,10 @@ final class GameLink {
                 setVisible = c.getMethod("setVisible", boolean.class);
                 try {
                     icon = c.getMethod("icon", int.class);
+                    putIcons = c.getMethod("putIcons", int[].class, byte[][].class);
+                    takeFreshIcons = c.getMethod("takeFreshIcons");
                 } catch (NoSuchMethodException e) {
-                    icon = null; // an older game build: no icons
+                    // an older game build: no icons
                 }
             } catch (ReflectiveOperationException | LinkageError e) {
                 ManagerLog.warn("game has no nro.ManagerHook: " + e);

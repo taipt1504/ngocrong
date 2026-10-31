@@ -82,6 +82,33 @@ public final class ItemIcons {
         return out;
     }
 
+    /** Every icon kept on disk, {int[] ids, byte[][] png}, to give a game (SlotController.shareIcons). */
+    public static Object[] stored() {
+        Path d = dir;
+        java.util.List<Integer> ids = new ArrayList<>();
+        java.util.List<byte[]> png = new ArrayList<>();
+        if (d != null && Files.isDirectory(d)) {
+            try (java.util.stream.Stream<Path> files = Files.list(d)) {
+                for (Path f : (Iterable<Path>) files::iterator) {
+                    String n = f.getFileName().toString();
+                    if (!n.endsWith(".png")) continue;
+                    try {
+                        int id = Integer.parseInt(n.substring(0, n.length() - 4));
+                        png.add(Files.readAllBytes(f));
+                        ids.add(id);
+                    } catch (NumberFormatException | IOException ignored) {
+                        // not one of ours
+                    }
+                }
+            } catch (IOException ignored) {
+                // nothing kept yet
+            }
+        }
+        int[] a = new int[ids.size()];
+        for (int i = 0; i < a.length; i++) a[i] = ids.get(i);
+        return new Object[] {a, png.toArray(new byte[0][])};
+    }
+
     /** Whether the icon is in the cache already (memory or disk). */
     public static synchronized boolean cached(int iconId) {
         Path d = dir;

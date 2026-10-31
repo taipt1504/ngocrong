@@ -291,7 +291,11 @@ public final class Service {
       }
    }
 
+   /** Icon requests sent (Control Manager icon research). */
+   public static int iconRequests;
+
    public final void requestIcon(int id) {
+      iconRequests++;
       GameCanvas.connect();
       Message message = null;
 

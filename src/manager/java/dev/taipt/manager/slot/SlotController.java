@@ -541,6 +541,7 @@ public final class SlotController implements LoginTarget {
             if (r.emu == SlotInfo.Emu.RUNNING) {
                 snap = link(r.id).snapshot(r.loader);
                 loaders.put(r.id, r.loader);
+                if (snap != null) shareIcons(r.id, r.loader);
                 Object[] sent = renderSent.get(r.id);
                 if (snap != null && (sent == null || sent[0] != r.loader || (Boolean) sent[1] != r.showing)) {
                     // slots not on screen (other tabs) paint about once a second to save CPU
@@ -1067,6 +1068,30 @@ public final class SlotController implements LoginTarget {
     /** The account's pick history file (store.PickHistory). */
     public Path pickFile(String accountId) {
         return dev.taipt.manager.store.PickHistory.file(accountDataDir, accountId);
+    }
+
+    /** Game loads (by class loader) that already have the manager's icon store. */
+    private final Map<ClassLoader, Boolean> iconsGiven = new java.util.WeakHashMap<>();
+
+    /**
+     * The icon store shared by every slot (store.ItemIcons): a newly loaded game gets every icon kept so far, before
+     * it asks the server, which answers only about 130 icon requests per login; what the server sends any game is
+     * kept and given to the other games in play.
+     */
+    private void shareIcons(int slotId, ClassLoader cl) {
+        GameLink l = link(slotId);
+        if (!iconsGiven.containsKey(cl)) {
+            Object[] all = dev.taipt.manager.store.ItemIcons.stored();
+            if (l.putIcons(cl, (int[]) all[0], (byte[][]) all[1])) iconsGiven.put(cl, Boolean.TRUE);
+        }
+        Object[] fresh = l.takeFreshIcons(cl);
+        if (fresh == null) return;
+        int[] ids = (int[]) fresh[0];
+        byte[][] png = (byte[][]) fresh[1];
+        for (int i = 0; i < ids.length; i++) dev.taipt.manager.store.ItemIcons.put(ids[i], png[i]);
+        for (Map.Entry<Integer, ClassLoader> e : loaders.entrySet()) {
+            if (e.getValue() != cl) link(e.getKey()).putIcons(e.getValue(), ids, png);
+        }
     }
 
     /** Item icons the UI asked for, from the first game in play (a few per poll: each is one RMS read). */

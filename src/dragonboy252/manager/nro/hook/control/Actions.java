@@ -32,6 +32,8 @@ public final class Actions {
 
          nro.mod.xmap.AutoMove.moveTo(Values.clamp(arg.substring(0, sp).trim(), 0, 100000),
             Values.clamp(arg.substring(sp + 1).trim(), 0, 100000)); // walks the path, as the mod's "mv x y"
+      } else if (name.equals("iconprobe")) {
+         nro.hook.item.ItemCatalog.startProbe(arg);
       } else if (name.equals("bag")) {
          // open the bag tab of the main panel, as the panel button (GameScr command 11000) and a tab tap do
          nro.GameCanvas.panel.setTypeMain();

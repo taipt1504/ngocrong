@@ -2074,7 +2074,11 @@ public final class Controller implements IMessageHandler {
       }
    }
 
+   /** Messages received by command (Control Manager icon research, read by the hook). */
+   public static final int[] cmdCount = new int[256];
+
    public final void onMessage(Message msg) {
+      cmdCount[msg.command & 0xFF]++;
       mSystem.waitWhileStopRead();
       GameCanvas.debugSession.removeAllElements();
 
@@ -3244,6 +3248,7 @@ public final class Controller implements IMessageHandler {
 
                if (abyte2 != null && mGraphics.zoomLevel >= 1) {
                   Rms.saveRMS(mGraphics.zoomLevel + "Small" + l, abyte2);
+                  SmallImage.fresh.addElement(new Object[] {new Integer(l), abyte2}); // for the manager's icon store
                }
                break;
             case Cmd.GET_EFFDATA:
