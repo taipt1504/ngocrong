@@ -237,3 +237,17 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
   - manager ghi `accounts/<id>/picks.csv`, xem theo giờ và gộp theo item.
 - Xem nhanh: sư phụ, đệ, hành trang (có icon), lịch sử nhặt.
 
+**Icon (2026-10-31, s108–s111):**
+- Server chỉ trả khoảng 100–140 icon mỗi lần đăng nhập, gần như hết ngay lúc vào game. Sau đó các yêu cầu icon không được trả
+  lời (s109: 356 lần xin, 0 lần nhận).
+- Client:
+  - icon nhận được luôn được lưu RMS, kể cả khi ô ảnh đã bị dọn (cách của 2.5.2);
+  - khi đang chơi, icon chưa có được xếp hàng và gửi lúc tải map, như 2.5.2;
+  - icon tích luỹ dần qua các lần đăng nhập.
+- Manager:
+  - không tự xin icon nữa, để không chiếm phần của game;
+  - lúc khởi động đọc icon các game trên máy đã lưu (`vj1Small<id>.rs`);
+  - cắt icon từ ảnh gộp Big0–3 trong file game, theo bảng `vjNR_image`: 592 icon, trong đó có 73 icon item;
+  - tên item, map, quái, icon skill lấy từ dữ liệu game kèm theo (`docs/research/data/*.tsv`).
+- Bản PC (Unity) cũng tải icon từ server: trong `resources.assets` chỉ có Small1085 và Small1086, giống bản J2ME.
+
