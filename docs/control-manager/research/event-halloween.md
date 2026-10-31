@@ -21,21 +21,23 @@ Không có template nào trong `mobs.tsv` [DATA]. Vì vậy Tàn sát (`FarmEngi
 
 | Tên trong game | HP tối đa | Part (đầu/thân/chân) | Map thấy (khu) [LIVE] | Bài viết [POST] |
 |---|---|---|---|---|
-| Ma trơi N | 500 000 | 651/652/653 | 84 Siêu Thị (9, 14), 99 Thung lũng phía bắc (0, 2, 13), 100 Thị trấn Ginder (0, 3, 13) | Siêu Thị, Thung Lũng Phía Bắc, Thị Trấn Ginder |
+| Ma trơi N | 500 000 | 651/652/653 | 84 Siêu Thị (9, 14; chỉ rà 15/50 khu), 99 Thung lũng phía bắc (0, 2, 13), 100 Thị trấn Ginder (0, 3, 13) | Siêu Thị, Thung Lũng Phía Bắc, Thị Trấn Ginder |
 | Bí ma N | 500 000 | 760/761/762 | 29 Nam Kamê (1, 6, 7), 37 Thung lũng đen (0–6) | Nam Guru, Nam Kame, Thung Lũng Đen |
 | Xương khô N | 500 000 | 545/548/549 | 28 (0), 35 (0) | "Bộ Xương" |
 | Zombie N | 10 000 000 | 547/548/549 | 29 (12, 14), 37 (5), 42 Vách núi Aru (4, 8) | khu 2 trở lên, không ở chỗ tân thủ |
-| Dơi Nhí | chưa thấy | 654/655/656 (theo ngoại hình người bị lây) | không thấy ở 7, 14, 42 | Làng Aru, Kakarot, Mori, Vách Núi |
+| Dơi Nhí | chưa thấy | chưa biết | không thấy ở 7, 14, 42 | Làng Aru, Kakarot, Mori, Vách Núi |
 
 Ghi chú:
-- **Chúng di chuyển giữa các map.** Cùng một id "Bí ma 47" xuất hiện ở 29 khu 1, rồi ở 37 khu 1 [LIVE]. Vì vậy bảng map
-  chỉ là nơi hay gặp, không cố định.
+- **Có thể chúng đi giữa các map** (suy luận). Cùng id và tên "Bí ma 47" thấy ở 29 khu 1, rồi ở 37 khu 1 [LIVE]. Đó có
+  thể là một con đi map, hoặc id được dùng lại sau khi hồi sinh. Bảng map chỉ là nơi hay gặp.
+- **Siêu Thị (84) có 50 khu**; lượt rà chỉ đi 15 khu đầu. Số Ma trơi ở 84 là mức tối thiểu. Rà hết 50 khu với 12 s mỗi
+  khu mất khoảng 10 phút, nên tool cần chọn khu (khu vừa thấy, số người trong danh sách khu), không rà mù.
 - **Số thứ tự trong tên lên tới khoảng 160 với Zombie, 47 với Bí ma.** Mỗi loại có nhiều con cùng lúc.
 - **HP giảm rất chậm**, vài nghìn tới khoảng 100 000 trên 500 000, dù người chơi khác đang đánh. Có thể mỗi đòn bị giới
   hạn sát thương. [PRIV] `injured()` ép mỗi đòn còn 1 HP và boss đánh trả ngay người vừa đánh. Chưa kiểm chứng trên
   server thật: đây là câu hỏi số 1 (mục 6).
-- **Dơi Nhí không thấy** trong 2 phiên, kể cả ở Làng Mori, Làng Kakarot và Vách núi Aru. Nhưng có người chơi mang ngoại
-  hình 654–656, nên Dơi Nhí có tồn tại. Có thể chỉ ra vào "những ngày bầu trời đen tối" [POST].
+- **Dơi Nhí không thấy** trong 2 phiên, kể cả ở Làng Mori, Làng Kakarot và Vách núi Aru. Có thể chỉ ra vào "những ngày
+  bầu trời đen tối" [POST]. Ngoại hình của nó chưa biết.
 - Cùng map còn có boss thường như Raiti, Thỏ đại ca, Ăn trộm, Broly, S Virus. Bộ lọc phải theo tên loại sự kiện, không
   theo "là boss".
 
@@ -46,7 +48,8 @@ Ghi chú:
   - lúc đăng nhập (ngoại hình Ma trơi);
   - khi đi qua map 28 có Xương khô (ngoại hình 654–656).
 - Khi bị lây:
-  - ngoại hình của mình đổi sang part của sinh vật;
+  - ngoại hình của mình đổi: sau Ma trơi thành 651–653, sau Xương khô (part 545/548/549) thành 654–656. Ngoại hình bệnh
+    không nhất thiết là part của con đã lây; bảng icon→part của [PRIV] không đúng trên server thật;
   - thanh ItemTime có icon 5101;
   - `cHPFull` thay đổi nhiều lần (390 244, 780 488, 1 326 828), lẫn với các buff khác (icon 433, 12760, 12761, 7066,
     3781). Chưa tách được tác động riêng của bệnh.
@@ -60,7 +63,9 @@ Ghi chú:
   chỉ còn nền.
 - Phiên 1 bị treo sau khoảng 9 phút.
 - Cùng commit chặn `/ by zero` trong `GameScr.paintImageBar` khi `cHPFull` hoặc `cMPFull` bằng 0.
-- Phiên 2 dùng bản đã sửa, chạy 45 phút có bệnh mà không có exception nào.
+- Phiên 2 dùng bản đã sửa, chạy 45 phút, có bệnh (ngoại hình 654–656). Hai lỗi trên không lặp lại. Phiên 2 vẫn có một
+  `ArrayIndexOutOfBoundsException` gốc trong `GameScr.findMobInMap`, không liên quan. Trường hợp ngoại hình 651–653 (gây
+  treo ở phiên 1) chưa chạy lại; chốt chặn áp dụng cho mọi part ít frame.
 
 **Người bị lây không phải mục tiêu.**
 - [LIVE] Có khoảng 250 lượt người chơi mang ngoại hình sinh vật. `isBossChar` đều false, vì tên viết thường.
