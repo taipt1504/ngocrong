@@ -63,12 +63,16 @@ public final class PetKeeper {
    private static final int X2 = 1628;
    private static final long X2_MS = 30L * 60000L + 5000L;
 
+   /** A skill stamp this soon after a cooldown update from the server is that update, not a cast. */
+   private static final long SYNC_MS = 500L;
    private static long calledAt = -1L;
    private static long answeredCall = -1L;
    private static long nextKeepAlive = -1L;
    private static long lastMasterAttack;
    private static long seenFire;
    private static int hitStep;
+   private static Mob hitMob;
+   private static boolean hitCast;
    private static long hitAt;
    private static int modeTries;
    private static long modeSentAt;
@@ -276,7 +280,11 @@ public final class PetKeeper {
          Skill s = GameScr.keySkill[i];
          if (s != null && s.lastTimeUseThisSkill > seenFire) {
             seenFire = s.lastTimeUseThisSkill;
-            lastMasterAttack = now;
+            // the server's cooldown update (Controller UPDATE_COOLDOWN) moves the stamp too, every few seconds while
+            // standing among mobs (seen on Vũ trụ 4): that is not an attack of ours, or the keep-alive never comes
+            if (now - nro.net.Controller.cooldownSyncAt > SYNC_MS) {
+               lastMasterAttack = now;
+            }
          }
       }
 
@@ -313,6 +321,7 @@ public final class PetKeeper {
       }
 
       me.mobFocus = mob;
+      hitMob = mob;
       if (me.myskill != skill) {
          GameScr.gI().doSelectSkill(skill, true);
       }
@@ -324,17 +333,31 @@ public final class PetKeeper {
    /** One hit: arm the stock auto-fire on the mob, then stop it after the first cast (or 8 s). */
    private static void hitStep(Char me, long now) {
       if (hitStep == 1 && now - hitAt > 300L) {
-         if (me.mobFocus != null) {
-            GameScr.gI().doDoubleClickToObj(me.mobFocus);
+         // the stock focus search (Char.searchFocus) may have dropped or changed mobFocus meanwhile: click our mob
+         if (hitMob != null && hitMob.hp > 0L) {
+            me.mobFocus = hitMob;
+            GameScr.gI().doDoubleClickToObj(hitMob);
          }
 
          hitStep = 2;
          return;
       }
 
-      if (hitStep == 2 && (now - lastMasterAttack < 1000L || now - hitAt > 8000L)) {
+      if (hitStep == 2 && me.skillPaint != null) {
+         hitCast = true; // the cast animation: a server cooldown update right after can hide its stamp (SYNC_MS)
+      }
+
+      if (hitStep == 2 && (now - lastMasterAttack < 1000L || hitCast || now - hitAt > 8000L)) {
          GameScr.gI().auto = 0;
          hitStep = 0;
+         hitMob = null;
+         boolean cast = hitCast;
+         hitCast = false;
+         if (lastMasterAttack < hitAt && !cast) {
+            state = "need:không đánh được quái gần nhất để đánh giúp đệ";
+            return;
+         }
+
          answers++;
          state = "đã đánh giúp đệ " + answers + " lần";
       }
