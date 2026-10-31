@@ -150,7 +150,26 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
 - [x] Rương dạng lưới như hành trang (`Panel.paintBox`, chưa thử trong game).
 - [x] Bench A/B đổi khu (s106, farm-strategy.md mục 30): hai cách ngang nhau, giữ cách hiện tại (đã gồm "hết quái thì sang
   khu ít người"). Sửa lỗi kẹt khi một khu từ chối.
-- [ ] Thử thật: Auto skill, Auto boss, Rà boss, Auto item, Auto up đệ, Map đích, Go back đúng vị trí, rương lưới.
+- [x] Thử thật s107 (block 3, Vũ trụ 15, 2026-10-31):
+  - Auto skill: Đẻ trứng (12) tự dùng khi hồi chiêu, rồi chọn lại skill cũ. Tàn sát vẫn đánh bằng 17.
+  - Tự tách hợp thể: đang hợp thể thì dùng bông tai và tách.
+  - Đổi trạng thái đệ theo sức mạnh: đệ 20 tỷ, ngưỡng 1 triệu, chuyển sang "Đi theo".
+  - Auto item: không có item 381 thì báo "thiếu item 381", không dùng gì.
+  - Map đích:
+    - tới 93 rồi đứng yên 2 phút; Go back (chế độ 2) không kéo về map cũ, nhờ bản sửa "chuyến đi của mình";
+    - đổi map đích sang 94 thì đi về 94.
+  - Xem nhanh: đọc đủ sư phụ, đệ (sau khi tách hợp thể), hành trang.
+  - Icon boss: thấy "Ăn trộm 2" kèm icon đầu.
+  - Hành trang lưới: icon nào game chưa tải thì hiện chấm, chụp 4 s sau khi mở. Client gốc cũng xin icon từ server như vậy.
+- [ ] Chưa thử thật:
+  - Boss cần auto đánh, Skill săn boss: cần lúc có boss.
+  - Rà boss: cần 2 tài khoản cùng server.
+  - Tự tắt / bật cờ: có thể làm tài khoản bị PK.
+  - Cho đệ ăn đậu khi xin, đánh quái khi đệ gọi: cần đệ tự lên tiếng.
+  - Chống mất kết nối: cần đứng yên 4–7 phút.
+  - Bùa x2: túi không có.
+  - Rương lưới: phải về nhà.
+  - Icon hành trang tải đủ: phải chờ lâu hơn.
 
 ## 6. Đã làm
 
