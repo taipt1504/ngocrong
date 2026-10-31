@@ -350,6 +350,11 @@ public final class FarmEngine {
 
       // never let the stock focus land on a player: the stock auto-fire would then send player attacks (-60)
       me.charFocus = null;
+      // nor on an item the Auto nhặt lists exclude: the stock auto-fire picks a focused item up instead of attacking
+      // (s117: gold picked with gold on the "không nhặt" list)
+      if (me.itemFocus != null && !wanted(me.itemFocus)) {
+         me.itemFocus = null;
+      }
 
       if (TripLock.busy()) {
          state = "trip:" + TripLock.owner(); // a drop/stash trip owns the character
