@@ -121,7 +121,7 @@ public class ModInfoOverlay {
          mFont.tahoma_7_yellow
             .drawString(
                g,
-               "HP: " + NinjaUtil.getMoneys(Char.myCharz().cHP) + " (" + Char.myCharz().cHP * 100L / Char.myCharz().cHPFull + "%)",
+               "HP: " + NinjaUtil.getMoneys(Char.myCharz().cHP) + " (" + pct(Char.myCharz().cHP, Char.myCharz().cHPFull) + "%)",
                5,
                i + 30,
                0,
@@ -130,14 +130,14 @@ public class ModInfoOverlay {
          mFont.tahoma_7_yellow
             .drawString(
                g,
-               "KI: " + NinjaUtil.getMoneys(Char.myCharz().cMP) + " (" + Char.myCharz().cMP * 100L / Char.myCharz().cMPFull + "%)",
+               "KI: " + NinjaUtil.getMoneys(Char.myCharz().cMP) + " (" + pct(Char.myCharz().cMP, Char.myCharz().cMPFull) + "%)",
                5,
                i + 40,
                0,
                mFont.tahoma_7_grey
             );
          mFont.tahoma_7_yellow.drawString(g, "SĐ: " + NinjaUtil.getMoneys(Char.myCharz().cDamFull), 5, i + 50, 0, mFont.tahoma_7_grey);
-         mFont.tahoma_7_yellow.drawString(g, "TL: " + Char.myCharz().cStamina * 100 / Char.myCharz().cMaxStamina + "%", 5, i + 60, 0, mFont.tahoma_7_grey);
+         mFont.tahoma_7_yellow.drawString(g, "TL: " + pct(Char.myCharz().cStamina, Char.myCharz().cMaxStamina) + "%", 5, i + 60, 0, mFont.tahoma_7_grey);
          i += 70;
       }
 
@@ -149,7 +149,7 @@ public class ModInfoOverlay {
          mFont.tahoma_7_yellow
             .drawString(
                g,
-               "HP: " + NinjaUtil.getMoneys(Char.myPetz().cHP) + " (" + Char.myPetz().cHP * 100L / Char.myPetz().cHPFull + "%)",
+               "HP: " + NinjaUtil.getMoneys(Char.myPetz().cHP) + " (" + pct(Char.myPetz().cHP, Char.myPetz().cHPFull) + "%)",
                k,
                j + 30,
                0,
@@ -158,14 +158,14 @@ public class ModInfoOverlay {
          mFont.tahoma_7_yellow
             .drawString(
                g,
-               "KI: " + NinjaUtil.getMoneys(Char.myPetz().cMP) + " (" + Char.myPetz().cMP * 100L / Char.myPetz().cMPFull + "%)",
+               "KI: " + NinjaUtil.getMoneys(Char.myPetz().cMP) + " (" + pct(Char.myPetz().cMP, Char.myPetz().cMPFull) + "%)",
                k,
                j + 40,
                0,
                mFont.tahoma_7_grey
             );
          mFont.tahoma_7_yellow.drawString(g, "SĐ: " + NinjaUtil.getMoneys(Char.myPetz().cDamFull), k, j + 50, 0, mFont.tahoma_7_grey);
-         mFont.tahoma_7_yellow.drawString(g, "TL: " + Char.myPetz().cStamina * 100 / Char.myPetz().cMaxStamina + "%", k, j + 60, 0, mFont.tahoma_7_grey);
+         mFont.tahoma_7_yellow.drawString(g, "TL: " + pct(Char.myPetz().cStamina, Char.myPetz().cMaxStamina) + "%", k, j + 60, 0, mFont.tahoma_7_grey);
       }
 
       if (showBossNotice) {
@@ -368,5 +368,10 @@ public class ModInfoOverlay {
          mFont.tahoma_7_red.drawString(g, "Bị trói", GameCanvas.w / 2, i, 2, mFont.tahoma_7_grey);
          i += 10;
       }
+   }
+
+   /** a in percent of b; 0 while b is not known yet (the pet's figures before its first info: was a / by zero). */
+   private static long pct(long a, long b) {
+      return b > 0L ? a * 100L / b : 0L;
    }
 }
