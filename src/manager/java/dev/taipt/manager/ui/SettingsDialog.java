@@ -71,6 +71,25 @@ final class SettingsDialog extends JDialog {
         int y = 0;
         y = row(form, y, "File game nạp vào slot", jar);
         y = row(form, y, "Số slot (tài khoản) chạy cùng lúc", slotsRow);
+        JLabel iconCount = new JLabel(iconCount());
+        JButton iconImport = new JButton("Nhập thư mục icon…");
+        iconImport.setToolTipText("Thư mục các file <id>.png (bộ icon x1); chỉ thêm icon kho chưa có");
+        iconImport.addActionListener(e -> {
+            JFileChooser fc = new JFileChooser();
+            fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+            try {
+                int n = dev.taipt.manager.store.ItemIcons.importFolder(fc.getSelectedFile().toPath());
+                iconCount.setText(iconCount());
+                javax.swing.JOptionPane.showMessageDialog(this, "Thêm " + n + " icon vào kho.");
+            } catch (java.io.IOException ex) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Không đọc được thư mục: " + ex.getMessage());
+            }
+        });
+        JPanel icons = new JPanel(new BorderLayout(6, 0));
+        icons.add(iconCount, BorderLayout.CENTER);
+        icons.add(iconImport, BorderLayout.EAST);
+        y = row(form, y, "Kho icon (dùng chung mọi slot)", icons);
         y = row(form, y, "Giãn cách giữa hai tài khoản (giây)", gap);
         y = row(form, y, "", stopOnError);
         y = row(form, y, "Cảnh báo khi số tài khoản dùng IP máy vượt", ipWarn);
@@ -107,6 +126,16 @@ final class SettingsDialog extends JDialog {
         getContentPane().add(buttons, BorderLayout.SOUTH);
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    private static String iconCount() {
+        java.nio.file.Path d = dev.taipt.manager.store.ItemIcons.dir();
+        if (d == null) return "chưa có";
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(d)) {
+            return s.count() + " icon";
+        } catch (java.io.IOException e) {
+            return "chưa có";
+        }
     }
 
     Settings showDialog() {

@@ -109,15 +109,16 @@ public final class ManagerHook {
     * ticked only after both, the old wholesale clear dropped it too; the game then kept redialing and went to the
     * login screen, where the next attempt waited 60 s for the server list (Vũ trụ 15, 2026-10-24, 13 of 25 attempts).
     */
-   /** The manager's icon store into this game (SmallImage.shared): read before the RMS and before asking the server. */
-   public static void putIcons(int[] ids, byte[][] png) {
-      for (int i = 0; i < ids.length && i < png.length; i++) {
-         if (png[i] == null || png[i].length == 0) continue;
-         nro.gfx.SmallImage.shared.put(new Integer(ids[i]), png[i]);
-         nro.gfx.Small[] slots = nro.gfx.SmallImage.imgNew;
-         if (slots != null && ids[i] >= 0 && ids[i] < slots.length && slots[ids[i]] != null
-            && slots[ids[i]].img == nro.gfx.SmallImage.imgEmpty) {
-            slots[ids[i]] = null; // drawn again from the store on the next paint (SmallImage.createImage)
+   /**
+    * The manager's icon store (a folder of "<id>.png"): the game reads an icon there before its RMS and before asking
+    * the server; icons still drawn as the placeholder are looked up again.
+    */
+   public static void setIconDir(String dir) {
+      nro.gfx.SmallImage.iconDir = dir;
+      nro.gfx.Small[] slots = nro.gfx.SmallImage.imgNew;
+      for (int i = 0; slots != null && i < slots.length; i++) {
+         if (slots[i] != null && slots[i].img == nro.gfx.SmallImage.imgEmpty) {
+            slots[i] = null; // drawn again from the store on the next paint (SmallImage.createImage)
          }
       }
    }

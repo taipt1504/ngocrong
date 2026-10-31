@@ -265,3 +265,14 @@ ngọc/vàng, các mục CONSUMES/SPENDS mặc định tắt khi bench.
   - hành trang hiện đủ icon;
   - kho có 282 icon.
 
+**Kho icon cục bộ đầy đủ (2026-10-31):**
+- Game đọc kho trực tiếp từ thư mục (`ManagerHook.setIconDir` → `SmallImage.iconDir`, file `<id>.png`), trước RMS và trước
+  khi xin server. Không đẩy cả kho vào bộ nhớ từng slot.
+- Nhập bộ icon: Cài đặt → "Nhập thư mục icon…" (chỉ thêm icon kho chưa có). Bộ x1 dùng:
+  - nguồn: `data/icon/x1` của github.com/NDLong1601/nro-server, 16 063 file;
+  - lấy bằng `git clone --depth 1 --filter=blob:none --sparse … && git sparse-checkout set data/icon/x1`;
+  - không đưa vào repo (63 MB, tài sản của game).
+  So với icon cắt từ ảnh gộp của game chính thức, 592 icon cùng id: cùng kích thước, cùng hình, chỉ lệch màu nhẹ do nén.
+- Phủ được 1 446 / 1 683 icon item và 22 / 22 icon skill. Phần còn lại là item mới; server gửi dần qua các lần đăng nhập rồi
+  kho tự giữ.
+

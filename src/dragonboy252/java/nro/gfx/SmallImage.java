@@ -124,13 +124,13 @@ public final class SmallImage {
          imgNew[id] = new Small(image, id);
       } else {
          boolean flag = false;
-         byte[] kept = (byte[])shared.get(new Integer(id));
+         byte[] kept = stored(id);
          if (kept != null) {
             try {
                imgNew[id] = new Small(Image.createImage(kept, 0, kept.length), id);
                return;
             } catch (Exception exception) {
-               shared.remove(new Integer(id));
+               // a broken file: the RMS and the server as before
             }
          }
 
@@ -187,16 +187,42 @@ public final class SmallImage {
    }
 
    /**
-    * Icons kept on this machine by the Control Manager (id -> PNG), shared by every slot and account: the server answers
-    * only about 130 icon requests per login (docs/control-manager/enhance-plan.md, icons), so what any game ever got is
-    * reused instead of asked again. Filled through nro.ManagerHook.putIcons.
+    * The Control Manager's icon store on this machine ("<id>.png" files), shared by every slot and account: the server
+    * answers only about 130 icon requests per login (docs/control-manager/enhance-plan.md, icons), so an icon is read
+    * from here before the RMS and before asking the server. Set through nro.ManagerHook.setIconDir; null without one.
     */
-   public static final java.util.Hashtable shared = new java.util.Hashtable();
+   public static String iconDir;
    /** Icons the server sent in this run ({Integer id, byte[] png}), for the manager to keep. */
    public static final java.util.Vector fresh = new java.util.Vector();
 
    /** Icons the server sent that could not be read (for the Control Manager's checks). */
    public static int loadFailed;
+
+   /** The icon file of the manager's store, or null. */
+   private static byte[] stored(int id) {
+      String d = iconDir;
+      if (d == null) {
+         return null;
+      }
+
+      java.io.File f = new java.io.File(d, id + ".png");
+      if (!f.isFile() || f.length() > 1048576L) {
+         return null;
+      }
+
+      try {
+         java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
+         try {
+            byte[] b = new byte[(int)f.length()];
+            in.readFully(b);
+            return b;
+         } finally {
+            in.close();
+         }
+      } catch (java.io.IOException e) {
+         return null;
+      }
+   }
 
    /** An icon the server sent: into its slot, made again when it was cleared meanwhile (client 2.5.2 method_187). */
    public static void setLoaded(int id, Image img) {

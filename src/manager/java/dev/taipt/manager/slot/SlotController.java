@@ -1074,24 +1074,21 @@ public final class SlotController implements LoginTarget {
     private final Map<ClassLoader, Boolean> iconsGiven = new java.util.WeakHashMap<>();
 
     /**
-     * The icon store shared by every slot (store.ItemIcons): a newly loaded game gets every icon kept so far, before
-     * it asks the server, which answers only about 130 icon requests per login; what the server sends any game is
-     * kept and given to the other games in play.
+     * The icon store shared by every slot (store.ItemIcons, a folder of "<id>.png"): every game reads it before asking
+     * the server, which answers only about 130 icon requests per login; what the server sends any game is written
+     * there, so the other games and later logins have it.
      */
     private void shareIcons(int slotId, ClassLoader cl) {
         GameLink l = link(slotId);
         if (!iconsGiven.containsKey(cl)) {
-            Object[] all = dev.taipt.manager.store.ItemIcons.stored();
-            if (l.putIcons(cl, (int[]) all[0], (byte[][]) all[1])) iconsGiven.put(cl, Boolean.TRUE);
+            java.nio.file.Path d = dev.taipt.manager.store.ItemIcons.dir();
+            if (d != null && l.setIconDir(cl, d.toString())) iconsGiven.put(cl, Boolean.TRUE);
         }
         Object[] fresh = l.takeFreshIcons(cl);
         if (fresh == null) return;
         int[] ids = (int[]) fresh[0];
         byte[][] png = (byte[][]) fresh[1];
         for (int i = 0; i < ids.length; i++) dev.taipt.manager.store.ItemIcons.put(ids[i], png[i]);
-        for (Map.Entry<Integer, ClassLoader> e : loaders.entrySet()) {
-            if (e.getValue() != cl) link(e.getKey()).putIcons(e.getValue(), ids, png);
-        }
     }
 
     /** Item icons the UI asked for, from the first game in play (a few per poll: each is one RMS read). */

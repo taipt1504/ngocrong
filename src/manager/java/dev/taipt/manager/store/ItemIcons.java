@@ -82,31 +82,41 @@ public final class ItemIcons {
         return out;
     }
 
-    /** Every icon kept on disk, {int[] ids, byte[][] png}, to give a game (SlotController.shareIcons). */
-    public static Object[] stored() {
+    /** The store's folder (created on demand), or null before init. */
+    public static Path dir() {
         Path d = dir;
-        java.util.List<Integer> ids = new ArrayList<>();
-        java.util.List<byte[]> png = new ArrayList<>();
-        if (d != null && Files.isDirectory(d)) {
-            try (java.util.stream.Stream<Path> files = Files.list(d)) {
-                for (Path f : (Iterable<Path>) files::iterator) {
-                    String n = f.getFileName().toString();
-                    if (!n.endsWith(".png")) continue;
-                    try {
-                        int id = Integer.parseInt(n.substring(0, n.length() - 4));
-                        png.add(Files.readAllBytes(f));
-                        ids.add(id);
-                    } catch (NumberFormatException | IOException ignored) {
-                        // not one of ours
-                    }
-                }
-            } catch (IOException ignored) {
-                // nothing kept yet
+        if (d == null) return null;
+        try {
+            Files.createDirectories(d);
+        } catch (IOException ignored) {
+            // the game simply finds nothing there
+        }
+        return d;
+    }
+
+    /**
+     * Copies the "<id>.png" icons of a folder into the store, those it does not have (an icon pack, or another
+     * machine's store). @return how many were added
+     */
+    public static int importFolder(Path from) throws IOException {
+        Path d = dir();
+        if (d == null) return 0;
+        int n = 0;
+        try (java.util.stream.Stream<Path> files = Files.list(from)) {
+            for (Path f : (Iterable<Path>) files::iterator) {
+                String name = f.getFileName().toString();
+                if (!name.matches("\\d+\\.png") || Files.size(f) > 1 << 20) continue;
+                Path to = d.resolve(name);
+                if (Files.exists(to)) continue;
+                Files.copy(f, to);
+                n++;
             }
         }
-        int[] a = new int[ids.size()];
-        for (int i = 0; i < a.length; i++) a[i] = ids.get(i);
-        return new Object[] {a, png.toArray(new byte[0][])};
+        synchronized (ItemIcons.class) {
+            absent.clear();
+        }
+        for (Listener l : listeners) l.onIcons();
+        return n;
     }
 
     /** Whether the icon is in the cache already (memory or disk). */
