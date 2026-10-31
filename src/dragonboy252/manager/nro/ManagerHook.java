@@ -181,6 +181,13 @@ public final class ManagerHook {
       if (inGame()) {
          watchStall();
          countMyDrops();
+         if (TripLock.busy()) {
+            // our own trip (Map đích, Đi tới map, stash) moves the character on purpose: Go back starts over from
+            // where it ends instead of walking back to the map it left
+            nro.mod.auto.GoBack.savedMapId = -1;
+            nro.mod.auto.GoBack.isGoingBack = false;
+         }
+
          try {
             gotoStep();
          } catch (Throwable t) {
@@ -693,6 +700,7 @@ public final class ManagerHook {
          TdltKeeper.report(h);
          StashTrip.report(h);
          DropQueue.report(h);
+         nro.hook.combat.SkillKeeper.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
          h.put("zone.state", ZoneKeeper.state());

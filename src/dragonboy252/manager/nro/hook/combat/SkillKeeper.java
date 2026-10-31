@@ -35,6 +35,9 @@ public final class SkillKeeper {
    private static final Hashtable triedAt = new Hashtable();
    private static long nextAt;
    private static Skill restore;
+   /** The last skill used on its own and when ("12@07:31:05"), and how many so far; for the manager's status. */
+   private static String last = "";
+   private static int used;
    private static long restoreAt;
 
    private SkillKeeper() {
@@ -99,6 +102,8 @@ public final class SkillKeeper {
 
          triedAt.put(new Integer(id), new Long(now));
          nextAt = now + GAP_MS;
+         used++;
+         last = id + " (" + used + " lần)";
          return;
       }
    }
@@ -122,6 +127,10 @@ public final class SkillKeeper {
             return;
          }
       }
+   }
+
+   public static void report(Hashtable h) {
+      if (last.length() > 0) h.put("buff.autoskill", last);
    }
 
    private static boolean ready(Skill s, long now) {

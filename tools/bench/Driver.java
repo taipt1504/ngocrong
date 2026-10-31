@@ -84,6 +84,20 @@ public class Driver {
                     .invoke(slots, java.util.Collections.singletonList(id), s[2], s.length > 3 ? s[3] : "", "driver " + s[2]);
                 break;
             }
+            case "dump": { // dump|label: the account's last snapshot as the manager reads it (quick view, statuses)
+                Object slots = field(w, "slots");
+                java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
+                String id = null;
+                for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
+                Object info = slots.getClass().getMethod("infoOf", String.class).invoke(slots, id);
+                if (info == null) { System.out.println("[dump] not in game"); break; }
+                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState"}) {
+                    Object v = info.getClass().getField(f).get(info);
+                    String t = String.valueOf(v).replace('\n', ';');
+                    System.out.println("[dump] " + f + " = " + (t.length() > 600 ? t.substring(0, 600) + "…" : t));
+                }
+                break;
+            }
             case "shotemu": { // the emulator window (the game's screen), not the manager's
                 for (Window x : Window.getWindows()) {
                     if (x instanceof JFrame && x.isShowing() && x != w) shot(x, s[1]);
