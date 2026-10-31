@@ -729,7 +729,18 @@ public final class Service {
       }
    }
 
+   /** Pick requests sent, by the caller "Class.method" (Control Manager research: who picks what). */
+   public static final java.util.Hashtable pickCallers = new java.util.Hashtable();
+
    public final void pickItem(int itemMapId) {
+      try {
+         StackTraceElement[] st = new Throwable().getStackTrace();
+         String k = st.length > 1 ? st[1].getClassName() + "." + st[1].getMethodName() : "?";
+         Integer n = (Integer)pickCallers.get(k);
+         pickCallers.put(k, new Integer(n == null ? 1 : n.intValue() + 1));
+      } catch (Throwable t) {
+      }
+
       Message message = null;
 
       try {

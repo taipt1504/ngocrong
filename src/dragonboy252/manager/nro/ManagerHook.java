@@ -747,6 +747,7 @@ public final class ManagerHook {
          h.put("items", ItemCatalog.list());
          h.put("bag", ItemCatalog.bag());
          h.put("ground", ItemCatalog.ground());
+         h.put("pickers", String.valueOf(nro.net.Service.pickCallers));
          h.put("picks", nro.hook.item.PickLog.text());
          h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
             + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size() + ", sent " + nro.net.Service.iconRequests

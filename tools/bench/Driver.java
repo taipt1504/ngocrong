@@ -59,6 +59,13 @@ public class Driver {
                 fill(s[1], c.get(0), c.get(1), s[3]);
                 break;
             }
+            case "select": select(w, s[1]); break;
+            case "theme": {
+                java.lang.reflect.Method m = Class.forName("dev.taipt.manager.ui.Theme").getDeclaredMethod("setDark", boolean.class);
+                m.setAccessible(true);
+                onEdt(() -> { try { m.invoke(null, "dark".equals(s[1])); } catch (Exception e) { throw new RuntimeException(e); } });
+                break;
+            }
             case "edit": select(w, s[1]); click(w, "Sửa", false); relabel(s[2]); break;
             case "delete": select(w, s[1]); click(w, "Xoá", false); okDialog(); break;
             case "login": select(w, s[1]); click(w, "Đăng nhập", true); break;
@@ -91,7 +98,7 @@ public class Driver {
                 for (Object acc : accs) if (s[1].equals(acc.getClass().getField("label").get(acc))) id = (String) acc.getClass().getField("id").get(acc);
                 Object info = slots.getClass().getMethod("infoOf", String.class).invoke(slots, id);
                 if (info == null) { System.out.println("[dump] not in game"); break; }
-                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState", "icons"}) {
+                for (String f : new String[] {"map", "zone", "pos", "stats", "mod", "buff", "bag", "bossIcons", "gotoState", "icons", "pickers"}) {
                     Object v = info.getClass().getField(f).get(info);
                     String t = String.valueOf(v).replace('\n', ';');
                     System.out.println("[dump] " + f + " = " + (t.length() > 600 ? t.substring(0, 600) + "…" : t));
@@ -106,6 +113,20 @@ public class Driver {
             }
             case "group": onEdt(() -> { javax.swing.JList<?> l = list(w); for (int i = 0; i < l.getModel().getSize(); i++) if (String.valueOf(l.getModel().getElementAt(i)).equals(s[1])) l.setSelectedIndex(i); }); break;
             case "press": click(w, s[1], true); break;
+            case "shotwin": shot(find(s[1]), s[2]); break; // shotwin|title prefix|name: a dialog or other window
+            case "close": onEdt(() -> find(s[1]).dispose()); break;
+            case "quick": { // quick|label: the account's quick view dialog
+                java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
+                for (Object acc : accs) {
+                    if (!s[1].equals(acc.getClass().getField("label").get(acc))) continue;
+                    java.lang.reflect.Method m = w.getClass().getDeclaredMethod("quickView", acc.getClass());
+                    m.setAccessible(true);
+                    onEdtLater(() -> m.invoke(w, acc));
+                }
+                Thread.sleep(1500);
+                break;
+            }
+            case "focus": onEdt(() -> table(w).requestFocusInWindow()); break;
             case "tab": onEdt(() -> tabs(w).setSelectedIndex(Integer.parseInt(s[1]))); break;
             case "drop": org.microemu.app.util.ProxyManager.getInstance().triggerSlotReconnect(Integer.parseInt(s[1])); break;
             case "dumplog": System.out.println(text(w)); break;
