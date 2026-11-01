@@ -20,7 +20,9 @@ import nro.screen.GameScr;
 public final class HomeHeal {
    static final int CHICKEN = 74;
    /** The chicken comes with the map; this long after arriving without one, nothing is waited for. */
-   private static final long ARRIVE_WAIT_MS = 2000L;
+   private static final long ARRIVE_WAIT_MS = 5000L;
+   private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
+   private static long tracedAt;
    private static final long PICK_RETRY_MS = 1000L;
    /** One chicken not picked in this long is left for this visit. */
    private static final long GIVE_UP_MS = 10000L;
@@ -49,19 +51,34 @@ public final class HomeHeal {
    public static void tick() {
       busy = false;
       Char me = Char.myCharz();
-      if (TaiptMod.isMeDead() || Char.isLoadingMap || TileMap.mapID != me.cgender + 21) {
+      boolean home = TileMap.mapID == me.cgender + 21;
+      long now = System.currentTimeMillis();
+      ItemMap it = home ? chicken(me) : null;
+      if (TRACE && home && now - tracedAt >= 1000L) {
+         tracedAt = now;
+         StringBuffer b = new StringBuffer("[hometrace] ").append(now).append(" m").append(TileMap.mapID).append(" hp=")
+            .append(me.cHP).append('/').append(me.cHPFull).append(" mp=").append(me.cMP).append('/').append(me.cMPFull)
+            .append(" me=").append(me.cx).append(',').append(me.cy).append(" st=").append(me.statusMe).append(" load=")
+            .append(Char.isLoadingMap).append(" items=");
+         for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+            ItemMap m = (ItemMap)GameScr.vItemMap.elementAt(i);
+            if (m != null && m.template != null) b.append(m.template.id).append('@').append(m.x).append(',').append(m.y).append('o').append(m.playerId).append(' ');
+         }
+
+         System.out.println(b.append(" chicken=").append(it != null ? it.itemMapID : -1));
+      }
+
+      if (TaiptMod.isMeDead() || Char.isLoadingMap || !home) {
          arrivedAt = 0L;
          given.clear();
          return;
       }
 
+      if (arrivedAt == 0L) arrivedAt = now;
       if (me.cHP >= me.cHPFull && me.cMP >= me.cMPFull) {
          return;
       }
 
-      long now = System.currentTimeMillis();
-      if (arrivedAt == 0L) arrivedAt = now;
-      ItemMap it = chicken(me);
       if (it == null) {
          busy = now - arrivedAt < ARRIVE_WAIT_MS;
          return;
