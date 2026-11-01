@@ -757,7 +757,7 @@ public final class Panel implements IActionListener, IChatable {
       this.left.playClickSound = false;
       ChatPopup.currChatPopup = null;
       InfoDlg.hide();
-      this.timeShow = 20;
+      this.timeShow = nro.hook.ui.UiWaits.PANEL_LOCK; // Control Manager: UI (client-ui.md)
       this.isShow = true;
       this.isClose = false;
       SoundMn.gI();
@@ -5220,7 +5220,7 @@ public final class Panel implements IActionListener, IChatable {
       }
 
       if (this.cmx != this.cmtoX && !this.pointerIsDowning) {
-         this.cmvx = this.cmtoX - this.cmx << 2;
+         this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN; // Control Manager: UI (client-ui.md)
          this.cmdx = this.cmdx + this.cmvx;
          this.cmx = this.cmx + (this.cmdx >> 3);
          this.cmdx &= 15;

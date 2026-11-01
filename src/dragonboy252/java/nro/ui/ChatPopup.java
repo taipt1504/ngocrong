@@ -147,7 +147,7 @@ public final class ChatPopup extends Effect2 implements IActionListener {
    public static ChatPopup addChatPopup(String chat, int howLong, Npc npc) {
       Res.outz("ADD POP");
       Res.outz(Char.myCharz().npcFocus != null ? "!null" : "null");
-      performDelay = 10;
+      performDelay = nro.hook.ui.UiWaits.CHAT_POPUP; // Control Manager: UI (client-ui.md)
       ChatPopup chatpopup;
       (chatpopup = new ChatPopup()).sayWidth = GameCanvas.w - 30 - (GameCanvas.menu.showMenu ? GameCanvas.menu.menuX : 0);
       if (chatpopup.sayWidth > 320) {
@@ -496,7 +496,7 @@ public final class ChatPopup extends Effect2 implements IActionListener {
    public static ChatPopup addChatPopupWithIcon(String chat, int howLong, Npc npc, int idIcon) {
       Res.outz("ADD POP");
       Res.outz(Char.myCharz().npcFocus != null ? "!null" : "null");
-      performDelay = 10;
+      performDelay = nro.hook.ui.UiWaits.CHAT_POPUP; // Control Manager: UI (client-ui.md)
       ChatPopup chatpopup;
       (chatpopup = new ChatPopup()).sayWidth = GameCanvas.w - 30 - (GameCanvas.menu.showMenu ? GameCanvas.menu.menuX : 0);
       if (chatpopup.sayWidth > 320) {

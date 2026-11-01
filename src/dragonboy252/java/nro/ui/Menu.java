@@ -424,7 +424,7 @@ public final class Menu {
                   this.pointerDownFirstX = -1000;
                   this.menuSelectedItem = (cmtoX + GameCanvas.px - this.menuX) / this.menuW;
                   this.pointerDownTime = 0;
-                  this.waitToPerform = 10;
+                  this.waitToPerform = nro.hook.ui.UiWaits.MENU_TAP; // Control Manager: UI (client-ui.md)
                } else if (this.menuSelectedItem != -1 && this.pointerDownTime > 5) {
                   this.pointerDownTime = 0;
                   this.waitToPerform = 1;

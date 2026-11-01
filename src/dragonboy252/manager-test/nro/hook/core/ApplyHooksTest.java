@@ -24,7 +24,7 @@ import org.junit.Test;
 public class ApplyHooksTest {
    private static final String SCRIPT = "../../tools/manager/apply_hooks.py";
    private static final String[] FILES = {"GameCanvas.java", "model/Char.java", "mod/TaiptMod.java", "net/Controller.java", "net/Controller2.java",
-      "ui/Panel.java", "screen/GameScr.java"};
+      "ui/Panel.java", "screen/GameScr.java", "ui/Menu.java", "ui/ChatPopup.java"};
    private static final String NOTE = " // Control Manager: event for the game thread";
    /** inserted lines of the client UI call sites (docs/design/client-ui.md 4.2) */
    private static final String UI_NOTE = " // Control Manager: UI";
@@ -39,6 +39,10 @@ public class ApplyHooksTest {
          "      Panel.WIDTH_PANEL = 176;\n      if (176 > w) {\n         Panel.WIDTH_PANEL = w;\n      }\n"},
       {"         this.left.x = nro.hook.ui.UiLayout.closeX(this.position, this.X, this.W);", "         this.left.x = 156;\n"},
       {"            nro.hook.ui.ModStrip.paint(g);", "            ModInfoOverlay.paintModInfo(g);\n"},
+      {"                  this.waitToPerform = nro.hook.ui.UiWaits.MENU_TAP;", "                  this.waitToPerform = 10;\n"},
+      {"      performDelay = nro.hook.ui.UiWaits.CHAT_POPUP;", "      performDelay = 10;\n"},
+      {"      this.timeShow = nro.hook.ui.UiWaits.PANEL_LOCK;", "      this.timeShow = 20;\n"},
+      {"         this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN;", "         this.cmvx = this.cmtoX - this.cmx << 2;\n"},
    };
 
    @Test

@@ -165,6 +165,24 @@ PATCHES = [
     ('screen/GameScr.java',
      '            ModInfoOverlay.paintModInfo(g);\n',
      ui_call(12, 'nro.hook.ui.ModStrip.paint(g);')),
+    # display-only waits cut (3.3.3, UiWaits); the server-pacing ones stay
+    ('ui/Menu.java',
+     '                  this.waitToPerform = 10;\n',
+     ui_call(18, 'this.waitToPerform = nro.hook.ui.UiWaits.MENU_TAP;')),
+    ('ui/ChatPopup.java',
+     '   public static ChatPopup addChatPopup(String chat, int howLong, Npc npc) {\n      Res.outz("ADD POP");\n      Res.outz(Char.myCharz().npcFocus != null ? "!null" : "null");\n      performDelay = 10;\n',
+     '   public static ChatPopup addChatPopup(String chat, int howLong, Npc npc) {\n      Res.outz("ADD POP");\n      Res.outz(Char.myCharz().npcFocus != null ? "!null" : "null");\n'
+     + ui_call(6, 'performDelay = nro.hook.ui.UiWaits.CHAT_POPUP;')),
+    ('ui/ChatPopup.java',
+     '   public static ChatPopup addChatPopupWithIcon(String chat, int howLong, Npc npc, int idIcon) {\n      Res.outz("ADD POP");\n      Res.outz(Char.myCharz().npcFocus != null ? "!null" : "null");\n      performDelay = 10;\n',
+     '   public static ChatPopup addChatPopupWithIcon(String chat, int howLong, Npc npc, int idIcon) {\n      Res.outz("ADD POP");\n      Res.outz(Char.myCharz().npcFocus != null ? "!null" : "null");\n'
+     + ui_call(6, 'performDelay = nro.hook.ui.UiWaits.CHAT_POPUP;')),
+    ('ui/Panel.java',
+     '      InfoDlg.hide();\n      this.timeShow = 20;\n',
+     '      InfoDlg.hide();\n' + ui_call(6, 'this.timeShow = nro.hook.ui.UiWaits.PANEL_LOCK;')),
+    ('ui/Panel.java',
+     '         this.cmvx = this.cmtoX - this.cmx << 2;\n',
+     ui_call(9, 'this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN;')),
 ]
 
 for name, old, new in PATCHES:
