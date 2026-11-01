@@ -16,6 +16,8 @@ repositories { mavenCentral() }
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // Offline render harness (UiRenderTest): the emulator's MIDP classes draw nro.hook.ui widgets to PNG
+    testImplementation project(':emulator')
     // MIDP 2.0 / CLDC 1.1 API stubs; the emulator supplies the real classes at run time.
     compileOnly files("$rootDir/lib/midpapi20-2.0.4.jar", "$rootDir/lib/cldcapi11-2.0.4.jar")
 }
@@ -36,4 +38,10 @@ tasks.named('compileJava', JavaCompile) {
             f.bytes = cw.toByteArray()
         }
     }
+}
+
+// UiRenderTest writes its PNGs and timings here, out of git; headless: it never opens a window
+tasks.named('test', Test) {
+    systemProperty 'nro.uishots', rootProject.layout.buildDirectory.dir('ui-shots').get().asFile.absolutePath
+    systemProperty 'java.awt.headless', 'true'
 }
