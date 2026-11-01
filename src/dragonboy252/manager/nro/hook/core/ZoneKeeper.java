@@ -80,7 +80,7 @@ public final class ZoneKeeper {
    }
 
    /** Ms until the next zone change request may go out (GAP_MS since the last one of any code), 0 when it may now. */
-   static long gapLeft(long now) {
+   public static long gapLeft(long now) {
       long w = GAP_MS - (now - lastZoneChangeAt);
       return w > 0L ? w : 0L;
    }

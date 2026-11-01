@@ -64,7 +64,9 @@ public class GoBack {
             if (TileMap.mapID == savedMapId) {
                if (System.currentTimeMillis() - lastActionTime >= 1000L) {
                   if (!zoneDone(TileMap.zoneID, savedZoneId, mapOnly)) {
-                     Service.gI().requestChangeZone(savedZoneId);
+                     if (nro.hook.core.ZoneKeeper.gapLeft(System.currentTimeMillis()) == 0L) { // 10 s since any zone change
+                        Service.gI().requestChangeZone(savedZoneId);
+                     }
                   } else {
                      isGoingBack = false;
                      walkToSavedPosition();
