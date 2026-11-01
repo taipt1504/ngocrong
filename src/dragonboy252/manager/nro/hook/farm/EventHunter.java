@@ -56,14 +56,35 @@ public final class EventHunter {
    private static Char target;
    private static int targetType = -1;
    private static long armAt, castSeen, castSeenAt, selectAt, hpSeen, lastSend;
+   /**
+    * Teleports onto the current target since its HP last went down; past TELE_NO_HIT the target is walked to the
+    * stock way instead (a walking boss: each teleport lands where it was, e7 sent 70 in 30 s and the server dropped
+    * us). Teleports overall: at most TELE_BUDGET per TELE_WINDOW_MS.
+    */
+   private static int telesNoHit;
+   private static boolean walkTarget;
+   private static final int TELE_NO_HIT = 6;
+   private static final int TELE_BUDGET = 10;
+   private static final long TELE_WINDOW_MS = 10000L;
+   private static final long[] teleTimes = new long[TELE_BUDGET];
+   private static int teleAt;
+   private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
    private static int stalls;
    private static final Hashtable skipped = new Hashtable();
    private static final int[] kills = new int[NAMES.length];
    private static long startedAt;
    private static int lootType = -1;
    private static long lootUntil;
+   /** The bag when the last kill happened, and what we picked since: what else came, the boss gave straight to the bag. */
+   private static Hashtable bagAtKill;
+   private static final Hashtable pickedSinceKill = new Hashtable();
+   /** Dead this long without the server reviving us: the dead menu's free "Về nhà", then the trip back. */
+   private static final long HOME_AFTER_DEAD_MS = 45000L;
+   private static final long HOME_RETRY_MS = 30000L;
+   private static long deadSince, homeAskedAt;
 
-   private static int mapIndex;
+   /** -1 until the first scan: then a start that differs by character, so several accounts spread over the maps. */
+   private static int mapIndex = -1;
    private static int scanMap = -1;
    private static int scanZone = -1;
    private static long zoneAt;
@@ -129,9 +150,22 @@ public final class EventHunter {
       GameScr.isAutoPlay = false; // one decision maker: the stock TDLT loop re-picks skills and mobs
       nro.mod.auto.AutoPick.isAutoPick = false;
       long now = System.currentTimeMillis();
-      if (TaiptMod.isMeDead() || Char.isLoadingMap) {
+      settleLoot(now);
+      if (TaiptMod.isMeDead()) {
+         if (deadSince == 0L) deadSince = now;
          target = null;
-         state = TaiptMod.isMeDead() ? "wait:chết" : "wait:đổi map";
+         state = "wait:chết";
+         if (now - deadSince >= HOME_AFTER_DEAD_MS && now - homeAskedAt >= HOME_RETRY_MS) {
+            Service.gI().returnTownFromDead(); // the dead menu's free "Về nhà"; never the gem revive
+            homeAskedAt = now;
+         }
+
+         return;
+      }
+
+      deadSince = 0L;
+      if (Char.isLoadingMap) {
+         state = "wait:đổi map";
          return;
       }
 
@@ -174,6 +208,7 @@ public final class EventHunter {
          if (c == null || c.cHP <= 0L) continue;
          int t = typeOf(c.cName, c.charID, c.cTypePk);
          if (t < 0 || !hunted(t) || TileMap.zoneID < MIN_ZONE[t]) continue;
+         if (c.cx < 0 || c.cy < 0 || c.cx > TileMap.pxw || c.cy > TileMap.pxh) continue; // off the map: out of reach
          Long until = (Long)skipped.get(new Integer(c.charID));
          if (until != null && until.longValue() > now) continue;
          int d = Math.abs(me.cx - c.cx) + Math.abs(me.cy - c.cy);
@@ -190,6 +225,8 @@ public final class EventHunter {
       target = c;
       targetType = typeOf(c.cName, c.charID, c.cTypePk);
       stalls = 0;
+      telesNoHit = 0;
+      walkTarget = false;
       castSeen = me.myskill != null ? me.myskill.lastTimeUseThisSkill : 0L;
       castSeenAt = now;
       hpSeen = c.cHP;
@@ -202,9 +239,12 @@ public final class EventHunter {
       Char c = target;
       if (!GameScr.vCharInMap.contains(c) || c.cHP <= 0L) {
          if (c.cHP <= 0L) {
+            settleLoot(Long.MAX_VALUE); // the previous kill's window, if still open
             kills[targetType]++;
             lootType = targetType;
             lootUntil = now + LOOT_MS;
+            bagAtKill = bag();
+            pickedSinceKill.clear();
          }
 
          drop();
@@ -235,7 +275,8 @@ public final class EventHunter {
          return;
       }
 
-      boolean quick = FarmEngine.teleporting();
+      boolean quick = FarmEngine.teleporting() && !walkTarget;
+      if (c.cHP < hpSeen) telesNoHit = 0;
       if (c.cHP < hpSeen || !quick && s.lastTimeUseThisSkill != castSeen) {
          // progress: its HP went down, or (stock fire) one of our casts went out
          hpSeen = c.cHP;
@@ -274,9 +315,24 @@ public final class EventHunter {
       GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
       me.currentMovePoint = null;
       if (!inReach(me, c, s)) {
-         if (now - FarmEngine.lastTeleport >= FarmEngine.TELE_GAP_MS) FarmEngine.teleportTo(me, c.cx, c.cy, now);
-         state = "tele:" + c.cName;
-         return;
+         if (telesNoHit >= TELE_NO_HIT) {
+            walkTarget = true; // the stock walk and fire from now on (next tick)
+            if (TRACE) trace("TELE-WALK " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy);
+            return;
+         }
+
+         if (now - FarmEngine.lastTeleport < FarmEngine.TELE_GAP_MS || now - teleTimes[teleAt] < TELE_WINDOW_MS) {
+            state = "tele:" + c.cName; // the gap, or the overall budget is spent
+            return;
+         }
+
+         if (TRACE && telesNoHit > 0) trace("TELE-MISS " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + ","
+            + me.cy + " st=" + me.statusMe + " freez=" + me.isFreez + " lock=" + me.isLockMove + " hold=" + me.holder);
+         FarmEngine.teleportTo(me, c.cx, c.cy, now);
+         teleTimes[teleAt] = now;
+         teleAt = (teleAt + 1) % TELE_BUDGET;
+         telesNoHit++;
+         // and fire in the same tick, as Tàn sát: on the next one a walking boss is out of reach again
       }
 
       if (now - s.lastTimeUseThisSkill < s.coolDown + FarmEngine.QUICK_MARGIN_MS
@@ -291,6 +347,10 @@ public final class EventHunter {
       Service.gI().sendPlayerAttack(new nro.util.MyVector("vMob"), v, 2); // the stock packet for a char focus
       lastSend = now;
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
+   }
+
+   private static void trace(String s) {
+      System.out.println("[evtrace] " + System.currentTimeMillis() + " " + s);
    }
 
    /** Within the skill's reach, as the stock fire measures it (dx - 20). */
@@ -326,6 +386,7 @@ public final class EventHunter {
          return;
       }
 
+      if (mapIndex < 0) mapIndex = Math.abs(me.charID % maps.length);
       int here = indexOf(maps, TileMap.mapID);
       if (here < 0) {
          go(maps[mapIndex % maps.length]);
@@ -496,6 +557,48 @@ public final class EventHunter {
       }
 
       return -1;
+   }
+
+   /** A pick the server confirmed (ManagerHook.onPick): not a gift straight to the bag. */
+   public static void onPick(int templateId, int quantity) {
+      if (bagAtKill == null) return;
+      Integer k = new Integer(templateId);
+      Integer had = (Integer)pickedSinceKill.get(k);
+      pickedSinceKill.put(k, new Integer((had != null ? had.intValue() : 0) + Math.max(1, quantity)));
+   }
+
+   /**
+    * When the loot window of a kill ends: what the bag gained besides our picks came from the boss straight into the
+    * bag (a reward the server gives without a drop); it goes to Lịch sử nhặt with the boss as the source.
+    */
+   private static void settleLoot(long now) {
+      if (bagAtKill == null || now < lootUntil) return;
+      Hashtable after = bag();
+      for (java.util.Enumeration e = after.keys(); e.hasMoreElements(); ) {
+         Integer k = (Integer)e.nextElement();
+         int gain = ((Integer)after.get(k)).intValue();
+         Integer before = (Integer)bagAtKill.get(k);
+         Integer picked = (Integer)pickedSinceKill.get(k);
+         gain -= (before != null ? before.intValue() : 0) + (picked != null ? picked.intValue() : 0);
+         if (gain > 0 && lootType >= 0) nro.hook.item.PickLog.add(k.intValue(), gain, TileMap.mapID, NAMES[lootType]);
+      }
+
+      bagAtKill = null;
+      pickedSinceKill.clear();
+   }
+
+   /** Quantity per item template in the bag. */
+   private static Hashtable bag() {
+      Hashtable h = new Hashtable();
+      nro.model.Item[] items = Char.myCharz().arrItemBag;
+      for (int i = 0; items != null && i < items.length; i++) {
+         if (items[i] == null || items[i].template == null) continue;
+         Integer k = new Integer(items[i].template.id);
+         Integer had = (Integer)h.get(k);
+         h.put(k, new Integer((had != null ? had.intValue() : 0) + Math.max(1, items[i].quantity)));
+      }
+
+      return h;
    }
 
    /** The creature a pick confirmed now belongs to (Lịch sử nhặt), or "". */

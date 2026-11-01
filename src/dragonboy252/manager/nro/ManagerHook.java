@@ -317,6 +317,7 @@ public final class ManagerHook {
    /** Our own pick the server confirmed (Controller ITEMMAP_MYPICK): for the manager's pick history. */
    public static void onPick(int templateId, int quantity) {
       nro.hook.item.PickLog.add(templateId, quantity, TileMap.mapID, nro.hook.farm.EventHunter.pickSource());
+      nro.hook.farm.EventHunter.onPick(templateId, quantity);
    }
 
    public static void onChat(Char c, String text) {
