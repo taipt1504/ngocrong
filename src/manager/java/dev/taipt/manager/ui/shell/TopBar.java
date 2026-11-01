@@ -59,6 +59,7 @@ public final class TopBar extends JPanel {
         applied.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, Theme.S2));
         stop.setToolTipText("Tắt ngay mọi mod đang chạy ở mọi slot (không đóng game, không hỏi); bấm lại để Tiếp tục ("
             + Shortcuts.text(Shortcuts.menuShift(KeyEvent.VK_PERIOD)) + ")");
+        stop.setFocusable(false); // never the window's first focus (Space would stop everything); ⌘/Ctrl+Shift+. instead
         theme.setToolTipText("Đổi giao diện sáng / tối");
         theme.getAccessibleContext().setAccessibleName("Đổi giao diện sáng / tối");
         keys.setToolTipText("Phím tắt (" + Shortcuts.text(Shortcuts.menu(KeyEvent.VK_SLASH)) + ")");

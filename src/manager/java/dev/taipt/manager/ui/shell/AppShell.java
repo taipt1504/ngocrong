@@ -16,6 +16,7 @@ public final class AppShell extends JPanel {
     public final TopBar top = new TopBar();
     public final Banners banners = new Banners();
     public final StatusBar status = new StatusBar();
+    public final NavRail rail;
     private final CardLayout cards = new CardLayout();
     private final JPanel pages = new JPanel(cards);
     private final JPanel drawerHolder = new JPanel(new BorderLayout());
@@ -23,6 +24,7 @@ public final class AppShell extends JPanel {
     public AppShell(NavState nav) {
         super(new BorderLayout());
         this.nav = nav;
+        this.rail = new NavRail(nav);
         JPanel north = new JPanel();
         north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
         top.setAlignmentX(LEFT_ALIGNMENT);
@@ -34,7 +36,7 @@ public final class AppShell extends JPanel {
         content.add(drawerHolder, BorderLayout.EAST);
         drawerHolder.setVisible(false);
         add(north, BorderLayout.NORTH);
-        add(new NavRail(nav), BorderLayout.WEST);
+        add(rail, BorderLayout.WEST);
         add(content, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
         nav.addListener(this::sync);

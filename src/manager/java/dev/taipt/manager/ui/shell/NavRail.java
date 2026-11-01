@@ -49,12 +49,26 @@ public final class NavRail extends JPanel {
         sync();
     }
 
+    /** A count on a section (unread warnings of Nhật ký), 0 for none. */
+    public void setBadge(String page, int n) {
+        int i = NavState.PAGES.indexOf(page);
+        if (i < 0) return;
+        Item it = (Item) items.get(i);
+        if (it.badge != n) {
+            it.badge = n;
+            it.getAccessibleContext().setAccessibleName(NavState.TITLES.get(i) + (n > 0 ? ", " + n + " cảnh báo mới" : ""));
+            it.repaint();
+        }
+    }
+
     private void sync() {
         for (int i = 0; i < items.size(); i++) items.get(i).setSelected(i == nav.index());
     }
 
     /** One section: painted selection (tinted fill and an accent bar), the label in the accent color when selected. */
     private static final class Item extends JToggleButton {
+        int badge;
+
         Item(String text, String icon) {
             super(text, Icons.icon(icon, 20));
             setVerticalTextPosition(SwingConstants.BOTTOM);
@@ -93,6 +107,19 @@ public final class NavRail extends JPanel {
             g.dispose();
             setForeground(isSelected() ? Theme.accent() : Theme.text());
             super.paintComponent(g0);
+            if (badge > 0) {
+                Graphics2D b = (Graphics2D) g0.create();
+                b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                String t = badge > 99 ? "99+" : String.valueOf(badge);
+                b.setFont(getFont().deriveFont(Font.BOLD, 10f));
+                int w = Math.max(16, b.getFontMetrics().stringWidth(t) + 8);
+                int x = getWidth() / 2 + 6;
+                b.setColor(Theme.err());
+                b.fillRoundRect(x, 4, w, 16, 16, 16);
+                b.setColor(Theme.dark() ? Theme.bg() : java.awt.Color.WHITE);
+                b.drawString(t, x + (w - b.getFontMetrics().stringWidth(t)) / 2, 16);
+                b.dispose();
+            }
         }
     }
 

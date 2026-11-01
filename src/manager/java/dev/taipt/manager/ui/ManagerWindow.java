@@ -60,6 +60,8 @@ import dev.taipt.manager.slot.SlotController;
 import dev.taipt.manager.slot.SlotInfo;
 import dev.taipt.manager.store.Backup;
 import dev.taipt.manager.store.ManagerStore;
+import dev.taipt.manager.ui.events.EventLog;
+import dev.taipt.manager.ui.events.EventsPanel;
 import dev.taipt.manager.ui.fleet.FleetPanel;
 import dev.taipt.manager.ui.fleet.FleetRow;
 import dev.taipt.manager.ui.shell.AppShell;
@@ -94,7 +96,12 @@ public final class ManagerWindow extends JFrame {
     private final EmptyTable table = new EmptyTable(model, "Chưa có tài khoản nào.\nBấm \"Thêm\" (" + shortcutName("N") + ") hoặc Cài đặt → Dữ liệu → Nhập cấu hình.");
     private final TableRowSorter<AccountModel> sorter = new TableRowSorter<>(model);
     private final SlotModel slotModel = new SlotModel();
-    private final LogTabs log = new LogTabs();
+    private final EventLog events = new EventLog();
+    private final EventsPanel eventsPage = new EventsPanel(events, false);
+    private final EventsPanel accountEvents = new EventsPanel(events, true);
+    /** Warnings and errors logged while Nhật ký was not in view (the rail's badge). */
+    private int unread;
+    private List<Account> eventAccounts;
     private final JTextField search = new JTextField(14);
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
@@ -142,8 +149,18 @@ public final class ManagerWindow extends JFrame {
 
         buildUi();
         model.fireTableDataChanged(); // the sorter was built before the accounts were loaded
-        ManagerLog.addListener((time, level, account, text) ->
-            SwingUtilities.invokeLater(() -> log.append(time, level, account, text)));
+        ManagerLog.addListener((time, level, account, text) -> SwingUtilities.invokeLater(() -> {
+            events.append(time, level, account != null ? account.id : "", account != null ? account.label : "", text);
+            if ((level == ManagerLog.Level.WARN || level == ManagerLog.Level.ERROR) && !NavState.EVENTS.equals(nav.page())) {
+                shell.rail.setBadge(NavState.EVENTS, ++unread);
+            }
+        }));
+        nav.addListener(() -> {
+            if (NavState.EVENTS.equals(nav.page()) && unread > 0) {
+                unread = 0;
+                shell.rail.setBadge(NavState.EVENTS, 0);
+            }
+        });
         slots.addListener((s, sess) -> { // on the Swing thread, batched by the controller's UiPump
             slotInfos = s;
             sessions = sess;
@@ -170,7 +187,8 @@ public final class ManagerWindow extends JFrame {
         nav.addListener(this::syncDrawer);
         shell.addPage(NavState.ACCOUNTS, accountsPage);
         shell.addPage(NavState.GROUPS, groupsPanel);
-        shell.addPage(NavState.EVENTS, titled("Nhật ký", Icons.LOG, log));
+        shell.addPage(NavState.EVENTS, eventsPage);
+        drawer.addTab("Nhật ký", Icons.LOG, accountEvents);
         JPanel settingsPage = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S3, Theme.S3));
         JButton openSettings = new JButton("Mở cài đặt…", Icons.icon(Icons.SETTINGS, 16));
         openSettings.addActionListener(e -> editSettings());
@@ -290,6 +308,10 @@ public final class ManagerWindow extends JFrame {
             out.add(new Command("acc.view." + a.id, "Xem nhanh " + a.label, "Tài khoản", "chi tiet su phu de hanh trang",
                 null, () -> quickView(a), null));
             out.add(new Command("acc.edit." + a.id, "Sửa " + a.label, "Tài khoản", a.server, null, () -> editAccount(a), null));
+            out.add(new Command("acc.log." + a.id, "Nhật ký của " + a.label, "Tài khoản", "su kien log", null, () -> {
+                nav.select(NavState.EVENTS);
+                eventsPage.showAccount(a.id);
+            }, null));
         }
         for (ModProfile p : profiles) {
             out.add(new Command("grp.open." + p.id, "Mở nhóm " + p.name, "Nhóm mod", "", null, () -> {
@@ -316,6 +338,9 @@ public final class ManagerWindow extends JFrame {
                 break;
             case NavState.GROUPS:
                 groupsPanel.focusSearch();
+                break;
+            case NavState.EVENTS:
+                eventsPage.focusSearch();
                 break;
             default:
                 palette.open("");
@@ -423,10 +448,7 @@ public final class ManagerWindow extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             if (e.getValueIsAdjusting()) return;
             Account a = selectedAccount();
-            if (a != null) {
-                log.showAccount(a.id);
-                nav.follow(a.id);
-            }
+            if (a != null) nav.follow(a.id);
             bulk.update(chosenAccounts().size());
         });
 
@@ -553,6 +575,7 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         drawer.show(a, fleetRows.get(id));
+        accountEvents.setAccount(id);
         fleet.select(id);
     }
 
@@ -1247,6 +1270,12 @@ public final class ManagerWindow extends JFrame {
         loginAllButton.setEnabled(!running);
         stopButton.setEnabled(running);
         accountsTitle.setText("Tài khoản (" + accounts.size() + ")");
+        if (eventAccounts != accounts) {
+            eventAccounts = accounts;
+            List<EventsPanel.Choice> choices = new ArrayList<>();
+            for (Account a : accounts) choices.add(new EventsPanel.Choice(a.id, a.label));
+            eventsPage.setAccounts(choices);
+        }
         bulk.update(chosenAccounts().size());
         shell.status.queue.setVisible(running);
         if (running) {
