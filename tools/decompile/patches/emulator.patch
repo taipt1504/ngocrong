@@ -82,10 +82,10 @@ index d1e7ca0..ba16105 100644
              if (new File(getConfigPath(), "config.xml").exists()) {
                 loadConfigFile("config.xml");
 diff --git b/src/taipt-emulator/java/org/microemu/app/Main.java a/src/taipt-emulator/java/org/microemu/app/Main.java
-index bb648f3..d933794 100644
+index bb648f3..2a2e931 100644
 --- b/src/taipt-emulator/java/org/microemu/app/Main.java
 +++ a/src/taipt-emulator/java/org/microemu/app/Main.java
-@@ -87,8 +87,8 @@ import org.microemu.util.JadMidletEntry;
+@@ -87,8 +87,31 @@ import org.microemu.util.JadMidletEntry;
  import org.microemu.util.JadProperties;
  
  public class Main extends JFrame {
@@ -93,10 +93,33 @@ index bb648f3..d933794 100644
 -   public static final String ABOUT = int2str(new int[]{94, 128, 117, 122, 119, 122, 118, 117, 49, 115, 138, 75, 49, 89, 86, 99, 96, 2});
 +   public static final String TITLE = "TaiPT.DEV Emulator";
 +   public static final String ABOUT = "Modified by: TaiPT.DEV";
++
++   /** The official Ngọc Rồng Online icon (from the PC client 2.5.2) in every size, for window title bars and task bars. */
++   public static List<java.awt.Image> iconImages() {
++      List<java.awt.Image> list = new ArrayList<>();
++      String[] names = {"icon16", "icon", "icon48", "icon64", "icon128", "icon256"};
++      for (String n : names) {
++         URL url = Main.class.getResource("/org/microemu/" + n + ".png");
++         if (url != null) list.add(Toolkit.getDefaultToolkit().getImage(url));
++      }
++      return list;
++   }
++
++   /** macOS Dock icon (java.awt.Taskbar, Java 9+; by reflection as the sources compile for Java 8). */
++   private static void setDockIcon() {
++      try {
++         Class<?> taskbar = Class.forName("java.awt.Taskbar");
++         Object bar = taskbar.getMethod("getTaskbar").invoke(null);
++         URL url = Main.class.getResource("/org/microemu/icon256.png");
++         taskbar.getMethod("setIconImage", java.awt.Image.class).invoke(bar, Toolkit.getDefaultToolkit().getImage(url));
++      } catch (Throwable ignored) {
++         // Java 8, or a platform without a task bar icon
++      }
++   }
     public static Main instance = null;
     public boolean isSleeping = false;
     public long lastActivityTime = System.currentTimeMillis();
-@@ -152,19 +152,6 @@ public class Main extends JFrame {
+@@ -152,19 +175,6 @@ public class Main extends JFrame {
        return main.scaledDisplayFrame;
     }
  
@@ -116,7 +139,7 @@ index bb648f3..d933794 100644
     public void updateSyncAllMenu(boolean selected) {
        if (this.itemSyncAll != null && this.itemSyncAll.isSelected() != selected) {
           this.itemSyncAll.setSelected(selected);
-@@ -634,7 +621,7 @@ public class Main extends JFrame {
+@@ -634,7 +644,7 @@ public class Main extends JFrame {
        (jcheckboxmenuitem = new JCheckBoxMenuItem("Mouse coordinates")).setState(false);
        jcheckboxmenuitem.addActionListener(new MainShowMouseCoordinatesListener(this));
        jmenu1.add(jcheckboxmenuitem);
@@ -125,6 +148,31 @@ index bb648f3..d933794 100644
        JMenuItem jmenuitem1;
        (jmenuitem1 = new JMenuItem("About")).addActionListener(this.menuAboutListener);
        jmenu2.add(jmenuitem1);
+@@ -776,7 +786,8 @@ public class Main extends JFrame {
+       jmenubar.add(jpanel);
+       this.setJMenuBar(jmenubar);
+       this.setTitle(TITLE);
+-      this.setIconImage(Toolkit.getDefaultToolkit().getImage(Main.class.getResource("/org/microemu/icon.png")));
++      this.setIconImages(iconImages());
++      setDockIcon();
+       this.addWindowListener(this.windowListener);
+       Config.loadConfig(defaultDevice, this.emulatorContext);
+       MemoryManager.getInstance().start(this);
+diff --git b/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java a/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java
+index 198c395..e394b6b 100644
+--- b/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java
++++ a/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java
+@@ -234,6 +234,10 @@ public class MIDletClassLoader extends URLClassLoader {
+          return true;
+       } else if (className.startsWith("sun.reflect.")) {
+          return true;
++      } else if (className.startsWith("jdk.internal.")) {
++         // Java 9-17 reflection: after 15 calls Method.invoke defines an accessor whose superclass
++         // jdk.internal.reflect.MethodAccessorImpl must be the JDK's, or the manager's calls into a slot fail (IllegalAccessError)
++         return true;
+       } else if (className.startsWith("javax.microedition.")) {
+          return true;
+       } else if (className.startsWith("javax.")) {
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
 index b8fa471..28ecddf 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
@@ -326,7 +374,7 @@ index 54bc505..f40179b 100644
           throw new IOException("No network");
        }
 diff --git b/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java a/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java
-index 71ce9b4..5b5b700 100644
+index 71ce9b4..b49b3ca 100644
 --- b/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java
 +++ a/src/taipt-emulator/java/org/microemu/cldc/socket/SocketConnection.java
 @@ -7,7 +7,6 @@ import java.io.InputStream;
@@ -368,3 +416,32 @@ index 71ce9b4..5b5b700 100644
                 }
  
                 this.socket = new Socket(proxy);
+@@ -146,11 +139,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection
+ 
+       switch (option) {
+          case 0:
+-            if (this.socket.getTcpNoDelay()) {
+-               return 1;
+-            }
+-
+-            return 0;
++            return this.socket.getTcpNoDelay() ? 0 : 1; // MIDP DELAY: 0 = Nagle off
+          case 1:
+             if ((option = (byte)this.socket.getSoLinger()) == -1) {
+                return 0;
+@@ -192,14 +181,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection
+ 
+       switch (option) {
+          case 0:
+-            boolean flag1;
+-            if (value == 0) {
+-               flag1 = false;
+-            } else {
+-               flag1 = true;
+-            }
+-
+-            this.socket.setTcpNoDelay(flag1);
++            this.socket.setTcpNoDelay(value == 0); // MIDP DELAY: 0 = no small-buffer delay (Nagle off)
+             return;
+          case 1:
+             if (value < 0) {
