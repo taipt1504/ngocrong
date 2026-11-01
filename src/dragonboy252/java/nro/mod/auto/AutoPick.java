@@ -1,10 +1,11 @@
 package nro.mod.auto;
 
+import java.util.Enumeration;
 import java.util.Hashtable;
+import java.util.Vector;
 import nro.hook.farm.EventHunter;
 import nro.hook.farm.FarmEngine;
 import nro.map.MovePoint;
-import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Item;
@@ -35,9 +36,11 @@ public class AutoPick {
    public static int returnY;
    public static int returnX;
    public static boolean isPicking;
-   /** itemMapID -> picks sent, for this map (triesMap). */
+   /**
+    * ItemMap -> picks sent, for the items still on the ground. Keyed by the object, not itemMapID: a new drop (a zone
+    * change, an id the server reuses) is a new ItemMap and starts with no tries.
+    */
    private static final Hashtable tries = new Hashtable();
-   private static int triesMap = -1;
    private static long lastPickAt;
    private static ItemMap current;
    private static long currentSince;
@@ -96,13 +99,19 @@ public class AutoPick {
          return;
       }
 
-      if (triesMap != TileMap.mapID) {
-         triesMap = TileMap.mapID;
-         tries.clear();
-      }
-
       if (!isPicking) {
          itemCount = 0;
+         Vector gone = new Vector();
+         for (Enumeration e = tries.keys(); e.hasMoreElements();) {
+            Object it = e.nextElement();
+            if (!GameScr.vItemMap.contains(it)) {
+               gone.addElement(it); // picked, or left with the map or zone
+            }
+         }
+
+         for (int i = 0; i < gone.size(); i++) {
+            tries.remove(gone.elementAt(i));
+         }
 
          for (int i = 0; i < GameScr.vItemMap.size(); i++) {
             ItemMap itemmap = (ItemMap)GameScr.vItemMap.elementAt(i);
@@ -158,7 +167,7 @@ public class AutoPick {
          Char me = Char.myCharz();
          int k = step(itemmap1.x - me.cx, itemmap1.y - me.cy, triesOf(itemmap1), now - currentSince, now - lastPickAt);
          if (k == LEAVE) {
-            tries.put(new Integer(itemmap1.itemMapID), new Integer(MAX_TRIES)); // not again in this map
+            tries.put(itemmap1, new Integer(MAX_TRIES)); // not again while it lies there
             itemCount--;
             return;
          }
@@ -168,7 +177,7 @@ public class AutoPick {
          } else if (k == PICK) {
             Service.gI().pickItem(itemmap1.itemMapID);
             lastPickAt = now;
-            tries.put(new Integer(itemmap1.itemMapID), new Integer(triesOf(itemmap1) + 1));
+            tries.put(itemmap1, new Integer(triesOf(itemmap1) + 1));
          }
       }
 
@@ -180,7 +189,7 @@ public class AutoPick {
    }
 
    private static int triesOf(ItemMap it) {
-      Integer n = (Integer)tries.get(new Integer(it.itemMapID));
+      Integer n = (Integer)tries.get(it);
       return n != null ? n.intValue() : 0;
    }
 
