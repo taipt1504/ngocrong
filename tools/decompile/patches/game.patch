@@ -6228,7 +6228,7 @@ index 74dea94..931a3df 100644
 +   }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/HideObjects.java a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
-index fc6f2e7..4264702 100644
+index fc6f2e7..2b4db39 100644
 --- b/src/dragonboy252/java/nro/mod/auto/HideObjects.java
 +++ a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
 @@ -5,13 +5,14 @@ import nro.model.Char;
@@ -6248,7 +6248,7 @@ index fc6f2e7..4264702 100644
  
     public static void clearItemMap() {
        for (int i = 0; i < GameScr.vItemMap.size(); i++) {
-@@ -25,12 +26,12 @@ public class HideObjects {
+@@ -25,12 +26,13 @@ public class HideObjects {
        }
     }
  
@@ -6262,7 +6262,8 @@ index fc6f2e7..4264702 100644
 +   /**
 +    * Ẩn người chơi khác (annguoi) only skips drawing the char: it stays in GameScr.vCharInMap, where the overlay
 +    * (view2), name search and boss detection read it (FEATURES.md X5). Kept as the mod had it: not oneself, not a
-+    * cTypePk 5 char.
++    * cTypePk 5 char. The stock focus paths (tap, key cycling, Char.searchFocus, PK and cừu sát focus) skip a hidden
++    * char, so nobody unseen is ever targeted.
 +    */
 +   public static boolean hidden(Char c) {
 +      return hideChar && c.cTypePk != 5 && c.charID != Char.myCharz().charID;
@@ -9183,7 +9184,7 @@ index eb46a17..cba4d2c 100644
 -   }
  }
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..88611d4 100644
+index f39a132..fe018b1 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,7 +27,6 @@ import nro.gfx.mGraphics;
@@ -9251,7 +9252,15 @@ index f39a132..88611d4 100644
           if (myCharz().skillPaint == null && myCharz().arr == null && myCharz().dart == null && myCharz().skillInfoPaint() == null || this.focus.size() != 0) {
              this.focus.removeAllElements();
              int i = 0;
-@@ -5187,7 +5185,7 @@ public class Char implements IMapObject {
+@@ -4742,6 +4740,7 @@ public class Char implements IMapObject {
+                Char c0;
+                if ((c0 = (Char)GameScr.vCharInMap.elementAt(j1)).statusMe != 15
+                   && !c0.isInvisiblez
++                  && !HideObjects.hidden(c0)
+                   && j <= c0.cx
+                   && c0.cx <= k
+                   && l <= c0.cy
+@@ -5187,13 +5186,13 @@ public class Char implements IMapObject {
     }
  
     public void searchFocus() {
@@ -9260,6 +9269,41 @@ index f39a132..88611d4 100644
           if (myCharz().skillPaint != null || myCharz().arr != null || myCharz().dart != null) {
              this.timeFocusToMob = 200;
           } else if (this.timeFocusToMob > 0) {
+             this.timeFocusToMob--;
+          } else {
+-            if (isManualFocus && this.charFocus != null && (this.charFocus.statusMe == 15 || this.charFocus.isInvisiblez)) {
++            if (isManualFocus && this.charFocus != null && (this.charFocus.statusMe == 15 || this.charFocus.isInvisiblez || HideObjects.hidden(this.charFocus))) {
+                this.charFocus = null;
+             }
+ 
+@@ -5384,7 +5383,7 @@ public class Char implements IMapObject {
+                if (this.charFocus == null) {
+                   for (int k3 = 0; k3 < GameScr.vCharInMap.size(); k3++) {
+                      Char c1;
+-                     if ((c1 = (Char)GameScr.vCharInMap.elementAt(k3)).statusMe != 15 && !c1.isInvisiblez && this.wdx == 0 && this.wdy == 0) {
++                     if ((c1 = (Char)GameScr.vCharInMap.elementAt(k3)).statusMe != 15 && !c1.isInvisiblez && !HideObjects.hidden(c1) && this.wdx == 0 && this.wdy == 0) {
+                         int l5 = Math.abs(myCharz().cx - c1.cx);
+                         int k7 = Math.abs(myCharz().cy - c1.cy);
+                         int j9 = l5 > k7 ? l5 : k7;
+@@ -5400,7 +5399,8 @@ public class Char implements IMapObject {
+                      && k <= this.charFocus.cy
+                      && this.charFocus.cy <= l
+                      && this.charFocus.statusMe != 15
+-                     && !this.charFocus.isInvisiblez) {
++                     && !this.charFocus.isInvisiblez
++                     && !HideObjects.hidden(this.charFocus)) {
+                      this.clearFocus(2);
+                      return;
+                   }
+@@ -5409,7 +5409,7 @@ public class Char implements IMapObject {
+ 
+                   for (int j3 = 0; j3 < GameScr.vCharInMap.size(); j3++) {
+                      Char c0;
+-                     if ((c0 = (Char)GameScr.vCharInMap.elementAt(j3)).statusMe != 15 && !c0.isInvisiblez && this.wdx == 0 && this.wdy == 0) {
++                     if ((c0 = (Char)GameScr.vCharInMap.elementAt(j3)).statusMe != 15 && !c0.isInvisiblez && !HideObjects.hidden(c0) && this.wdx == 0 && this.wdy == 0) {
+                         int k5 = Math.abs(myCharz().cx - c0.cx);
+                         int j7 = Math.abs(myCharz().cy - c0.cy);
+                         int i9 = k5 > j7 ? k5 : j7;
 diff --git b/src/dragonboy252/java/nro/model/Item.java a/src/dragonboy252/java/nro/model/Item.java
 index 492ca69..4a4ecb3 100644
 --- b/src/dragonboy252/java/nro/model/Item.java
@@ -9397,18 +9441,19 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 75f74d2..ae06e34 100644
+index 75f74d2..8b93d68 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
-@@ -26,7 +26,6 @@ import nro.map.BgItem;
+@@ -26,7 +26,7 @@ import nro.map.BgItem;
  import nro.map.Teleport;
  import nro.map.TileMap;
  import nro.map.Waypoint;
 -import nro.mod.auto.PetHelper;
++import nro.mod.auto.HideObjects;
  import nro.mod.xmap.XMap;
  import nro.model.Archivement;
  import nro.model.BachTuoc;
-@@ -92,6 +91,9 @@ public final class Controller implements IMessageHandler {
+@@ -92,6 +92,9 @@ public final class Controller implements IMessageHandler {
     public static boolean isGetClientInfo = false;
     public static MyHashTable frameNewBoss = new MyHashTable("frame new boss");
     public static boolean isStopReadMessage;
@@ -9418,7 +9463,7 @@ index 75f74d2..ae06e34 100644
     public static Controller me;
     public Message messWait;
     public float iconReceivedCount;
-@@ -327,13 +329,13 @@ public final class Controller implements IMessageHandler {
+@@ -327,13 +330,13 @@ public final class Controller implements IMessageHandler {
              message.writer().writeInt(GameCanvas.h);
              message.writer().writeBoolean(TField.isQwerty);
              message.writer().writeBoolean(GameCanvas.isTouch);
@@ -9434,7 +9479,7 @@ index 75f74d2..ae06e34 100644
              }
  
              service.session = Session_ME.gI2();
-@@ -1302,7 +1304,6 @@ public final class Controller implements IMessageHandler {
+@@ -1302,7 +1305,6 @@ public final class Controller implements IMessageHandler {
  
        GameCanvas.isLoading = false;
        Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
@@ -9442,7 +9487,16 @@ index 75f74d2..ae06e34 100644
     }
  
     public final void onDisconnected(boolean isMain1) {
-@@ -2071,12 +2072,15 @@ public final class Controller implements IMessageHandler {
+@@ -1836,7 +1838,7 @@ public final class Controller implements IMessageHandler {
+                   if ((c9 = GameScr.findCharInMap(i)) != null) {
+                      Res.outz("type pk= " + c9.cTypePk);
+                      c9.cTypePk = msg.reader().readByte();
+-                     if (c9.isAttacPlayerStatus()) {
++                     if (c9.isAttacPlayerStatus() && !HideObjects.hidden(c9)) {
+                         Char.myCharz().charFocus = c9;
+                      }
+                   }
+@@ -2071,12 +2073,15 @@ public final class Controller implements IMessageHandler {
        }
     }
  
@@ -9459,7 +9513,7 @@ index 75f74d2..ae06e34 100644
           Res.outz("cmd= " + msg.command);
           Controller2.readMessage(msg);
           label4972:
-@@ -2596,6 +2600,8 @@ public final class Controller implements IMessageHandler {
+@@ -2596,6 +2601,8 @@ public final class Controller implements IMessageHandler {
                       Skill skill;
                       if ((skill = (Skill)Char.myCharz().vSkill.elementAt(j15)) != null && skill.skillId == short29 && k13 < skill.coolDown) {
                          skill.lastTimeUseThisSkill = System.currentTimeMillis() - (skill.coolDown - k13);
@@ -9468,7 +9522,7 @@ index 75f74d2..ae06e34 100644
                       }
                    }
                 }
-@@ -3228,18 +3234,19 @@ public final class Controller implements IMessageHandler {
+@@ -3228,18 +3235,19 @@ public final class Controller implements IMessageHandler {
                 byte[] abyte2;
                 try {
                    abyte2 = NinjaUtil.readByteArray(msg);
@@ -9492,7 +9546,7 @@ index 75f74d2..ae06e34 100644
                 }
                 break;
              case Cmd.GET_EFFDATA:
-@@ -4076,7 +4083,9 @@ public final class Controller implements IMessageHandler {
+@@ -4076,7 +4084,9 @@ public final class Controller implements IMessageHandler {
                 byte b29 = msg.reader().readByte();
                 byte b30 = msg.reader().readByte();
                 String s4 = msg.reader().readUTF();
@@ -9503,7 +9557,7 @@ index 75f74d2..ae06e34 100644
                 break;
              case Cmd.ME_LOAD_POINT:
                 Char.myCharz().cHPGoc = msg.readInt();
-@@ -4530,6 +4539,10 @@ public final class Controller implements IMessageHandler {
+@@ -4530,6 +4540,10 @@ public final class Controller implements IMessageHandler {
                       } else if (s23.length() != 1) {
                          GameScr.info1.addInfo(s23, 0);
                       }
@@ -9514,7 +9568,38 @@ index 75f74d2..ae06e34 100644
                       break label4972;
                    }
                 }
-@@ -5515,8 +5528,8 @@ public final class Controller implements IMessageHandler {
+@@ -5092,11 +5106,14 @@ public final class Controller implements IMessageHandler {
+                Char c8;
+                if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
+                   c8.killCharId = Char.myCharz().charID;
+-                  Char.myCharz().npcFocus = null;
+-                  Char.myCharz().mobFocus = null;
+-                  Char.myCharz().itemFocus = null;
+-                  Char.myCharz().charFocus = c8;
+-                  Char.isManualFocus = true;
++                  if (!HideObjects.hidden(c8)) {
++                     Char.myCharz().npcFocus = null;
++                     Char.myCharz().mobFocus = null;
++                     Char.myCharz().itemFocus = null;
++                     Char.myCharz().charFocus = c8;
++                     Char.isManualFocus = true;
++                  }
++
+                   GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
+                }
+                break;
+@@ -5106,6 +5123,10 @@ public final class Controller implements IMessageHandler {
+                Char.myCharz().mobFocus = null;
+                Char.myCharz().itemFocus = null;
+                Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
++               if (Char.myCharz().charFocus != null && HideObjects.hidden(Char.myCharz().charFocus)) {
++                  Char.myCharz().charFocus = null;
++               }
++
+                Char.isManualFocus = true;
+                break;
+             case Cmd.CLEAR_CUU_SAT:
+@@ -5515,8 +5536,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
@@ -9792,7 +9877,7 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index c838b95..a0f3e28 100644
+index c838b95..aa3fdd3 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
 @@ -37,8 +37,6 @@ import nro.map.Teleport;
@@ -9857,7 +9942,15 @@ index c838b95..a0f3e28 100644
           if (to.equals(mResources.chat_player)) {
              if (info2.playerID != Char.myCharz().charID) {
                 Service.gI().chatPlayer(text, info2.playerID);
-@@ -2488,7 +2487,9 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -1323,6 +1322,7 @@ public final class GameScr extends mScreen implements IChatable {
+             IMapObject imapobject1;
+             Mob mob;
+             if (!(imapobject1 = (IMapObject)amyvector[j].elementAt(k)).isInvisible()
++               && (!(imapobject1 instanceof Char) || !HideObjects.hidden((Char)imapobject1))
+                && (!(imapobject1 instanceof Mob) || !(mob = (Mob)imapobject1).isMobMe || !mob.equals(Char.myCharz().mobMe))) {
+                int l = imapobject1.getX();
+                int i1 = imapobject1.getY();
+@@ -2488,7 +2488,9 @@ public final class GameScr extends mScreen implements IChatable {
           return false;
        } else {
           Char c0;
@@ -9868,7 +9961,7 @@ index c838b95..a0f3e28 100644
              return true;
           } else {
              return c0.cTypePk == 5 ? true : Char.myCharz().isMeCanAttackOtherPlayer(c0);
-@@ -2830,7 +2831,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2830,7 +2832,6 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void updateKey() {
        if (!Controller.isStopReadMessage && !Char.myCharz().isTeleport && !Char.myCharz().isSkillSpecial) {
@@ -9876,7 +9969,7 @@ index c838b95..a0f3e28 100644
           if (!InfoDlg.isLock) {
              label1129:
              if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && !this.isNotPaintTouchControl()) {
-@@ -3014,7 +3014,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3014,7 +3015,7 @@ public final class GameScr extends mScreen implements IChatable {
  
                          Skill skill;
                          if ((skill = onScreenSkill[this.selectedIndexSkill]) != null) {
@@ -9885,7 +9978,7 @@ index c838b95..a0f3e28 100644
                          }
                       }
                    }
-@@ -3187,94 +3187,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3187,94 +3188,6 @@ public final class GameScr extends mScreen implements IChatable {
                    GameCanvas.clearKeyPressed();
                 }
  
@@ -9980,7 +10073,7 @@ index c838b95..a0f3e28 100644
                 if (GameCanvas.keyPressed[10] && this.mobCapcha == null) {
                    GameCanvas.keyPressed[10] = false;
                    boolean flag1 = true;
-@@ -3711,70 +3623,68 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3711,70 +3624,68 @@ public final class GameScr extends mScreen implements IChatable {
                          if (TField.isQwerty) {
                             if (GameCanvas.keyAsciiPress == 113) {
                                if (keySkill[0] != null) {
@@ -10066,7 +10159,7 @@ index c838b95..a0f3e28 100644
                             }
                          } else if (GameCanvas.keyAsciiPress == 48) {
                             ChatTextField.gI().startChat("");
-@@ -4113,7 +4023,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -4113,7 +4024,6 @@ public final class GameScr extends mScreen implements IChatable {
     }
  
     public final void onCancelChat() {
@@ -10074,7 +10167,7 @@ index c838b95..a0f3e28 100644
     }
  
     public void doFire(boolean isFireByShortCut, boolean skipWaypoint) {
-@@ -5252,7 +5161,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5252,7 +5162,7 @@ public final class GameScr extends mScreen implements IChatable {
           || Char.myCharz().isStandAndCharge
           || Char.myCharz().isWaitMonkey
           || this.isSuperPower
@@ -10083,7 +10176,7 @@ index c838b95..a0f3e28 100644
     }
  
     public static void paintCtTop(mGraphics g, int y) {
-@@ -5308,6 +5217,20 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5308,6 +5218,20 @@ public final class GameScr extends mScreen implements IChatable {
        super.keyPress(keyCode);
     }
  
@@ -10104,7 +10197,7 @@ index c838b95..a0f3e28 100644
     public void doSelectSkill(Skill skill, boolean isShortcut) {
        if (!Char.myCharz().isCreateDark && !this.isCharging() && Char.myCharz().taskMaint.taskId > 1) {
           Char.myCharz().myskill = skill;
-@@ -5526,14 +5449,15 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5526,14 +5450,15 @@ public final class GameScr extends mScreen implements IChatable {
           int i;
           int j;
           int k;
