@@ -1322,6 +1322,7 @@ public final class GameScr extends mScreen implements IChatable {
             IMapObject imapobject1;
             Mob mob;
             if (!(imapobject1 = (IMapObject)amyvector[j].elementAt(k)).isInvisible()
+               && (!(imapobject1 instanceof Char) || !HideObjects.hidden((Char)imapobject1))
                && (!(imapobject1 instanceof Mob) || !(mob = (Mob)imapobject1).isMobMe || !mob.equals(Char.myCharz().mobMe))) {
                int l = imapobject1.getX();
                int i1 = imapobject1.getY();

@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * Đồ hoạ (FEATURES.md X5, X6): annguoi and tdhs only change what is drawn. Nothing of the mod or hook removes chars
+ * Đồ hoạ (FEATURES.md X5, X6): annguoi and tdhs only change what is drawn, and a hidden player is never focused. Nothing of the mod or hook removes chars
  * from GameScr.vCharInMap, and being frozen by Thái dương hạ san blocks skills like stock whatever tdhs says. Gradle
  * runs tests from src/dragonboy252.
  */
@@ -41,6 +41,29 @@ public class HideObjectsTest {
       assertTrue(paint.contains("HideObjects.hidden(c1)")); // shadow
       assertTrue(paint.contains("HideObjects.hidden(c3)")); // skill and mount
       assertTrue(paint.contains("HideObjects.hidden(c4)")); // chat bubble
+   }
+
+   @Test
+   public void hiddenPlayersAreNeverPickedAsFocus() throws IOException {
+      String chr = read(new File("java/nro/model/Char.java"));
+      String next = method(chr, "public final void findNextFocusByKey()");
+      assertTrue(next.contains("!HideObjects.hidden(c0)")); // key cycling
+      String search = method(chr, "public void searchFocus()");
+      assertTrue(search.contains("HideObjects.hidden(this.charFocus)")); // a held focus is let go
+      assertTrue(search.contains("!HideObjects.hidden(c1)")); // auto focus, none held
+      assertTrue(search.contains("!HideObjects.hidden(c0)")); // auto focus, held one out of reach
+      String scr = read(new File("java/nro/screen/GameScr.java"));
+      assertTrue(method(scr, "public IMapObject findClickToItem(int px, int py)")
+         .contains("!HideObjects.hidden((Char)imapobject1)")); // tap
+      String ctl = read(new File("java/nro/net/Controller.java"));
+      assertTrue(ctl.contains("c9.isAttacPlayerStatus() && !HideObjects.hidden(c9)")); // PK change
+      assertTrue(ctl.contains("if (!HideObjects.hidden(c8)) {")); // someone starts killing us
+      assertTrue(ctl.contains("HideObjects.hidden(Char.myCharz().charFocus)")); // our own cừu sát
+   }
+
+   private static String method(String src, String head) {
+      String m = src.substring(src.indexOf(head));
+      return m.substring(0, m.indexOf("\n   }\n"));
    }
 
    @Test

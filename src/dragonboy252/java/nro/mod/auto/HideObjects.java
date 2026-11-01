@@ -29,7 +29,8 @@ public class HideObjects {
    /**
     * Ẩn người chơi khác (annguoi) only skips drawing the char: it stays in GameScr.vCharInMap, where the overlay
     * (view2), name search and boss detection read it (FEATURES.md X5). Kept as the mod had it: not oneself, not a
-    * cTypePk 5 char.
+    * cTypePk 5 char. The stock focus paths (tap, key cycling, Char.searchFocus, PK and cừu sát focus) skip a hidden
+    * char, so nobody unseen is ever targeted.
     */
    public static boolean hidden(Char c) {
       return hideChar && c.cTypePk != 5 && c.charID != Char.myCharz().charID;

@@ -26,6 +26,7 @@ import nro.map.BgItem;
 import nro.map.Teleport;
 import nro.map.TileMap;
 import nro.map.Waypoint;
+import nro.mod.auto.HideObjects;
 import nro.mod.xmap.XMap;
 import nro.model.Archivement;
 import nro.model.BachTuoc;
@@ -1837,7 +1838,7 @@ public final class Controller implements IMessageHandler {
                   if ((c9 = GameScr.findCharInMap(i)) != null) {
                      Res.outz("type pk= " + c9.cTypePk);
                      c9.cTypePk = msg.reader().readByte();
-                     if (c9.isAttacPlayerStatus()) {
+                     if (c9.isAttacPlayerStatus() && !HideObjects.hidden(c9)) {
                         Char.myCharz().charFocus = c9;
                      }
                   }
@@ -5105,11 +5106,14 @@ public final class Controller implements IMessageHandler {
                Char c8;
                if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
                   c8.killCharId = Char.myCharz().charID;
-                  Char.myCharz().npcFocus = null;
-                  Char.myCharz().mobFocus = null;
-                  Char.myCharz().itemFocus = null;
-                  Char.myCharz().charFocus = c8;
-                  Char.isManualFocus = true;
+                  if (!HideObjects.hidden(c8)) {
+                     Char.myCharz().npcFocus = null;
+                     Char.myCharz().mobFocus = null;
+                     Char.myCharz().itemFocus = null;
+                     Char.myCharz().charFocus = c8;
+                     Char.isManualFocus = true;
+                  }
+
                   GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
                }
                break;
@@ -5119,6 +5123,10 @@ public final class Controller implements IMessageHandler {
                Char.myCharz().mobFocus = null;
                Char.myCharz().itemFocus = null;
                Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
+               if (Char.myCharz().charFocus != null && HideObjects.hidden(Char.myCharz().charFocus)) {
+                  Char.myCharz().charFocus = null;
+               }
+
                Char.isManualFocus = true;
                break;
             case Cmd.CLEAR_CUU_SAT:

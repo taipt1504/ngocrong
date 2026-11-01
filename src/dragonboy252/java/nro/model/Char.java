@@ -4740,6 +4740,7 @@ public class Char implements IMapObject {
                Char c0;
                if ((c0 = (Char)GameScr.vCharInMap.elementAt(j1)).statusMe != 15
                   && !c0.isInvisiblez
+                  && !HideObjects.hidden(c0)
                   && j <= c0.cx
                   && c0.cx <= k
                   && l <= c0.cy
@@ -5191,7 +5192,7 @@ public class Char implements IMapObject {
          } else if (this.timeFocusToMob > 0) {
             this.timeFocusToMob--;
          } else {
-            if (isManualFocus && this.charFocus != null && (this.charFocus.statusMe == 15 || this.charFocus.isInvisiblez)) {
+            if (isManualFocus && this.charFocus != null && (this.charFocus.statusMe == 15 || this.charFocus.isInvisiblez || HideObjects.hidden(this.charFocus))) {
                this.charFocus = null;
             }
 
@@ -5382,7 +5383,7 @@ public class Char implements IMapObject {
                if (this.charFocus == null) {
                   for (int k3 = 0; k3 < GameScr.vCharInMap.size(); k3++) {
                      Char c1;
-                     if ((c1 = (Char)GameScr.vCharInMap.elementAt(k3)).statusMe != 15 && !c1.isInvisiblez && this.wdx == 0 && this.wdy == 0) {
+                     if ((c1 = (Char)GameScr.vCharInMap.elementAt(k3)).statusMe != 15 && !c1.isInvisiblez && !HideObjects.hidden(c1) && this.wdx == 0 && this.wdy == 0) {
                         int l5 = Math.abs(myCharz().cx - c1.cx);
                         int k7 = Math.abs(myCharz().cy - c1.cy);
                         int j9 = l5 > k7 ? l5 : k7;
@@ -5398,7 +5399,8 @@ public class Char implements IMapObject {
                      && k <= this.charFocus.cy
                      && this.charFocus.cy <= l
                      && this.charFocus.statusMe != 15
-                     && !this.charFocus.isInvisiblez) {
+                     && !this.charFocus.isInvisiblez
+                     && !HideObjects.hidden(this.charFocus)) {
                      this.clearFocus(2);
                      return;
                   }
@@ -5407,7 +5409,7 @@ public class Char implements IMapObject {
 
                   for (int j3 = 0; j3 < GameScr.vCharInMap.size(); j3++) {
                      Char c0;
-                     if ((c0 = (Char)GameScr.vCharInMap.elementAt(j3)).statusMe != 15 && !c0.isInvisiblez && this.wdx == 0 && this.wdy == 0) {
+                     if ((c0 = (Char)GameScr.vCharInMap.elementAt(j3)).statusMe != 15 && !c0.isInvisiblez && !HideObjects.hidden(c0) && this.wdx == 0 && this.wdy == 0) {
                         int k5 = Math.abs(myCharz().cx - c0.cx);
                         int j7 = Math.abs(myCharz().cy - c0.cy);
                         int i9 = k5 > j7 ? k5 : j7;

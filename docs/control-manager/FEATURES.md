@@ -450,6 +450,8 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 - **Hành vi:**
   - `annguoi` **chỉ bỏ qua lúc vẽ**, không xoá phần tử khỏi `GameScr.vCharInMap` (hiện tại `HideObjects.clearOtherChars` xoá
     thật và bỏ sót phần tử vì thiếu `i--`, làm `view2`, tìm theo tên và nhận diện boss trong khu mù). Bỏ `HideObjects`.
+    Người bị ẩn không bao giờ thành mục tiêu của client gốc: chạm, chuyển mục tiêu bằng phím, tự chọn mục tiêu (`searchFocus`),
+    đổi cờ PK và cừu sát đều bỏ qua `HideObjects.hidden(c)`; mục tiêu đang giữ bị ẩn thì bỏ. Không đổi gói gửi đi.
   - `tdhs` **chỉ ẩn hình** hiệu ứng Thái dương hạ san; trả lại kiểm tra bị đóng băng (`isFreez`) ở `GameScr:633`, `:5163`. Hiện
     tại nó cho chọn skill khi đang bị choáng, tức ảnh hưởng gameplay.
   - `xdh` không che `bgcolor` nữa: nếu người chơi đặt màu nền thì dùng màu đó cả khi xoá đồ hoạ.
