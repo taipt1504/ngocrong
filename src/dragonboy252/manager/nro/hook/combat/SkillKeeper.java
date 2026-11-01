@@ -108,7 +108,7 @@ public final class SkillKeeper {
       }
    }
 
-   /** Auto boss attacks with the selected skill (AutoAttack.tryAttackCharFocus): select the list's first ready one. */
+   /** Auto boss attacks with the selected skill (AutoAttack.updateAttackBoss): select the list's first ready one. */
    private static void bossSkill(Char me, int g, long now) {
       if (bossSkills[g].length == 0 || !nro.mod.auto.AutoAttack.autoAttackBoss || me.charFocus == null
          || !nro.mod.auto.BossInfo.isBossChar(me.charFocus) || TaiptMod.isMeDead()) {

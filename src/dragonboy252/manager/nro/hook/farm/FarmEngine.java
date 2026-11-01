@@ -942,13 +942,12 @@ public final class FarmEngine {
       return seen.isEmpty() ? "" : b.toString();
    }
 
-   /** A boss (named non-player char that is not a pet) in the zone that "Boss cần auto đánh" does not hunt, or null. */
+   /** A boss (named non-player char that is not a pet) in the zone, or null: "Boss cần auto đánh" stands back while Tàn sát runs. */
    private static String bossInZone() {
       for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
          Char c = (Char)GameScr.vCharInMap.elementAt(i);
          if (c != null && c.charID <= 0 && !c.isPet && !c.isMiniPet && c.cName != null && c.cName.trim().length() > 0
-            && c.cName.charAt(0) != '$' && c.cName.charAt(0) != '#' && !c.cName.startsWith("Đệ tử")
-            && !(nro.mod.auto.AutoAttack.autoAttackBoss && nro.mod.auto.BossInfo.isWatchedBoss(c.cName))) {
+            && c.cName.charAt(0) != '$' && c.cName.charAt(0) != '#' && !c.cName.startsWith("Đệ tử")) {
             return c.cName.trim();
          }
       }
@@ -1169,6 +1168,20 @@ public final class FarmEngine {
       }
 
       return best;
+   }
+
+   /**
+    * Tàn sát's attack gate (E3), for the other features that send the stock attack packet themselves (akb): the
+    * skill's cooldown plus QUICK_MARGIN_MS since its last cast, and MIN_ATTACK_GAP_MS since our last attack packet
+    * (lastSend <= 0: none yet). Pure.
+    */
+   public static boolean attackDue(long now, long lastCast, long coolDown, long lastSend) {
+      return now - lastCast >= coolDown + QUICK_MARGIN_MS && (lastSend <= 0L || now - lastSend >= MIN_ATTACK_GAP_MS);
+   }
+
+   /** TELE_GAP_MS has passed since the last teleport of any feature (lastTeleport). */
+   public static boolean teleportDue(long now) {
+      return now - lastTeleport >= TELE_GAP_MS;
    }
 
    /** The coordinate one hop from from towards to. */

@@ -10,15 +10,24 @@ public class BossInfo {
    public long time;
 
    public static boolean isBossChar(Char c) {
-      return c != null
-         && c.cName != null
-         && c.cName.length() != 0
-         && !c.isPet
-         && !c.isMiniPet
-         && Character.isUpperCase(c.cName.charAt(0))
-         && !c.cName.equals("Trọng tài")
-         && !c.cName.startsWith("#")
-         && !c.cName.startsWith("$");
+      return c != null && isBoss(c.cName, c.charID, c.isPet, c.isMiniPet);
+   }
+
+   /**
+    * A server boss (FEATURES.md X20): a negative char id that is not a pet. Pets have negative ids too; Char sets isPet
+    * and isMiniPet only when it paints the name, so the "$"/"#" name prefixes count as well. Players have positive ids,
+    * whatever the case of their name.
+    */
+   public static boolean isBoss(String name, int charId, boolean pet, boolean miniPet) {
+      return charId < 0
+         && name != null
+         && name.length() != 0
+         && !pet
+         && !miniPet
+         && !name.equals("Trọng tài")
+         && !name.startsWith("#")
+         && !name.startsWith("$")
+         && !name.startsWith("Đệ tử");
    }
 
    public static boolean isWatchedBoss(String name) {

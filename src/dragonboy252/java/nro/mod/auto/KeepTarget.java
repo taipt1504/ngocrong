@@ -29,7 +29,7 @@ public class KeepTarget {
    }
 
    public static void update() {
-      if (autoTargetByName) {
+      if (autoTargetByName && !AutoAttack.standsAside()) { // Tàn sát, Săn boss sự kiện: their focus, not ours
          Char c0 = null;
          int i = 1000;
          int j = 10000;
