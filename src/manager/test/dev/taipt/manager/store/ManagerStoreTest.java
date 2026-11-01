@@ -78,4 +78,28 @@ public class ManagerStoreTest {
         new ManagerStore(dir()).saveSettings(Settings.DEFAULT);
         assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(dir())));
     }
+
+    @org.junit.Test
+    public void groupHistoryKeepsTheLastTenSavedVersionsNewestFirst() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("nro-history");
+        try {
+            ManagerStore store = new ManagerStore(dir);
+            for (int i = 0; i < 12; i++) {
+                store.addVersion("g1", java.util.Collections.singletonMap("tg", String.valueOf(40 + i)), 1000L + i);
+            }
+            store.addVersion("g1", java.util.Collections.singletonMap("tg", "51"), 9999L); // same as the newest: kept once
+            store.addVersion("g2", java.util.Collections.singletonMap("anquai", "1"), 5L);
+            java.util.List<ManagerStore.Version> v = store.loadVersions("g1");
+            org.junit.Assert.assertEquals(ManagerStore.HISTORY, v.size());
+            org.junit.Assert.assertEquals("51", v.get(0).values.get("tg"));
+            org.junit.Assert.assertEquals(1011L, v.get(0).at);
+            org.junit.Assert.assertEquals("42", v.get(9).values.get("tg"));
+            org.junit.Assert.assertEquals(1, store.loadVersions("g2").size());
+            org.junit.Assert.assertTrue(store.loadVersions("none").isEmpty());
+        } finally {
+            try (java.util.stream.Stream<java.nio.file.Path> w = java.nio.file.Files.walk(dir)) {
+                w.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+            }
+        }
+    }
 }

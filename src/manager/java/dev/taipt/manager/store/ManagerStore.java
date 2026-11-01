@@ -33,6 +33,21 @@ public final class ManagerStore {
     private static final String PROFILES = "profiles.properties";
     /** The mod group being edited and not saved yet (ModGroupsPanel), so a quit does not lose it. */
     static final String DRAFT = "draft.properties";
+    /** The last HISTORY saved versions of each group (docs/design/control-manager.md 3.3, "Khôi phục bản trước"). */
+    static final String GROUP_HISTORY = "group-history.properties";
+    public static final int HISTORY = 10;
+
+    /** One saved version of a group. Immutable. */
+    public static final class Version {
+        /** When it was saved (ms). */
+        public final long at;
+        public final Map<String, String> values;
+
+        public Version(long at, Map<String, String> values) {
+            this.at = at;
+            this.values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
+        }
+    }
 
     /** Unsaved edits of one mod group: its values and members. */
     public static final class Draft {
@@ -257,6 +272,44 @@ public final class ManagerStore {
             }
         }
         out.putAll(values); // keys from a newer catalog are kept, not lost
+        return out;
+    }
+
+    /** Adds a group's values as saved now on top of its history, keeping the last HISTORY (same values: no new entry). */
+    public synchronized void addVersion(String profileId, Map<String, String> values, long at) throws IOException {
+        List<Version> list = new ArrayList<>(loadVersions(profileId));
+        if (!list.isEmpty() && list.get(0).values.equals(values)) return;
+        list.add(0, new Version(at, values));
+        while (list.size() > HISTORY) list.remove(list.size() - 1);
+        Properties p = read(GROUP_HISTORY);
+        String base = profileId + ".";
+        for (String name : new ArrayList<>(p.stringPropertyNames())) {
+            if (name.startsWith(base)) p.remove(name);
+        }
+        p.setProperty(base + "count", String.valueOf(list.size()));
+        for (int i = 0; i < list.size(); i++) {
+            Version v = list.get(i);
+            p.setProperty(base + i + ".at", String.valueOf(v.at));
+            for (Map.Entry<String, String> e : v.values.entrySet()) p.setProperty(base + i + ".value." + e.getKey(), e.getValue());
+        }
+        write(GROUP_HISTORY, p);
+    }
+
+    /** A group's saved versions, newest first; values converted like the groups (FEATURES.md 2.16). */
+    public synchronized List<Version> loadVersions(String profileId) throws IOException {
+        Properties p = read(GROUP_HISTORY);
+        String base = profileId + ".";
+        int n = Integer.parseInt(p.getProperty(base + "count", "0"));
+        List<Version> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            String prefix = base + i + ".value.";
+            Map<String, String> values = new LinkedHashMap<>();
+            for (String name : p.stringPropertyNames()) {
+                if (name.startsWith(prefix)) values.put(name.substring(prefix.length()), p.getProperty(name));
+            }
+            long at = Long.parseLong(p.getProperty(base + i + ".at", "0"));
+            out.add(new Version(at, sortByCatalog(migrate(values))));
+        }
         return out;
     }
 
