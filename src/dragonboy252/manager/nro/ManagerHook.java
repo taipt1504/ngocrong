@@ -9,7 +9,9 @@ import nro.hook.control.ModApplier;
 import nro.hook.control.ModControl;
 import nro.hook.control.StopSwitch;
 import nro.hook.core.Bench;
+import nro.hook.core.EventBus;
 import nro.hook.core.Perf;
+import nro.hook.core.Scheduler;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
 import nro.hook.core.Values;
@@ -233,6 +235,9 @@ public final class ManagerHook {
 
    public static void tick() {
       long perfT0 = Perf.start();
+      // what the network thread posted (Controller) reaches the features here, before anything acts this frame
+      EventBus.drain();
+      Scheduler.runDue();
       if (stopId != stoppedId) {
          stopNow();
       }
