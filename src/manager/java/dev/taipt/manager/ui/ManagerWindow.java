@@ -74,6 +74,7 @@ public final class ManagerWindow extends JFrame {
     private volatile List<Account> accounts = new ArrayList<>();
     private volatile List<ModProfile> profiles = new ArrayList<>();
     private ModGroupsPanel groupsPanel;
+    private JTabbedPane tabs;
     private Settings settings = Settings.DEFAULT;
     private final Set<String> checked = new LinkedHashSet<>();
     private Map<String, AccountSession> sessions = Collections.emptyMap();
@@ -307,7 +308,7 @@ public final class ManagerWindow extends JFrame {
         accountsTab.add(north, BorderLayout.NORTH);
         accountsTab.add(split, BorderLayout.CENTER);
         groupsPanel = new ModGroupsPanel(new GroupsHost());
-        JTabbedPane tabs = new JTabbedPane();
+        tabs = new JTabbedPane();
         tabs.putClientProperty("JTabbedPane.tabType", "underlined");
         tabs.putClientProperty("JTabbedPane.tabAreaAlignment", "leading");
         tabs.addTab("Tài khoản", Icons.icon(Icons.USER, 16), accountsTab);
@@ -1171,5 +1172,33 @@ public final class ManagerWindow extends JFrame {
             setIcon(c == 1 ? dot(col) : null);
             return this;
         }
+    }
+
+    // ---- bench (perf.PerfRun, only with -Dnro.perf=true) -----------------------------------------------------------
+
+    /** Swing thread. */
+    public void perfSaveAndApply(Map<String, String> changes) {
+        groupsPanel.perfSaveAndApply(changes);
+    }
+
+    /** Swing thread. */
+    public void perfSearch(String text) {
+        tabs.setSelectedIndex(1);
+        groupsPanel.perfSearch(text);
+    }
+
+    /** Swing thread: "Nhập thư mục icon…" of the settings without the file chooser. */
+    public void perfImportIcons(java.nio.file.Path from) {
+        long t0 = dev.taipt.manager.perf.Perf.start();
+        try {
+            dev.taipt.manager.store.ItemIcons.importFolder(from);
+        } catch (IOException e) {
+            ManagerLog.warn("perf: " + e);
+        }
+        dev.taipt.manager.perf.Perf.end("icons.import", t0);
+    }
+
+    public boolean perfImportBusy() {
+        return false;
     }
 }

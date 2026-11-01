@@ -1,0 +1,51 @@
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
+
+// Offline bench stub (docs/design/control-manager.md 1.4): an empty MIDlet and a fake nro.ManagerHook with the same
+// reflection contract as the real hook. It never loads the real game and never opens a socket.
+//   build/libs/perfstub.jar       the current contract (api() = 2 unless -Dnro.perf.api=1)
+//   build/libs/perfstub-api1.jar  a hook with the old method set only (snapshot, post, cancel, setVisible, icons)
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm:9.8' }
+}
+
+sourceSets {
+    legacy {
+        java.srcDirs = ['legacy']
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
+dependencies {
+    compileOnly files("$rootDir/lib/midpapi20-2.0.4.jar", "$rootDir/lib/cldcapi11-2.0.4.jar")
+    legacyCompileOnly files("$rootDir/lib/midpapi20-2.0.4.jar", "$rootDir/lib/cldcapi11-2.0.4.jar")
+}
+
+// Same rewrite as src/dragonboy252/build.gradle: the emulator's instrumentation needs class version 49, no frames.
+def toVersion49 = { File dir ->
+    project.fileTree(dir).matching { include '**/*.class' }.each { File f ->
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS)
+        new ClassReader(f.bytes).accept(new ClassVisitor(Opcodes.ASM9, cw) {
+            @Override
+            void visit(int version, int access, String name, String sig, String sup, String[] itf) {
+                super.visit(Opcodes.V1_5, access, name, sig, sup, itf)
+            }
+        }, ClassReader.SKIP_FRAMES)
+        f.bytes = cw.toByteArray()
+    }
+}
+tasks.named('compileJava', JavaCompile) { doLast { toVersion49(destinationDirectory.get().asFile) } }
+tasks.named('compileLegacyJava', JavaCompile) { doLast { toVersion49(destinationDirectory.get().asFile) } }
+
+tasks.register('legacyJar', Jar) {
+    archiveFileName = 'perfstub-api1.jar'
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+    manifest.from file('resources/META-INF/MANIFEST.MF')
+    from(sourceSets.legacy.output)
+    from(sourceSets.main.output) { exclude 'nro/**' }
+}
+tasks.named('jar') { finalizedBy 'legacyJar' }
+tasks.named('assemble') { dependsOn 'legacyJar' }

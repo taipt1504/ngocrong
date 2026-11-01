@@ -92,13 +92,22 @@ public final class Perf {
         return ON && marks.containsKey(key);
     }
 
+    /** How many marks start with prefix (bench: applies or stops still waiting for their result). */
+    public static int pending(String prefix) {
+        int n = 0;
+        for (String k : marks.keySet()) {
+            if (k.startsWith(prefix)) n++;
+        }
+        return n;
+    }
+
     /** Forgets every sample and mark (between bench phases). */
     public static void reset() {
         series.clear();
         marks.clear();
     }
 
-    /** {n, p50, p95, max, sum} in µs over the whole run of one probe, or null when it has no sample. */
+    /** {n, p50, p95, max, sum, p99} in µs over the whole run of one probe, or null when it has no sample. */
     public static long[] stats(String name) {
         Series s = series.get(name);
         if (s == null) return null;
@@ -119,7 +128,7 @@ public final class Perf {
         Arrays.sort(v);
         long sum = 0;
         for (long x : v) sum += x;
-        return new long[] {v.length, pct(v, 50), pct(v, 95), v[v.length - 1], sum};
+        return new long[] {v.length, pct(v, 50), pct(v, 95), v[v.length - 1], sum, pct(v, 99)};
     }
 
     static long pct(long[] sorted, int p) {

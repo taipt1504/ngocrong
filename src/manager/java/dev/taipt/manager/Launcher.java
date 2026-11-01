@@ -48,6 +48,9 @@ public final class Launcher {
         }
 
         Path dir = Config.getConfigPath().toPath().resolve("manager");
+        if (dev.taipt.manager.perf.PerfRun.active()) {
+            dev.taipt.manager.perf.PerfRun.prepare(dir, gameJar); // fake accounts in a throw-away home, stub game only
+        }
         SkillNames.init(dir);
         MapNames.init(dir);
         dev.taipt.manager.store.MobNames.init(dir);
@@ -77,6 +80,7 @@ public final class Launcher {
                 dev.taipt.manager.perf.Perf.record("startup", ms * 1000L);
                 System.out.println("[perf] startup " + ms + " ms");
             }
+            if (dev.taipt.manager.perf.PerfRun.active()) dev.taipt.manager.perf.PerfRun.start(window, slots, dir);
             if (slots.effectiveGameJar().isEmpty()) {
                 ManagerLog.warn("Chưa có file game: mở Cài đặt để chọn file .jar.");
             }

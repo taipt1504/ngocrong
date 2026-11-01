@@ -1,6 +1,7 @@
 rootProject.name = 'nro-mod'
 
-include 'emulator', 'game', 'manager'
+include 'emulator', 'game', 'manager', 'perfstub'
 project(':emulator').projectDir = file('src/taipt-emulator')
 project(':game').projectDir = file('src/dragonboy252')
 project(':manager').projectDir = file('src/manager')
+project(':perfstub').projectDir = file('tools/perf/stub')

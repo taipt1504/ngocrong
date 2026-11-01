@@ -155,7 +155,7 @@ final class ModGroupsPanel extends JPanel {
             cats.add(b);
             filters.add(b);
         }
-        javax.swing.JTextField search = new javax.swing.JTextField(18);
+        search = new javax.swing.JTextField(18);
         Theme.search(search, "Tìm tính năng…");
         search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { typed(search.getText()); }
@@ -469,11 +469,12 @@ final class ModGroupsPanel extends JPanel {
         return l;
     }
 
+    private javax.swing.JTextField search;
     /** When the search field last changed (System.nanoTime), for the M6 probe; 0 when no search is pending. */
     private long typedAt;
 
     private void typed(String text) {
-        if (typedAt == 0L) typedAt = System.nanoTime();
+        typedAt = System.nanoTime();
         query = text;
         applyFilter();
     }
@@ -484,5 +485,20 @@ final class ModGroupsPanel extends JPanel {
             dev.taipt.manager.perf.Perf.record("ui.search", (System.nanoTime() - typedAt) / 1000L); // M6
             typedAt = 0L;
         }
+    }
+
+    // ---- bench (perf.PerfRun, only with -Dnro.perf=true) -------------------------------------------------------
+
+    /** "Lưu và áp dụng" of the selected group after editing these values, as the cards and the button do. */
+    void perfSaveAndApply(Map<String, String> changes) {
+        if (current == null) return;
+        values.putAll(changes);
+        setDirty(true);
+        save(true);
+    }
+
+    /** Types text into the feature search field (one call per keystroke). */
+    void perfSearch(String text) {
+        search.setText(text);
     }
 }
