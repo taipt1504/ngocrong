@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseMotionListener;
 import java.awt.event.MouseWheelListener;
@@ -38,7 +39,23 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
    public MouseWheelListener mouseWheelListener;
    public MouseMotionListener mouseMotionListener;
    public MouseAdapter mouseListener;
+   /** the front image: the last whole frame, what the Swing thread draws (client-ui.md 4.5) */
    public J2SEMutableImage displayImage = null;
+   /** the back image the game thread paints into, then swaps with the front under swapLock */
+   public J2SEMutableImage backImage;
+   public Graphics frontGraphics;
+   /** render scale of the front and the back image: real pixels per logical pixel */
+   public int frontScale = 1;
+   public int backScale = 1;
+   /** the game's logical screen, fixed when the first frame is painted (GameCanvas.w/h never change in a session) */
+   public int logicalWidth;
+   public int logicalHeight;
+   /** the image being painted, for getDisplayImage() during the paint (J2SEDisplayGraphics.drawRGB writes to it) */
+   public volatile J2SEMutableImage paintTarget;
+   /** held only to swap the images and while the Swing thread draws the front, never for a whole game paint */
+   public final Object swapLock = new Object();
+   /** the largest render scale (client-ui.md 3.1.5) */
+   public static final int MAX_SCALE = 3;
    public DisplayRepaintListener displayRepaintListener;
    public Point pressedPoint;
 
@@ -54,23 +71,64 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
       if (i > 0 && j > 0) {
          g.setColor(new Color(18, 20, 26));
          g.fillRect(0, 0, i, j);
-         if (this.displayImage != null) {
-            long perfW0 = EmuPerf.start();
-            synchronized (this.displayImage) {
-               EmuPerf.end("emu.paint.wait", perfW0);
-               int k = this.displayImage.getWidth();
-               int l = this.displayImage.getHeight();
+         long perfW0 = EmuPerf.start();
+         synchronized (this.swapLock) {
+            EmuPerf.end("emu.paint.wait", perfW0);
+            J2SEMutableImage front = this.displayImage;
+            if (front != null) {
+               int k = front.getWidth();
+               int l = front.getHeight();
                if (k > 0 && l > 0) {
-                  Rectangle rectangle = getDrawBounds(i, j, k, l);
+                  Rectangle rectangle = imageBounds(i, j, k, l);
                   Graphics2D graphics2d = (Graphics2D)g;
-                  graphics2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-                  graphics2d.drawImage(this.displayImage.getImage(), rectangle.x, rectangle.y, rectangle.width, rectangle.height, (ImageObserver)null);
+                  // whole multiples stay sharp; a slot shown smaller than its image (a small grid tile) is shrunk
+                  // with bilinear, which keeps text readable where nearest-neighbor drops pixels
+                  graphics2d.setRenderingHint(
+                     RenderingHints.KEY_INTERPOLATION,
+                     rectangle.width < k ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+                  );
+                  graphics2d.drawImage(front.getImage(), rectangle.x, rectangle.y, rectangle.width, rectangle.height, (ImageObserver)null);
                }
             }
          }
       }
 
       EmuPerf.end("emu.paint", perfT0);
+   }
+
+   /**
+    * Render scale for a slot of logical size lw x lh shown in an area aw x ah: the largest whole number that fits,
+    * 1 to MAX_SCALE (client-ui.md 3.1.1). The rest of the area is letterbox.
+    */
+   public static int renderScale(int aw, int ah, int lw, int lh) {
+      if (lw <= 0 || lh <= 0) {
+         return 1;
+      }
+
+      return Math.max(1, Math.min(MAX_SCALE, Math.min(aw / lw, ah / lh)));
+   }
+
+   /**
+    * Where an image of iw x ih goes in an area aw x ah: a whole multiple, centred, when it fits (letterbox in the
+    * area's colour); shrunk to fit, keeping its ratio, when it does not.
+    */
+   public static Rectangle imageBounds(int aw, int ah, int iw, int ih) {
+      if (iw <= 0 || ih <= 0 || aw <= 0 || ah <= 0) {
+         return new Rectangle(0, 0, Math.max(1, aw), Math.max(1, ah));
+      }
+
+      if (iw <= aw && ih <= ah) {
+         int k = Math.min(aw / iw, ah / ih);
+         return new Rectangle((aw - iw * k) / 2, (ah - ih * k) / 2, iw * k, ih * k);
+      }
+
+      return getDrawBounds(aw, ah, iw, ih);
+   }
+
+   /** A point of the area to a logical coordinate: drawn from `from` over `span` real pixels for `logical` units. */
+   public static int toLogical(int p, int from, int span, int logical) {
+      int v = span > 0 ? (int)Math.floor((double)(p - from) * logical / span) : p - from;
+      return Math.max(0, Math.min(logical - 1, v));
    }
 
    public DisplayAccess getSlotDisplayAccess() {
@@ -178,12 +236,19 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
 
    @Override
    public MutableImage getDisplayImage() {
-      return this.displayImage;
+      J2SEMutableImage target = this.paintTarget;
+      return target != null ? target : this.displayImage;
    }
 
    public void init() {
       synchronized (this) {
-         this.displayImage = null;
+         synchronized (this.swapLock) {
+            this.displayImage = null;
+         }
+
+         this.backImage = null;
+         this.logicalWidth = 0;
+         this.logicalHeight = 0;
          this.initialPressedSoftButton = null;
       }
    }
@@ -191,31 +256,18 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
    public Point translateToGameCoords(int screenX, int screenY) {
       int i = this.getWidth();
       int j = this.getHeight();
-      int k = this.displayImage != null ? this.displayImage.getWidth() : i;
-      int l = this.displayImage != null ? this.displayImage.getHeight() : j;
-      if (i > 0 && j > 0 && k > 0 && l > 0) {
-         Rectangle rectangle = getDrawBounds(i, j, k, l);
-         int i1 = screenX - rectangle.x;
-         int j1 = screenY - rectangle.y;
-         int k1 = rectangle.width > 0 && k > 0 ? (int)Math.round((double)i1 * k / rectangle.width) : i1;
-         int l1 = rectangle.height > 0 && l > 0 ? (int)Math.round((double)j1 * l / rectangle.height) : j1;
-         if (k1 < 0) {
-            k1 = 0;
-         }
+      J2SEMutableImage front;
+      int scale;
+      synchronized (this.swapLock) {
+         front = this.displayImage;
+         scale = this.frontScale;
+      }
 
-         if (k1 >= k) {
-            k1 = k - 1;
-         }
-
-         if (l1 < 0) {
-            l1 = 0;
-         }
-
-         if (l1 >= l) {
-            l1 = l - 1;
-         }
-
-         return new Point(k1, l1);
+      if (front != null && i > 0 && j > 0 && front.getWidth() > 0 && front.getHeight() > 0) {
+         int k = front.getWidth();
+         int l = front.getHeight();
+         Rectangle rectangle = imageBounds(i, j, k, l);
+         return new Point(toLogical(screenX, rectangle.x, rectangle.width, k / scale), toLogical(screenY, rectangle.y, rectangle.height, l / scale));
       } else {
          return new Point(screenX, screenY);
       }
@@ -257,33 +309,74 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
          if (device1 != null) {
             J2SEDeviceDisplay j2sedevicedisplay = (J2SEDeviceDisplay)device1.getDeviceDisplay();
             synchronized (this) {
-               if (this.displayImage == null) {
-                  this.displayImage = new J2SEMutableImage(device1.getDeviceDisplay().getFullWidth(), device1.getDeviceDisplay().getFullHeight());
-                  this.displayGraphics = this.displayImage.getImage().getGraphics();
+               if (this.logicalWidth <= 0 || this.logicalHeight <= 0) {
+                  this.logicalWidth = device1.getDeviceDisplay().getFullWidth();
+                  this.logicalHeight = device1.getDeviceDisplay().getFullHeight();
                }
 
-               synchronized (this.displayImage) {
-                  Device device = DeviceFactory.getDevice();
+               int lw = this.logicalWidth;
+               int lh = this.logicalHeight;
+               int s = renderScale(this.getWidth(), this.getHeight(), lw, lh);
+               boolean whole = x <= 0 && y <= 0 && x + width >= lw && y + height >= lh;
+               if (this.backImage == null || this.backScale != s || this.backImage.getWidth() != lw * s || this.backImage.getHeight() != lh * s) {
+                  this.backImage = new J2SEMutableImage(lw * s, lh * s);
+                  this.displayGraphics = this.backImage.getImage().getGraphics();
+                  this.backScale = s;
+                  whole = false;
+               }
 
-                  try {
-                     DeviceFactory.setThreadDevice(device1);
-                     j2sedevicedisplay.paintDisplayable(this.displayGraphics, x, y, width, height);
-                     boolean flag = false;
-                     if (this.slotDisplayAccess != null) {
-                        flag = this.slotDisplayAccess.isFullScreenMode();
-                     } else {
-                        flag = j2sedevicedisplay.isFullScreenMode();
-                     }
-
-                     if (!flag) {
-                        j2sedevicedisplay.paintControls(this.displayGraphics);
-                     }
-                  } finally {
-                     DeviceFactory.setThreadDevice(device);
+               Graphics2D back = (Graphics2D)this.displayGraphics;
+               back.setTransform(new AffineTransform());
+               back.setClip(null);
+               if (!whole) {
+                  J2SEMutableImage front = this.displayImage;
+                  if (front != null && this.frontScale == s && front.getWidth() == lw * s && front.getHeight() == lh * s) {
+                     // a part of the screen: the back image holds an older frame, so start from the last one
+                     back.drawImage(front.getImage(), 0, 0, (ImageObserver)null);
+                  } else {
+                     x = 0;
+                     y = 0;
+                     width = lw;
+                     height = lh;
                   }
                }
 
-               J2SEMutableImage j2semutableimage = this.displayImage;
+               back.scale(s, s);
+               back.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+               Device device = DeviceFactory.getDevice();
+               this.paintTarget = this.backImage;
+
+               try {
+                  DeviceFactory.setThreadDevice(device1);
+                  j2sedevicedisplay.paintDisplayable(this.displayGraphics, x, y, width, height);
+                  boolean flag = false;
+                  if (this.slotDisplayAccess != null) {
+                     flag = this.slotDisplayAccess.isFullScreenMode();
+                  } else {
+                     flag = j2sedevicedisplay.isFullScreenMode();
+                  }
+
+                  if (!flag) {
+                     j2sedevicedisplay.paintControls(this.displayGraphics);
+                  }
+               } finally {
+                  this.paintTarget = null;
+                  DeviceFactory.setThreadDevice(device);
+               }
+
+               J2SEMutableImage j2semutableimage;
+               synchronized (this.swapLock) {
+                  j2semutableimage = this.backImage;
+                  this.backImage = this.displayImage;
+                  this.displayImage = j2semutableimage;
+                  Graphics graphics = this.frontGraphics;
+                  this.frontGraphics = this.displayGraphics;
+                  this.displayGraphics = graphics;
+                  int k = this.frontScale;
+                  this.frontScale = this.backScale;
+                  this.backScale = k;
+               }
+
                if (this.displayRepaintListener != null) {
                   this.displayRepaintListener.repaintInvoked(j2semutableimage);
                }

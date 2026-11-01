@@ -8,7 +8,11 @@ sourceSets {
 }
 dependencies {
     compileOnly sourceSets.stubs.output
+    testImplementation 'junit:junit:4.13.2'
 }
+// Unit tests of the emulator's own code (render scale, back buffer): test/
+sourceSets.test.java.srcDirs = ['test']
+repositories { mavenCentral() }
 
 application {
     mainClass = 'org.microemu.app.Main'

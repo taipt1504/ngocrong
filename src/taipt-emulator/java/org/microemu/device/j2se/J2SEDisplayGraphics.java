@@ -1,6 +1,9 @@
 package org.microemu.device.j2se;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
+import java.awt.Composite;
+import java.awt.Shape;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -74,6 +77,11 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
             throw new ArrayIndexOutOfBoundsException();
          }
 
+         if (this.isScaled()) {
+            this.drawRGBScaled(rgbData, offset, scanlength, x, y, width, height, processAlpha);
+            return;
+         }
+
          BufferedImage bufferedimage = (BufferedImage)((J2SEMutableImage)this.image).getImage();
          if (processAlpha) {
             bufferedimage.setRGB(x, y, width, height, rgbData, offset, scanlength);
@@ -91,6 +99,42 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
             bufferedimage.setRGB(x, y, width, height, aint, 0, width);
          }
       }
+   }
+
+   /** Drawn under the emulator's render scale (client-ui.md 4.5): pixel paths then work in logical units. */
+   public boolean isScaled() {
+      AffineTransform affinetransform = this.g.getTransform();
+      return affinetransform.getScaleX() != 1.0 || affinetransform.getScaleY() != 1.0;
+   }
+
+   /**
+    * drawRGB under a render scale: the same pixels as setRGB at (x, y) of the logical screen (no translation, no clip,
+    * replacing, as the unscaled path does), each one covering a block of scale x scale real pixels.
+    */
+   public void drawRGBScaled(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height, boolean processAlpha) {
+      BufferedImage bufferedimage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+      int[] aint = new int[width * height];
+
+      for (int j = 0; j < height; j++) {
+         for (int k = 0; k < width; k++) {
+            int i = rgbData[offset + k];
+            aint[j * width + k] = processAlpha ? i : i | 0xFF000000;
+         }
+
+         offset += scanlength;
+      }
+
+      bufferedimage.setRGB(0, 0, width, height, aint, 0, width);
+      AffineTransform affinetransform = this.g.getTransform();
+      Shape shape = this.g.getClip();
+      Composite composite = this.g.getComposite();
+      this.g.setTransform(AffineTransform.getScaleInstance(affinetransform.getScaleX(), affinetransform.getScaleY()));
+      this.g.setClip(null);
+      this.g.setComposite(AlphaComposite.Src);
+      this.g.drawImage(bufferedimage, x, y, (ImageObserver)null);
+      this.g.setComposite(composite);
+      this.g.setTransform(affinetransform);
+      this.g.setClip(shape);
    }
 
    @Override
@@ -238,6 +282,25 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
 
          if (flag) {
             throw new IllegalArgumentException("Bad Anchor");
+         }
+
+         if (this.isScaled()) {
+            // in real pixels with no transform: the clip stays where it is on the device
+            AffineTransform affinetransform = this.g.getTransform();
+            double d0 = affinetransform.getScaleX();
+            double d1 = affinetransform.getScaleY();
+            Graphics2D graphics2d = (Graphics2D)this.g.create();
+            graphics2d.setTransform(new AffineTransform());
+            graphics2d.copyArea(
+               (int)Math.round(affinetransform.getTranslateX() + x_src * d0),
+               (int)Math.round(affinetransform.getTranslateY() + y_src * d1),
+               (int)Math.round(width * d0),
+               (int)Math.round(height * d1),
+               (int)Math.round((x_dest - x_src) * d0),
+               (int)Math.round((y_dest - y_src) * d1)
+            );
+            graphics2d.dispose();
+            return;
          }
 
          this.g.copyArea(x_src, y_src, width, height, x_dest - x_src, y_dest - y_src);
