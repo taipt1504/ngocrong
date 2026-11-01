@@ -114,7 +114,11 @@ public class ModCatalogTest {
         assertEquals(Arrays.asList("speed", "itemuse", "dbq"), new java.util.ArrayList<>(out.get(0).values.keySet()));
     }
 
-    /** The groups and cards are the user's request item for item (docs/control-manager/enhance-plan.md 1). */
+    /**
+     * The groups and cards of FEATURES.md 2.0 (X34): 14 groups; "Cho đệ ăn đậu khi đệ xin", "Tự bật cờ khi không bị
+     * đánh" and "Đổi trạng thái đệ theo sức mạnh" merged into Đậu thần, Cờ khi bị đánh and Trạng thái đệ; TDLT split
+     * from "Item cho đệ" into Auto item.
+     */
     @Test
     public void groupsAndCardsAreTheRequestedOnes() {
         String[][] want = {
@@ -127,10 +131,9 @@ public class ModCatalogTest {
             {"Auto đậu thần", "Đậu thần"},
             {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền"},
             {"Cấu hình hiển thị", "Bảng thông tin", "Thông báo boss"},
-            {"Auto item", "Item dùng tự động"},
-            {"Auto up đệ", "Đánh quái khi đệ gọi", "Cho đệ ăn đậu khi đệ xin", "Chống mất kết nối", "Up đệ Kaioken",
-                "Đổi trạng thái đệ theo sức mạnh", "Tự tắt cờ khi bị đánh", "Tự bật cờ khi không bị đánh",
-                "Item cho đệ: TDLT và x2 tiềm năng", "Tự tách hợp thể", "Trạng thái đệ"},
+            {"Auto item", "Item dùng tự động", "TDLT (tự động luyện tập)"},
+            {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Bùa x2 đệ",
+                "Tự tách hợp thể", "Trạng thái đệ"},
             {"Auto login", "Auto login"},
             {"Auto chat", "Auto chat"},
             {"Lịch sử nhặt", "Ghi lịch sử nhặt"},
@@ -145,6 +148,27 @@ public class ModCatalogTest {
         java.util.List<String> got = new java.util.ArrayList<>();
         for (ModCatalog.Component c : ModCatalog.components()) got.add(c.category + " / " + c.title);
         assertEquals(cards, got);
+    }
+
+    /** Merged cards keep their keys (FEATURES.md 2.16): only the card holding a key changes, with the receiving main switch. */
+    @Test
+    public void mergedCardsHoldTheirKeysUnderTheReceivingSwitch() {
+        Map<String, ModCatalog.Component> byKey = new java.util.HashMap<>();
+        for (ModCatalog.Component c : ModCatalog.components()) {
+            for (String k : c.keys) byKey.put(k, c);
+        }
+        assertEquals("eatbean", byKey.get("petbean").mainKey);
+        assertEquals("flagoff", byKey.get("flagon").mainKey);
+        assertEquals("flagoff", byKey.get("flagonmin").mainKey);
+        assertNull(byKey.get("petgoal").mainKey);
+        assertEquals(byKey.get("petmode"), byKey.get("petgoalmode"));
+        assertEquals("Auto item", byKey.get("tdlt").category);
+        assertEquals("tdlt", byKey.get("tdlt").mainKey);
+        assertEquals("petx2", byKey.get("petx2").mainKey);
+        assertEquals(39, ModCatalog.components().size());
+        for (ModCatalog.Feature f : ModCatalog.all()) {
+            if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
+        }
     }
 
     @Test

@@ -112,7 +112,7 @@ public final class ModCatalog {
             "0 = dùng tốc server gửi. 1–8: ghi đè một lần mỗi khi server đặt lại tốc; server đo thời gian di chuyển (CHECK_MOVE)"));
         l.add(num("tg", "Cấu hình đồ hoạ", "Tốc game (0–100, cao = nhanh)", 0, 100, "60", "trong cơ chế khi ≤ 60",
             "Mỗi khung hình dài 100 − giá trị (ms); game gốc là 60. Thấp hơn làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
-        Feature petmode = new Feature("petmode", "Auto up đệ", "Trạng thái đệ", Type.ENUM, -1, 3, "1", Tier.SAFE, false,
+        Feature petmode = new Feature("petmode", "Auto up đệ", "Trạng thái thường", Type.ENUM, -1, 3, "1", Tier.SAFE, false,
             "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử");
         petmode.options = new String[] {"-1|Giữ nguyên", "0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
         l.add(petmode);
@@ -142,7 +142,7 @@ public final class ModCatalog {
                 + " thể lực thấp; Máy dò capsule: chỉ ở map Tương lai"));
         l.add(num("petgoal", "Auto up đệ", "Khi đệ đạt sức mạnh (triệu, 0 = tắt)", 0, 2000000, "0", "", ""));
         Feature goalMode = new Feature("petgoalmode", "Auto up đệ", "Thì chuyển đệ sang", Type.ENUM, 0, 3, "3", Tier.SAFE,
-            false, "", "Thay cho \"Trạng thái đệ\" từ lúc đạt ngưỡng");
+            false, "", "Thay cho trạng thái thường từ lúc đạt ngưỡng");
         goalMode.options = new String[] {"0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
         l.add(goalMode);
         l.add(num("flagonmin", "Auto up đệ", "Bật lại cờ sau (phút không bị đánh)", 1, 600, "10", "", ""));
@@ -165,7 +165,7 @@ public final class ModCatalog {
         l.add(bool("xindau", "Auto đậu thần", "Xin đậu bang", Tier.SAFE, false, "Khi ít đậu và chưa có yêu cầu đang mở, 5 phút / lần"));
         l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu tài khoản mình trong bang", Type.BOOL, 0, 1, "1", Tier.SPENDS,
             false, "", "Chỉ cho tài khoản do manager quản lý, lấy từ rương, giữ lại một ít"));
-        l.add(bool("tdlt", "Auto up đệ", "TDLT (521): dùng khi hết hiệu lực", Tier.CONSUMES, false,
+        l.add(bool("tdlt", "Auto item", "TDLT (521): dùng khi hết hiệu lực", Tier.CONSUMES, false,
             "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát dịch chuyển tới quái"));
         l.add(new Feature("drop", "Auto nhặt", "Item auto bỏ trong hành trang", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
             "", "Từng món, xác nhận đúng ô đã yêu cầu"));
@@ -222,13 +222,13 @@ public final class ModCatalog {
             "Đánh mục tiêu đang chọn bằng skill đang chọn, như bấm đánh hai lần; không gửi gói đánh tự dựng"));
         l.add(bool("kok", "Auto up đệ", "Up đệ Kaioken", Tier.SAFE, false,
             "Nảy lên xuống tại chỗ để đệ không dùng Kaioken lên quái"));
-        l.add(bool("petbean", "Auto up đệ", "Cho đệ ăn đậu khi đệ xin", Tier.CONSUMES, false,
+        l.add(bool("petbean", "Auto đậu thần", "Cho đệ ăn đậu khi đệ xin", Tier.CONSUMES, false,
             "Ăn một hạt (một hạt hồi cả sư phụ và đệ) qua đường ăn đậu của game"));
         l.add(bool("antiidle", "Auto up đệ", "Chống mất kết nối", Tier.SAFE, false,
             "Đứng yên 4–7 phút thì bước 12 px sang bên, lần sau bước lại, như người chơi; không chạy khi Tàn sát"));
         l.add(bool("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", Tier.SAFE, false, "Máu tụt là tắt cờ, như chọn ở bảng cờ"));
-        l.add(bool("flagon", "Auto up đệ", "Tự bật cờ khi không bị đánh", Tier.SAFE, false,
-            "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết)"));
+        l.add(bool("flagon", "Auto up đệ", "Bật lại cờ khi không bị đánh", Tier.SAFE, false,
+            "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết), sau số phút bên dưới"));
         l.add(bool("petx2", "Auto up đệ", "Bùa x2 tn,sm đệ tử (1628)", Tier.CONSUMES, false,
             "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)"));
         l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
@@ -369,8 +369,8 @@ public final class ModCatalog {
         new Component("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null, "", "nopickids"),
         new Component("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "drop", "dropids"),
         new Component("bean", "Auto đậu thần", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
-            "eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau", "chodau", "donatereserve",
-            "donatemax"),
+            "eatbean", "eatpct", "petpct", "petbean", "beanreserve", "beanmax", "thudau", "xindau", "chodau",
+            "donatereserve", "donatemax"),
         new Component("light", "Cấu hình đồ hoạ", "Đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
@@ -379,17 +379,18 @@ public final class ModCatalog {
             "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,
             "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm.", "itemuse"),
+        new Component("tdlt", "Auto item", "TDLT (tự động luyện tập)", "tdlt",
+            "Item của sư phụ: dùng khi biểu tượng hết và túi có 521, không dùng khi còn hiệu lực.", "tdlt"),
         new Component("petcall", "Auto up đệ", "Đánh quái khi đệ gọi", "petcall", "Đánh quái gần nhất một lần.",
             "petcall", "petcallskill0", "petcallskill1", "petcallskill2"),
-        new Component("petbean", "Auto up đệ", "Cho đệ ăn đậu khi đệ xin", "petbean", "", "petbean"),
         new Component("antiidle", "Auto up đệ", "Chống mất kết nối", "antiidle", "", "antiidle"),
         new Component("kaioken", "Auto up đệ", "Up đệ Kaioken", "kok", "", "kok"),
-        new Component("petgoal", "Auto up đệ", "Đổi trạng thái đệ theo sức mạnh", null, "", "petgoal", "petgoalmode"),
-        new Component("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", "flagoff", "", "flagoff"),
-        new Component("flagon", "Auto up đệ", "Tự bật cờ khi không bị đánh", "flagon", "", "flagon", "flagonmin"),
-        new Component("petitems", "Auto up đệ", "Item cho đệ: TDLT và x2 tiềm năng", null, "", "tdlt", "petx2"),
+        new Component("flag", "Auto up đệ", "Cờ khi bị đánh", "flagoff",
+            "Tắt cờ khi bị đánh; tuỳ chọn bật lại cờ sau một lúc không bị đánh.", "flagoff", "flagon", "flagonmin"),
+        new Component("petx2", "Auto up đệ", "Bùa x2 đệ", "petx2", "", "petx2"),
         new Component("petunfuse", "Auto up đệ", "Tự tách hợp thể", "petunfuse", "", "petunfuse"),
-        new Component("petmode", "Auto up đệ", "Trạng thái đệ", null, "", "petmode"),
+        new Component("petmode", "Auto up đệ", "Trạng thái đệ", null,
+            "Trạng thái thường, và trạng thái khi đệ đạt sức mạnh (0 = không đổi).", "petmode", "petgoal", "petgoalmode"),
         new Component("autologin", "Auto login", "Auto login", "autologin",
             "Tự đăng nhập lại khi mất kết nối; mặc định bật. Về lại map, khu cũ là việc của Go back.", "autologin"),
         new Component("chat", "Auto chat", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
