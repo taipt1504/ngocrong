@@ -398,7 +398,7 @@ index 26e49aa..4bc859f 100644
     }
  }
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
-index 004240d..8dc3548 100644
+index 004240d..ba167e3 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
 +++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
 @@ -7,6 +7,7 @@ import java.awt.Graphics2D;
@@ -576,7 +576,7 @@ index 004240d..8dc3548 100644
        } else {
           return new Point(screenX, screenY);
        }
-@@ -252,33 +309,74 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+@@ -252,33 +309,75 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
           if (device1 != null) {
              J2SEDeviceDisplay j2sedevicedisplay = (J2SEDeviceDisplay)device1.getDeviceDisplay();
              synchronized (this) {
@@ -586,33 +586,6 @@ index 004240d..8dc3548 100644
 +               if (this.logicalWidth <= 0 || this.logicalHeight <= 0) {
 +                  this.logicalWidth = device1.getDeviceDisplay().getFullWidth();
 +                  this.logicalHeight = device1.getDeviceDisplay().getFullHeight();
-+               }
-+
-+               int lw = this.logicalWidth;
-+               int lh = this.logicalHeight;
-+               int s = renderScale(this.getWidth(), this.getHeight(), lw, lh);
-+               boolean whole = x <= 0 && y <= 0 && x + width >= lw && y + height >= lh;
-+               if (this.backImage == null || this.backScale != s || this.backImage.getWidth() != lw * s || this.backImage.getHeight() != lh * s) {
-+                  this.backImage = new J2SEMutableImage(lw * s, lh * s);
-+                  this.displayGraphics = this.backImage.getImage().getGraphics();
-+                  this.backScale = s;
-+                  whole = false;
-+               }
-+
-+               Graphics2D back = (Graphics2D)this.displayGraphics;
-+               back.setTransform(new AffineTransform());
-+               back.setClip(null);
-+               if (!whole) {
-+                  J2SEMutableImage front = this.displayImage;
-+                  if (front != null && this.frontScale == s && front.getWidth() == lw * s && front.getHeight() == lh * s) {
-+                     // a part of the screen: the back image holds an older frame, so start from the last one
-+                     back.drawImage(front.getImage(), 0, 0, (ImageObserver)null);
-+                  } else {
-+                     x = 0;
-+                     y = 0;
-+                     width = lw;
-+                     height = lh;
-+                  }
                 }
  
 -               synchronized (this.displayImage) {
@@ -633,6 +606,34 @@ index 004240d..8dc3548 100644
 -                     }
 -                  } finally {
 -                     DeviceFactory.setThreadDevice(device);
++               int lw = this.logicalWidth;
++               int lh = this.logicalHeight;
++               int s = renderScale(this.getWidth(), this.getHeight(), lw, lh);
++               boolean whole = x <= 0 && y <= 0 && x + width >= lw && y + height >= lh;
++               if (this.backImage == null || this.backScale != s || this.backImage.getWidth() != lw * s || this.backImage.getHeight() != lh * s) {
++                  this.backImage = new J2SEMutableImage(lw * s, lh * s);
++                  this.displayGraphics = this.backImage.getImage().getGraphics();
++                  this.backScale = s;
++               }
++
++               Graphics2D back = (Graphics2D)this.displayGraphics;
++               back.setTransform(new AffineTransform());
++               back.setClip(null);
++               J2SEMutableImage front = this.displayImage;
++               if (front != null && this.frontScale == s && front.getWidth() == lw * s && front.getHeight() == lh * s) {
++                  // the back image holds the frame before last: start from the last one, so a paint that draws
++                  // nothing (a hidden slot between its paints, ManagerHook.shouldPaint) or only a part shows the
++                  // last frame, as the single image did. The Swing thread only reads the front, so no lock here.
++                  long perfC0 = EmuPerf.start();
++                  back.drawImage(front.getImage(), 0, 0, (ImageObserver)null);
++                  EmuPerf.end("emu.frame.copy", perfC0);
++               } else if (!whole) {
++                  x = 0;
++                  y = 0;
++                  width = lw;
++                  height = lh;
++               }
++
 +               back.scale(s, s);
 +               back.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 +               Device device = DeviceFactory.getDevice();
