@@ -1,6 +1,6 @@
 # Control Manager
 
-Quản lý nhiều tài khoản game trên HERO Emulator: lưu tài khoản, đăng nhập một tài khoản hoặc đăng nhập tất cả vào các slot của emulator. Thiết kế: [`DESIGN.md`](DESIGN.md).
+Quản lý nhiều tài khoản game trên HERO Emulator: lưu tài khoản, đăng nhập một tài khoản hoặc đăng nhập tất cả vào các slot của emulator. Thiết kế: [`DESIGN.md`](DESIGN.md). Danh mục tính năng mod (nguồn sự thật cho thẻ, key, hành vi và lộ trình): [`FEATURES.md`](FEATURES.md).
 
 ## Chạy
 

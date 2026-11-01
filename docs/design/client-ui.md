@@ -303,7 +303,7 @@ Khi có `charFocus` / `mobFocus` / `npcFocus`, hiện một khung nhỏ dưới 
 
 - Hàng toast ở giữa, dưới khung mục tiêu, tối đa 3 dòng, mỗi dòng 3 s, trượt vào 150 ms.
 - Nguồn:
-  - Thông báo boss từ chat server mà client đã nhận. Thay `view1` (bossnotice).
+  - Thông báo boss từ chat server mà client đã nhận. Điều khiển bằng `view1` (enum, xem FEATURES.md).
   - Đồ rơi của mình: item map mới trong `GameScr.vItemMap`, lọc theo danh sách quan tâm mà manager gửi (`pickids`).
   - Cảnh báo cục bộ: HP thấp, mất kết nối.
 - Không thay `Info` / `MsgDlg` gốc. Thông báo server vẫn đi qua đường gốc. Toast chỉ là bản tóm tắt, và chỉ cho các loại
@@ -579,11 +579,9 @@ Quy tắc luồng:
 - **Nội dung**: 1-4 dòng, mỗi dòng một bộ máy đang chạy: Tàn sát, săn sự kiện, về nhà hồi máu, đổi khu…
   - Mỗi dòng gồm tên, chấm trạng thái và một số liệu chính (quái/phút, tiềm năng/giờ).
   - Lấy từ `report(h)` mà các bộ máy đã có cho snapshot (survey B1). Không tính thêm.
-- **Bật / tắt từ manager**: key `hudinfo` (đa chọn: Mod, Sư phụ, Đệ tử, Up, Người trong map). Nó thay `view2..view6`.
-  Thông báo boss (`view1`) chuyển thành toast (mục 3.2.5), giữ một key `bossnotice`.
-  - Theo MODS.md 0.6, các key `view1..view6` bị xoá khỏi `ModCatalog` và `ModFlags`
-    (`src/dragonboy252/manager/nro/hook/control/ModFlags.java:34-58`) khi HUD mới thay xong.
-  - Manager chuyển giá trị cũ sang key mới một lần.
+- **Bật / tắt từ manager**: dùng các key bảng thông tin sẵn có `view2..view7` và thông báo boss `view1` (enum 0 tắt, 1 mọi
+  boss, 2 chỉ boss trong `bossnames`) đúng như catalog trong [`FEATURES.md`](../control-manager/FEATURES.md) (nguồn sự thật cho
+  key). HUD mới chỉ đổi cách vẽ, không đổi key; thông báo boss hiển thị thành toast (mục 3.2.5).
 - **Không đổi chuỗi theo frame.** Overlay dựng chuỗi khi số liệu đổi (tối đa 2 lần/s), không nối chuỗi trong mỗi
   `paint` như hiện nay.
 - Nền `surface` 80 %, bo 2 logic, chữ `SMALL`. Ẩn hẳn khi panel bên phải đang mở.
@@ -611,7 +609,7 @@ Code mới nằm trong source set `src/dragonboy252/manager/`, gói `nro.hook.ui
 - Phía emulator (Java 8, Swing tự do) có: render scale trong `SwingDisplayComponent` / `J2SEDisplayGraphics`, font
   đóng gói, atlas dự phòng, `SlotView`.
 - Kênh setting:
-  - key trong game (`hud`, `hudinfo`, `bossnotice`, `uidebug`, `uikeys`) đi theo `ModCatalog` → lệnh `mod` → `ModControl`;
+  - key trong game (`hud`, `uidebug`, `uikeys` mới; `view1..view7` giữ theo FEATURES.md) đi theo `ModCatalog` → lệnh `mod` → `ModControl`;
   - setting của emulator (preset, "mịn") do manager giữ và gửi qua `SlotView`.
 
 ### 4.2. Điểm gọi trong code decompile
@@ -734,10 +732,10 @@ Kiểm chứng chung cho mọi giai đoạn:
 |---|---|---|---|---|
 | **0. Nền** | làm mới `game.patch` trong worktree riêng; thêm kiểm regen-diff; probe `[perf]` cho `paint` và EDT; khung render offline; session ghi gói cho test; baseline FPS/CPU 1-4-10 slot (offline) | S | thấp | regen-diff rỗng; test session ghi gói chạy luồng đổi khu gốc ra đúng `openUIZone` → `requestChangeZone`; baseline ghi vào `docs/design/` |
 | **1. Đọc được, bớt chờ** | render scale nguyên trong emulator, letterbox, bilinear khi co nhỏ; ảnh sau; preset độ phân giải (qua `SlotView.setPreset`); `UiText` (đường vector) cho phần UI mới; bỏ FPS khỏi (0,0) (`uidebug`); `ModStrip` thay `ModInfoOverlay`, đặt trong vùng an toàn; `WIDTH_PANEL` theo w, nút đóng theo W; rút các chờ thuần hiển thị (3.3.3); đổi khu gửi ngay trong `doFireZone`; "Đổi khu" lên đầu "Chức năng" | M | trung bình | ảnh chụp màn chọn server và khung emulator ở `s` = 1/2/3 (offline); PNG khung render cho overlay và panel; test chuỗi gói cho đổi khu và dùng item bằng nhau; thời gian luồng giảm như bảng 3.3.2; `paint` p95 trong ngân sách 3.1.5 |
-| **2. HUD mới** | thanh trên (HP/KI/exp có số, buff dời từ `vItemTime`), vòng hồi chiêu, khung mục tiêu, minimap và đếm ngược khu, toast; key `hud`, `hudinfo`, `bossnotice`; `UiEvents` | M | trung bình | PNG khung render ở cả ba preset; kiểm `UiLayout` không đè vùng chạm; 0 gói mới (session ghi gói khi mở / đóng HUD: dãy rỗng); rác mỗi frame bằng 0 khi giá trị đứng yên (JFR allocation) |
+| **2. HUD mới** | thanh trên (HP/KI/exp có số, buff dời từ `vItemTime`), vòng hồi chiêu, khung mục tiêu, minimap và đếm ngược khu, toast; key `hud` (mới), `view1..view7` (giữ); `UiEvents` | M | trung bình | PNG khung render ở cả ba preset; kiểm `UiLayout` không đè vùng chạm; 0 gói mới (session ghi gói khi mở / đóng HUD: dãy rỗng); rác mỗi frame bằng 0 khi giá trị đứng yên (JFR allocation) |
 | **3. Panel và phím tắt** | lưới hành trang và shop, chi tiết item cột phải, kéo-thả skill, lưới khu, menu NPC dọc có phím số; phím tắt (`UiKeys`, key `uikeys`); nhấp đúp dùng item | L | trung bình-cao (`Panel.java` 9 044 dòng) | test chuỗi gói cho từng luồng trong bảng 3.3.2; PNG từng panel; phân trang shop vẫn gửi đúng `kigui` |
 | **4. Nhiều slot** | lưới giữ tỉ lệ, focus, phóng to, huy hiệu trạng thái; giao diện `SlotView` / `SlotViewListener` cho manager; bỏ "Scaled display"; dọn menu Swing | M | thấp-trung bình | ảnh chụp lưới 4 slot offline; EDT không có sự kiện > 50 ms khi 10 slot; manager bỏ được `invokeAndWait` trong `poll` |
-| **5. Dọn dẹp** | `AutoThread` về `ManagerHook.tick`; xoá `autoRevive`, `levelScreenKN`, `ModInfoOverlay`, key `view1..6` (chuyển giá trị sang key mới); dời chuỗi cứng còn lại vào bảng chuỗi; `hud` mặc định Mới | S-M | trung bình (nhịp Tàn sát) | benchmark Tàn sát xen kẽ cùng khu trước / sau (`farm-strategy.md`); regen-diff rỗng; số luồng mỗi slot giảm 1 |
+| **5. Dọn dẹp** | `AutoThread` về `ManagerHook.tick`; xoá `autoRevive`, `levelScreenKN`, `ModInfoOverlay` (nội dung chuyển sang `ModStrip`, key `view*` giữ nguyên); dời chuỗi cứng còn lại vào bảng chuỗi; `hud` mặc định Mới | S-M | trung bình (nhịp Tàn sát) | benchmark Tàn sát xen kẽ cùng khu trước / sau (`farm-strategy.md`); regen-diff rỗng; số luồng mỗi slot giảm 1 |
 
 **Phạm vi giai đoạn 1 (đề xuất làm trước):** giai đoạn 0 cộng giai đoạn 1 ở trên.
 

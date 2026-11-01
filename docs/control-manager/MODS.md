@@ -217,6 +217,9 @@ Snapshot thêm `buff.<key>`: `active:<giây còn lại>`, `wait:<giây tới h�
 
 ## 5. Catalog bản đầu
 
+> **Ghi chú (2026-11-02):** danh mục tính năng mod (thẻ, key, giá trị, hành vi, lộ trình) từ nay được duy trì ở
+> [`FEATURES.md`](FEATURES.md). Bảng ở mục 5 và mục 5.2 dưới đây chỉ còn giá trị lịch sử.
+
 Chỉ các tính năng bật/tắt hoặc số đơn giản, áp từ xa được (cột "remote-fit: yes" trong `research/`).
 
 | Nhóm hiển thị | Key | Tính năng | Kiểu | Mức | Ghi chú |
