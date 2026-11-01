@@ -251,7 +251,7 @@ public final class EventHunter {
             lootUntil = now + LOOT_MS;
             bagAtKill = bag();
             pickedSinceKill.clear();
-            if (EXPLODES[targetType]) escape();
+            if (EXPLODES[targetType]) escape(c.cx);
          }
 
          drop();
@@ -389,11 +389,12 @@ public final class EventHunter {
    }
 
    /**
-    * Leaves the zone of a boss that blows itself up as it dies, at once: the stock "any zone" request. Its zone goes
-    * out of the hot list (no boss there now).
+    * Leaves the zone of a boss that blows itself up as it dies (at x): the stock "any zone" request as soon as 10 s
+    * have passed since the last zone change, walking away from it until then. Its zone goes out of the hot list (no
+    * boss there now).
     */
-   private static void escape() {
-      ZoneKeeper.escape();
+   private static void escape(int fromX) {
+      ZoneKeeper.escape(fromX);
       Vector v = (Vector)hot.get(new Integer(TileMap.mapID));
       if (v != null) v.removeElement(new Integer(TileMap.zoneID));
       if (TRACE) trace("ESCAPE m" + TileMap.mapID + "z" + TileMap.zoneID);

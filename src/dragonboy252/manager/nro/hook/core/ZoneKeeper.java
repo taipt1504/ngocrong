@@ -1,6 +1,8 @@
 package nro.hook.core;
 
+import nro.map.MovePoint;
 import nro.map.TileMap;
+import nro.model.Char;
 import nro.net.Service;
 import nro.screen.GameScr;
 
@@ -9,7 +11,9 @@ import nro.screen.GameScr;
  * pick, send one request, wait for the map to reload; at least 10 s between requests (servers refuse faster ones),
  * give up after 6 tries or 120 s. A given zone that refused us twice is given up at once and reported
  * (takeFailedZone): Đảo Balê, Vũ trụ 15, zone 0 took 38 requests over 4 minutes without one landing (s105), while the
- * farm stood still waiting for it. Game thread only.
+ * farm stood still waiting for it. The 10 s count from any zone change request (FEATURES.md E14, X11): ours, the
+ * stock auto-play's -1 when hit, a tap in the zone list; Service.requestChangeZone stamps each one (sent). Game
+ * thread only, but for sent.
  */
 public final class ZoneKeeper {
    private static final long GAP_MS = 10000L;
@@ -29,7 +33,19 @@ public final class ZoneKeeper {
    private static long startedAt;
    private static long listAskedAt;
    private static int[] listSeen;
+   /** When our own last request left (MOVE_WAIT_MS); the 10 s gap counts from lastZoneChangeAt. */
    private static long lastRequestAt = -GAP_MS;
+   /** When the last zone change request (cmd 21) of any code left; written from the network thread too. */
+   private static volatile long lastZoneChangeAt = -GAP_MS;
+   /** Escape: where the danger is, how far from it the walk goes while the gap runs, and how far off the map's ends. */
+   private static int dangerX;
+   static final int FLEE_PX = 240;
+   static final int EDGE_PX = 60;
+   static final int ESC_DONE = 0;
+   static final int ESC_REPLY = 1;
+   static final int ESC_GIVE_UP = 2;
+   static final int ESC_WALK = 3;
+   static final int ESC_SEND = 4;
    private static int requestedZone = -1;
    private static String state = "";
    /** A zone asked for by id that refused us, for the caller to avoid; -1 when none. */
@@ -50,10 +66,23 @@ public final class ZoneKeeper {
 
    /**
     * Leave this zone now, as the stock auto-play does when hit (Controller: requestChangeZone(-1), the server picks
-    * the zone), without opening the list first. Still never within GAP_MS of the previous request.
+    * the zone), without opening the list first. Still never within GAP_MS of the previous request: until then the
+    * stock walk takes us FLEE_PX away from the danger at x (a Zombie blowing up; its blast's reach is not measured).
     */
-   public static void escape() {
+   public static void escape(int fromX) {
+      dangerX = fromX;
       start(ESCAPE);
+   }
+
+   /** Service.requestChangeZone: a zone change request (cmd 21) left now, whoever sent it. */
+   public static void sent(long now) {
+      lastZoneChangeAt = now;
+   }
+
+   /** Ms until the next zone change request may go out (GAP_MS since the last one of any code), 0 when it may now. */
+   static long gapLeft(long now) {
+      long w = GAP_MS - (now - lastZoneChangeAt);
+      return w > 0L ? w : 0L;
    }
 
    private static void start(int t) {
@@ -142,8 +171,9 @@ public final class ZoneKeeper {
          return;
       }
 
-      if (now - lastRequestAt < GAP_MS) {
-         state = "wait:" + ((GAP_MS - (now - lastRequestAt)) / 1000L + 1L);
+      long left = gapLeft(now);
+      if (left > 0L) {
+         state = "wait:" + (left / 1000L + 1L);
          return;
       }
 
@@ -155,14 +185,21 @@ public final class ZoneKeeper {
    }
 
    private static void escapeStep(long now) {
-      if (TileMap.zoneID != zoneAtStart) {
+      long left = gapLeft(now);
+      int a = escapeAction(TileMap.zoneID != zoneAtStart, requestedZone == ESCAPE && now - lastRequestAt < MOVE_WAIT_MS,
+         tries >= MAX_TRIES || now - startedAt > GIVE_UP_MS, left);
+      if (a == ESC_DONE) {
          finish("ok:" + TileMap.zoneID);
-      } else if (requestedZone == ESCAPE && now - lastRequestAt < MOVE_WAIT_MS) {
+      } else if (a == ESC_REPLY) {
          state = "request:-1";
-      } else if (tries >= MAX_TRIES || now - startedAt > GIVE_UP_MS) {
+      } else if (a == ESC_GIVE_UP) {
          finish("need:không rời được khu");
-      } else if (now - lastRequestAt < GAP_MS) {
-         state = "wait:" + ((GAP_MS - (now - lastRequestAt)) / 1000L + 1L);
+      } else if (a == ESC_WALK) {
+         state = "wait:" + (left / 1000L + 1L);
+         Char me = Char.myCharz();
+         if (me.currentMovePoint == null && Math.abs(me.cx - dangerX) < FLEE_PX) {
+            me.currentMovePoint = new MovePoint(fleeX(me.cx, dangerX, TileMap.pxw), me.cy); // stock walk, no charMove of ours
+         }
       } else {
          Service.gI().requestChangeZone(-1);
          lastRequestAt = now;
@@ -170,6 +207,31 @@ public final class ZoneKeeper {
          tries++;
          state = "request:-1";
       }
+   }
+
+   /** The escape's next step: done (zone changed), wait for the reply, give up, walk while the gap runs, or send. Pure. */
+   static int escapeAction(boolean zoneChanged, boolean awaitingReply, boolean outOfTries, long gapLeft) {
+      if (zoneChanged) return ESC_DONE;
+      if (awaitingReply) return ESC_REPLY;
+      if (outOfTries) return ESC_GIVE_UP;
+      return gapLeft > 0L ? ESC_WALK : ESC_SEND;
+   }
+
+   /**
+    * Where to walk: FLEE_PX from the danger on our side of it, or on the other side when only that one has room, kept
+    * EDGE_PX off the map's ends (a waypoint there would change the map). Pure.
+    */
+   static int fleeX(int meX, int dangerX, int mapW) {
+      int lo = EDGE_PX;
+      int hi = mapW - EDGE_PX;
+      int dir = meX >= dangerX ? 1 : -1;
+      int x = dangerX + dir * FLEE_PX;
+      int other = dangerX - dir * FLEE_PX;
+      if ((x < lo || x > hi) && other >= lo && other <= hi) {
+         x = other;
+      }
+
+      return Math.max(lo, Math.min(hi, x));
    }
 
    /** @return the zone to request, or -1 when there is none worth moving to */

@@ -1160,6 +1160,7 @@ public final class Service {
       try {
          message.writer().writeByte(zoneId);
          this.session.sendMessage(message);
+         nro.hook.core.ZoneKeeper.sent(System.currentTimeMillis()); // every zone change counts for the 10 s gap
          message.cleanup();
       } catch (Exception exception) {
       }
