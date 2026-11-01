@@ -2423,10 +2423,10 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..d67c2cb 100644
+index 739809e..1406269 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
-@@ -4,19 +4,11 @@ import nro.GameCanvas;
+@@ -4,46 +4,19 @@ import nro.GameCanvas;
  import nro.map.TileMap;
  import nro.mod.auto.AutoAttack;
  import nro.mod.auto.AutoChat;
@@ -2446,7 +2446,9 @@ index 739809e..d67c2cb 100644
  import nro.mod.auto.AutoUseBuffItems;
  import nro.mod.auto.AvoidBoss;
  import nro.mod.auto.BossZoneScanner;
-@@ -26,24 +18,6 @@ import nro.mod.auto.KeepTarget;
+ import nro.mod.auto.GoBack;
+-import nro.mod.auto.HideObjects;
+ import nro.mod.auto.KeepTarget;
  import nro.mod.auto.LockPlayer;
  import nro.mod.auto.PetHelper;
  import nro.mod.auto.ReduceGraphics;
@@ -2471,7 +2473,7 @@ index 739809e..d67c2cb 100644
  import nro.mod.xmap.XMap;
  import nro.model.Char;
  import nro.model.Item;
-@@ -54,799 +28,47 @@ import nro.util.NinjaUtil;
+@@ -54,799 +27,51 @@ import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
@@ -2480,7 +2482,12 @@ index 739809e..d67c2cb 100644
 -   public static boolean hotkeyEnabled = loadRmsBool("HotKey");
 -   public static BlackScreenCanvas keyPressHint = new BlackScreenCanvas("Nhấn phím bất kì để trở lại game!");
     public static int backgroundColor = -1;
-    public static int charSpeed = 8;
+-   public static int charSpeed = 8;
++   /**
++    * Tốc chạy (key speed): 0 uses the speed the server sends (ME_LOAD_POINT), 1..8 is the player's override, written
++    * once whenever the server sets another value (ModControl.speedToWrite). Set by the Control Manager only.
++    */
++   public static int charSpeed;
     public static long gameSpeedDelay = 40L;
 +   /**
 +    * Đóng băng quái (key dbq): mobs stand on their spawn point on this client. Mob movement is client side only (no
@@ -3289,7 +3296,7 @@ index 739809e..d67c2cb 100644
        }
  
        return instance;
-@@ -858,8 +80,6 @@ public class TaiptMod {
+@@ -858,8 +83,6 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3298,7 +3305,15 @@ index 739809e..d67c2cb 100644
           String s1 = Rms.loadRMSString("RangeTanSat");
           if (s1 != null) {
              tanSatRange = Integer.parseInt(s1);
-@@ -877,27 +97,6 @@ public class TaiptMod {
+@@ -869,35 +92,10 @@ public class TaiptMod {
+             autoPickDistance = Integer.parseInt(Rms.loadRMSString("DistanceAutoPick"));
+          }
+ 
+-         if (Rms.loadRMSString("SpeedChar") != null) {
+-            charSpeed = Integer.parseInt(Rms.loadRMSString("SpeedChar"));
+-         }
+-
+          if (Rms.loadRMSString("SpeedGame") != null) {
              gameSpeedDelay = Long.parseLong(Rms.loadRMSString("SpeedGame"));
           }
  
@@ -3326,7 +3341,7 @@ index 739809e..d67c2cb 100644
        } catch (Exception exception) {
        }
     }
-@@ -910,44 +109,13 @@ public class TaiptMod {
+@@ -910,44 +108,13 @@ public class TaiptMod {
        return Rms.loadRMSInt(key) == 1;
     }
  
@@ -3373,7 +3388,7 @@ index 739809e..d67c2cb 100644
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
-@@ -961,70 +129,15 @@ public class TaiptMod {
+@@ -961,70 +128,11 @@ public class TaiptMod {
           GoBack.update();
        }
  
@@ -3387,10 +3402,10 @@ index 739809e..d67c2cb 100644
 -
        nro.ManagerHook.periodicRequests();
  
-       if (HideObjects.hideChar && GameCanvas.gameTick % 5 == 0) {
-          HideObjects.clearOtherChars();
-       }
- 
+-      if (HideObjects.hideChar && GameCanvas.gameTick % 5 == 0) {
+-         HideObjects.clearOtherChars();
+-      }
+-
 -      if (AutoPean.isAutoRequest) {
 -         AutoPean.autoRequest();
 -      }
@@ -3689,10 +3704,19 @@ index 14337d4..392be7e 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoChat.java a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
-index 8045f78..06d5bc4 100644
+index 8045f78..3e3d856 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoChat.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
-@@ -12,19 +12,20 @@ public class AutoChat {
+@@ -6,31 +6,35 @@ import nro.net.Service;
+ import nro.util.NinjaUtil;
+ 
+ public class AutoChat {
++   /** Lowest gap between two lines (FEATURES.md E25): map chat 5 s, world chat 30 s. */
++   public static final int MAP_FLOOR_MS = 5000;
++   public static final int WORLD_FLOOR_MS = 30000;
+    public static int chatIndex = 0;
+    public static long lastChatTime;
+    public static boolean isWaiting;
     public static int chatDelay;
     public static boolean isEnabled;
  
@@ -3718,18 +3742,30 @@ index 8045f78..06d5bc4 100644
           if (TaiptMod.autoChatType == 0) {
              Service.gI().chat(astring[chatIndex]);
           }
-@@ -38,13 +39,18 @@ public class AutoChat {
+ 
+          if (TaiptMod.autoChatType == 1 && Char.myCharz().checkLuong() >= 5) {
+-            Service.gI().chat(astring[chatIndex]);
++            Service.gI().chatGlobal(astring[chatIndex]); // the stock world channel (-71), as Panel sends it
+          }
+ 
+          chatIndex++;
+@@ -38,13 +42,23 @@ public class AutoChat {
              chatIndex = 0;
           }
  
 -         startDelay(TaiptMod.autoChatDelay);
-+         startDelay(now, TaiptMod.autoChatDelay);
++         startDelay(now, delay(TaiptMod.autoChatType, TaiptMod.autoChatDelay));
        } catch (Exception exception) {
        }
     }
  
 -   public static boolean isDelayRunning() {
 -      boolean flag = isWaiting && System.currentTimeMillis() - lastChatTime >= chatDelay;
++   /** The gap after a line: the chosen one, never under the channel's floor (applied at use, whatever came first). */
++   public static int delay(int type, int chosenMs) {
++      return Math.max(chosenMs, type == 1 ? WORLD_FLOOR_MS : MAP_FLOOR_MS);
++   }
++
 +   /** Whether the next line is due: on, and the delay since the last line has passed. */
 +   public static boolean isDue(long now) {
 +      return isEnabled && !isDelayRunning(now);
@@ -6036,9 +6072,18 @@ index f5f966a..8d7aed7 100644
  
     public static boolean isWatchedBoss(String name) {
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossNotify.java a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
-index adc4ab6..bd27288 100644
+index adc4ab6..3fa0ada 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossNotify.java
 +++ a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
+@@ -43,7 +43,7 @@ public class BossNotify {
+    public static String formatElapsed(long elapsedMs) {
+       long l;
+       long i = (l = elapsedMs / 1000L) / 3600L;
+-      long j = l % 3660L / 60L;
++      long j = l % 3600L / 60L;
+       long k = l % 3600L % 60L;
+       String s = "";
+       String s1 = "";
 @@ -128,30 +128,6 @@ public class BossNotify {
        }
     }
@@ -6183,10 +6228,10 @@ index 74dea94..931a3df 100644
 +   }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/HideObjects.java a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
-index fc6f2e7..35b937d 100644
+index fc6f2e7..4264702 100644
 --- b/src/dragonboy252/java/nro/mod/auto/HideObjects.java
 +++ a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
-@@ -5,13 +5,13 @@ import nro.model.Char;
+@@ -5,13 +5,14 @@ import nro.model.Char;
  import nro.screen.GameScr;
  
  public class HideObjects {
@@ -6198,10 +6243,31 @@ index fc6f2e7..35b937d 100644
     public static boolean hideBombQckk = TaiptMod.loadRmsBool("BombQCKK");
     public static boolean hideFusion = TaiptMod.loadRmsBool("Fusion");
 -   public static boolean hideTdhs = TaiptMod.loadRmsBool("TDHS");
++   /** Ẩn hiệu ứng Thái dương hạ san (tdhs): only its white flash in GameScr.paint; being frozen still blocks skills. */
 +   public static boolean hideTdhs;
  
     public static void clearItemMap() {
        for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+@@ -25,12 +26,12 @@ public class HideObjects {
+       }
+    }
+ 
+-   public static void clearOtherChars() {
+-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+-         Char c0 = (Char)GameScr.vCharInMap.elementAt(i);
+-         if (c0.cTypePk != 5 && c0.charID != Char.myCharz().charID) {
+-            GameScr.vCharInMap.removeElementAt(i);
+-         }
+-      }
++   /**
++    * Ẩn người chơi khác (annguoi) only skips drawing the char: it stays in GameScr.vCharInMap, where the overlay
++    * (view2), name search and boss detection read it (FEATURES.md X5). Kept as the mod had it: not oneself, not a
++    * cTypePk 5 char.
++    */
++   public static boolean hidden(Char c) {
++      return hideChar && c.cTypePk != 5 && c.charID != Char.myCharz().charID;
+    }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
 index f3b066f..f7bdb26 100644
 --- b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
@@ -9726,7 +9792,7 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index c838b95..d33769e 100644
+index c838b95..a0f3e28 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
 @@ -37,8 +37,6 @@ import nro.map.Teleport;
@@ -9738,7 +9804,51 @@ index c838b95..d33769e 100644
  import nro.mod.TaiptMod;
  import nro.mod.auto.BossNotify;
  import nro.mod.auto.HideObjects;
-@@ -1278,7 +1276,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -693,7 +691,7 @@ public final class GameScr extends mScreen implements IChatable {
+ 
+          for (int l1 = 0; l1 < vCharInMap.size(); l1++) {
+             Char c0;
+-            if ((c0 = (Char)vCharInMap.elementAt(l1)).isMabuHold && TileMap.mapID == 128) {
++            if ((c0 = (Char)vCharInMap.elementAt(l1)).isMabuHold && TileMap.mapID == 128 && !HideObjects.hidden(c0)) {
+                c0.paintHead(g, c0.cx, c0.cy, 0);
+             }
+          }
+@@ -743,7 +741,7 @@ public final class GameScr extends mScreen implements IChatable {
+             } catch (Exception exception5) {
+             }
+ 
+-            if (c1 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop()) && c1.isShadown) {
++            if (c1 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop()) && c1.isShadown && !HideObjects.hidden(c1)) {
+                c1.paintShadow(g);
+             }
+          }
+@@ -767,7 +765,7 @@ public final class GameScr extends mScreen implements IChatable {
+             } catch (Exception exception4) {
+             }
+ 
+-            if (c2 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop())) {
++            if (c2 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop()) && !HideObjects.hidden(c2)) {
+                c2.paint(g);
+             }
+          }
+@@ -790,6 +788,7 @@ public final class GameScr extends mScreen implements IChatable {
+ 
+             if (c3 != null
+                && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop())
++               && !HideObjects.hidden(c3)
+                && c3.skillPaint != null
+                && c3.skillInfoPaint() != null
+                && c3.indexSkill < c3.skillInfoPaint().length) {
+@@ -869,7 +868,7 @@ public final class GameScr extends mScreen implements IChatable {
+             } catch (Exception exception2) {
+             }
+ 
+-            if (c4 != null && c4.chatInfo != null) {
++            if (c4 != null && c4.chatInfo != null && !HideObjects.hidden(c4)) {
+                c4.chatInfo.paint(g, c4.cx, c4.cy - c4.ch, c4.cdir);
+             }
+          }
+@@ -1278,7 +1277,7 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void onChatFromMe(String text, String to) {
        ChatTextField.gI().isShow = false;
@@ -9747,7 +9857,7 @@ index c838b95..d33769e 100644
           if (to.equals(mResources.chat_player)) {
              if (info2.playerID != Char.myCharz().charID) {
                 Service.gI().chatPlayer(text, info2.playerID);
-@@ -2488,7 +2486,9 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2488,7 +2487,9 @@ public final class GameScr extends mScreen implements IChatable {
           return false;
        } else {
           Char c0;
@@ -9758,7 +9868,7 @@ index c838b95..d33769e 100644
              return true;
           } else {
              return c0.cTypePk == 5 ? true : Char.myCharz().isMeCanAttackOtherPlayer(c0);
-@@ -2830,7 +2830,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2830,7 +2831,6 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void updateKey() {
        if (!Controller.isStopReadMessage && !Char.myCharz().isTeleport && !Char.myCharz().isSkillSpecial) {
@@ -9766,7 +9876,7 @@ index c838b95..d33769e 100644
           if (!InfoDlg.isLock) {
              label1129:
              if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && !this.isNotPaintTouchControl()) {
-@@ -3014,7 +3013,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3014,7 +3014,7 @@ public final class GameScr extends mScreen implements IChatable {
  
                          Skill skill;
                          if ((skill = onScreenSkill[this.selectedIndexSkill]) != null) {
@@ -9775,7 +9885,7 @@ index c838b95..d33769e 100644
                          }
                       }
                    }
-@@ -3187,94 +3186,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3187,94 +3187,6 @@ public final class GameScr extends mScreen implements IChatable {
                    GameCanvas.clearKeyPressed();
                 }
  
@@ -9870,7 +9980,7 @@ index c838b95..d33769e 100644
                 if (GameCanvas.keyPressed[10] && this.mobCapcha == null) {
                    GameCanvas.keyPressed[10] = false;
                    boolean flag1 = true;
-@@ -3711,70 +3622,68 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3711,70 +3623,68 @@ public final class GameScr extends mScreen implements IChatable {
                          if (TField.isQwerty) {
                             if (GameCanvas.keyAsciiPress == 113) {
                                if (keySkill[0] != null) {
@@ -9956,7 +10066,7 @@ index c838b95..d33769e 100644
                             }
                          } else if (GameCanvas.keyAsciiPress == 48) {
                             ChatTextField.gI().startChat("");
-@@ -4113,7 +4022,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -4113,7 +4023,6 @@ public final class GameScr extends mScreen implements IChatable {
     }
  
     public final void onCancelChat() {
@@ -9964,7 +10074,16 @@ index c838b95..d33769e 100644
     }
  
     public void doFire(boolean isFireByShortCut, boolean skipWaypoint) {
-@@ -5308,6 +5216,20 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5252,7 +5161,7 @@ public final class GameScr extends mScreen implements IChatable {
+          || Char.myCharz().isStandAndCharge
+          || Char.myCharz().isWaitMonkey
+          || this.isSuperPower
+-         || Char.myCharz().isFreez && !HideObjects.hideTdhs;
++         || Char.myCharz().isFreez;
+    }
+ 
+    public static void paintCtTop(mGraphics g, int y) {
+@@ -5308,6 +5217,20 @@ public final class GameScr extends mScreen implements IChatable {
        super.keyPress(keyCode);
     }
  
@@ -9985,7 +10104,7 @@ index c838b95..d33769e 100644
     public void doSelectSkill(Skill skill, boolean isShortcut) {
        if (!Char.myCharz().isCreateDark && !this.isCharging() && Char.myCharz().taskMaint.taskId > 1) {
           Char.myCharz().myskill = skill;
-@@ -5526,14 +5448,15 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5526,14 +5449,15 @@ public final class GameScr extends mScreen implements IChatable {
           int i;
           int j;
           int k;
