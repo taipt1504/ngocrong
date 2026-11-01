@@ -234,6 +234,10 @@ public class MIDletClassLoader extends URLClassLoader {
          return true;
       } else if (className.startsWith("sun.reflect.")) {
          return true;
+      } else if (className.startsWith("jdk.internal.")) {
+         // Java 9-17 reflection: after 15 calls Method.invoke defines an accessor whose superclass
+         // jdk.internal.reflect.MethodAccessorImpl must be the JDK's, or the manager's calls into a slot fail (IllegalAccessError)
+         return true;
       } else if (className.startsWith("javax.microedition.")) {
          return true;
       } else if (className.startsWith("javax.")) {
