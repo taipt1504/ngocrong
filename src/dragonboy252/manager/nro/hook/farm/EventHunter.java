@@ -149,7 +149,6 @@ public final class EventHunter {
       }
 
       GameScr.isAutoPlay = false; // one decision maker: the stock TDLT loop re-picks skills and mobs
-      nro.mod.auto.AutoPick.isAutoPick = false;
       long now = System.currentTimeMillis();
       settleLoot(now);
       if (TaiptMod.isMeDead()) {

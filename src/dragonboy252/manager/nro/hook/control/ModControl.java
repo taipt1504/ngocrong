@@ -95,7 +95,7 @@ public final class ModControl {
     * Puts the mod features the manager no longer offers (removed in docs/control-manager/enhance-plan.md) in their
     * neutral state once, over whatever the mod read from RMS at start: tàn sát radius, avoid boss, one-account boss
     * zone scan, follow a char, pet call attack and position lock, anti-PK flag, the mod's own TTNL and Namek heal. Strategy that is now the mod's own:
-    * Kaioken jumps in place, pick walks (or teleports, its own choice), TTNL and Namek heal when their cooldown ends,
+    * Kaioken jumps in place, pick walks, TTNL and Namek heal when their cooldown ends,
     * bosses attacked by name.
     */
    private static void neutral() {

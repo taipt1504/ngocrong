@@ -48,7 +48,6 @@ public class TaiptMod {
    public static String backgroundImagePath = "";
    public static byte quickCapsuleMode = 1;
    public static byte backgroundMode = 1;
-   public static byte autoPickMoveType;
    public static TaiptMod instance;
    public static int tanSatCenterY;
    public static byte autoChatType;
