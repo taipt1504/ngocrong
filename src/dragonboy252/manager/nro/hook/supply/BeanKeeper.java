@@ -23,8 +23,9 @@ import nro.ui.Menu;
  * Beans for the Control Manager (features/pet-beans-tdlt.md 5 and 7). Game thread only.
  * - Eat: one keeper for master and pet (one bean heals both). Eats through the stock doUseHP (its own 10 s
  *   cooldown) when the master's HP or KI, or the in-map pet's HP, falls under a percentage; keeps a reserve and an
- *   hourly cap. Within game mechanics at the stock 20 % while TDLT is on. When out of beans under TDLT, asks with
- *   requestPean every 12 s like the stock auto-play.
+ *   hourly cap. Within game mechanics at the stock 20 % while TDLT is on. When out of beans under TDLT while the
+ *   stock auto-play is off (Tàn sát, a trip), asks with requestPean every 12 s as the stock auto-play would; while it
+ *   is on, the stock loop asks itself and this keeper never does (FEATURES.md X21, E22).
  * - Harvest (thudau): only in the home map, walks to the tree, opens it like a tap (magicTree(1)) and picks the
  *   option whose label is "Thu hoạch"; never an option mentioning ngọc / nâng cấp / kết hạt (the mod picks index 0
  *   blindly, which is "Nâng cấp nhanh N ngọc" while the tree upgrades).
@@ -124,7 +125,7 @@ public final class BeanKeeper {
 
       if (bag <= reserve) {
          state = "need:hết đậu (còn " + bag + ", giữ " + reserve + ")";
-         if (bag == 0 && GameScr.canAutoPlay && now - lastPeanRequest >= REQUEST_PEAN_MS) {
+         if (bag == 0 && mayRequestPean(GameScr.canAutoPlay, GameScr.isAutoPlay) && now - lastPeanRequest >= REQUEST_PEAN_MS) {
             Service.gI().requestPean(); // what the stock TDLT loop does with an empty bag
             lastPeanRequest = now;
          }
@@ -140,6 +141,11 @@ public final class BeanKeeper {
       GameScr.gI().doUseHP(); // stock path, 10 s cooldown inside
       lastEatSent = now;
       state = "";
+   }
+
+   /** requestPean only under TDLT, and never beside the stock auto-play, whose loop then asks on its own. */
+   static boolean mayRequestPean(boolean canAutoPlay, boolean isAutoPlay) {
+      return canAutoPlay && !isAutoPlay;
    }
 
    private static void harvestStep(Char me, long now) {

@@ -74,7 +74,7 @@ public final class PetKeeper {
    private static Mob hitMob;
    private static boolean hitCast;
    private static long hitAt;
-   private static int modeTries;
+   static int modeTries;
    private static long modeSentAt;
    private static long lastFusionUse;
    private static int answers;
@@ -425,6 +425,10 @@ public final class PetKeeper {
 
    public static String set(String key, String value) {
       boolean on = Values.on(value);
+      if (key.equals("petmode") || key.equals("petgoal") || key.equals("petgoalmode")) {
+         modeTries = 0; // applied again: three more tries (FEATURES.md X23)
+      }
+
       if (key.equals("petmode")) {
          mode = Values.clamp(value, -1, 3);
       } else if (key.startsWith("petcallskill")) {

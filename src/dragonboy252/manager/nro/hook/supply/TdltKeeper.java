@@ -24,7 +24,7 @@ public final class TdltKeeper {
    private static boolean use;
 
    private static long usedAt = -1L;
-   private static int useMisses;
+   static int useMisses;
    private static String state = "";
 
    private TdltKeeper() {
@@ -90,6 +90,8 @@ public final class TdltKeeper {
 
    public static String set(String key, String value) {
       use = Values.on(value);
+      usedAt = -1L; // applied again or switched on: three more tries (FEATURES.md X23)
+      useMisses = 0;
       return "ok";
    }
 
