@@ -12,3 +12,10 @@ docs/account.md
 decompiled/
 .idea/
 .vscode/
+docs/account*.md
+docs/prompts/
+.serena/
+.mcp.json
+.claude/skills/ui-ux-pro-max/
+.claude/skills/frontend-design/
+.understand-anything/

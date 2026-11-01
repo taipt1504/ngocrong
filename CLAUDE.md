@@ -23,8 +23,8 @@ và đẩy nhanh tiến trình chơi của người chơi.
 
 ## Làm việc
 
-- Graph codebase (understand-anything): `.understand-anything/knowledge-graph.json` (934 nút, 2 634 cạnh, 12 tầng, tour
-  13 bước; 404 file của client game, hook, manager, `tools/`, `docs/`, bỏ emulator và `decompiled/`). Xem bằng
+- Graph codebase (understand-anything): `.understand-anything/knowledge-graph.json` (1 180 nút, 3 070 cạnh, 12 tầng, tour
+  15 bước; 405 file của client game, hook, manager, `tools/`, `docs/`, bỏ emulator và `decompiled/`). Xem bằng
   `/understand-dashboard`; cập nhật bằng `/understand` (chỉ phân tích lại file đổi). Bộ công cụ mod:
   `docs/modding/toolkit.md`.
 
