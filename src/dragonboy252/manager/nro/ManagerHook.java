@@ -243,6 +243,18 @@ public final class ManagerHook {
          }
 
          try {
+            ModControl.tick(); // its own block: a throw in the item keepers must not stop chat, akb or the run speed
+         } catch (Throwable t) {
+            error = "mod: " + t;
+         }
+
+         try {
+            nro.mod.auto.AutoUpPotential.tick(System.currentTimeMillis(), nro.net.Controller.cmdCount[nro.net.Cmd.ME_LOAD_POINT & 0xFF]);
+         } catch (Throwable t) {
+            error = "uppoint: " + t;
+         }
+
+         try {
             PetKeeper.tick();
             TargetKeeper.tick();
             nro.hook.combat.SkillKeeper.tick();
@@ -251,7 +263,6 @@ public final class ManagerHook {
             TdltKeeper.tick();
             DropQueue.tick();
             StashTrip.tick();
-            ModControl.tick();
          } catch (Throwable t) {
             error = "items: " + t;
          }

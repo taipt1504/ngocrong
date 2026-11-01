@@ -4,6 +4,7 @@ import java.util.Hashtable;
 import java.util.Random;
 import java.util.Vector;
 
+import nro.hook.core.Pace;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoUseBuffItems;
@@ -26,6 +27,9 @@ public final class BuffScheduler {
    /** Tương lai maps, where the Máy dò (379) makes mobs drop Viên Capsule kì bí (private-server source, features/items.md). */
    private static final int[] FUTURE_MAPS = {92, 93, 94, 96, 97, 98, 99, 100};
    private static final int CAPSULE = 380;
+   /** One Viên Capsule kì bí at most this often: the pace of the mod's AutoThread, now on the game thread. */
+   static final long CAPSULE_MS = 300L;
+   private static final Pace capsulePace = new Pace(CAPSULE_MS);
    private static final int DETECTOR = 379;
 
    public static final String[] KEYS = {"itemuse"};
@@ -50,7 +54,6 @@ public final class BuffScheduler {
    /** Called every game tick while in game. */
    public static void tick() {
       long now = System.currentTimeMillis();
-      TaiptMod.autoOpenMysteryCapsule = openCapsules && Item.findBagItemByTemplateId((short)CAPSULE) != null;
       for (int i = 0; i < timers.size(); i++) {
          BuffTimer t = (BuffTimer)timers.elementAt(i);
          ItemTemplate tpl = ItemTemplates.get((short)t.itemId);
@@ -62,6 +65,18 @@ public final class BuffScheduler {
             lastUseAt = now;
          }
       }
+
+      if (openCapsules && !TaiptMod.isMeDead()) {
+         int bag = Item.findBagIndexByTemplateId((short)CAPSULE);
+         if (bag != -1 && capsuleDue(now)) {
+            AutoUseBuffItems.useItemAtIndex(bag);
+         }
+      }
+   }
+
+   /** Whether to open the next Viên Capsule kì bí (one is in the bag): chosen, and CAPSULE_MS since the last one. */
+   static boolean capsuleDue(long now) {
+      return openCapsules && capsulePace.due(now);
    }
 
    private static String blocked(int itemId) {

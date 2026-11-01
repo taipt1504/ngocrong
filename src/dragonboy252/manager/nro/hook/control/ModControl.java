@@ -2,6 +2,7 @@ package nro.hook.control;
 
 import nro.hook.combat.SkillKeeper;
 import nro.hook.combat.TargetKeeper;
+import nro.hook.core.Pace;
 import nro.hook.core.Values;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
@@ -9,6 +10,10 @@ import nro.hook.item.DropQueue;
 import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
+import nro.mod.TaiptMod;
+import nro.mod.auto.AutoAttack;
+import nro.mod.auto.AutoChat;
+import nro.model.Char;
 
 /**
  * Reads and sets features for the Control Manager by key (catalog: docs/control-manager/MODS.md section 5): routes
@@ -64,11 +69,25 @@ public final class ModControl {
    /** Set once neutral() has run: nothing in game turns those features back on (no menu, no chat command). */
    private static boolean neutralDone;
 
+   /**
+    * The mod's own work that ran on its AutoThread every 100 ms (removed: packets leave from the game thread only,
+    * FEATURES.md X12), kept at that pace of real time: the run speed (speed), auto chat (atc*), bosses to attack (akb).
+    */
+   static final long MOD_MS = 100L;
+   private static final Pace modPace = new Pace(MOD_MS);
+
    /** Per-frame work of the mod settings (game thread, in game). */
    public static void tick() {
       if (!neutralDone) {
          neutral();
          neutralDone = true;
+      }
+
+      long now = System.currentTimeMillis();
+      if (modPace.due(now) && !TaiptMod.isMeDead()) {
+         Char.myCharz().cspeed = TaiptMod.charSpeed;
+         AutoChat.update(now);
+         AutoAttack.updateAttackBoss();
       }
    }
 

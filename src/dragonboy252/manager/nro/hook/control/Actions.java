@@ -47,9 +47,7 @@ public final class Actions {
          if (stat < 0) {
             AutoUpPotential.isRunning = false;
          } else if (!AutoUpPotential.isRunning) {
-            AutoUpPotential.statType = stat;
-            AutoUpPotential.isRunning = true;
-            new AutoUpPotential().start();
+            AutoUpPotential.start(stat); // adds from ManagerHook.tick, each after the server's new points
          }
       } else {
          return false;

@@ -51,7 +51,6 @@ public class TaiptMod {
    public static byte autoPickMoveType;
    public static TaiptMod instance;
    public static int tanSatCenterY;
-   public static boolean autoOpenMysteryCapsule;
    public static byte autoChatType;
    public static byte bossZoneOrder;
    public static byte xmapMoveType;
@@ -60,7 +59,6 @@ public class TaiptMod {
    public static byte attackBossMode;
    public static int autoChatDelay = 6000;
    public static String ignoreItemIds = "342;343;344;345";
-   public static long lastOpenCapsuleTime;
    public static String bossNames = "";
    public static byte ttnlMode;
    public static int bossHpLimit = 1;
@@ -94,7 +92,6 @@ public class TaiptMod {
       if (instance == null) {
          instance = new TaiptMod();
          loadSettings();
-         new AutoThread().start();
       }
 
       return instance;

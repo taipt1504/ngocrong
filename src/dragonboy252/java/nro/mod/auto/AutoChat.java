@@ -12,19 +12,20 @@ public class AutoChat {
    public static int chatDelay;
    public static boolean isEnabled;
 
-   public static void startDelay(int ms) {
+   public static void startDelay(long now, int ms) {
       isWaiting = true;
-      lastChatTime = System.currentTimeMillis();
+      lastChatTime = now;
       chatDelay = ms;
    }
 
-   public static void update() {
+   /** Game thread (ModControl.tick, every 100 ms as AutoThread did); now is the wall clock. */
+   public static void update(long now) {
       try {
-         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
-         if (!isEnabled || isDelayRunning()) {
+         if (!isDue(now)) {
             return;
          }
 
+         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
          if (TaiptMod.autoChatType == 0) {
             Service.gI().chat(astring[chatIndex]);
          }
@@ -38,13 +39,18 @@ public class AutoChat {
             chatIndex = 0;
          }
 
-         startDelay(TaiptMod.autoChatDelay);
+         startDelay(now, TaiptMod.autoChatDelay);
       } catch (Exception exception) {
       }
    }
 
-   public static boolean isDelayRunning() {
-      boolean flag = isWaiting && System.currentTimeMillis() - lastChatTime >= chatDelay;
+   /** Whether the next line is due: on, and the delay since the last line has passed. */
+   public static boolean isDue(long now) {
+      return isEnabled && !isDelayRunning(now);
+   }
+
+   public static boolean isDelayRunning(long now) {
+      boolean flag = isWaiting && now - lastChatTime >= chatDelay;
       if (flag) {
          isWaiting = false;
       }
