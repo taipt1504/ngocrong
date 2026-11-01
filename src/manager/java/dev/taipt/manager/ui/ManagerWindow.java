@@ -85,6 +85,8 @@ public final class ManagerWindow extends JFrame {
     private ModGroupsPanel groupsPanel;
     private FleetPanel fleet;
     private DetailDrawer drawer;
+    private SettingsPanel settingsPage;
+    private dev.taipt.manager.ui.shell.Toasts toasts;
     /** Last Tổng quan rows by account id, for the drawer. */
     private final Map<String, FleetRow> fleetRows = new java.util.HashMap<>();
     private Settings settings = Settings.DEFAULT;
@@ -189,16 +191,7 @@ public final class ManagerWindow extends JFrame {
         shell.addPage(NavState.GROUPS, groupsPanel);
         shell.addPage(NavState.EVENTS, eventsPage);
         drawer.addTab("Nhật ký", Icons.LOG, accountEvents);
-        JPanel settingsPage = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S3, Theme.S3));
-        JButton openSettings = new JButton("Mở cài đặt…", Icons.icon(Icons.SETTINGS, 16));
-        openSettings.addActionListener(e -> editSettings());
-        JButton exportButton = new JButton("Xuất cấu hình…", Icons.icon(Icons.EXPORT, 16));
-        exportButton.addActionListener(e -> exportConfig());
-        JButton importButton = new JButton("Nhập cấu hình…", Icons.icon(Icons.IMPORT, 16));
-        importButton.addActionListener(e -> importConfig());
-        settingsPage.add(openSettings);
-        settingsPage.add(exportButton);
-        settingsPage.add(importButton);
+        settingsPage = new SettingsPanel(new SettingsHost());
         shell.addPage(NavState.SETTINGS, settingsPage);
         nav.addListener(() -> Theme.remember("page", nav.page()));
 
@@ -208,6 +201,7 @@ public final class ManagerWindow extends JFrame {
         shell.top.keys.addActionListener(e -> keyHelp.display());
         shell.status.queueStop.addActionListener(e -> loginAll.stop());
         Shortcuts.bind(getRootPane(), commands);
+        toasts = new dev.taipt.manager.ui.shell.Toasts(getRootPane());
         getContentPane().add(shell, BorderLayout.CENTER);
         setSize(1320, 800);
         setMinimumSize(new Dimension(960, 600));
@@ -293,7 +287,32 @@ public final class ManagerWindow extends JFrame {
             () -> groupsPanel.saveFromCommand(false), () -> NavState.GROUPS.equals(nav.page())));
         commands.add(new Command("groups.apply", "Lưu và áp dụng nhóm mod", cmd, "", Shortcuts.menu(KeyEvent.VK_ENTER),
             () -> groupsPanel.saveFromCommand(true), () -> NavState.GROUPS.equals(nav.page())));
+        for (String sec : SettingsPanel.SECTIONS) {
+            commands.add(new Command("settings." + sec, "Cài đặt: " + sec, "Cài đặt", settingsWords(sec), null, () -> {
+                nav.select(NavState.SETTINGS);
+                settingsPage.showSection(sec);
+            }, null));
+        }
+        commands.add(new Command("settings.jvm", "Heap và JVM", "Cài đặt", "bo nho slot xmx hieu nang", null, () -> {
+            nav.select(NavState.SETTINGS);
+            settingsPage.showSection("Hiệu năng");
+        }, null));
+        commands.add(new Command("settings.icons", "Nhập thư mục icon…", "Cài đặt", "kho icon du lieu", null, () -> {
+            nav.select(NavState.SETTINGS);
+            settingsPage.showSection("Dữ liệu");
+        }, null));
         commands.addProvider(this::dynamicCommands);
+    }
+
+    private static String settingsWords(String section) {
+        switch (section) {
+            case "Chung": return "file game jar so slot";
+            case "Đăng nhập": return "gian cach ip loi";
+            case "Server đông": return "goi lai key dial";
+            case "Hiển thị": return "sang toi theme cot";
+            case "Dữ liệu": return "thu muc icon sao luu xuat nhap";
+            default: return "heap jvm bo nho";
+        }
     }
 
     /** Accounts, groups and feature cards as they are now: asked on each palette search. */
@@ -833,14 +852,41 @@ public final class ManagerWindow extends JFrame {
         loginAll.start(todo, next.loginGapSec * 1000L, next.stopOnError);
     }
 
-    private void editSettings() {
-        Settings s = new SettingsDialog(this, settings, slots.effectiveGameJar(), storeDir, gameSlots()).showDialog();
-        if (s != null && saveSettings(s)) {
-            slots.setGameJar(s.gameJar);
-            slots.setDialing(s.dialMs, s.keyWaitMs, s.maxDialing);
-            slots.setMaxSlots(s.maxSlots);
-            ManagerLog.info("Lưu cài đặt.");
+    /** Cài đặt saved: the controller takes the new values at once. */
+    private boolean applySettings(Settings s) {
+        if (!saveSettings(s)) return false;
+        slots.setGameJar(s.gameJar);
+        slots.setDialing(s.dialMs, s.keyWaitMs, s.maxDialing);
+        slots.setMaxSlots(s.maxSlots);
+        ManagerLog.info("Lưu cài đặt.");
+        refresh();
+        return true;
+    }
+
+    private final class SettingsHost implements SettingsPanel.Host {
+        public Settings settings() { return settings; }
+
+        public boolean save(Settings next) { return applySettings(next); }
+
+        public String effectiveGameJar() { return slots.effectiveGameJar(); }
+
+        public Path storeDir() { return storeDir; }
+
+        public int gameSlots() { return ManagerWindow.this.gameSlots(); }
+
+        public void exportConfig() { ManagerWindow.this.exportConfig(); }
+
+        public void importConfig() { ManagerWindow.this.importConfig(); }
+
+        public void setDark(boolean dark) {
+            if (Theme.dark() != dark) toggleTheme();
         }
+
+        public boolean usernameShown() { return "1".equals(Theme.recall("col.username", "0")); }
+
+        public void showUsername(boolean on) { ManagerWindow.this.showUsername(on); }
+
+        public void saved(String message) { toasts.show(message); }
     }
 
     /** Slots with a game loaded, for the heap-per-slot figure of the JVM guide. */
@@ -887,6 +933,7 @@ public final class ManagerWindow extends JFrame {
             }
             java.nio.file.Files.write(f, json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             ManagerLog.info("Xuất cấu hình ra " + f + (withPasswords.isSelected() ? " (có mật khẩu)." : " (không mật khẩu)."));
+            toasts.show("Đã xuất cấu hình: " + f.getFileName());
         } catch (IOException | RuntimeException e) {
             error("Không xuất được cấu hình: " + e);
         }
@@ -933,6 +980,7 @@ public final class ManagerWindow extends JFrame {
             accounts = new ArrayList<>(store.loadAccounts());
             profiles = new ArrayList<>(store.loadProfiles());
             settings = store.loadSettings();
+            if (settingsPage != null) settingsPage.load();
             slots.setGameJar(settings.gameJar);
             slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
             slots.setMaxSlots(settings.maxSlots);
@@ -1651,7 +1699,7 @@ public final class ManagerWindow extends JFrame {
         perfOnly();
         long t0 = dev.taipt.manager.perf.Perf.start();
         importBusy = true;
-        SettingsDialog.importIcons(this, from, n -> importBusy = false);
+        SettingsPanel.importIcons(this, from, n -> importBusy = false);
         dev.taipt.manager.perf.Perf.end("icons.import", t0); // Swing thread time only: the copy runs on a worker
     }
 

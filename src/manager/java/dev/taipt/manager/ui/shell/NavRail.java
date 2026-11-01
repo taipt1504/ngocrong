@@ -74,7 +74,7 @@ public final class NavRail extends JPanel {
             setVerticalTextPosition(SwingConstants.BOTTOM);
             setHorizontalTextPosition(SwingConstants.CENTER);
             setIconTextGap(3);
-            setFocusPainted(true);
+            setFocusable(false); // ⌘/Ctrl+1…5 reach every section; a focused rail item read as a second selection
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFont(getFont().deriveFont(Font.PLAIN, 11.5f));
