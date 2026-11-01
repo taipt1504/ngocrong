@@ -71,7 +71,7 @@ public final class ModControl {
 
    /**
     * The mod's own work that ran on its AutoThread every 100 ms (removed: packets leave from the game thread only,
-    * FEATURES.md X12), kept at that pace of real time: the run speed (speed), auto chat (atc*), bosses to attack (akb).
+    * FEATURES.md X12), kept at that pace of real time: the run speed check (speed), auto chat (atc*), bosses to attack (akb).
     */
    static final long MOD_MS = 100L;
    private static final Pace modPace = new Pace(MOD_MS);
@@ -84,11 +84,51 @@ public final class ModControl {
       }
 
       long now = System.currentTimeMillis();
-      if (modPace.due(now) && !TaiptMod.isMeDead()) {
-         Char.myCharz().cspeed = TaiptMod.charSpeed;
-         AutoChat.update(now);
-         AutoAttack.updateAttackBoss();
+      if (modPace.due(now)) {
+         int speed = speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed);
+         if (speed >= 0) {
+            Char.myCharz().cspeed = speed;
+         }
+
+         if (!TaiptMod.isMeDead()) {
+            AutoChat.update(now);
+            AutoAttack.updateAttackBoss();
+         }
       }
+   }
+
+   /** The last speed choice seen, the last cspeed this hook wrote (-1 none) and the last value the server set. */
+   private static int speedChosen;
+   private static int speedWritten = -1;
+   private static int serverSpeed = -1;
+
+   /**
+    * Tốc chạy (speed, FEATURES.md X4, E12): 0 leaves the server's speed (ME_LOAD_POINT) alone; 1..8 is written once,
+    * and again only after the server set another value, never every frame. A cspeed other than what this hook last
+    * wrote came from the server (it can land after the message count moves, so the value itself is compared). Going
+    * back to 0 writes the server's last value back once.
+    * @return the cspeed to write now, or -1 for none
+    */
+   static int speedToWrite(int chosen, int cspeed) {
+      if (cspeed != speedWritten) {
+         serverSpeed = cspeed;
+      }
+
+      int out = -1;
+      if (chosen >= 1) {
+         if (cspeed != chosen) {
+            out = chosen;
+         }
+      } else if (speedChosen >= 1 && cspeed == speedWritten && serverSpeed >= 1) {
+         out = serverSpeed;
+      }
+
+      speedChosen = chosen;
+      if (out >= 0) {
+         speedWritten = out;
+      }
+
+      return out;
    }
 
    /**

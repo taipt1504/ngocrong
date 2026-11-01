@@ -39,7 +39,7 @@ public class TickPathTest {
       m.put("akb", new String[] {CONTROL, "AutoAttack.updateAttackBoss()"});
       m.put("anhat", new String[] {MOD, "AutoPick.update()"});
       m.put("gb", new String[] {MOD, "GoBack.update()"});
-      m.put("speed", new String[] {CONTROL, "Char.myCharz().cspeed = TaiptMod.charSpeed"});
+      m.put("speed", new String[] {CONTROL, "speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed)"});
       m.put("tg", new String[] {"java/nro/TCanvas.java", "TaiptMod.gameSpeedDelay"});
       m.put("xdh", new String[] {CANVAS, "ReduceGraphics.enabled"});
       m.put("anquai", new String[] {SCR, "HideObjects.hideMob"});

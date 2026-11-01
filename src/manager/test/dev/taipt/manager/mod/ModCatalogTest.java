@@ -89,7 +89,10 @@ public class ModCatalogTest {
     public void checksAndMechanics() {
         ModCatalog.Feature speed = ModCatalog.get("speed");
         assertNull(speed.check("4"));
-        assertNotNull(speed.check("0"));
+        assertNull(speed.check("0")); // the server's speed
+        assertNotNull(speed.check("9"));
+        assertEquals("0", speed.def);
+        assertFalse(speed.outsideMechanics("0"));
         assertFalse(speed.outsideMechanics("4"));
         assertTrue(speed.outsideMechanics("8"));
         assertTrue(ModCatalog.get("tg").outsideMechanics("80"));
@@ -174,6 +177,28 @@ public class ModCatalogTest {
         out = ManagerStore.migrate(v);
         assertEquals("379:300,381:10,385:5,380:0", out.get("itemuse"));
         assertFalse(out.containsKey("acn") || out.containsKey("acn.buf") || out.containsKey("abh") || out.containsKey("cskb"));
+    }
+
+    /**
+     * Groups saved before "0 = tốc server" (FEATURES.md 2.16): a stored 1..8 was the player's choice and stays one;
+     * a group without the key leaves the game on the server's speed (the key is not sent).
+     */
+    @Test
+    public void storedSpeedStaysTheChoiceAndAMissingOneStaysUnmanaged() throws Exception {
+        Path dir = tmp.getRoot().toPath().resolve("s");
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Files.write(dir.resolve("profiles.properties"), ("count=2\n"
+            + "profile.0.id=g1\nprofile.0.name=Farm\nprofile.0.value.speed=4\nprofile.0.value.dbq=1\n"
+            + "profile.1.id=g2\nprofile.1.name=Treo\nprofile.1.value.dbq=1\n").getBytes("UTF-8"));
+        ManagerStore s = new ManagerStore(dir);
+        List<ModProfile> in = s.loadProfiles();
+        assertEquals("4", in.get(0).values.get("speed"));
+        assertFalse(in.get(1).values.containsKey("speed"));
+        s.saveProfiles(in);
+        List<ModProfile> out = new ManagerStore(dir).loadProfiles();
+        assertEquals(in, out);
+        assertEquals(Arrays.asList("speed", "4", "dbq", "1"), ModCatalog.applyArgs(out.get(0).values));
+        assertEquals(Arrays.asList("dbq", "1"), ModCatalog.applyArgs(out.get(1).values));
     }
 
     @Test

@@ -108,8 +108,8 @@ public final class ModCatalog {
     static {
         List<Feature> l = new ArrayList<>();
         // parameters first
-        l.add(num("speed", "Auto map", "Tốc chạy", 1, 8, "4", "trong cơ chế khi ≤ tốc server gửi (thường 4)",
-            "Server đo thời gian di chuyển (CHECK_MOVE)"));
+        l.add(num("speed", "Auto map", "Tốc chạy (0 = tốc server)", 0, 8, "0", "trong cơ chế khi 0 hoặc ≤ tốc server gửi (thường 4)",
+            "0 = dùng tốc server gửi. 1–8: ghi đè một lần mỗi khi server đặt lại tốc; server đo thời gian di chuyển (CHECK_MOVE)"));
         l.add(num("tg", "Cấu hình đồ hoạ", "Tốc game (0–100, cao = nhanh)", 0, 100, "60", "trong cơ chế khi ≤ 60",
             "Mỗi khung hình dài 100 − giá trị (ms); game gốc là 60. Thấp hơn làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
         Feature petmode = new Feature("petmode", "Auto up đệ", "Trạng thái đệ", Type.ENUM, -1, 3, "1", Tier.SAFE, false,

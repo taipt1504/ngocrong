@@ -30,7 +30,11 @@ import nro.util.Rms;
 public class TaiptMod {
    public static int tanSatRange = -1;
    public static int backgroundColor = -1;
-   public static int charSpeed = 8;
+   /**
+    * Tốc chạy (key speed): 0 uses the speed the server sends (ME_LOAD_POINT), 1..8 is the player's override, written
+    * once whenever the server sets another value (ModControl.speedToWrite). Set by the Control Manager only.
+    */
+   public static int charSpeed;
    public static long gameSpeedDelay = 40L;
    /**
     * Đóng băng quái (key dbq): mobs stand on their spawn point on this client. Mob movement is client side only (no
@@ -87,10 +91,6 @@ public class TaiptMod {
 
          if (Rms.loadRMSString("DistanceAutoPick") != null) {
             autoPickDistance = Integer.parseInt(Rms.loadRMSString("DistanceAutoPick"));
-         }
-
-         if (Rms.loadRMSString("SpeedChar") != null) {
-            charSpeed = Integer.parseInt(Rms.loadRMSString("SpeedChar"));
          }
 
          if (Rms.loadRMSString("SpeedGame") != null) {

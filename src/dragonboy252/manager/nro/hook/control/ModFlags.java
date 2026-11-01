@@ -83,13 +83,7 @@ final class ModFlags {
             GoBack.savedY = -1;
          }
       } else if (key.equals("speed")) {
-         int n = Integer.parseInt(value);
-         if (n < 1) {
-            return "err:tốc chạy phải ≥ 1";
-         }
-
-         TaiptMod.charSpeed = n;
-         Rms.saveRMSString("SpeedChar", String.valueOf(n));
+         TaiptMod.charSpeed = Values.clamp(value, 0, 8); // 0 = the server's speed; not kept in RMS (the manager re-applies)
       } else if (key.equals("tg")) {
          long v = Long.parseLong(value);
          if (v < 0L || v > 100L) {
