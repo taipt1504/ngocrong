@@ -143,10 +143,10 @@ public class XMap {
          int l = TileMap.mapID;
          int j1 = aint[1];
          if (l == 45 && j1 == 46 || l == 46 && j1 == 47) {
-            // down to the bottom of the air map, where the stock map change starts (Char.isInWaypoint): the stock
-            // walk there, not a teleport
+            // down into the bottom band of the air map (cy >= pxh - 48), where the stock map change starts
+            // (Char.isInWaypoint): the stock walk there, not a teleport
             if (Char.myCharz().currentMovePoint == null) {
-               Char.myCharz().currentMovePoint = new MovePoint(35, 500);
+               Char.myCharz().currentMovePoint = new MovePoint(35, TileMap.pxh - 24);
             }
          } else {
             if (l == aint[0] && !Char.ischangingMap && !Controller.isStopReadMessage) {
