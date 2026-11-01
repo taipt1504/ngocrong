@@ -8,3 +8,7 @@ docs/account*.md
 
 # IDE build output
 src/*/bin/
+
+# local sources and prompts
+docs/source/
+docs/prompts/
