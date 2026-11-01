@@ -59,7 +59,7 @@ public class TickPathTest {
       m.put("atcmode", new String[] {CHAT, "TaiptMod.autoChatType"});
       m.put("atctext", new String[] {CHAT, "TaiptMod.autoChatContent"});
       m.put("atcdelay", new String[] {CHAT, "TaiptMod.autoChatDelay"});
-      m.put("annguoi", new String[] {MOD, "HideObjects.hideChar"});
+      m.put("annguoi", new String[] {SCR, "HideObjects.hidden(c2)"});
       m.put("tdhs", new String[] {SCR, "HideObjects.hideTdhs"});
       m.put("bg", new String[] {CANVAS, "TaiptMod.backgroundMode"});
       m.put("bgpath", new String[] {"java/nro/mod/auto/CustomBackground.java", "TaiptMod.backgroundImagePath"});

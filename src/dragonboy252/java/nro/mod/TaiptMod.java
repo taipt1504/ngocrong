@@ -13,7 +13,6 @@ import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
 import nro.mod.auto.BossZoneScanner;
 import nro.mod.auto.GoBack;
-import nro.mod.auto.HideObjects;
 import nro.mod.auto.KeepTarget;
 import nro.mod.auto.LockPlayer;
 import nro.mod.auto.PetHelper;
@@ -130,10 +129,6 @@ public class TaiptMod {
       }
 
       nro.ManagerHook.periodicRequests();
-
-      if (HideObjects.hideChar && GameCanvas.gameTick % 5 == 0) {
-         HideObjects.clearOtherChars();
-      }
 
       if (autoRevive && isMeDead() && Char.myCharz().checkLuong() >= 1 && GameCanvas.gameTick % 20 == 0) {
          Service.gI().wakeUpFromDead();

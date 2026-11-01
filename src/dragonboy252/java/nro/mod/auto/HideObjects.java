@@ -11,6 +11,7 @@ public class HideObjects {
    public static boolean hideAura = TaiptMod.loadRmsBool("SuperEff");
    public static boolean hideBombQckk = TaiptMod.loadRmsBool("BombQCKK");
    public static boolean hideFusion = TaiptMod.loadRmsBool("Fusion");
+   /** Ẩn hiệu ứng Thái dương hạ san (tdhs): only its white flash in GameScr.paint; being frozen still blocks skills. */
    public static boolean hideTdhs;
 
    public static void clearItemMap() {
@@ -25,12 +26,12 @@ public class HideObjects {
       }
    }
 
-   public static void clearOtherChars() {
-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
-         Char c0 = (Char)GameScr.vCharInMap.elementAt(i);
-         if (c0.cTypePk != 5 && c0.charID != Char.myCharz().charID) {
-            GameScr.vCharInMap.removeElementAt(i);
-         }
-      }
+   /**
+    * Ẩn người chơi khác (annguoi) only skips drawing the char: it stays in GameScr.vCharInMap, where the overlay
+    * (view2), name search and boss detection read it (FEATURES.md X5). Kept as the mod had it: not oneself, not a
+    * cTypePk 5 char.
+    */
+   public static boolean hidden(Char c) {
+      return hideChar && c.cTypePk != 5 && c.charID != Char.myCharz().charID;
    }
 }

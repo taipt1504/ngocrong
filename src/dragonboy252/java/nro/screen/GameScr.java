@@ -691,7 +691,7 @@ public final class GameScr extends mScreen implements IChatable {
 
          for (int l1 = 0; l1 < vCharInMap.size(); l1++) {
             Char c0;
-            if ((c0 = (Char)vCharInMap.elementAt(l1)).isMabuHold && TileMap.mapID == 128) {
+            if ((c0 = (Char)vCharInMap.elementAt(l1)).isMabuHold && TileMap.mapID == 128 && !HideObjects.hidden(c0)) {
                c0.paintHead(g, c0.cx, c0.cy, 0);
             }
          }
@@ -741,7 +741,7 @@ public final class GameScr extends mScreen implements IChatable {
             } catch (Exception exception5) {
             }
 
-            if (c1 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop()) && c1.isShadown) {
+            if (c1 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop()) && c1.isShadown && !HideObjects.hidden(c1)) {
                c1.paintShadow(g);
             }
          }
@@ -765,7 +765,7 @@ public final class GameScr extends mScreen implements IChatable {
             } catch (Exception exception4) {
             }
 
-            if (c2 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop())) {
+            if (c2 != null && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop()) && !HideObjects.hidden(c2)) {
                c2.paint(g);
             }
          }
@@ -788,6 +788,7 @@ public final class GameScr extends mScreen implements IChatable {
 
             if (c3 != null
                && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop())
+               && !HideObjects.hidden(c3)
                && c3.skillPaint != null
                && c3.skillInfoPaint() != null
                && c3.indexSkill < c3.skillInfoPaint().length) {
@@ -867,7 +868,7 @@ public final class GameScr extends mScreen implements IChatable {
             } catch (Exception exception2) {
             }
 
-            if (c4 != null && c4.chatInfo != null) {
+            if (c4 != null && c4.chatInfo != null && !HideObjects.hidden(c4)) {
                c4.chatInfo.paint(g, c4.cx, c4.cy - c4.ch, c4.cdir);
             }
          }
@@ -5160,7 +5161,7 @@ public final class GameScr extends mScreen implements IChatable {
          || Char.myCharz().isStandAndCharge
          || Char.myCharz().isWaitMonkey
          || this.isSuperPower
-         || Char.myCharz().isFreez && !HideObjects.hideTdhs;
+         || Char.myCharz().isFreez;
    }
 
    public static void paintCtTop(mGraphics g, int y) {
