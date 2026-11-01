@@ -2423,7 +2423,7 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..6a511eb 100644
+index 739809e..d67c2cb 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
 @@ -4,19 +4,11 @@ import nro.GameCanvas;
@@ -2446,7 +2446,7 @@ index 739809e..6a511eb 100644
  import nro.mod.auto.AutoUseBuffItems;
  import nro.mod.auto.AvoidBoss;
  import nro.mod.auto.BossZoneScanner;
-@@ -26,23 +18,6 @@ import nro.mod.auto.KeepTarget;
+@@ -26,24 +18,6 @@ import nro.mod.auto.KeepTarget;
  import nro.mod.auto.LockPlayer;
  import nro.mod.auto.PetHelper;
  import nro.mod.auto.ReduceGraphics;
@@ -2467,10 +2467,11 @@ index 739809e..6a511eb 100644
 -import nro.mod.form.ProxySetupForm;
 -import nro.mod.form.RemoteControlSetupForm;
 -import nro.mod.form.XmapSetupForm;
- import nro.mod.xmap.AutoMove;
+-import nro.mod.xmap.AutoMove;
  import nro.mod.xmap.XMap;
  import nro.model.Char;
-@@ -54,634 +29,44 @@ import nro.util.NinjaUtil;
+ import nro.model.Item;
+@@ -54,799 +28,47 @@ import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
@@ -2514,8 +2515,8 @@ index 739809e..6a511eb 100644
 -   public static int masterBeanDelay;
 -   public static int namekReviveHpMpPercent;
 -   public static boolean unusedFlag;
+-   public static byte kaiokenMoveType;
 +   public static int namekReviveHpMpPercent = 50;
-    public static byte kaiokenMoveType;
     public static boolean autoRevive;
 -   public static String autoChatContent;
 -   public static String filterItemIds;
@@ -2540,7 +2541,7 @@ index 739809e..6a511eb 100644
 -   public static byte proxyType;
 -   public static int tdltTimes;
 -   public static int offHour;
-    public static byte xmapMoveType;
+-   public static byte xmapMoveType;
 -   public static String lagZoneList;
 -   public static byte sellItemTrigger;
     public static int tanSatCenterX;
@@ -3118,15 +3119,26 @@ index 739809e..6a511eb 100644
 -         }
 -      }
 -   }
-+   public static byte filterBossNoticeMode = 1;
-+   public static int ttnlHpMpPercent = 50;
- 
-    public static int findGroundY(int x) {
-       int i = 50;
-@@ -702,151 +87,10 @@ public class TaiptMod {
-       return -1;
-    }
- 
+-
+-   public static int findGroundY(int x) {
+-      int i = 50;
+-
+-      for (int j = 0; j < 30; j++) {
+-         i += 24;
+-         boolean flag = TileMap.tileTypeAt(x, i, 2);
+-         if (flag) {
+-            boolean flag1 = i % 24 != 0;
+-            if (flag1) {
+-               i -= i % 24;
+-            }
+-
+-            return i;
+-         }
+-      }
+-
+-      return -1;
+-   }
+-
 -   public boolean handleValueCommand(String text) {
 -      int i = 0;
 -      StringBuffer stringbuffer = new StringBuffer();
@@ -3265,7 +3277,9 @@ index 739809e..6a511eb 100644
 -         }
 -      }
 -   }
--
++   public static byte filterBossNoticeMode = 1;
++   public static int ttnlHpMpPercent = 50;
+ 
     public static TaiptMod getInstance() {
        if (instance == null) {
           instance = new TaiptMod();
@@ -3275,7 +3289,7 @@ index 739809e..6a511eb 100644
        }
  
        return instance;
-@@ -858,8 +102,6 @@ public class TaiptMod {
+@@ -858,8 +80,6 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3284,7 +3298,7 @@ index 739809e..6a511eb 100644
           String s1 = Rms.loadRMSString("RangeTanSat");
           if (s1 != null) {
              tanSatRange = Integer.parseInt(s1);
-@@ -877,27 +119,6 @@ public class TaiptMod {
+@@ -877,27 +97,6 @@ public class TaiptMod {
              gameSpeedDelay = Long.parseLong(Rms.loadRMSString("SpeedGame"));
           }
  
@@ -3312,35 +3326,54 @@ index 739809e..6a511eb 100644
        } catch (Exception exception) {
        }
     }
-@@ -916,13 +137,11 @@ public class TaiptMod {
+@@ -910,44 +109,13 @@ public class TaiptMod {
+       return Rms.loadRMSInt(key) == 1;
+    }
  
+-   public static void teleportToX(int x) {
+-      teleportTo(x, findGroundY(x));
+-   }
+-
     public void update() {
-       AutoMove.update();
+-      AutoMove.update();
 -      ModNotice.checkShowNotice();
        XMap.update();
 -      AutoJoinZone.update();
        KeepTarget.update();
        AutoUseBuffItems.update();
-       if (!AutoMove.isMoving
+-      if (!AutoMove.isMoving
 -         && (AutoTanSat.isEnabled || XMap.isRunning || AutoKaioken.autoKaioken)
-+         && (XMap.isRunning || AutoKaioken.autoKaioken)
-          && (Char.myCharz().statusMe == 2 || Char.myCharz().statusMe == 4 || Char.myCharz().statusMe == 10)) {
-          int i = Char.myCharz().cx + Char.myCharz().cdir * 24;
-          if (TileMap.tileTypeAtPixel(Char.myCharz().cx, Char.myCharz().cy - 24) == 0
-@@ -943,11 +162,7 @@ public class TaiptMod {
-          }
-       }
- 
+-         && (Char.myCharz().statusMe == 2 || Char.myCharz().statusMe == 4 || Char.myCharz().statusMe == 10)) {
+-         int i = Char.myCharz().cx + Char.myCharz().cdir * 24;
+-         if (TileMap.tileTypeAtPixel(Char.myCharz().cx, Char.myCharz().cy - 24) == 0
+-            && TileMap.tileTypeAtPixel(i, Char.myCharz().cy - 24) > 0
+-            && TileMap.tileTypeAtPixel(i, Char.myCharz().cy - 24) < 14) {
+-            int j = 0;
+-
+-            for (int k = 6; k < TileMap.tmh; k++) {
+-               if (TileMap.tileTypeAt(i / TileMap.size, k) != 0) {
+-                  j = k;
+-                  break;
+-               }
+-            }
+-
+-            Char.myCharz().cx = i;
+-            Char.myCharz().cy = j * TileMap.size;
+-            Service.gI().charMove();
+-         }
+-      }
+-
 -      if (!XMap.isRunning && !GoBack.isGoingBack && !AutoSellItems.isActive) {
 -         if (AutoTanSat.isEnabled && GameCanvas.gameTick % 20 == 0) {
 -            AutoTanSat.update();
 -         }
--
++      // no wall climb of ours (it teleported over walls with charMove): the stock walk to a move point jumps them
+ 
 +      if (!XMap.isRunning && !GoBack.isGoingBack) {
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
-@@ -961,59 +176,16 @@ public class TaiptMod {
+@@ -961,70 +129,15 @@ public class TaiptMod {
           GoBack.update();
        }
  
@@ -3397,9 +3430,20 @@ index 739809e..6a511eb 100644
 -               }
 -         }
 -      }
+-   }
+-
+-   public static void teleportTo(int x, int y) {
+-      Char.myCharz().cx = x;
+-      Char.myCharz().cy = y;
+-      Service.gI().charMove();
+-      Char.myCharz().cx = x;
+-      Char.myCharz().cy = y + 1;
+-      Service.gI().charMove();
+-      Char.myCharz().cx = x;
+-      Char.myCharz().cy = y;
+-      Service.gI().charMove();
     }
- 
-    public static void teleportTo(int x, int y) {
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
 index 14337d4..07a189b 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
@@ -3884,10 +3928,18 @@ index d537399..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java a/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java
-index ff2ad0f..30635fa 100644
+index ff2ad0f..cc2f9b9 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java
-@@ -11,7 +11,8 @@ import nro.util.MyVector;
+@@ -2,7 +2,6 @@ package nro.mod.auto;
+ 
+ import nro.map.MovePoint;
+ import nro.mod.TaiptMod;
+-import nro.mod.xmap.AutoMove;
+ import nro.model.Char;
+ import nro.model.Mob;
+ import nro.net.Service;
+@@ -11,7 +10,8 @@ import nro.util.MyVector;
  import nro.util.Res;
  
  public class AutoKaioken {
@@ -3897,7 +3949,47 @@ index ff2ad0f..30635fa 100644
     public static boolean autoKaioken;
     public static long lastJumpTime;
  
-@@ -67,7 +68,7 @@ public class AutoKaioken {
+@@ -28,29 +28,20 @@ public class AutoKaioken {
+          }
+ 
+          if (TaiptMod.kaiokenMode == 0) {
+-            if (System.currentTimeMillis() - lastJumpTime >= 1000L) {
+-               if (Math.abs(Char.myCharz().cy - Char.myCharz().ySd) > 20) {
+-                  Char c0 = Char.myCharz();
+-                  c0.cy += 40;
+-                  Service.gI().charMove();
+-                  lastJumpTime = System.currentTimeMillis();
+-               } else {
+-                  Char c1 = Char.myCharz();
+-                  c1.cy -= 40;
+-                  Service.gI().charMove();
+-                  lastJumpTime = System.currentTimeMillis();
+-               }
++            // the bounce is the stock jump (GameScr: up held while standing), not a charMove of ours: the stock
++            // flight sends the move packets as it rises and lands
++            Char c0 = Char.myCharz();
++            if (System.currentTimeMillis() - lastJumpTime >= 1000L && c0.statusMe == 1 && !c0.isLockMove) {
++               c0.cvy = -10;
++               c0.cvx = 0;
++               c0.statusMe = 3;
++               c0.cp1 = 0;
++               lastJumpTime = System.currentTimeMillis();
+             }
+          } else {
+             Mob mob = findNearestMob();
+             if (mob != null && mob.x > 50 && mob.y > 50) {
+-               if (TaiptMod.kaiokenMoveType == 0) {
+-                  Char.myCharz().currentMovePoint = new MovePoint(mob.x + Res.random(-5, 5), mob.y);
+-               } else if (TaiptMod.kaiokenMoveType == 1) {
+-                  TaiptMod.teleportTo(mob.x, mob.y);
+-               } else if (TaiptMod.kaiokenMoveType == 2) {
+-                  AutoMove.moveToMob(mob);
+-               }
++               Char.myCharz().currentMovePoint = new MovePoint(mob.x + Res.random(-5, 5), mob.y); // the stock walk
+             }
+          }
+       }
+@@ -67,7 +58,7 @@ public class AutoKaioken {
              && mob1.hp > 0L
              && !mob1.isMobMe
              && !mob1.checkIsBoss()
@@ -3906,7 +3998,7 @@ index ff2ad0f..30635fa 100644
              int k = Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy);
              if (i > k) {
                 i = k;
-@@ -79,13 +80,13 @@ public class AutoKaioken {
+@@ -79,13 +70,13 @@ public class AutoKaioken {
        return mob;
     }
  
@@ -5977,20 +6069,21 @@ index adc4ab6..bd27288 100644
        if (mapName != null && !mapName.equals("")) {
           String s = mapName.toLowerCase().trim();
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-index 74dea94..5c64c83 100644
+index 74dea94..2622267 100644
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-@@ -2,7 +2,9 @@ package nro.mod.auto;
+@@ -1,8 +1,10 @@
+ package nro.mod.auto;
  
++import nro.map.MovePoint;
  import nro.map.TileMap;
  import nro.mod.TaiptMod;
-+import nro.mod.xmap.AutoMove;
  import nro.mod.xmap.XMap;
 +import nro.model.Char;
  import nro.net.Service;
  
  public class GoBack {
-@@ -17,6 +19,12 @@ public class GoBack {
+@@ -17,6 +19,14 @@ public class GoBack {
     public static int unusedInt;
     public static long lastXmapTime;
     public static boolean isEnabled;
@@ -6000,10 +6093,12 @@ index 74dea94..5c64c83 100644
 +   public static boolean mapOnly;
 +   public static int savedX = -1;
 +   public static int savedY = -1;
++   /** Our walk back to the saved point (a stock move point), while the character still follows it. */
++   private static MovePoint walkBack;
  
     public static void update() {
        if (TaiptMod.isMeDead()) {
-@@ -30,38 +38,38 @@ public class GoBack {
+@@ -30,38 +40,38 @@ public class GoBack {
              isGoingBack = true;
              lastActionTime = System.currentTimeMillis();
           }
@@ -6059,7 +6154,7 @@ index 74dea94..5c64c83 100644
                    }
  
                    lastActionTime = System.currentTimeMillis();
-@@ -73,4 +81,24 @@ public class GoBack {
+@@ -73,4 +83,25 @@ public class GoBack {
           }
        }
     }
@@ -6070,17 +6165,18 @@ index 74dea94..5c64c83 100644
 +   }
 +
 +   private static void savePosition() {
-+      if (!AutoMove.isMoving) { // not halfway along our own walk back
++      if (walkBack == null || Char.myCharz().currentMovePoint != walkBack) { // not halfway along our own walk back
 +         savedX = Char.myCharz().cx;
 +         savedY = Char.myCharz().cy;
 +      }
 +   }
 +
-+   /** Back in the saved map and zone: walk the path to the saved point, like the mod's "mv x y". */
++   /** Back in the saved map and zone: walk to the saved point with the stock walk (a tap there), no charMove of ours. */
 +   public static void walkToSavedPosition() {
 +      Char me = Char.myCharz();
 +      if (exactPosition && savedX >= 0 && (Math.abs(me.cx - savedX) > 24 || Math.abs(me.cy - savedY) > 24)) {
-+         AutoMove.moveTo(savedX, savedY);
++         walkBack = new MovePoint(savedX, savedY);
++         me.currentMovePoint = walkBack;
 +      }
 +   }
  }
@@ -6117,6 +6213,88 @@ index f3b066f..f7bdb26 100644
           Char c0 = null;
           int i = 1000;
           int j = 10000;
+diff --git b/src/dragonboy252/java/nro/mod/auto/LockPlayer.java a/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
+index fa08629..a44c310 100644
+--- b/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
++++ a/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
+@@ -1,5 +1,6 @@
+ package nro.mod.auto;
+ 
++import nro.map.MovePoint;
+ import nro.map.TileMap;
+ import nro.mod.TaiptMod;
+ import nro.model.Char;
+@@ -69,7 +70,7 @@ public class LockPlayer {
+                Mob mob1 = findMobById(targetMobId);
+                if (mob1 != null && mob1.status != 0 && mob1.status != 1 && mob1.hp > 0L) {
+                   if (Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy) > 60) {
+-                     TaiptMod.teleportTo(mob1.x, mob1.y);
++                     Char.myCharz().currentMovePoint = new MovePoint(mob1.x, mob1.y); // the stock walk
+                      delay(2000);
+                   } else {
+                      delay(500);
+diff --git b/src/dragonboy252/java/nro/mod/auto/PetHelper.java a/src/dragonboy252/java/nro/mod/auto/PetHelper.java
+index 32e5017..7e96d4b 100644
+--- b/src/dragonboy252/java/nro/mod/auto/PetHelper.java
++++ a/src/dragonboy252/java/nro/mod/auto/PetHelper.java
+@@ -1,8 +1,6 @@
+ package nro.mod.auto;
+ 
+ import nro.GameCanvas;
+-import nro.map.TileMap;
+-import nro.mod.TaiptMod;
+ import nro.model.Char;
+ import nro.model.Mob;
+ import nro.net.Service;
+@@ -15,12 +13,8 @@ import nro.util.mResources;
+ public class PetHelper {
+    public static boolean isPetCalled;
+    public static int petCallAttackMode;
+-   public static int lockX;
+    public static boolean isAttackOnPetCall;
+-   public static int lockY;
+-   public static long lastLockMoveTime;
+    public static boolean isLockPosition;
+-   public static int lockMapId;
+ 
+    public static Mob findNearestMob() {
+       Mob mob = null;
+@@ -40,14 +34,6 @@ public class PetHelper {
+       return mob;
+    }
+ 
+-   public static void nudgeCharMove() {
+-      Char c0 = Char.myCharz();
+-      c0.cy--;
+-      Service.gI().charMove();
+-      Char c1 = Char.myCharz();
+-      c1.cy++;
+-   }
+-
+    public static void updateAttackOnPetCall() {
+       try {
+          if (isPetCalled && GameScr.vMob.size() != 0) {
+@@ -98,20 +84,4 @@ public class PetHelper {
+       myvector.addElement(Char.myCharz());
+       return myvector;
+    }
+-
+-   public static void updateLockPosition() {
+-      try {
+-         if (!isLockPosition || AutoPick.isPicking || TileMap.mapID != lockMapId || TaiptMod.isMeDead()) {
+-            return;
+-         }
+-
+-         if (System.currentTimeMillis() - lastLockMoveTime >= 600L) {
+-            lastLockMoveTime = System.currentTimeMillis();
+-            Char.myCharz().cx = lockX;
+-            Char.myCharz().cy = lockY;
+-            Service.gI().charMove();
+-         }
+-      } catch (Exception exception) {
+-      }
+-   }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/form/AddServerForm.java a/src/dragonboy252/java/nro/mod/form/AddServerForm.java
 deleted file mode 100644
 index 9a37ae1..0000000
@@ -8255,19 +8433,339 @@ index 09ed960..0000000
 -      Display.getDisplay(TaiptMidlet.instance).setCurrent(this.form);
 -   }
 -}
+diff --git b/src/dragonboy252/java/nro/mod/xmap/AutoMove.java a/src/dragonboy252/java/nro/mod/xmap/AutoMove.java
+deleted file mode 100644
+index 3342f5e..0000000
+--- b/src/dragonboy252/java/nro/mod/xmap/AutoMove.java
++++ /dev/null
+@@ -1,128 +0,0 @@
+-package nro.mod.xmap;
+-
+-import nro.map.MovePoint;
+-import nro.map.TileMap;
+-import nro.map.Waypoint;
+-import nro.mod.TaiptMod;
+-import nro.model.Char;
+-import nro.model.Mob;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-import nro.util.MyVector;
+-
+-public class AutoMove {
+-   public static MyVector drawPath = new MyVector("drawPath");
+-   public static MyVector startPath = new MyVector("startPath");
+-   public static boolean isMoving = false;
+-   public static long lastStepTime;
+-   public static int targetX;
+-   public static int targetY;
+-
+-   public static void moveToWaypoint(Waypoint waypoint) {
+-      if (waypoint != null) {
+-         int i = waypoint.maxX < 60 ? 15 : (waypoint.minX <= TileMap.pxw - 60 ? (waypoint.minX + waypoint.maxX) / 2 : TileMap.pxw - 15);
+-         int j = waypoint.maxY;
+-
+-         for (int k = j; k < j + 48; k++) {
+-            if (PathFinder.isSolidAt(i, k + 1)) {
+-               j = k;
+-               break;
+-            }
+-         }
+-
+-         moveTo(i, j);
+-      }
+-   }
+-
+-   public static void update() {
+-      if (!TaiptMod.isMeDead()) {
+-         Char c0 = Char.myCharz();
+-         if (startPath.size() > 0 && Math.abs(c0.cx - targetX) < 15 && Math.abs(c0.cy - targetY) < 15) {
+-            clearPath();
+-         }
+-
+-         if (c0.vMovePoints.size() > 0 && System.currentTimeMillis() - lastStepTime >= 150L) {
+-            MovePoint movepoint = (MovePoint)c0.vMovePoints.elementAt(0);
+-            int i = movepoint.xEnd - c0.cx;
+-            int j = movepoint.yEnd - c0.cy;
+-            int k = (int)Math.sqrt(i * i + j * j);
+-            byte b0 = 48;
+-            if (k <= b0) {
+-               c0.cx = movepoint.xEnd;
+-               c0.cy = movepoint.yEnd;
+-               c0.vMovePoints.removeElementAt(0);
+-               if (drawPath.size() > 0) {
+-                  drawPath.removeElementAt(0);
+-               }
+-            } else {
+-               c0.cx += i * b0 / k;
+-               c0.cy += j * b0 / k;
+-            }
+-
+-            Service.gI().charMove();
+-            lastStepTime = System.currentTimeMillis();
+-            c0.currentMovePoint = null;
+-            if (c0.statusMe != 1 && c0.statusMe != 6) {
+-               c0.statusMe = 1;
+-            }
+-         }
+-      }
+-   }
+-
+-   public static void moveToMob(Mob mob) {
+-      if (mob != null) {
+-         moveTo(mob.xFirst, mob.yFirst);
+-      }
+-   }
+-
+-   public static void moveTo(int x, int y) {
+-      Char c0 = Char.myCharz();
+-      if (x != targetX || y != targetY || c0.vMovePoints.size() <= 0) {
+-         MyVector myvector = PathFinder.findPath(c0.cx, c0.cy, x, y);
+-         if (myvector != null && myvector.size() > 0) {
+-            targetX = x;
+-            targetY = y;
+-            clearPath();
+-            if (myvector.size() > 2) {
+-               int i = 0;
+-
+-               while (i < myvector.size() - 2) {
+-                  MovePoint movepoint = (MovePoint)myvector.elementAt(i);
+-                  MovePoint movepoint1 = (MovePoint)myvector.elementAt(i + 2);
+-                  if (PathFinder.hasLineOfSight(movepoint.xEnd, movepoint.yEnd, movepoint1.xEnd, movepoint1.yEnd)) {
+-                     myvector.removeElementAt(i + 1);
+-                  } else {
+-                     i++;
+-                  }
+-               }
+-            }
+-
+-            for (int j = 0; j < myvector.size(); j++) {
+-               MovePoint movepoint2 = (MovePoint)myvector.elementAt(j);
+-               c0.vMovePoints.addElement(movepoint2);
+-               drawPath.addElement(movepoint2);
+-               startPath.addElement(movepoint2);
+-            }
+-
+-            if (c0.statusMe == 1 || c0.statusMe == 5 || c0.statusMe == 4) {
+-               c0.statusMe = 2;
+-            }
+-
+-            isMoving = true;
+-         } else {
+-            GameScr.info1.addInfo("Không tìm thấy đường đi!", 0);
+-            c0.currentMovePoint = new MovePoint(x, y);
+-            isMoving = false;
+-         }
+-      }
+-   }
+-
+-   public static void clearPath() {
+-      targetX = -1;
+-      targetY = -1;
+-      drawPath.removeAllElements();
+-      startPath.removeAllElements();
+-      Char.myCharz().vMovePoints.removeAllElements();
+-      isMoving = false;
+-   }
+-}
+diff --git b/src/dragonboy252/java/nro/mod/xmap/PathFinder.java a/src/dragonboy252/java/nro/mod/xmap/PathFinder.java
+deleted file mode 100644
+index 6d9a881..0000000
+--- b/src/dragonboy252/java/nro/mod/xmap/PathFinder.java
++++ /dev/null
+@@ -1,178 +0,0 @@
+-package nro.mod.xmap;
+-
+-import java.util.Hashtable;
+-import java.util.Vector;
+-import nro.map.MovePoint;
+-import nro.map.TileMap;
+-import nro.util.MyVector;
+-
+-public class PathFinder {
+-   public static MyVector buildPath(PathNode endNode, int targetX, int targetY) {
+-      MyVector myvector = new MyVector("path");
+-
+-      for (PathNode pathnode = endNode; pathnode != null; pathnode = pathnode.parent) {
+-         myvector.addElement(new MovePoint(pathnode.tileX * 24 + 12, (pathnode.tileY + 1) * 24 - 2));
+-      }
+-
+-      MyVector myvector1 = new MyVector("path");
+-
+-      for (int i = myvector.size() - 1; i >= 0; i--) {
+-         myvector1.addElement(myvector.elementAt(i));
+-      }
+-
+-      if (myvector1.size() > 0) {
+-         myvector1.removeElementAt(myvector1.size() - 1);
+-      }
+-
+-      myvector1.addElement(new MovePoint(targetX, targetY));
+-      return myvector1;
+-   }
+-
+-   public static boolean isWalkableTile(int tileX, int tileY) {
+-      if (tileX >= 0 && tileX < TileMap.tmw && tileY >= 1 && tileY < TileMap.tmh) {
+-         int i = tileY * 24 + 12;
+-         int j = (tileY - 1) * 24 + 12;
+-         int k = tileX * 24 + 6;
+-         int l = tileX * 24 + 12;
+-         int i1 = tileX * 24 + 18;
+-         return !isSolidAt(k, i) && !isSolidAt(l, i) && !isSolidAt(i1, i) && !isSolidAt(k, j) && !isSolidAt(l, j) && !isSolidAt(i1, j);
+-      } else {
+-         return false;
+-      }
+-   }
+-
+-   public static boolean hasLineOfSight(int x1, int y1, int x2, int y2) {
+-      int i = x1 / 24;
+-      int j = (y1 - 1) / 24;
+-      int k = x2 / 24;
+-      int l = (y2 - 1) / 24;
+-      int i1 = Math.abs(k - i);
+-      int j1 = Math.abs(l - j);
+-      int k1 = i < k ? 1 : -1;
+-      int l1 = j < l ? 1 : -1;
+-      int i2 = i1 - j1;
+-      int j2 = i;
+-      int k2 = j;
+-
+-      while (isWalkableTile(j2, k2)) {
+-         if (j2 == k && k2 == l) {
+-            return true;
+-         }
+-
+-         int l2 = 2 * i2;
+-         if (l2 > -j1) {
+-            i2 -= j1;
+-            j2 += k1;
+-         }
+-
+-         if (l2 < i1) {
+-            i2 += i1;
+-            k2 += l1;
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   public static double distance(int x1, int y1, int x2, int y2) {
+-      return Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+-   }
+-
+-   public static MyVector findPath(int startX, int startY, int targetX, int targetY) {
+-      int i = startX / 24;
+-      int j = (startY - 1) / 24;
+-      int k = targetX / 24;
+-      int l = (targetY - 1) / 24;
+-      if (!isWalkableTile(k, l)) {
+-         boolean flag = false;
+-
+-         for (int i1 = 1; i1 <= 5; i1++) {
+-            for (int j1 = -i1; j1 <= i1; j1++) {
+-               for (int k1 = -i1; k1 <= i1; k1++) {
+-                  if ((Math.abs(j1) == i1 || Math.abs(k1) == i1) && isWalkableTile(k + j1, l + k1)) {
+-                     k += j1;
+-                     l += k1;
+-                     flag = true;
+-                     break;
+-                  }
+-               }
+-
+-               if (flag) {
+-                  break;
+-               }
+-            }
+-
+-            if (flag) {
+-               break;
+-            }
+-         }
+-      }
+-
+-      if (i == k && j == l) {
+-         MyVector myvector = new MyVector("path");
+-         myvector.addElement(new MovePoint(targetX, targetY));
+-         return myvector;
+-      }
+-
+-      Vector vector = new Vector();
+-      Hashtable hashtable = new Hashtable();
+-      PathNode pathnode3 = new PathNode(i, j);
+-      pathnode3.gCost = 0.0;
+-      pathnode3.hCost = distance(i, j, k, l);
+-      vector.addElement(pathnode3);
+-      hashtable.put(new Integer(i * 10000 + j), pathnode3);
+-      int l2 = 0;
+-
+-      while (!vector.isEmpty() && l2 < 1500) {
+-         l2++;
+-         int l1 = 0;
+-         PathNode pathnode = (PathNode)vector.elementAt(0);
+-
+-         for (int i2 = 1; i2 < vector.size(); i2++) {
+-            PathNode pathnode1 = (PathNode)vector.elementAt(i2);
+-            if (pathnode1.fCost() < pathnode.fCost()) {
+-               pathnode = pathnode1;
+-               l1 = i2;
+-            }
+-         }
+-
+-         vector.removeElementAt(l1);
+-         if (pathnode.tileX == k && pathnode.tileY == l) {
+-            return buildPath(pathnode, targetX, targetY);
+-         }
+-
+-         for (int i3 = -1; i3 <= 1; i3++) {
+-            for (int j3 = -1; j3 <= 1; j3++) {
+-               if (i3 != 0 || j3 != 0) {
+-                  int j2 = pathnode.tileX + i3;
+-                  int k2 = pathnode.tileY + j3;
+-                  if (isWalkableTile(j2, k2)
+-                     && (i3 == 0 || j3 == 0 || isWalkableTile(pathnode.tileX + i3, pathnode.tileY) && isWalkableTile(pathnode.tileX, pathnode.tileY + j3))) {
+-                     Integer integer = new Integer(j2 * 10000 + k2);
+-                     PathNode pathnode2 = (PathNode)hashtable.get(integer);
+-                     double d0 = i3 != 0 && j3 != 0 ? 1.414 : 1.0;
+-                     double d1 = pathnode.gCost + d0;
+-                     if (pathnode2 == null) {
+-                        pathnode2 = new PathNode(j2, k2);
+-                        pathnode2.gCost = d1;
+-                        pathnode2.hCost = distance(j2, k2, k, l);
+-                        pathnode2.parent = pathnode;
+-                        hashtable.put(integer, pathnode2);
+-                        vector.addElement(pathnode2);
+-                     } else if (d1 < pathnode2.gCost) {
+-                        pathnode2.gCost = d1;
+-                        pathnode2.parent = pathnode;
+-                     }
+-                  }
+-               }
+-            }
+-         }
+-      }
+-
+-      return null;
+-   }
+-
+-   public static boolean isSolidAt(int x, int y) {
+-      return TileMap.tileTypeAt(x, y, 2) || TileMap.tileTypeAt(x, y, 4) || TileMap.tileTypeAt(x, y, 8);
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/xmap/XMap.java a/src/dragonboy252/java/nro/mod/xmap/XMap.java
-index c2fa361..8b0971a 100644
+index c2fa361..37f2669 100644
 --- b/src/dragonboy252/java/nro/mod/xmap/XMap.java
 +++ a/src/dragonboy252/java/nro/mod/xmap/XMap.java
-@@ -5,7 +5,6 @@ import java.util.Hashtable;
+@@ -4,8 +4,8 @@ import java.util.Enumeration;
+ import java.util.Hashtable;
  import java.util.Vector;
  import nro.GameCanvas;
++import nro.map.MovePoint;
  import nro.map.TileMap;
 -import nro.mod.TaiptMenu;
  import nro.mod.TaiptMod;
  import nro.model.Char;
  import nro.model.Item;
-@@ -15,7 +14,7 @@ import nro.screen.GameScr;
+@@ -15,7 +15,7 @@ import nro.screen.GameScr;
  import nro.ui.Command;
  import nro.ui.IActionListener;
  
@@ -8276,7 +8774,24 @@ index c2fa361..8b0971a 100644
     public static Hashtable mapLinks = new Hashtable();
     public static Hashtable planetMaps = new Hashtable();
     public static int[] unusedArr1 = new int[2];
-@@ -154,27 +153,6 @@ public class XMap implements IActionListener {
+@@ -142,10 +142,12 @@ public class XMap implements IActionListener {
+ 
+          int l = TileMap.mapID;
+          int j1 = aint[1];
+-         if (l == 45 && j1 == 46) {
+-            XmapStep.teleportTo(35, 500);
+-         } else if (l == 46 && j1 == 47) {
+-            XmapStep.teleportTo(35, 500);
++         if (l == 45 && j1 == 46 || l == 46 && j1 == 47) {
++            // down to the bottom of the air map, where the stock map change starts (Char.isInWaypoint): the stock
++            // walk there, not a teleport
++            if (Char.myCharz().currentMovePoint == null) {
++               Char.myCharz().currentMovePoint = new MovePoint(35, 500);
++            }
+          } else {
+             if (l == aint[0] && !Char.ischangingMap && !Controller.isStopReadMessage) {
+                goToNextMap(j1);
+@@ -154,27 +156,6 @@ public class XMap implements IActionListener {
        }
     }
  
@@ -8304,7 +8819,7 @@ index c2fa361..8b0971a 100644
     public static void addNpcLinkMenus(int fromMapId, int toMapId, int npcId, int[] menuSelects) {
        Integer integer = new Integer(fromMapId);
        if (!mapLinks.containsKey(integer)) {
-@@ -184,27 +162,6 @@ public class XMap implements IActionListener {
+@@ -184,27 +165,6 @@ public class XMap implements IActionListener {
        ((Vector)mapLinks.get(integer)).addElement(new XmapStep(toMapId, npcId, menuSelects));
     }
  
@@ -8332,7 +8847,7 @@ index c2fa361..8b0971a 100644
     public static int[] findPathSimple(int destMapId, int[] path) {
        Vector vector = new Vector();
        Vector vector1 = new Vector();
-@@ -253,25 +210,6 @@ public class XMap implements IActionListener {
+@@ -253,25 +213,6 @@ public class XMap implements IActionListener {
        return aint2;
     }
  
@@ -8358,7 +8873,15 @@ index c2fa361..8b0971a 100644
     public static XMap gI() {
        if (instance == null) {
           instance = new XMap();
-@@ -540,19 +478,4 @@ public class XMap implements IActionListener {
+@@ -521,7 +462,6 @@ public class XMap implements IActionListener {
+       isRunning = false;
+       usedCapsule = false;
+       capsuleMapSelected = false;
+-      AutoMove.clearPath();
+       Char.myCharz().currentMovePoint = null;
+    }
+ 
+@@ -540,19 +480,4 @@ public class XMap implements IActionListener {
        return false;
     }
  
@@ -8376,6 +8899,219 @@ index c2fa361..8b0971a 100644
 -         case 3:
 -            this.showPlanetMenu();
 -      }
+-   }
+ }
+diff --git b/src/dragonboy252/java/nro/mod/xmap/XmapStep.java a/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
+index eb46a17..cba4d2c 100644
+--- b/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
++++ a/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
+@@ -2,16 +2,12 @@ package nro.mod.xmap;
+ 
+ import nro.map.TileMap;
+ import nro.map.Waypoint;
+-import nro.mod.TaiptMod;
+ import nro.model.Char;
+ import nro.net.Service;
+ import nro.screen.GameScr;
+ import nro.ui.PopUp;
+ 
+ public class XmapStep {
+-   public static int[] rightWaypointPos;
+-   public static int[] leftWaypointPos;
+-   public static int[] centerWaypointPos;
+    public int mapId;
+    public long lastMenuTime;
+    public int npcId;
+@@ -27,42 +23,6 @@ public class XmapStep {
+       this(targetMapId, targetNpcId, selects, 0);
+    }
+ 
+-   public static void goLeft() {
+-      changeMapByDir(0);
+-   }
+-
+-   public static void changeMapByDir(int dir) {
+-      scanWaypoints();
+-      switch (dir) {
+-         case 0:
+-            if (leftWaypointPos[0] != 0 && leftWaypointPos[1] != 0) {
+-               TaiptMod.teleportTo(leftWaypointPos[0], leftWaypointPos[1]);
+-            } else {
+-               TaiptMod.teleportTo(60, findGroundY(60));
+-            }
+-            break;
+-         case 1:
+-            if (rightWaypointPos[0] != 0 && rightWaypointPos[1] != 0) {
+-               TaiptMod.teleportTo(rightWaypointPos[0], rightWaypointPos[1]);
+-            } else {
+-               TaiptMod.teleportTo(TileMap.pxw - 60, findGroundY(TileMap.pxw - 60));
+-            }
+-            break;
+-         case 2:
+-            if (centerWaypointPos[0] != 0 && centerWaypointPos[1] != 0) {
+-               TaiptMod.teleportTo(centerWaypointPos[0], centerWaypointPos[1]);
+-            } else {
+-               TaiptMod.teleportTo(TileMap.pxw / 2, findGroundY(TileMap.pxw / 2));
+-            }
+-      }
+-
+-      if (TileMap.mapID != 7 && TileMap.mapID != 14 && TileMap.mapID != 0) {
+-         Service.gI().requestChangeMap();
+-      } else {
+-         Service.gI().getMapOffline();
+-      }
+-   }
+-
+    public String getPopupText(PopUp popup) {
+       StringBuffer stringbuffer = new StringBuffer();
+ 
+@@ -102,31 +62,15 @@ public class XmapStep {
+       return waypoint != null ? waypoint : waypoint1;
+    }
+ 
+-   public static void goRight() {
+-      changeMapByDir(1);
+-   }
+-
+-   public static void teleportTo(int x, int y) {
+-      TaiptMod.teleportTo(x, y);
+-      Char.myCharz().statusMe = 4;
+-   }
+-
+    public void process() {
+       if (this.menuSelects == null && this.npcId == -1) {
+          Waypoint waypoint = this.findWaypoint(this.waypointDir);
+-         if (waypoint != null) {
+-            if (TaiptMod.xmapMoveType == 0) {
+-               waypoint.popup.doClick(1);
+-            } else if (TaiptMod.xmapMoveType == 1) {
+-               this.goThroughWaypoint(waypoint);
+-            } else {
+-               AutoMove.moveToWaypoint(waypoint);
+-               int i = waypoint.maxX < 60 ? waypoint.maxX - 5 : (waypoint.minX > TileMap.pxw - 60 ? waypoint.minX + 5 : (waypoint.minX + waypoint.maxX) / 2);
+-               short short1 = waypoint.maxY;
+-               if (Math.abs(Char.myCharz().cx - i) < 60 && Math.abs(Char.myCharz().cy - short1) < 60) {
+-                  this.goThroughWaypoint(waypoint);
+-               }
+-            }
++         // the player's tap on the exit's name: the stock walk there and the stock map change on arrival
++         // (Char.isInWaypoint, or the door's end-of-walk command); no teleport, no charMove of ours. Tapped again only
++         // once the walk has ended, so the tap's one stock charMove does not repeat on our clock.
++         if (waypoint != null && waypoint.popup != null && waypoint.popup.timeDelay == 0
++            && Char.myCharz().currentMovePoint == null) {
++            waypoint.popup.doClick(1);
+          }
+       } else if (this.npcId != -1 && this.menuSelects != null && System.currentTimeMillis() - this.lastMenuTime >= 500L) {
+          if (this.menuIndex == 0) {
+@@ -145,88 +89,6 @@ public class XmapStep {
+       }
+    }
+ 
+-   public static void goCenter() {
+-      changeMapByDir(2);
+-   }
+-
+-   public void goThroughWaypoint(Waypoint waypoint) {
+-      int i;
+-      int j;
+-      if (waypoint.maxX < 60) {
+-         i = waypoint.maxX - 5;
+-         j = waypoint.maxX + 40;
+-      } else if (waypoint.minX > TileMap.pxw - 60) {
+-         i = waypoint.minX + 5;
+-         j = waypoint.minX - 40;
+-      } else {
+-         i = (waypoint.minX + waypoint.maxX) / 2;
+-         j = i;
+-      }
+-
+-      short short1 = waypoint.maxY;
+-      if (i != -1 && short1 != -1) {
+-         if (j != i) {
+-            TaiptMod.teleportTo(j, short1);
+-         }
+-
+-         TaiptMod.teleportTo(i, short1);
+-         if (waypoint.isOffline) {
+-            Service.gI().getMapOffline();
+-         } else {
+-            Service.gI().requestChangeMap();
+-         }
+-      } else {
+-         GameScr.info1.addInfo("Có lỗi xảy ra", 0);
+-      }
+-   }
+-
+-   public static void resetWaypointPos() {
+-      leftWaypointPos = new int[2];
+-      centerWaypointPos = new int[2];
+-      rightWaypointPos = new int[2];
+-   }
+-
+-   public static void scanWaypoints() {
+-      resetWaypointPos();
+-      int i = TileMap.vGo.size();
+-      if (i != 2) {
+-         for (int j = 0; j < i; j++) {
+-            Waypoint waypoint2 = (Waypoint)TileMap.vGo.elementAt(j);
+-            if (waypoint2.maxX < 60) {
+-               leftWaypointPos[0] = waypoint2.minX + 15;
+-               leftWaypointPos[1] = waypoint2.maxY;
+-            } else if (waypoint2.maxX > TileMap.pxw - 60) {
+-               rightWaypointPos[0] = waypoint2.maxX - 15;
+-               rightWaypointPos[1] = waypoint2.maxY;
+-            } else {
+-               centerWaypointPos[0] = waypoint2.minX + 15;
+-               centerWaypointPos[1] = waypoint2.maxY;
+-            }
+-         }
+-      } else {
+-         Waypoint waypoint = (Waypoint)TileMap.vGo.elementAt(0);
+-         Waypoint waypoint1 = (Waypoint)TileMap.vGo.elementAt(1);
+-         if ((waypoint.maxX >= 60 || waypoint1.maxX >= 60) && (waypoint.minX <= TileMap.pxw - 60 || waypoint1.minX <= TileMap.pxw - 60)) {
+-            if (waypoint.maxX < waypoint1.maxX) {
+-               leftWaypointPos[0] = waypoint.minX + 15;
+-               leftWaypointPos[1] = waypoint.maxY;
+-               rightWaypointPos[0] = waypoint1.maxX - 15;
+-               rightWaypointPos[1] = waypoint1.maxY;
+-            } else {
+-               leftWaypointPos[0] = waypoint1.minX + 15;
+-               leftWaypointPos[1] = waypoint1.maxY;
+-               rightWaypointPos[0] = waypoint.maxX - 15;
+-               rightWaypointPos[1] = waypoint.maxY;
+-            }
+-         } else {
+-            leftWaypointPos[0] = waypoint.minX + 15;
+-            leftWaypointPos[1] = waypoint.maxY;
+-            rightWaypointPos[0] = waypoint1.maxX - 15;
+-            rightWaypointPos[1] = waypoint1.maxY;
+-         }
+-      }
+-   }
+-
+    public XmapStep(int targetMapId, int targetNpcId, int[] selects, int dir) {
+       this.mapId = targetMapId;
+       this.npcId = targetNpcId;
+@@ -238,21 +100,4 @@ public class XmapStep {
+       return TileMap.mapNames[this.mapId];
+    }
+ 
+-   public static int findGroundY(int x) {
+-      int i = 50;
+-      int j = 0;
+-
+-      while (j < 30) {
+-         j++;
+-         i += 24;
+-         if (TileMap.tileTypeAt(x, i, 2)) {
+-            if (i % 24 != 0) {
+-               i -= i % 24;
+-            }
+-            break;
+-         }
+-      }
+-
+-      return i;
 -   }
  }
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
@@ -8593,10 +9329,18 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 75f74d2..e948e80 100644
+index 75f74d2..ae06e34 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
-@@ -92,6 +92,9 @@ public final class Controller implements IMessageHandler {
+@@ -26,7 +26,6 @@ import nro.map.BgItem;
+ import nro.map.Teleport;
+ import nro.map.TileMap;
+ import nro.map.Waypoint;
+-import nro.mod.auto.PetHelper;
+ import nro.mod.xmap.XMap;
+ import nro.model.Archivement;
+ import nro.model.BachTuoc;
+@@ -92,6 +91,9 @@ public final class Controller implements IMessageHandler {
     public static boolean isGetClientInfo = false;
     public static MyHashTable frameNewBoss = new MyHashTable("frame new boss");
     public static boolean isStopReadMessage;
@@ -8606,7 +9350,7 @@ index 75f74d2..e948e80 100644
     public static Controller me;
     public Message messWait;
     public float iconReceivedCount;
-@@ -327,13 +330,13 @@ public final class Controller implements IMessageHandler {
+@@ -327,13 +329,13 @@ public final class Controller implements IMessageHandler {
              message.writer().writeInt(GameCanvas.h);
              message.writer().writeBoolean(TField.isQwerty);
              message.writer().writeBoolean(GameCanvas.isTouch);
@@ -8622,7 +9366,15 @@ index 75f74d2..e948e80 100644
              }
  
              service.session = Session_ME.gI2();
-@@ -2071,12 +2074,15 @@ public final class Controller implements IMessageHandler {
+@@ -1302,7 +1304,6 @@ public final class Controller implements IMessageHandler {
+ 
+       GameCanvas.isLoading = false;
+       Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
+-      PetHelper.nudgeCharMove();
+    }
+ 
+    public final void onDisconnected(boolean isMain1) {
+@@ -2071,12 +2072,15 @@ public final class Controller implements IMessageHandler {
        }
     }
  
@@ -8639,7 +9391,7 @@ index 75f74d2..e948e80 100644
           Res.outz("cmd= " + msg.command);
           Controller2.readMessage(msg);
           label4972:
-@@ -2596,6 +2602,8 @@ public final class Controller implements IMessageHandler {
+@@ -2596,6 +2600,8 @@ public final class Controller implements IMessageHandler {
                       Skill skill;
                       if ((skill = (Skill)Char.myCharz().vSkill.elementAt(j15)) != null && skill.skillId == short29 && k13 < skill.coolDown) {
                          skill.lastTimeUseThisSkill = System.currentTimeMillis() - (skill.coolDown - k13);
@@ -8648,7 +9400,7 @@ index 75f74d2..e948e80 100644
                       }
                    }
                 }
-@@ -3228,18 +3236,19 @@ public final class Controller implements IMessageHandler {
+@@ -3228,18 +3234,19 @@ public final class Controller implements IMessageHandler {
                 byte[] abyte2;
                 try {
                    abyte2 = NinjaUtil.readByteArray(msg);
@@ -8672,7 +9424,7 @@ index 75f74d2..e948e80 100644
                 }
                 break;
              case Cmd.GET_EFFDATA:
-@@ -4076,7 +4085,9 @@ public final class Controller implements IMessageHandler {
+@@ -4076,7 +4083,9 @@ public final class Controller implements IMessageHandler {
                 byte b29 = msg.reader().readByte();
                 byte b30 = msg.reader().readByte();
                 String s4 = msg.reader().readUTF();
@@ -8683,7 +9435,7 @@ index 75f74d2..e948e80 100644
                 break;
              case Cmd.ME_LOAD_POINT:
                 Char.myCharz().cHPGoc = msg.readInt();
-@@ -4530,6 +4541,10 @@ public final class Controller implements IMessageHandler {
+@@ -4530,6 +4539,10 @@ public final class Controller implements IMessageHandler {
                       } else if (s23.length() != 1) {
                          GameScr.info1.addInfo(s23, 0);
                       }
@@ -8694,7 +9446,7 @@ index 75f74d2..e948e80 100644
                       break label4972;
                    }
                 }
-@@ -5515,8 +5530,8 @@ public final class Controller implements IMessageHandler {
+@@ -5515,8 +5528,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
