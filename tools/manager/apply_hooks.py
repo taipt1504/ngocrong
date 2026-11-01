@@ -183,6 +183,10 @@ PATCHES = [
     ('ui/Panel.java',
      '         this.cmvx = this.cmtoX - this.cmx << 2;\n',
      ui_call(9, 'this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN;')),
+    # Đổi khu sent at the tap with moveCamera's checks, not after the slide (3.3.2, UiZone)
+    ('ui/Panel.java',
+     '         Res.outz("FIRE ZONE");\n         this.isChangeZone = true;\n         GameCanvas.panel.hide();\n',
+     '         Res.outz("FIRE ZONE");\n' + ui_call(9, 'nro.hook.ui.UiZone.fire(this);')),
 ]
 
 for name, old, new in PATCHES:

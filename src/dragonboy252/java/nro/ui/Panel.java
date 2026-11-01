@@ -5711,8 +5711,7 @@ public final class Panel implements IActionListener, IChatable {
    public void doFireZone() {
       if (this.selected != -1) {
          Res.outz("FIRE ZONE");
-         this.isChangeZone = true;
-         GameCanvas.panel.hide();
+         nro.hook.ui.UiZone.fire(this); // Control Manager: UI (client-ui.md)
       }
    }
 

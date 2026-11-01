@@ -43,6 +43,7 @@ public class ApplyHooksTest {
       {"      performDelay = nro.hook.ui.UiWaits.CHAT_POPUP;", "      performDelay = 10;\n"},
       {"      this.timeShow = nro.hook.ui.UiWaits.PANEL_LOCK;", "      this.timeShow = 20;\n"},
       {"         this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN;", "         this.cmvx = this.cmtoX - this.cmx << 2;\n"},
+      {"         nro.hook.ui.UiZone.fire(this);", "         this.isChangeZone = true;\n         GameCanvas.panel.hide();\n"},
    };
 
    @Test
