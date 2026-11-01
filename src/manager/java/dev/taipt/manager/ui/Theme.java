@@ -17,11 +17,12 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
-import com.formdev.flatlaf.FlatLightLaf;
 
 import dev.taipt.manager.ManagerLog;
+import dev.taipt.manager.ui.theme.Fonts;
+import dev.taipt.manager.ui.theme.NroDark;
+import dev.taipt.manager.ui.theme.NroLight;
 
 /**
  * Look and feel (FlatLaf light or dark) and the design tokens of the Control Manager: status colors, surfaces,
@@ -30,10 +31,10 @@ import dev.taipt.manager.ManagerLog;
  */
 public final class Theme {
     /** Spacing scale (px). */
-    static final int S1 = 4;
-    static final int S2 = 8;
-    static final int S3 = 12;
-    static final int S4 = 16;
+    public static final int S1 = 4;
+    public static final int S2 = 8;
+    public static final int S3 = 12;
+    public static final int S4 = 16;
 
     private static final String FILE = "ui.properties";
     private static boolean dark;
@@ -58,22 +59,22 @@ public final class Theme {
         apply("dark".equals(p.getProperty("theme")));
     }
 
-    static boolean dark() {
+    public static boolean dark() {
         return dark;
     }
 
     /** Switches light/dark, saves the choice and restyles every open window. */
-    static void setDark(boolean on) {
+    public static void setDark(boolean on) {
         apply(on);
         remember("theme", on ? "dark" : "light");
     }
 
     /** A small UI preference kept across runs (theme, last tab). */
-    static String recall(String key, String def) {
+    public static String recall(String key, String def) {
         return saved.getProperty(key, def);
     }
 
-    static void remember(String key, String value) {
+    public static void remember(String key, String value) {
         saved.setProperty(key, value);
         if (dir == null) return;
         try (OutputStream out = Files.newOutputStream(dir.resolve(FILE))) {
@@ -89,6 +90,7 @@ public final class Theme {
         UIManager.put("Button.arc", 8);
         UIManager.put("TextComponent.arc", 8);
         UIManager.put("CheckBox.arc", 4);
+        UIManager.put("Component.focusWidth", 2); // the focus ring stays visible everywhere (3.8)
         UIManager.put("ScrollBar.showButtons", false);
         UIManager.put("ScrollBar.width", 10);
         UIManager.put("ScrollBar.thumbArc", 999);
@@ -101,51 +103,88 @@ public final class Theme {
         UIManager.put("Table.intercellSpacing", new java.awt.Dimension(0, 1));
         UIManager.put("TitlePane.unifiedBackground", true);
         UIManager.put("SplitPaneDivider.style", "plain");
-        UIManager.put("@accentColor", "#E87A1E");
-        FlatLaf laf = on ? new FlatDarkLaf() : new FlatLightLaf();
+        FlatLaf laf = on ? new NroDark() : new NroLight();
         try {
             UIManager.setLookAndFeel(laf);
         } catch (Exception e) {
             ManagerLog.warn("Không dùng được FlatLaf: " + e);
             return;
         }
+        Font vi = Fonts.vietnamese(UIManager.getFont("defaultFont"));
+        if (vi != null) UIManager.put("defaultFont", vi); // the system font lacks Vietnamese marks: one that has them
         for (Window w : Window.getWindows()) {
             SwingUtilities.updateComponentTreeUI(w);
         }
+        for (Runnable r : LISTENERS) r.run();
     }
 
-    // ---- status colors (RPA dashboard palette: running green, failed red, queued amber, working blue) ----------
+    private static final java.util.List<Runnable> LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    static Color ok() { return dark ? new Color(0x4A, 0xDE, 0x80) : new Color(0x16, 0xA3, 0x4A); }
+    /** Runs after every theme switch (Swing thread), for what caches colors. */
+    public static void onChange(Runnable r) {
+        LISTENERS.add(r);
+    }
 
-    static Color busy() { return dark ? new Color(0x60, 0xA5, 0xFA) : new Color(0x25, 0x63, 0xEB); }
+    // ---- tokens (ui/theme/NroLight.properties, NroDark.properties; ThemeContrastTest checks the pairs) -----------
 
-    static Color waitColor() { return dark ? new Color(0xFB, 0xBF, 0x24) : new Color(0xB4, 0x53, 0x09); }
+    /** Chip fill: a status color at this alpha over the surface (ThemeContrastTest checks the text on it). */
+    static final int TINT_LIGHT = 22;
+    static final int TINT_DARK = 40;
 
-    static Color err() { return dark ? new Color(0xF8, 0x71, 0x71) : new Color(0xDC, 0x26, 0x26); }
+    private static Color token(String key, int light, int dark) {
+        Color c = UIManager.getColor("Nro." + key);
+        return c != null ? c : new Color(Theme.dark ? dark : light);
+    }
 
-    static Color muted() { return dark ? new Color(0x94, 0xA3, 0xB8) : new Color(0x64, 0x74, 0x8B); }
+    public static Color bg() { return token("bg", 0xF8FAFC, 0x0F172A); }
+
+    public static Color surface() { return token("surface", 0xFFFFFF, 0x1E293B); }
+
+    public static Color surfaceRaised() { return token("surfaceRaised", 0xF1F5F9, 0x273449); }
+
+    public static Color text() { return token("text", 0x0F172A, 0xF1F5F9); }
+
+    public static Color onAccent() { return token("onAccent", 0xFFFFFF, 0x0F172A); }
+
+    public static Color onDanger() { return token("onDanger", 0xFFFFFF, 0x0F172A); }
+
+    public static Color onOk() { return token("onOk", 0xFFFFFF, 0x0F172A); }
+
+    public static Color selected() { return token("selected", 0xFFF7ED, 0x3A2A1E); }
+
+    // status colors (dark ops palette: running green, failed red, waiting amber, working blue); never alone: always
+    // with an icon shape and a word (3.5)
+
+    public static Color ok() { return token("ok", 0x157236, 0x4ADE80); }
+
+    public static Color busy() { return token("info", 0x1D4ED8, 0x93C5FD); }
+
+    public static Color waitColor() { return token("warn", 0xA14A08, 0xFBBF24); }
+
+    public static Color err() { return token("danger", 0xB91C1C, 0xFCA5A5); }
+
+    public static Color muted() { return token("textMuted", 0x475569, 0x94A3B8); }
 
     /** Text and line icons. */
-    static Color ink() { return dark ? new Color(0xCB, 0xD5, 0xE1) : new Color(0x33, 0x41, 0x55); }
+    public static Color ink() { return token("icon", 0x334155, 0xCBD5E1); }
 
-    static Color accent() { return new Color(0xE8, 0x7A, 0x1E); }
+    public static Color accent() { return token("accent", 0xC2410C, 0xFB923C); }
 
     // ---- surfaces ----------------------------------------------------------------------------------------------
 
-    static Color card() { return dark ? new Color(0x2B, 0x2D, 0x30) : new Color(0xFF, 0xFF, 0xFF); }
+    public static Color card() { return surface(); }
 
-    static Color cardOn() { return dark ? new Color(0x2F, 0x3A, 0x4A) : new Color(0xEF, 0xF6, 0xFF); }
+    public static Color cardOn() { return selected(); }
 
-    static Color line() { return dark ? new Color(0x43, 0x45, 0x4A) : new Color(0xE2, 0xE8, 0xF0); }
+    public static Color line() { return token("border", 0xE2E8F0, 0x334155); }
 
-    static Color lineOn() { return dark ? new Color(0x3B, 0x82, 0xF6) : new Color(0x93, 0xC5, 0xFD); }
+    public static Color lineOn() { return token("selectedBorder", 0xC2410C, 0xFB923C); }
 
     /** A translucent fill of a status color, behind status chips. */
-    static Color tint(Color c) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), dark ? 56 : 30); }
+    public static Color tint(Color c) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), dark ? TINT_DARK : TINT_LIGHT); }
 
     /** A 1-px line on the given sides in the current line color (read when painted, so it follows the theme). */
-    static javax.swing.border.Border lines(int top, int left, int bottom, int right) {
+    public static javax.swing.border.Border lines(int top, int left, int bottom, int right) {
         return new javax.swing.border.AbstractBorder() {
             @Override
             public void paintBorder(java.awt.Component c, java.awt.Graphics g, int x, int y, int w, int h) {
@@ -166,7 +205,7 @@ public final class Theme {
     // ---- text styles -------------------------------------------------------------------------------------------
 
     /** Section title above a list or table, in place of a titled border. */
-    static JLabel header(String text, String icon) {
+    public static JLabel header(String text, String icon) {
         JLabel l = new JLabel(text, icon != null ? Icons.icon(icon, 14) : null, JLabel.LEFT);
         l.setIconTextGap(6);
         l.setFont(l.getFont().deriveFont(Font.BOLD, 13f));
@@ -175,33 +214,41 @@ public final class Theme {
     }
 
     /** Secondary text: hints, notes, empty states. */
-    static JLabel note(String text) {
+    public static JLabel note(String text) {
         JLabel l = new JLabel(text);
         mute(l);
         return l;
     }
 
     /** Muted color that follows the theme (re-read on each paint through the UI's foreground). */
-    static void mute(JComponent c) {
+    public static void mute(JComponent c) {
         c.putClientProperty("FlatLaf.styleClass", "small");
         c.putClientProperty("FlatLaf.style", "foreground: $Label.disabledForeground");
     }
 
     /** The main action of a panel: filled accent button. */
-    static void primary(JButton b) {
-        b.putClientProperty("FlatLaf.style", "background: #E87A1E; foreground: #FFFFFF; borderColor: #E87A1E;"
-            + " hoverBackground: #D46B12; pressedBackground: #BF5F0F; font: bold");
+    public static void primary(JButton b) {
+        b.putClientProperty("FlatLaf.style", "background: $Nro.accent; foreground: $Nro.onAccent; borderColor: $Nro.accent;"
+            + " hoverBackground: $Nro.accentHover; pressedBackground: $Nro.accentPressed; font: bold");
+    }
+
+    /** The red "Dừng tất cả": filled danger button (green "Tiếp tục" with ok = true). */
+    public static void danger(JButton b, boolean ok) {
+        b.putClientProperty("FlatLaf.style", ok
+            ? "background: $Nro.ok; foreground: $Nro.onOk; borderColor: $Nro.ok; font: bold"
+            : "background: $Nro.danger; foreground: $Nro.onDanger; borderColor: $Nro.danger;"
+                + " hoverBackground: $Nro.dangerHover; font: bold");
     }
 
     /** Toolbar style for a button that sits in a row of tools. */
-    static <T extends JComponent> T tool(T c) {
+    public static <T extends JComponent> T tool(T c) {
         c.putClientProperty("JButton.buttonType", "toolBarButton");
         c.setFocusable(false);
         return c;
     }
 
     /** Placeholder and leading icon of a search field. */
-    static void search(javax.swing.JTextField f, String placeholder) {
+    public static void search(javax.swing.JTextField f, String placeholder) {
         f.putClientProperty("JTextField.placeholderText", placeholder);
         f.putClientProperty("JTextField.leadingIcon", Icons.icon(Icons.SEARCH, 14));
         f.putClientProperty("JTextField.showClearButton", true);

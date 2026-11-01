@@ -165,9 +165,8 @@ public final class ManagerWindow extends JFrame {
         loginAllButton.addActionListener(e -> confirmLoginAll());
         stopButton.addActionListener(e -> loginAll.stop());
         stopAllButton.addActionListener(e -> stopOrResume());
-        stopAllButton.setIcon(Icons.icon(Icons.STOP, 16, java.awt.Color.WHITE));
-        stopAllButton.setBackground(new Color(0xB91C1C));
-        stopAllButton.setForeground(Color.WHITE);
+        stopAllButton.setIcon(Icons.icon(Icons.STOP, 16, Theme.onDanger()));
+        Theme.danger(stopAllButton, false);
         stopAllButton.setToolTipText("Tắt ngay mọi mod đang chạy ở mọi slot (không đóng game); bấm lại để Tiếp tục ("
             + shortcutName("shift .") + ")");
         getRootPane().registerKeyboardAction(e -> stopOrResume(), javax.swing.KeyStroke.getKeyStroke(
@@ -201,12 +200,13 @@ public final class ManagerWindow extends JFrame {
             m.add(imp);
             m.show(data, 0, data.getHeight());
         });
-        javax.swing.JToggleButton darkButton = Theme.tool(new javax.swing.JToggleButton(Theme.dark() ? "☀" : "☾", Theme.dark()));
+        javax.swing.JToggleButton darkButton = Theme.tool(new javax.swing.JToggleButton(
+            Icons.icon(Theme.dark() ? Icons.SUN : Icons.MOON, 16), Theme.dark()));
         darkButton.setToolTipText("Đổi giao diện sáng / tối");
-        darkButton.setFont(darkButton.getFont().deriveFont(16f));
+        darkButton.getAccessibleContext().setAccessibleName("Đổi giao diện sáng / tối");
         darkButton.addActionListener(e -> {
             Theme.setDark(darkButton.isSelected());
-            darkButton.setText(darkButton.isSelected() ? "☀" : "☾");
+            darkButton.setIcon(Icons.icon(darkButton.isSelected() ? Icons.SUN : Icons.MOON, 16));
             if (groupsPanel != null) groupsPanel.restyle();
         });
 
@@ -918,7 +918,8 @@ public final class ManagerWindow extends JFrame {
             + (stopped.isEmpty() ? "" : " · " + stopped));
         boolean anyStopped = slots.anyStopped();
         stopAllButton.setText(anyStopped ? "Tiếp tục" + (stopped.isEmpty() ? "" : " (" + stopped + ")") : "Dừng tất cả");
-        stopAllButton.setBackground(new Color(anyStopped ? 0x15803D : 0xB91C1C));
+        Theme.danger(stopAllButton, anyStopped);
+        stopAllButton.setIcon(Icons.icon(anyStopped ? Icons.LOGIN : Icons.STOP, 16, anyStopped ? Theme.onOk() : Theme.onDanger()));
         boolean running = loginAll.running();
         loginAllButton.setText(checked.isEmpty() ? "Đăng nhập tất cả" : "Đăng nhập đã chọn (" + checked.size() + ")");
         loginAllButton.setEnabled(!running);

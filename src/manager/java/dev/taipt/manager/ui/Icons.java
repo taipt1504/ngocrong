@@ -17,49 +17,55 @@ import javax.swing.Icon;
  * Small line icons painted with Java2D: sharp at any scale, no image files, no licences. Drawn on a 16-unit grid and
  * scaled to the requested size.
  */
-final class Icons {
-    static final String ADD = "add";
-    static final String EDIT = "edit";
-    static final String DELETE = "delete";
-    static final String LOGIN = "login";
-    static final String LOGOUT = "logout";
-    static final String PLAY_ALL = "play-all";
-    static final String STOP = "stop";
-    static final String GROUP = "group";
-    static final String APPLY = "apply";
-    static final String MAP = "map";
-    static final String SETTINGS = "settings";
-    static final String SEARCH = "search";
-    static final String CAPSULE = "capsule";
-    static final String USER = "user";
-    static final String SLOT = "slot";
-    static final String LOG = "log";
-    static final String SWORD = "sword";
-    static final String ITEM = "item";
-    static final String BEAN = "bean";
-    static final String PET = "pet";
-    static final String SHIELD = "shield";
-    static final String EYE = "eye";
-    static final String DRAGON_BALL = "ball";
-    static final String BOLT = "bolt";
-    static final String CROWN = "crown";
-    static final String PICK = "pick";
-    static final String CHAT = "chat";
-    static final String MONITOR = "monitor";
-    static final String REFRESH = "refresh";
-    static final String EXPORT = "export";
-    static final String IMPORT = "import";
+public final class Icons {
+    public static final String ADD = "add";
+    public static final String EDIT = "edit";
+    public static final String DELETE = "delete";
+    public static final String LOGIN = "login";
+    public static final String LOGOUT = "logout";
+    public static final String PLAY_ALL = "play-all";
+    public static final String STOP = "stop";
+    public static final String GROUP = "group";
+    public static final String APPLY = "apply";
+    public static final String MAP = "map";
+    public static final String SETTINGS = "settings";
+    public static final String SEARCH = "search";
+    public static final String CAPSULE = "capsule";
+    public static final String USER = "user";
+    public static final String SLOT = "slot";
+    public static final String LOG = "log";
+    public static final String SWORD = "sword";
+    public static final String ITEM = "item";
+    public static final String BEAN = "bean";
+    public static final String PET = "pet";
+    public static final String SHIELD = "shield";
+    public static final String EYE = "eye";
+    public static final String DRAGON_BALL = "ball";
+    public static final String BOLT = "bolt";
+    public static final String CROWN = "crown";
+    public static final String PICK = "pick";
+    public static final String CHAT = "chat";
+    public static final String MONITOR = "monitor";
+    public static final String REFRESH = "refresh";
+    public static final String EXPORT = "export";
+    public static final String IMPORT = "import";
+    public static final String SUN = "sun";
+    public static final String MOON = "moon";
+    public static final String GRID = "grid";
+    public static final String LIST = "list";
+    public static final String CLOSE = "close";
+    public static final String WARN = "warn";
+    public static final String CHECK = "check";
+    public static final String KEYBOARD = "keyboard";
+    public static final String HOME = "home";
 
     static final Color ACCENT = new Color(0xE8, 0x7A, 0x1E);
-    static final Color GOOD = new Color(0x2E, 0x9E, 0x5B);
-    static final Color BAD = new Color(0xD0, 0x3B, 0x3B);
-    static final Color BLUE = new Color(0x2F, 0x6F, 0xD6);
 
     private Icons() {
     }
 
     /** Icon kind of a mod catalog category (ModCatalog.CATEGORIES), or of "Tất cả". */
-    static String ofCategory(String category) {
+    public static String ofCategory(String category) {
         switch (category) {
             case "Auto luyện tập": return SWORD;
             case "Auto skill": return BOLT;
@@ -78,33 +84,36 @@ final class Icons {
         }
     }
 
-    static Icon icon(String kind, int size) {
-        return new Painted(kind, size, colorOf(kind));
+    public static Icon icon(String kind, int size) {
+        return new Painted(kind, size, null);
     }
 
-    static Icon icon(String kind, int size, Color color) {
+    public static Icon icon(String kind, int size, Color color) {
         return new Painted(kind, size, color);
     }
 
+    /** The kind's own color from the theme tokens (read when painted, so it follows the theme), null for the ink. */
     private static Color colorOf(String kind) {
         switch (kind) {
             case DELETE:
             case STOP:
             case LOGOUT:
-                return BAD;
+            case WARN:
+                return Theme.err();
             case LOGIN:
             case PLAY_ALL:
             case APPLY:
-                return GOOD;
+            case CHECK:
+                return Theme.ok();
             case MAP:
             case CAPSULE:
             case DRAGON_BALL:
-                return ACCENT;
+                return Theme.accent();
             case GROUP:
             case SETTINGS:
-                return BLUE;
+                return Theme.busy();
             default:
-                return null; // text color of the current theme, read when painted
+                return null;
         }
     }
 
@@ -136,7 +145,8 @@ final class Icons {
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.translate(x, y);
             g.scale(size / 16.0, size / 16.0);
-            Color col = c != null && !c.isEnabled() ? Theme.muted() : color != null ? color : Theme.ink();
+            Color own = color != null ? color : colorOf(kind);
+            Color col = c != null && !c.isEnabled() ? Theme.muted() : own != null ? own : Theme.ink();
             g.setColor(col);
             g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             draw(g, col);
@@ -386,6 +396,70 @@ final class Icons {
                     head.lineTo(11, 3.3);
                     head.lineTo(13, 5.8);
                     g.draw(head);
+                    break;
+                }
+                case SUN:
+                    g.draw(new Ellipse2D.Double(5, 5, 6, 6));
+                    for (int i = 0; i < 8; i++) {
+                        double a = Math.PI * i / 4;
+                        g.draw(new Line2D.Double(8 + Math.cos(a) * 5, 8 + Math.sin(a) * 5, 8 + Math.cos(a) * 6.8,
+                            8 + Math.sin(a) * 6.8));
+                    }
+                    break;
+                case MOON: {
+                    java.awt.geom.Area a = new java.awt.geom.Area(new Ellipse2D.Double(2.5, 2.5, 11, 11));
+                    a.subtract(new java.awt.geom.Area(new Ellipse2D.Double(6, 0.5, 10, 10)));
+                    g.draw(a);
+                    break;
+                }
+                case GRID:
+                    g.draw(new RoundRectangle2D.Double(2.5, 2.5, 4.5, 4.5, 1, 1));
+                    g.draw(new RoundRectangle2D.Double(9, 2.5, 4.5, 4.5, 1, 1));
+                    g.draw(new RoundRectangle2D.Double(2.5, 9, 4.5, 4.5, 1, 1));
+                    g.draw(new RoundRectangle2D.Double(9, 9, 4.5, 4.5, 1, 1));
+                    break;
+                case LIST:
+                    for (int i = 0; i < 3; i++) {
+                        g.fill(new Ellipse2D.Double(2, 3.2 + i * 4.3, 1.8, 1.8));
+                        g.draw(new Line2D.Double(5.5, 4.1 + i * 4.3, 14, 4.1 + i * 4.3));
+                    }
+                    break;
+                case CLOSE:
+                    g.draw(new Line2D.Double(4, 4, 12, 12));
+                    g.draw(new Line2D.Double(12, 4, 4, 12));
+                    break;
+                case WARN: {
+                    GeneralPath p = new GeneralPath();
+                    p.moveTo(8, 2);
+                    p.lineTo(14.5, 13.5);
+                    p.lineTo(1.5, 13.5);
+                    p.closePath();
+                    g.draw(p);
+                    g.draw(new Line2D.Double(8, 6.5, 8, 9.5));
+                    g.fill(new Ellipse2D.Double(7.2, 11, 1.6, 1.6));
+                    break;
+                }
+                case CHECK: {
+                    GeneralPath p = new GeneralPath();
+                    p.moveTo(3, 8.5);
+                    p.lineTo(6.5, 12);
+                    p.lineTo(13, 4.5);
+                    g.draw(p);
+                    break;
+                }
+                case KEYBOARD:
+                    g.draw(new RoundRectangle2D.Double(1.5, 4, 13, 8.5, 2, 2));
+                    for (int i = 0; i < 4; i++) g.fill(new Ellipse2D.Double(3.6 + i * 2.6, 6.2, 1.2, 1.2));
+                    g.draw(new Line2D.Double(5, 10, 11, 10));
+                    break;
+                case HOME: {
+                    GeneralPath p = new GeneralPath();
+                    p.moveTo(2, 8);
+                    p.lineTo(8, 2.5);
+                    p.lineTo(14, 8);
+                    g.draw(p);
+                    g.draw(new java.awt.geom.Rectangle2D.Double(4, 7, 8, 7));
+                    g.draw(new java.awt.geom.Rectangle2D.Double(7, 10, 2, 4));
                     break;
                 }
                 default:
