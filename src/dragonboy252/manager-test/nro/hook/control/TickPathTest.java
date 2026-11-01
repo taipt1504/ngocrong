@@ -90,7 +90,7 @@ public class TickPathTest {
       assertTrue(hook.contains("AutoUpPotential.tick(")); // act uppoint
       assertTrue(read(CANVAS).contains("ManagerHook.tick()"));
       assertTrue(read(SCR).contains("TaiptMod.getInstance().update()"));
-      assertTrue(body(read("manager/nro/hook/item/BuffScheduler.java"), "public static void tick()").contains("capsuleDue(now)"));
+      assertTrue(body(read("manager/nro/hook/item/BuffScheduler.java"), "public static void tick()").contains("capsuleDue(now,"));
    }
 
    @Test

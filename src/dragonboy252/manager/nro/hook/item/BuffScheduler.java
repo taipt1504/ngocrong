@@ -4,7 +4,6 @@ import java.util.Hashtable;
 import java.util.Random;
 import java.util.Vector;
 
-import nro.hook.core.Pace;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoUseBuffItems;
@@ -18,7 +17,7 @@ import nro.model.ItemTime;
  * "Item dùng tự động" of Auto item (docs/control-manager/enhance-plan.md 1): any item the player chose, each with its
  * buffer in seconds ("itemuse" = "id:buf,id:buf"). A timed item is used once its effect has ended plus the buffer and
  * 0-3 s (BuffTimer); its effect is the game's ItemTime icon, which is the item's template icon. Two items work their
- * own way, as the mod did: Viên Capsule kì bí (380) is opened while there is one, Nho (211, 212) is eaten when the
+ * own way: Viên Capsule kì bí (380) is opened one at a time while there is one, Nho (211, 212) is eaten when the
  * stamina is low. The detector (379) is only used in the Tương lai maps. Game thread only.
  */
 public final class BuffScheduler {
@@ -27,9 +26,18 @@ public final class BuffScheduler {
    /** Tương lai maps, where the Máy dò (379) makes mobs drop Viên Capsule kì bí (private-server source, features/items.md). */
    private static final int[] FUTURE_MAPS = {92, 93, 94, 96, 97, 98, 99, 100};
    private static final int CAPSULE = 380;
-   /** One Viên Capsule kì bí at most this often: the pace of the mod's AutoThread, now on the game thread. */
-   static final long CAPSULE_MS = 300L;
-   private static final Pace capsulePace = new Pace(CAPSULE_MS);
+   /**
+    * Viên Capsule kì bí (FEATURES.md X22): one open, then the server's reply (the count of 380 in the bag changes),
+    * then the next one CAPSULE_MS + 0..CAPSULE_RANDOM_MS later, like a player tapping on (30-40 a minute, not the
+    * mod's 300 ms). No reply within CAPSULE_REPLY_MS counts as one, so a lost reply does not stop it for good.
+    */
+   static final long CAPSULE_MS = 1000L;
+   static final long CAPSULE_RANDOM_MS = 1000L;
+   static final long CAPSULE_REPLY_MS = 5000L;
+   /** When the last capsule open went out (-1 when not waiting for its reply), the 380 count then, the next open. */
+   private static long capsuleSentAt = -1L;
+   private static int capsuleCountAtSend;
+   private static long capsuleNextAt;
    private static final int DETECTOR = 379;
 
    public static final String[] KEYS = {"itemuse"};
@@ -66,17 +74,42 @@ public final class BuffScheduler {
          }
       }
 
-      if (openCapsules && !TaiptMod.isMeDead()) {
+      if (openCapsules && !TaiptMod.isMeDead() && !Char.isLoadingMap) {
          int bag = Item.findBagIndexByTemplateId((short)CAPSULE);
-         if (bag != -1 && capsuleDue(now)) {
+         int count = bag != -1 ? Math.max(1, Char.myCharz().arrItemBag[bag].quantity) : 0;
+         if (capsuleDue(now, count, Item.getEmptyBagSlotCount() == 0, RANDOM.nextDouble())) {
             AutoUseBuffItems.useItemAtIndex(bag);
          }
       }
    }
 
-   /** Whether to open the next Viên Capsule kì bí (one is in the bag): chosen, and CAPSULE_MS since the last one. */
-   static boolean capsuleDue(long now) {
-      return openCapsules && capsulePace.due(now);
+   /**
+    * Whether to open the next Viên Capsule kì bí now.
+    * @param count    how many 380 the bag holds (0 none)
+    * @param bagFull  no empty bag slot: the gift would not fit, so none is opened
+    * @param random01 a random number in [0,1)
+    */
+   static boolean capsuleDue(long now, int count, boolean bagFull, double random01) {
+      if (!openCapsules) {
+         return false;
+      }
+
+      if (capsuleSentAt >= 0L) {
+         if (count == capsuleCountAtSend && now - capsuleSentAt < CAPSULE_REPLY_MS) {
+            return false; // no reply yet
+         }
+
+         capsuleSentAt = -1L;
+         capsuleNextAt = now + CAPSULE_MS + (long)(random01 * CAPSULE_RANDOM_MS);
+      }
+
+      if (count <= 0 || bagFull || now < capsuleNextAt) {
+         return false;
+      }
+
+      capsuleSentAt = now;
+      capsuleCountAtSend = count;
+      return true;
    }
 
    private static String blocked(int itemId) {
@@ -128,7 +161,12 @@ public final class BuffScheduler {
                grapes = true;
             } else if (!in(NEVER, id)) {
                BuffTimer t = find(id);
-               if (t == null) t = new BuffTimer(id);
+               if (t == null) {
+                  t = new BuffTimer(id);
+               } else {
+                  t.revive(); // applied again: an item that had given up gets another go (FEATURES.md X22)
+               }
+
                t.maxMisses = in(KNOWN, id) ? 3 : 1;
                t.bufferMs = Math.max(0, Math.min(3600, buf)) * 1000L;
                next.addElement(t);
@@ -140,6 +178,11 @@ public final class BuffScheduler {
 
       timers.removeAllElements();
       for (int i = 0; i < next.size(); i++) timers.addElement(next.elementAt(i));
+      if (capsule != openCapsules) {
+         capsuleSentAt = -1L;
+         capsuleNextAt = 0L;
+      }
+
       openCapsules = capsule;
       AutoUseBuffItems.isAutoNho = grapes;
       value = v;

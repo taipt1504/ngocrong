@@ -90,4 +90,31 @@ public class BuffTimerTest {
       t.reset();
       assertTrue(t.step(0, NONE, true, "", true, 0));
    }
+
+   private static BuffTimer stopped() {
+      BuffTimer t = timer(0);
+      for (int i = 0; i <= 3; i++) {
+         t.step(i * BuffTimer.CONFIRM_MS, NONE, true, "", true, 0);
+      }
+      assertEquals("need:server không nhận", t.status());
+      return t;
+   }
+
+   @Test
+   public void applyingAgainRevivesOnlyAStoppedTimer() {
+      BuffTimer t = stopped();
+      t.revive();
+      assertTrue(t.step(100000, NONE, true, "", true, 0));
+      t.revive(); // a running timer keeps waiting for its icon: no second use
+      assertFalse(t.step(100001, NONE, true, "", true, 0));
+      assertEquals("confirm", t.status());
+   }
+
+   @Test
+   public void theItemShowingUpAgainRevivesAStoppedTimer() {
+      BuffTimer t = stopped();
+      assertFalse(t.step(100000, NONE, true, "", true, 0)); // still there: stays stopped
+      assertFalse(t.step(101000, NONE, false, "", true, 0)); // gone
+      assertTrue(t.step(102000, NONE, true, "", true, 0)); // back in the bag
+   }
 }

@@ -21,6 +21,8 @@ public final class BuffTimer {
    private boolean stopped;
    /** The effect was seen active since the last reset: only then does its end get the buffer (a first use does not). */
    private boolean seenActive;
+   /** The item was in the bag at the last step: a stopped timer starts over when the item shows up again. */
+   private boolean hadItem = true;
    private String status = "";
 
    public BuffTimer(int itemId) {
@@ -37,6 +39,13 @@ public final class BuffTimer {
       this.status = "";
    }
 
+   /** Applied again by the manager: a timer that gave up starts over; a running one keeps its state. */
+   public void revive() {
+      if (this.stopped) {
+         this.reset();
+      }
+   }
+
    public String status() {
       return this.status;
    }
@@ -50,8 +59,14 @@ public final class BuffTimer {
     * @return true when the caller should use the item now
     */
    public boolean step(long now, int remainingSec, boolean haveItem, String blocked, boolean spacingOk, double random01) {
+      boolean back = haveItem && !this.hadItem;
+      this.hadItem = haveItem;
       if (this.stopped) {
-         return false;
+         if (!back) {
+            return false;
+         }
+
+         this.reset(); // the item is in the bag again (bought, picked up): another go
       }
 
       if (remainingSec >= 0) {
