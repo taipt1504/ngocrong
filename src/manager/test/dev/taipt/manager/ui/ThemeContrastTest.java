@@ -19,7 +19,7 @@ import dev.taipt.manager.ui.theme.Contrast;
  * tint blended over the surfaces it sits on.
  */
 public class ThemeContrastTest {
-    private static final String[] SURFACES = {"bg", "surface", "surfaceRaised", "selected"};
+    private static final String[] SURFACES = {"bg", "surface", "surfaceRaised", "selected", "managed"};
     private static final String[] STATUS = {"ok", "warn", "danger", "info"};
 
     @Test

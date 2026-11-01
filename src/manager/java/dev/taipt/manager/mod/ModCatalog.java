@@ -259,7 +259,7 @@ public final class ModCatalog {
         l.add(manager(bool("mapcs193", "Auto map", "Capsule thường (193, mất 1 viên mỗi lần bay)", Tier.CONSUMES, false,
             "Chỉ khi không có capsule đặc biệt. Mặc định tắt")));
         l.add(manager(on(bool("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", Tier.SAFE, false,
-            "Mặc định bật. Xem ở tab Tài khoản: chọn tài khoản → Xem nhanh → Lịch sử nhặt"))));
+            "Mặc định bật. Xem ở ngăn chi tiết của tài khoản → Lịch sử nhặt"))));
         l.add(manager(on(bool("autologin", "Auto login", "Auto login", Tier.SAFE, false,
             "Tự đăng nhập lại khi mất kết nối hoặc server đông. Mặc định bật cho mọi tài khoản"))));
         ALL = Collections.unmodifiableList(l);
@@ -394,10 +394,10 @@ public final class ModCatalog {
             "Tự đăng nhập lại khi mất kết nối; mặc định bật. Về lại map, khu cũ là việc của Go back.", "autologin"),
         new Component("chat", "Auto chat", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
         new Component("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", "pickhist",
-            "Mọi món nhặt được mà server xác nhận, theo giờ và gộp theo item; xem ở tab Tài khoản.", "pickhist"),
+            "Mọi món nhặt được mà server xác nhận, theo giờ và gộp theo item; xem ở ngăn chi tiết của tài khoản.", "pickhist"),
         new Component("evhunt", "Săn boss sự kiện", "Săn boss Halloween", "evhunt",
             "Dò khu tìm boss đã chọn, khu từng gặp boss được xem trước; đánh bằng skill ra đòn nhanh nhất (mỗi đòn trừ HP"
-                + " boss một lượng cố định). Item nhặt được, số boss đã hạ: tab Tài khoản → Xem nhanh → Săn boss.",
+                + " boss một lượng cố định). Item nhặt được, số boss đã hạ: ngăn chi tiết của tài khoản → Săn boss.",
             "evhunt"),
         new Component("evboss", "Săn boss sự kiện", "Boss cần săn", null,
             "Chỉ boss của server, không bao giờ người chơi bị lây mang hình boss. Ma trơi, Dơi nhí cần Túi Đựng Ngọc.",

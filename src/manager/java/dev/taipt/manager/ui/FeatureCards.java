@@ -89,7 +89,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     void filter(String cat, String text, boolean managedOnly) {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
         category = cat;
-        query = text.trim().toLowerCase();
+        query = text.trim();
         onlyManaged = managedOnly;
         applyVisibility();
         dev.taipt.manager.perf.Perf.end("ui.cards.filter", perfT0);
@@ -136,7 +136,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     private boolean matches(ModCatalog.Component c) {
         StringBuilder b = new StringBuilder(c.title).append(' ').append(c.description).append(' ').append(c.todo);
         for (ModCatalog.Feature f : c.features()) b.append(' ').append(f.label).append(' ').append(f.note);
-        return b.toString().toLowerCase().contains(query);
+        return dev.taipt.manager.ui.shell.Fold.matches(query, b.toString() + " " + c.category);
     }
 
     private boolean managed(ModCatalog.Component c) {
@@ -156,7 +156,7 @@ final class FeatureCards extends JPanel implements Scrollable {
                 g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(on ? Theme.cardOn() : Theme.card());
                 g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-                g.setColor(on ? Theme.lineOn() : Theme.line());
+                g.setColor(on ? Theme.cardOnLine() : Theme.line());
                 g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
                 g.dispose();
             }
@@ -227,6 +227,7 @@ final class FeatureCards extends JPanel implements Scrollable {
         hg.weightx = 1;
         head.add(Box.createHorizontalGlue(), hg);
         hg.weightx = 0;
+        head.add(helpButton(c), hg);
         hg.insets = new Insets(0, 0, 0, 0);
         head.add(right, hg);
         card.add(head, BorderLayout.NORTH);
@@ -240,7 +241,9 @@ final class FeatureCards extends JPanel implements Scrollable {
             if (!c.description.isEmpty()) {
                 GridBagConstraints g = cell(0, y++);
                 g.gridwidth = 3;
-                body.add(muted(c.description), g);
+                g.fill = GridBagConstraints.HORIZONTAL;
+                g.weightx = 1;
+                body.add(wrapped(c.description), g);
             }
             if (!c.todo.isEmpty()) {
                 GridBagConstraints g = cell(0, y++);
@@ -257,6 +260,44 @@ final class FeatureCards extends JPanel implements Scrollable {
         }
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
         return card;
+    }
+
+    /**
+     * "?" of a card (docs/design/control-manager.md 3.6): what the player chooses (the card's settings, with the tier of
+     * each) and what the mod does by itself (the card's description), from the catalog.
+     */
+    private JComponent helpButton(ModCatalog.Component c) {
+        JButton help = new JButton("?");
+        help.putClientProperty("JButton.buttonType", "help");
+        help.setFocusable(false);
+        help.setToolTipText("Bạn chọn / Mod tự làm");
+        help.getAccessibleContext().setAccessibleName("Trợ giúp " + c.title);
+        help.addActionListener(e -> {
+            StringBuilder b = new StringBuilder("<html><div style='width:320px'><b>").append(esc(c.title)).append("</b>");
+            b.append("<p style='margin-top:6px'><b>Bạn chọn</b></p><ul style='margin-left:14px;margin-top:2px'>");
+            for (ModCatalog.Feature f : c.features()) {
+                b.append("<li>").append(esc(f.label));
+                if (f.tier != ModCatalog.Tier.SAFE) b.append(" <i>(").append(f.tier.badge).append(")</i>");
+                if (!f.mechanics.isEmpty()) b.append(" <i>— trong cơ chế ").append(esc(f.mechanics)).append("</i>");
+                b.append("</li>");
+            }
+            b.append("</ul>");
+            b.append("<p style='margin-top:6px'><b>Mod tự làm</b></p><p>")
+                .append(c.description.isEmpty() ? "Áp đúng giá trị bạn chọn khi vào game và khi Lưu và áp dụng; không cần"
+                    + " thao tác thêm." : esc(c.description)).append("</p>");
+            if (!c.todo.isEmpty()) b.append("<p style='margin-top:6px'><i>Còn thiếu: ").append(esc(c.todo)).append("</i></p>");
+            b.append("</div></html>");
+            javax.swing.JPopupMenu pop = new javax.swing.JPopupMenu();
+            JLabel l = new JLabel(b.toString());
+            l.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S3, Theme.S2, Theme.S3));
+            pop.add(l);
+            pop.show(help, help.getWidth() - pop.getPreferredSize().width, help.getHeight());
+        });
+        return help;
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     /** A card of the request that is not built yet: greyed, no switch, what it will do. */
@@ -761,6 +802,21 @@ final class FeatureCards extends JPanel implements Scrollable {
         l.setFont(l.getFont().deriveFont(Font.BOLD, 10.5f));
         l.setBorder(BorderFactory.createEmptyBorder(1, 7, 1, 7));
         return l;
+    }
+
+    /** A description that wraps to the card's width (the column is narrower with four columns). */
+    private static JComponent wrapped(String text) {
+        javax.swing.JTextArea a = new javax.swing.JTextArea(text);
+        a.setEditable(false);
+        a.setFocusable(false);
+        a.setLineWrap(true);
+        a.setWrapStyleWord(true);
+        a.setOpaque(false);
+        a.setBorder(BorderFactory.createEmptyBorder());
+        a.setForeground(Theme.muted());
+        a.setFont(new JLabel().getFont().deriveFont(11.5f));
+        a.setColumns(20);
+        return a;
     }
 
     private static JLabel muted(String text) {

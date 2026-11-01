@@ -104,6 +104,8 @@ public final class ManagerWindow extends JFrame {
     /** Warnings and errors logged while Nhật ký was not in view (the rail's badge). */
     private int unread;
     private List<Account> eventAccounts;
+    /** What the top bar shows now, to leave it alone when nothing changed. */
+    private String topShown = "";
     private final JTextField search = new JTextField(14);
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
@@ -250,7 +252,7 @@ public final class ManagerWindow extends JFrame {
                 else addAccount();
             }, null));
         commands.add(new Command("account.add", "Thêm tài khoản", cmd, "tạo", null, this::addAccount, null));
-        commands.add(new Command("account.view", "Xem nhanh tài khoản đang chọn", cmd, "chi tiet su phu de hanh trang",
+        commands.add(new Command("account.view", "Chi tiết tài khoản đang chọn", cmd, "chi tiet su phu de hanh trang",
             null, () -> withSelected(this::quickView), () -> selectedAccount() != null));
         commands.add(new Command("account.edit", "Sửa tài khoản đang chọn", cmd, "", null,
             () -> withSelected(this::editAccount), () -> selectedAccount() != null && chosenAccounts().size() == 1));
@@ -285,6 +287,10 @@ public final class ManagerWindow extends JFrame {
         commands.add(new Command("theme", "Đổi giao diện sáng / tối", cmd, "dark light theme", null, this::toggleTheme, null));
         commands.add(new Command("groups.save", "Lưu nhóm mod", cmd, "", Shortcuts.menu(KeyEvent.VK_S),
             () -> groupsPanel.saveFromCommand(false), () -> NavState.GROUPS.equals(nav.page())));
+        commands.add(new Command("groups.undo", "Hoàn tác (nhóm mod)", cmd, "undo", Shortcuts.menu(KeyEvent.VK_Z),
+            () -> groupsPanel.undoFromCommand(false), () -> NavState.GROUPS.equals(nav.page())));
+        commands.add(new Command("groups.redo", "Làm lại (nhóm mod)", cmd, "redo", Shortcuts.menuShift(KeyEvent.VK_Z),
+            () -> groupsPanel.undoFromCommand(true), () -> NavState.GROUPS.equals(nav.page())));
         commands.add(new Command("groups.apply", "Lưu và áp dụng nhóm mod", cmd, "", Shortcuts.menu(KeyEvent.VK_ENTER),
             () -> groupsPanel.saveFromCommand(true), () -> NavState.GROUPS.equals(nav.page())));
         for (String sec : SettingsPanel.SECTIONS) {
@@ -324,7 +330,7 @@ public final class ManagerWindow extends JFrame {
                 || session(a).state == AccountSession.State.FAILED));
             out.add(new Command("acc.logout." + a.id, "Thoát " + a.label, "Tài khoản", a.server, null,
                 () -> logoutOne(a, true), () -> session(a).state != AccountSession.State.IDLE));
-            out.add(new Command("acc.view." + a.id, "Xem nhanh " + a.label, "Tài khoản", "chi tiet su phu de hanh trang",
+            out.add(new Command("acc.view." + a.id, "Chi tiết " + a.label, "Tài khoản", "chi tiet su phu de hanh trang",
                 null, () -> quickView(a), null));
             out.add(new Command("acc.edit." + a.id, "Sửa " + a.label, "Tài khoản", a.server, null, () -> editAccount(a), null));
             out.add(new Command("acc.log." + a.id, "Nhật ký của " + a.label, "Tài khoản", "su kien log", null, () -> {
@@ -482,7 +488,7 @@ public final class ManagerWindow extends JFrame {
         actions.addActionListener(e -> actionsMenu(actions));
         bulk.add(actions);
         bulk.addGap();
-        bulk.add(commands.get("account.view"), "Xem nhanh", Icons.EYE);
+        bulk.add(commands.get("account.view"), "Chi tiết", Icons.EYE);
         bulk.add(commands.get("account.edit"), "Sửa", Icons.EDIT);
         bulk.add(commands.get("account.delete"), "Xoá", Icons.DELETE);
 
@@ -967,6 +973,7 @@ public final class ManagerWindow extends JFrame {
             + " tài khoản, " + c.profiles.size() + " nhóm mod, " + c.proxies.size() + " proxy, " + c.files.size()
             + " file cài đặt khác\n" + (c.passwords ? "" : "- File không có mật khẩu: tài khoản trùng id giữ mật khẩu"
             + " hiện tại, còn lại phải nhập lại\n")
+            + importSpends(c)
             + "\nCấu hình hiện tại được chép vào thư mục backup trước khi thay.";
         if (JOptionPane.showConfirmDialog(this, msg, "Nhập cấu hình", JOptionPane.OK_CANCEL_OPTION,
             JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
@@ -999,6 +1006,22 @@ public final class ManagerWindow extends JFrame {
         }
     }
 
+    /** Import is a path that can turn spending keys on (3.3): the groups of the file that spend, in the same box. */
+    private String importSpends(Backup.Contents c) {
+        StringBuilder b = new StringBuilder();
+        for (ModProfile p : c.profiles) {
+            ModProfile now = null;
+            for (ModProfile q : profiles) {
+                if (q.id.equals(p.id)) now = q;
+            }
+            List<String> on = dev.taipt.manager.ui.groups.SpendCheck.turnedOn(now != null ? now.values
+                : Collections.<String, String>emptyMap(), p.values);
+            if (!on.isEmpty()) b.append("- Nhóm ").append(p.name).append(" bật tiêu tài nguyên: ").append(String.join(", ", on))
+                .append('\n');
+        }
+        return b.length() == 0 ? "" : "\nTiêu ngọc / tài nguyên (có giới hạn mỗi phiên, ghi nhật ký):\n" + b;
+    }
+
     @SuppressWarnings("unchecked")
     private static List<ProxyInfo> proxies() {
         return new ArrayList<>((List<ProxyInfo>) ProxyManager.getInstance().getProxies());
@@ -1018,7 +1041,7 @@ public final class ManagerWindow extends JFrame {
         add(m, "Đăng nhập", () -> loginOne(a));
         add(m, "Thoát", () -> logoutOne(a, true));
         m.addSeparator();
-        add(m, "Xem nhanh (sư phụ, đệ tử, hành trang, lịch sử nhặt)", () -> quickView(a));
+        add(m, "Chi tiết (sư phụ, đệ tử, hành trang, lịch sử nhặt)", () -> quickView(a));
         add(m, "Sửa", () -> editAccount(a));
         add(m, "Xoá", () -> deleteAccount(a));
         m.addSeparator();
@@ -1089,6 +1112,14 @@ public final class ManagerWindow extends JFrame {
             JOptionPane.PLAIN_MESSAGE, null, options.toArray(), options.get(0));
         if (pick == null) return;
         String id = pick instanceof ModProfile ? ((ModProfile) pick).id : "";
+        List<String> joining = new ArrayList<>();
+        for (Account a : chosen) {
+            if (!a.profileId.equals(id)) joining.add(a.label);
+        }
+        if (pick instanceof ModProfile && !dev.taipt.manager.ui.groups.ConfirmSheet.ask(this, "Gán nhóm " + pick,
+            dev.taipt.manager.ui.groups.SpendCheck.assign(((ModProfile) pick).values, joining))) {
+            return;
+        }
         List<Account> next = new ArrayList<>(accounts);
         List<String> ids = new ArrayList<>();
         for (Account a : chosen) {
@@ -1240,6 +1271,36 @@ public final class ManagerWindow extends JFrame {
                 e -> ManagerLog.warn("Không ghi được bản nháp nhóm mod: " + e));
         }
 
+        public void saveVersions(String profileId, Map<String, String> before, Map<String, String> after) {
+            long now = System.currentTimeMillis();
+            Map<String, String> a = new java.util.LinkedHashMap<>(before);
+            Map<String, String> b = new java.util.LinkedHashMap<>(after);
+            writer.submit("history." + profileId, 0, () -> {
+                store.addVersion(profileId, a, now - 1); // the version replaced, when the history does not have it yet
+                store.addVersion(profileId, b, now);
+            }, e -> ManagerLog.warn("Không ghi được lịch sử nhóm mod: " + e));
+        }
+
+        public void loadVersions(String profileId, java.util.function.Consumer<List<ManagerStore.Version>> done) {
+            new javax.swing.SwingWorker<List<ManagerStore.Version>, Void>() {
+                @Override
+                protected List<ManagerStore.Version> doInBackground() throws Exception {
+                    writer.flush(2000); // a save just made is in the list
+                    return store.loadVersions(profileId);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        done.accept(get());
+                    } catch (Exception e) {
+                        ManagerLog.warn("Không đọc được lịch sử nhóm mod: " + e);
+                        done.accept(Collections.<ManagerStore.Version>emptyList());
+                    }
+                }
+            }.execute();
+        }
+
         public void clearDraft() {
             writer.submit("draft", 0, store::clearDraft, e -> ManagerLog.warn("Không xoá được bản nháp nhóm mod: " + e));
         }
@@ -1302,17 +1363,23 @@ public final class ManagerWindow extends JFrame {
             + failed + " lỗi · " + used + "/" + slotInfos.size() + " slot (tối đa " + settings.maxSlots + ")");
         shell.status.counts.setForeground(failed > 0 ? Theme.err() : Theme.text());
         shell.status.result.setText(applied.isEmpty() ? stopped : applied + (stopped.isEmpty() ? "" : " · " + stopped));
-        shell.top.applied.setText(applied);
-        shell.top.applied.setForeground(applied.contains("lỗi") || applied.contains("hỏng") ? Theme.err()
-            : applied.contains("thiếu") || applied.contains("chờ") || applied.contains("chưa") ? Theme.waitColor() : Theme.ok());
-        shell.top.applied.setIcon(applied.isEmpty() ? null : Icons.icon(applied.contains("lỗi") ? Icons.CLOSE
-            : applied.contains("thiếu") || applied.contains("chưa") ? Icons.WARN : Icons.CHECK, 14,
-            shell.top.applied.getForeground()));
         boolean anyStopped = slots.anyStopped();
-        JButton stopAllButton = shell.top.stop;
-        stopAllButton.setText(anyStopped ? "Tiếp tục" + (stopped.isEmpty() ? "" : " (" + stopped + ")") : "Dừng tất cả");
-        Theme.danger(stopAllButton, anyStopped);
-        stopAllButton.setIcon(Icons.icon(anyStopped ? Icons.LOGIN : Icons.STOP, 16, anyStopped ? Theme.onOk() : Theme.onDanger()));
+        String topKey = applied + '\u0001' + stopped + '\u0001' + anyStopped + '\u0001' + Theme.dark();
+        if (!topKey.equals(topShown)) { // a style or icon set again re-lays the bar out: only when it changed
+            topShown = topKey;
+            shell.top.applied.setText(applied);
+            shell.top.applied.setForeground(applied.contains("lỗi") || applied.contains("hỏng") ? Theme.err()
+                : applied.contains("thiếu") || applied.contains("chờ") || applied.contains("chưa") ? Theme.waitColor()
+                : Theme.ok());
+            shell.top.applied.setIcon(applied.isEmpty() ? null : Icons.icon(applied.contains("lỗi") ? Icons.CLOSE
+                : applied.contains("thiếu") || applied.contains("chưa") ? Icons.WARN : Icons.CHECK, 14,
+                shell.top.applied.getForeground()));
+            JButton stopAllButton = shell.top.stop;
+            stopAllButton.setText(anyStopped ? "Tiếp tục" + (stopped.isEmpty() ? "" : " (" + stopped + ")") : "Dừng tất cả");
+            Theme.danger(stopAllButton, anyStopped);
+            stopAllButton.setIcon(Icons.icon(anyStopped ? Icons.LOGIN : Icons.STOP, 16,
+                anyStopped ? Theme.onOk() : Theme.onDanger()));
+        }
         boolean running = loginAll.running();
         loginAllButton.setText(checked.isEmpty() ? "Đăng nhập tất cả" : "Đăng nhập đã chọn (" + checked.size() + ")");
         loginAllButton.setEnabled(!running);
@@ -1380,22 +1447,18 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         List<String> spends = new ArrayList<>();
-        int affected = 0;
+        List<String> affected = new ArrayList<>();
         for (Account a : accounts) {
             if (!slots.stopped(a.id)) continue;
-            affected++;
-            Map<String, String> v = modValuesFor(a.id);
-            for (dev.taipt.manager.mod.ModCatalog.Feature f : dev.taipt.manager.mod.ModCatalog.all()) {
-                if (f.tier == dev.taipt.manager.mod.ModCatalog.Tier.SPENDS && "1".equals(v.get(f.key))
-                    && !spends.contains(f.label)) {
-                    spends.add(f.label);
-                }
-            }
+            List<String> on = dev.taipt.manager.ui.groups.SpendCheck.on(modValuesFor(a.id));
+            if (on.isEmpty()) continue;
+            affected.add(a.label);
+            for (String f : on) if (!spends.contains(f)) spends.add(f);
         }
-        if (!spends.isEmpty() && JOptionPane.showConfirmDialog(this,
-            "Tiếp tục sẽ bật lại tính năng tiêu ngọc / tài nguyên cho " + affected + " tài khoản:\n- "
-                + String.join("\n- ", spends) + "\n\nCó giới hạn mỗi phiên và được ghi nhật ký. Vẫn tiếp tục?",
-            "Tiêu tài nguyên", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
+        // the stop turned these keys off in the game: going on turns them on again, the same question as a save
+        if (!spends.isEmpty() && !dev.taipt.manager.ui.groups.ConfirmSheet.ask(this, "Tiếp tục",
+            dev.taipt.manager.ui.groups.SpendCheck.save(Collections.<String, String>emptyMap(), spendMap(spends),
+                affected, Collections.<String>emptyList()))) {
             return;
         }
         slots.resumeAll();
@@ -1403,6 +1466,15 @@ public final class ManagerWindow extends JFrame {
     }
 
     /** Every word typed, without diacritics, in the account's label, login, server or group. */
+    /** The spending features named, on: what SpendCheck asks about when going on after a stop. */
+    private static Map<String, String> spendMap(List<String> labels) {
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (dev.taipt.manager.mod.ModCatalog.Feature f : dev.taipt.manager.mod.ModCatalog.all()) {
+            if (f.tier == dev.taipt.manager.mod.ModCatalog.Tier.SPENDS && labels.contains(f.label)) m.put(f.key, "1");
+        }
+        return m;
+    }
+
     private void filter() {
         String q = search.getText().trim();
         sorter.setRowFilter(q.isEmpty() ? null : new RowFilter<AccountModel, Integer>() {
@@ -1737,6 +1809,14 @@ public final class ManagerWindow extends JFrame {
             case "drawer":
                 fleet.showTable(false);
                 if (!accounts.isEmpty()) nav.openDrawer(accounts.get(0).id);
+                break;
+            case "groups":
+                nav.select(NavState.GROUPS);
+                java.util.Map<String, String> edit = new java.util.LinkedHashMap<>();
+                edit.put("farmhpmax", "5000");
+                edit.put("anquai", "1");
+                edit.put("drop", "1");
+                groupsPanel.perfEdit(edit);
                 break;
             case "accounts-bulk":
                 nav.select(NavState.ACCOUNTS);

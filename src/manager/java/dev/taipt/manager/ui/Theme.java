@@ -174,7 +174,10 @@ public final class Theme {
 
     public static Color card() { return surface(); }
 
-    public static Color cardOn() { return selected(); }
+    /** A managed feature card (FeatureCards): a quiet tint, not the selection's. */
+    public static Color cardOn() { return token("managed", 0xFFF7ED, 0x243149); }
+
+    public static Color cardOnLine() { return token("managedBorder", 0xF3B27A, 0x8A5A33); }
 
     public static Color line() { return token("border", 0xE2E8F0, 0x334155); }
 

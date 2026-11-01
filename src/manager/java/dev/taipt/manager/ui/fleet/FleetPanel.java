@@ -364,6 +364,9 @@ public final class FleetPanel extends JPanel {
 
     private void set(String key, String value, Kind k) {
         JLabel v = kpi.get(key)[1];
+        String shown = value + k + Theme.dark();
+        if (shown.equals(v.getClientProperty("shown"))) return; // a new icon object would re-lay the strip out
+        v.putClientProperty("shown", shown);
         v.setText(value);
         v.setIcon(k == Kind.IDLE ? null : new StatusIcon(k, 14));
         v.setForeground(k == Kind.IDLE || k == Kind.OK ? Theme.text() : StatusIcon.color(k));
@@ -456,7 +459,15 @@ public final class FleetPanel extends JPanel {
         return state && (g == null || groupFilter.getSelectedIndex() <= 0 || g.equals(r.group));
     }
 
+    private String filtered = "";
+
+    /** Re-grids only when what passes the filters changed (re-adding every card re-lays the grid out). */
     private void filter() {
+        StringBuilder k = new StringBuilder();
+        k.append(stateFilter.getSelectedIndex()).append(groupFilter.getSelectedIndex()).append(tableMode.isSelected());
+        for (FleetRow r : rows) k.append(r.id).append(passes(r) ? '+' : '-').append(r.inGame || r.kind != Kind.IDLE ? 1 : 0);
+        if (k.toString().equals(filtered)) return;
+        filtered = k.toString();
         grid.removeAll();
         int shown = 0;
         int running = 0;
