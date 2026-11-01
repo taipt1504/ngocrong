@@ -3445,7 +3445,7 @@ index 739809e..d67c2cb 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-index 14337d4..07a189b 100644
+index 14337d4..392be7e 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
 @@ -1,84 +1,49 @@
@@ -3465,7 +3465,7 @@ index 14337d4..07a189b 100644
 +/**
 + * "Boss cần auto đánh" (akb), run from ModControl.tick (docs/control-manager/FEATURES.md X2, P0.3): attacks the
 + * nearest listed boss that is alive. Without TDLT the stock sticky fire on charFocus (the double tap) walks into reach
-+ * and fires at the stock pace. With TDLT, as Tàn sát: one hop towards the boss (one charMove, FarmEngine.teleportToward)
++ * and fires at the stock pace. With TDLT, as Tàn sát: one jump onto the boss (one charMove, FarmEngine.teleportToward)
 + * and the stock attack packet with one target, never sooner than Tàn sát's gate (FarmEngine.attackDue, E3). Stands back
 + * while Tàn sát or Săn boss sự kiện runs: they pick their own targets.
 + */
@@ -3556,7 +3556,7 @@ index 14337d4..07a189b 100644
              Char c2 = (Char)myvector.elementAt(i);
              if (c2 != null && c2.cName != null && BossInfo.isBossChar(c2) && c2.cHP > 0L && c0.isMeCanAttackOtherPlayer(c2)) {
                 boolean flag = false;
-@@ -100,70 +65,80 @@ public class AutoAttack {
+@@ -100,70 +65,82 @@ public class AutoAttack {
              }
           }
  
@@ -3612,8 +3612,9 @@ index 14337d4..07a189b 100644
 -      } else {
 -         return skill.coolDown + 500L;
 +   /**
-+    * Under TDLT: out of reach, one hop towards the ground under the boss, only in a slot the attack may go out in (so
-+    * at most one charMove per attack); in reach, the stock attack packet with the boss as its one target.
++    * Under TDLT: out of reach, one jump onto the ground under the boss, whatever the distance, only in a slot the
++    * attack may go out in (so at most one charMove per attack); then the stock attack packet with the boss as its one
++    * target.
 +    */
 +   private static void quickHit(Char me, Char c, long now) {
 +      Skill s = me.myskill;
@@ -3669,8 +3670,9 @@ index 14337d4..07a189b 100644
 +            return;
 +         }
 +
-+         if (!FarmEngine.teleportToward(me, c.cx, gy, now) || !inReach(me, c, s)) {
-+            return; // a far boss: the next hop in a later slot
++         FarmEngine.teleportToward(me, c.cx, gy, now);
++         if (!inReach(me, c, s)) {
++            return; // landed off its reach (teleportTo put us on a step top): the next slot
           }
        }
 +
@@ -6069,7 +6071,7 @@ index adc4ab6..bd27288 100644
        if (mapName != null && !mapName.equals("")) {
           String s = mapName.toLowerCase().trim();
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-index 74dea94..2622267 100644
+index 74dea94..931a3df 100644
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/GoBack.java
 @@ -1,8 +1,10 @@
@@ -6142,7 +6144,7 @@ index 74dea94..2622267 100644
 -                  if (TileMap.zoneID != savedZoneId) {
 -                     Service.gI().requestChangeZone(savedZoneId);
 +                  if (!zoneDone(TileMap.zoneID, savedZoneId, mapOnly)) {
-+                     if (nro.hook.core.ZoneKeeper.gapLeft(System.currentTimeMillis()) == 0L) { // 10 s since any zone change
++                     if (nro.hook.core.ZoneKeeper.gapLeft(System.currentTimeMillis()) == 0L) { // 5 s since any zone change
 +                        Service.gI().requestChangeZone(savedZoneId);
 +                     }
                    } else {
@@ -9503,7 +9505,7 @@ index 5018129..91ba014 100644
              }
  
 diff --git b/src/dragonboy252/java/nro/net/Service.java a/src/dragonboy252/java/nro/net/Service.java
-index 309f79a..5e1e57f 100644
+index 309f79a..d77d36c 100644
 --- b/src/dragonboy252/java/nro/net/Service.java
 +++ a/src/dragonboy252/java/nro/net/Service.java
 @@ -55,7 +55,8 @@ public final class Service {
@@ -9576,7 +9578,7 @@ index 309f79a..5e1e57f 100644
        try {
           message.writer().writeByte(zoneId);
           this.session.sendMessage(message);
-+         nro.hook.core.ZoneKeeper.sent(System.currentTimeMillis()); // every zone change counts for the 10 s gap
++         nro.hook.core.ZoneKeeper.sent(System.currentTimeMillis()); // every zone change counts for the 5 s gap
           message.cleanup();
        } catch (Exception exception) {
        }
