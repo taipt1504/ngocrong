@@ -5,6 +5,16 @@ repositories { mavenCentral() }
 sourceSets.test.java.srcDirs = ['test']
 // ModCatalogTest reads the hook's key lists: rerun it when they change
 tasks.named('test') { inputs.dir('../dragonboy252/manager/nro/hook') }
+// ReflectionBoundaryTest: the hook reached through a MIDletClassLoader over the bench stub, accessors generated on the
+// first call (docs/design/control-manager.md 2.3)
+tasks.named('test', Test) {
+    dependsOn ':perfstub:jar', ':perfstub:legacyJar'
+    def libs = rootProject.layout.buildDirectory.dir('libs')
+    inputs.files(libs.map { it.file('perfstub.jar') }, libs.map { it.file('perfstub-api1.jar') })
+    jvmArgs '-Dsun.reflect.noInflation=true'
+    systemProperty 'nro.perfstub.jar', libs.get().file('perfstub.jar').asFile.absolutePath
+    systemProperty 'nro.perfstub.api1.jar', libs.get().file('perfstub-api1.jar').asFile.absolutePath
+}
 
 dependencies {
     implementation project(':emulator')
