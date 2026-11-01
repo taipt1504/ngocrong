@@ -1019,7 +1019,7 @@ Liên hệ với các lộ trình khác:
   auto login, trong game) và các tài khoản còn trong hàng "Đăng nhập tất cả"; không huỷ đăng nhập. Danh sách key dừng là
   `ModCatalog.STOP_KEYS` = `StopSwitch.KEYS` (19 key bộ máy: Tàn sát, săn sự kiện, tự đánh, đánh boss, tự nhặt, kaioken,
   chat, TDLT, đậu, bỏ đồ, gọi đệ, chống đứng yên, tự dùng skill, item tự dùng); key hiển thị giữ nguyên. Hook còn dừng
-  Đi tới map, Go back đang đi, TripLock của chuyến đi. StashTrip chưa có điểm dừng, chuyến cất đồ đang chạy tự kết thúc.
+  Đi tới map, Go back đang đi, claim chuyến đi `goto` của Body (trước là TripLock). StashTrip chưa có điểm dừng, chuyến cất đồ đang chạy tự kết thúc.
 - `ui.UiPump` gom bằng một bộ hẹn giờ một lần như thiết kế, nhưng không giữ `SlotDelta` theo trường: khi bộ gom chạy,
   `ManagerWindow` so giá trị hiển thị của từng hàng với lần trước và chỉ gọi `fireTableRowsUpdated` cho hàng đổi.
 - `manager-cmd` là một executor một luồng trong `SlotController` (không tách lớp `CommandChannel`); nó chỉ đọc bảng

@@ -270,7 +270,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 
 - **Người chơi chọn:** trở lại tới mức nào. Giá trị 3 ("chỉ map, khu do Tự đổi khu chọn") bị bỏ: mod tự nhận biết (nguyên tắc
   3). Khi `farmhop`, `bossscan`, `bosshunt` hoặc `evhunt` đang bật, Go back chỉ đưa về map, khu do tính năng đó chọn.
-- **Mod tự làm:** chờ HomeHeal xong; chờ hồi phục khi về nhà vì hết đậu (C1); bỏ chỗ đã lưu khi có chuyến đi khác (TripLock);
+- **Mod tự làm:** chờ HomeHeal xong; chờ hồi phục khi về nhà vì hết đậu (C1); bỏ chỗ đã lưu khi có chuyến đi khác (Body, mức chuyến đi);
   cập nhật khu đã lưu khi `farmhop` đổi khu.
 - **Hành vi:** **một** cài đặt duy nhất trong hook, `GoBackTask`, dùng cho cả ba tình huống: chết rồi về nhà, bị đưa sang map
   khác, đăng nhập lại. Bỏ `J/mod/auto/GoBack.java` và XMap của mod; manager không còn `walkBack`/`zoneBack` riêng mà chỉ gửi
@@ -691,7 +691,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X4 | `speed` ghi đè `cspeed` mỗi 100 ms trên luồng phụ; game mặc định 8 còn manager hiện 4; không có "giữ tốc server"; không chặn tối đa | 1.3, 3.2, 3.4.3 | Giá trị 0 = tốc server, mặc định 0 cả hai phía; ghi một lần khi đặt và sau mỗi `ME_LOAD_POINT`; kẹp 1..8; nhãn ngoài cơ chế | E12, E24 | P0 |
 | X5 | `annguoi` xoá thật khỏi `vCharInMap` và bỏ sót phần tử (thiếu `i--`) | 1.7, 3.4.5 | Chỉ bỏ qua lúc vẽ; xoá `HideObjects` | — | P0 |
 | X6 | `tdhs` bỏ qua kiểm tra bị đóng băng | 1.7, 3.4.6 | Chỉ ẩn hình; trả lại `isFreez` ở `GameScr:633`, `:5163` | E7 | P0 |
-| X7 | Ba đường đánh song song (`ak` auto-fire, `akb` tự dựng, `farm` gói nhanh), chỉ farm và evhunt loại trừ nhau | 2.4.10 | Một CombatCore (mục 4.3) và một Body (mục 4.2) cho mọi chủ: Tàn sát, Tự đánh, boss, săn sự kiện, đánh khi đệ gọi, skill tự dùng | E1–E6 | P1 |
+| X7 | Ba đường đánh song song (`ak` auto-fire, `akb` tự dựng, `farm` gói nhanh), chỉ farm và evhunt loại trừ nhau | 2.4.10 | Một CombatCore (mục 4.3) và một Body (mục 4.2) cho mọi chủ: Tàn sát, Tự đánh, boss, săn sự kiện, đánh khi đệ gọi, skill tự dùng | E1–E6 | P1 (Body xong ở P1.2; CombatCore ở P1.3) |
 | X8 | Hai bộ nhặt: AutoPick gửi `pickItem` ở mỗi lần update kể cả khi xa (khoảng 150 gói/phút, tối đa 50 lần mỗi món), rồi dịch chuyển về chỗ cũ (3 gói); bộ nhặt của farm riêng | 1.5, 2.4.8, 3.2 | Một PickCore (mục 4.4): hộp 40 × 40, đồng hồ 1 s chung, 3 lần mỗi món, đi bộ tới | E18 | P0 (cổng 40 px + 1 s cho AutoPick), P1 (PickCore) |
 | X9 | Go back có hai cài đặt (GoBack trong game và `walkBack`/`zoneBack` của manager); GoBack dùng XMap của mod và dịch chuyển tới cổng (`goThroughWaypoint`, 3 × `charMove`) khi `xmapMoveType` còn giữ giá trị sau một lần Travel; mode 3 chỉ để nhường khu | 1.1, 2.4.1, 2.4.2, 3.4.10 | Một `GoBackTask` trong hook (mục 2.1), đi qua Travel và ZoneCore; manager chỉ gửi chỗ đã lưu; bỏ `GoBack.java`, XMap của mod, `xmapMoveType`; bỏ mode 3 (chuyển 3 → 1) | E9, E11, E14 | P1 |
 | X10 | Class mod cũ đã có bản thay vẫn được `AutoThread` gọi mỗi 100 ms (AvoidBoss, BossZoneScanner, LockPlayer, AutoFlag, AutoHealNamek, `AutoSkillExecutor.updateAutoTtnl`, PetHelper gọi đánh và khoá vị trí, danh sách `AutoUseBuffItems`); `ModControl.neutral()` ép cờ về tắt mỗi khung; code chết `TaiptMod.autoRevive`, `quickCapsuleMode`, `kaiokenMoveType`, `autoPickMoveType`, `tanSatRange`, ChatCommandItem, hotkey J/K/L | 2.3 | Xoá các class và biến trên khỏi `J/mod` theo nguyên tắc 6 (có bản thay thì xoá); `neutral()` chạy một lần lúc khởi động rồi xoá; `FarmPlanner` bỏ tham số `tanSatRange` | E24 | P0 (ngừng gọi), P1 (xoá) |
@@ -710,7 +710,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X23 | Bộ đếm hỏng của `petmode` và `tdlt` kẹt sau 3 lần, bật tắt lại không reset | 1.9, 3.4.9 | Đặt lại khi áp lại nhóm hoặc bật lại | — | P0 |
 | X24 | Code chết: TdltKeeper mua ở Santa + `ShopVisit`; `TargetKeeper` keep/rotate | 1.9, 3.4.8 | Xoá | — | P0 |
 | X25 | `flagoff` coi mọi lần HP giảm là bị đánh | 1.9 | Chỉ tính `-11` và `-60` có mình là mục tiêu | — | P1 |
-| X26 | Nhóm đệ (trừ `antiidle`) không kiểm TripLock | 1.9 | Mọi chủ xin thân qua Body (mục 4.2), Body biết chuyến đi đang chạy | — | P1 |
+| X26 | Nhóm đệ (trừ `antiidle`) không kiểm TripLock | 1.9 | Mọi chủ xin thân qua Body (mục 4.2), Body biết chuyến đi đang chạy | — | P1 (Body đã có; đổi hành vi còn chờ, mục 4.2) |
 | X27 | `tdlt` nằm trong thẻ "Item cho đệ" | 2.4.9 | Thẻ "TDLT" trong nhóm Auto item | — | P1 |
 | X28 | `xdh` che `bgcolor`; `bg` và `bgcolor` hai công tắc | 1.7, 2.4.12 | `xdh` dùng `bgcolor` nếu đã đặt. Giữ `bg` riêng vì ảnh nền và màu nền là hai lựa chọn khác nhau | — | P1 |
 | X29 | Bật `view5` thì reset `FarmStats` | 1.7 | Không reset khi bật; thêm thao tác "đặt lại số đo" trong manager nếu cần | — | P1 |
@@ -754,6 +754,20 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
 - **Scheduler** (`nro.hook.core.Scheduler`): `at(ms, Task)` và `await(eventType, filter, timeoutMs, Task onEvent, Task
   onTimeout)`. Đây là cách thay chờ cố định bằng chờ sự kiện (bảng ở mục 4.8). Đồng hồ là `System.currentTimeMillis()` qua một
   `Clock` thay được trong test.
+- **Đã làm (P1.1, 2026-11-02).** `EventBus`, `Scheduler`, `Clock` ở `H/hook/core/`; `ManagerHook.tick` gọi `drain()`,
+  `runDue()`, `Body.tick()` đầu mỗi khung, cả khi chưa vào game. Kiểu sự kiện của gói server là id `Cmd` của nó, sự kiện riêng
+  của hook từ 1000 (`MAP_READY`, `PICKED`, `USE_PROMPT`, `CHAT`, `SERVER_TEXT`). Hàng đợi tối đa 2 048 bản ghi, đầy thì bỏ bản
+  cũ nhất và đếm (`dropped`). `apply_hooks.py` chèn 23 lời gọi `post` vào `Controller`/`Controller2`, mỗi lời gọi đặt sau khi
+  code gốc đã đọc gói và cập nhật trạng thái của nó, chỉ dùng biến cục bộ có sẵn: `-9`, `-12`, `-13`, `-17`, `-16`, `-42`,
+  `46`, `-107`, `BAG`, `-34`, `68`, `-21`, `-19`, `29`, `-3`, `MAP_READY`, `-25`/`94` (`SERVER_TEXT`), `-116`, `-106`, `93`.
+  `ApplyHooksTest` chạy script hai lần trên bản sao. Chuyển sang bus: câu hỏi của DropQueue (`USE_PROMPT`; quyết ẩn hộp thoại
+  vẫn ở luồng mạng, mỗi yêu cầu một lần), lượt nhặt cho Lịch sử nhặt và săn sự kiện (`PICKED`, trước chạy trên luồng mạng),
+  bóng chat cho PetKeeper (`CHAT`, cũng trước chạy trên luồng mạng), `act uppoint` đếm `-42` qua `EventBus.count` thay cho
+  `Controller.cmdCount`. **Giữ nguyên có chủ ý:** dấu thời gian đổi khu (`ZoneKeeper.sent` trong `Service.requestChangeZone`,
+  ghi một `long volatile`): hoãn tới lần drain sau sẽ mở một khung hở để gói `21` của luồng game đi sớm hơn 5 s sau `-1` của
+  auto gốc (E14). **Chưa làm:** `post` cho `-75`, `-85`, `-68`, `-11`, `-60` (thêm khi có bên nhận, P1.3–P1.6); hồi chiêu
+  `Controller.cooldownSyncAt/Left` (Tàn sát đọc, ghi trên luồng mạng) chưa chuyển vì nằm trên đường thời gian của Tàn sát,
+  để P1.3 cùng CombatCore; Scheduler chưa có bên dùng, các chỗ chờ của mục 4.8 chuyển dần ở P1.3–P1.6.
 
 ### 4.2 Body: một chủ giữ thân
 
@@ -772,6 +786,17 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   thấp đang chờ được gọi lại. Không chủ nào tự đổi cờ của chủ khác (hết lỗi X1, X3).
 - Auto gốc có TDLT (`GameScr.isAutoPlay`): khi có chủ của mod giữ thân thì đặt `isAutoPlaySuspended`, nhả thì trả lại như cũ,
   để auto gốc và mod không cùng điều khiển nhân vật.
+- **Đã làm (P1.2, 2026-11-02), chỉ tái cấu trúc, không đổi quyết định.** `H/hook/core/Body`: `claim(who, level, Owner)`,
+  `release`, `owner`, `holds`, `ownerAt`, `busyAt`, `takenAbove`, `attackOwnerAbove`; `Owner.wants()`, `onPreempt(by)`,
+  `onResume()`. Trong một mức, claim đầu giữ thân, claim thứ hai bị từ chối (như TripLock); claim mức cao hơn không xoá
+  claim thấp, chủ thấp nhận `onPreempt` và được trả thân khi chủ cao nhả. `TripLock` đã xoá. Mức như code hiện có, chưa theo
+  thứ tự trên: HomeHeal (`HOME`) trên chuyến đi (`TRIP`: `goto`, `event` khi săn sự kiện đi map, `stash`), trên săn sự kiện
+  (`EVENT`), trên Tàn sát (`FARM`); `akb` vẫn đứng ngoài khi Tàn sát chạy (P0.3), đổi lên trên Tàn sát ở P1.3. `akb`, `ak`,
+  Auto nhặt, PetKeeper, DropQueue, TDLT, đậu chỉ hỏi (`attackOwnerAbove`, `busyAt(TRIP)`), chưa claim; callback của các chủ
+  đã chuyển đều rỗng. `BodyTest` so mọi câu hỏi mới với câu hỏi cũ trong cả 64 trạng thái. **Chưa làm:** X26 (nhóm đệ chờ
+  chuyến đi) đổi hành vi nên để sau, một dòng: thêm `|| Body.busyAt(Body.TRIP)` vào điều kiện "đệ gọi" của
+  `PetKeeper.callStep`; mức dừng cứng (StopSwitch vẫn tắt key như cũ), `isAutoPlaySuspended` và `onPreempt` thật (huỷ
+  `MovePoint`, nhả mục tiêu) đi cùng CombatCore (P1.3).
 
 ### 4.3 CombatCore
 
@@ -907,8 +932,8 @@ Kiểm:
 
 | Việc | Sửa | Công sức | Rủi ro | Kiểm |
 |---|---|---|---|---|
-| P1.1 EventBus + Scheduler + Clock; chèn `post` vào `Controller` qua `apply_hooks.py` | nền cho mọi việc dưới | M | vừa (sửa code sinh ra) | `EventBusTest` (post từ luồng khác, drain trên luồng gọi); chạy `apply_hooks.py` hai lần vẫn an toàn |
-| P1.2 Body (thay TripLock và các kiểm tra đứng ngoài) | X7, X26 | M | vừa | `BodyTest`: ưu tiên, `onPreempt`, trả thân |
+| P1.1 EventBus + Scheduler + Clock; chèn `post` vào `Controller` qua `apply_hooks.py` (**xong 2026-11-02**, mục 4.1) | nền cho mọi việc dưới | M | vừa (sửa code sinh ra) | `EventBusTest` (post từ luồng khác, drain trên luồng gọi); chạy `apply_hooks.py` hai lần vẫn an toàn (`ApplyHooksTest`) |
+| P1.2 Body (thay TripLock và các kiểm tra đứng ngoài) (**xong 2026-11-02** phần tái cấu trúc, mục 4.2; X26 và X7 còn lại ở P1.3) | X7, X26 | M | vừa | `BodyTest`: ưu tiên, `onPreempt`, trả thân |
 | P1.3 CombatCore; chuyển Tàn sát, săn sự kiện, `akb`, `ak`, `petcall`, `autoskill` sang | X2, X3, X7 | L | cao (chạm lõi Tàn sát đã tối ưu) | `CombatCoreTest` (E1–E6 với đồng hồ giả và `Service` giả); benchmark B1, B6, B8, B10 |
 | P1.4 PickCore; xoá `AutoPick`, bộ nhặt riêng của farm | X1, X8 | M | vừa | `PickCoreTest` (hộp 40 px, 1 s chung, 3 lần); benchmark B3 |
 | P1.5 MoveCore và ZoneCore (thay ZoneKeeper, `29` chỉ trước quyết định, quyền chọn khu) | X11, X17, X16 | M | vừa | `MoveCoreTest` (chỉ nhảy khi TDLT, < 200 px, chặn sau `46`), `ZoneCoreTest`; benchmark B5 |
