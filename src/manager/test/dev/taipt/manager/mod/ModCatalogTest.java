@@ -201,6 +201,26 @@ public class ModCatalogTest {
         assertEquals(Arrays.asList("dbq", "1"), ModCatalog.applyArgs(out.get(1).values));
     }
 
+    /** Thông báo boss: one enum on view1 (FEATURES.md 2.8, X20), the old bossnotice folded in (2.16). */
+    @Test
+    public void bossNoticeIsOneEnumOnView1() {
+        ModCatalog.Feature view1 = ModCatalog.get("view1");
+        assertEquals(ModCatalog.Type.ENUM, view1.type);
+        assertEquals("0", view1.def);
+        assertNull(view1.check("2"));
+        assertNotNull(view1.check("3"));
+        assertNull(ModCatalog.get("bossnotice"));
+        String[][] cases = {{"1", "1", "2"}, {"1", "0", "1"}, {"0", "1", "0"}, {"0", "0", "0"}, {null, "1", null}};
+        for (String[] c : cases) {
+            Map<String, String> v = new LinkedHashMap<>();
+            if (c[0] != null) v.put("view1", c[0]);
+            v.put("bossnotice", c[1]);
+            Map<String, String> out = ManagerStore.migrate(v);
+            assertEquals(java.util.Arrays.toString(c), c[2], out.get("view1"));
+            assertFalse(out.containsKey("bossnotice"));
+        }
+    }
+
     @Test
     public void autoChatGapsUnderTheFloorAreRaisedToIt() {
         Map<String, String> v = new LinkedHashMap<>();

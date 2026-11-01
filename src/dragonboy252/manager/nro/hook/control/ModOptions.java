@@ -8,12 +8,12 @@ import nro.mod.auto.HideObjects;
 
 /**
  * Settings of the mod's features that only had an in-game form or chat command before the in-game menu was removed
- * (boss names and notice, pick lists, auto chat, hide players, background). The Control Manager is the only place they are set; nothing is kept in RMS.
+ * (boss names, pick lists, auto chat, hide players, background). The Control Manager is the only place they are set; nothing is kept in RMS.
  * Game thread only.
  */
 final class ModOptions {
    static final String[] KEYS = {
-      "bossnames", "bossnotice",
+      "bossnames",
       "pickids", "nopickids",
       "atc", "atcmode", "atctext", "atcdelay",
       "annguoi", "tdhs", "bg", "bgpath", "bgcolor"
@@ -38,8 +38,6 @@ final class ModOptions {
       boolean on = Values.on(value);
       if (key.equals("bossnames")) {
          TaiptMod.bossNames = list(value).toLowerCase(); // BossInfo.isWatchedBoss matches lower-case names
-      } else if (key.equals("bossnotice")) {
-         TaiptMod.filterBossNoticeMode = (byte)(on ? 0 : 1); // the mod's 0 = filter on
       } else if (key.equals("pickids")) {
          nro.hook.farm.FarmEngine.setPickLists(Values.parseIds(value), null);
          TaiptMod.pickItemIds = ids(value);

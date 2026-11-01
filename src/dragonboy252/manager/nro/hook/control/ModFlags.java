@@ -26,12 +26,37 @@ final class ModFlags {
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "dbq"
    };
 
+   /** The key an older manager sent with view1 ("only listed bosses"); taken but not reported (FEATURES.md 2.16). */
+   static final String LEGACY_BOSS_NOTICE = "bossnotice";
+   /** bossnotice = 1 from an older manager: its view1 = 1 means only the listed bosses. */
+   private static boolean legacyListedOnly;
+
    private ModFlags() {
+   }
+
+   /** An older manager's bossnotice: remembered for the view1 that follows it, and applied now if view1 is already 1. */
+   static String setLegacyBossNotice(String value) {
+      legacyListedOnly = Values.on(value);
+      if (legacyListedOnly && ModInfoOverlay.showBossNotice) {
+         TaiptMod.filterBossNoticeMode = filterMode(2);
+      }
+
+      return "ok";
+   }
+
+   /** view1 as the manager sees it: 0 off, 1 every boss, 2 only listed bosses (the mod's filter 0 = only listed). */
+   static int bossNotice(boolean shown, byte filter) {
+      return !shown ? 0 : filter == 0 ? 2 : 1;
+   }
+
+   /** The mod's BossNotify filter for a view1 value: 0 only the listed bosses, 1 every boss. */
+   static byte filterMode(int view1) {
+      return (byte)(view1 == 2 ? 0 : 1);
    }
 
    static String get(String key) {
       if (key.equals("kok")) return Values.bool(AutoKaioken.autoKaioken);
-      if (key.equals("view1")) return Values.bool(ModInfoOverlay.showBossNotice);
+      if (key.equals("view1")) return String.valueOf(bossNotice(ModInfoOverlay.showBossNotice, TaiptMod.filterBossNoticeMode));
       if (key.equals("akb")) return Values.bool(AutoAttack.autoAttackBoss);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
       if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : GoBack.mapOnly ? "3" : "1";
@@ -55,8 +80,15 @@ final class ModFlags {
       if (key.equals("kok")) {
          AutoKaioken.autoKaioken = on;
       } else if (key.equals("view1")) {
-         ModInfoOverlay.showBossNotice = on;
-         Rms.saveRMSInt("PaintBoss", on ? 1 : 0);
+         // 0 off, 1 every boss, 2 only the bosses of "Boss cần auto đánh" (FEATURES.md 2.8, one enum for the old two BOOLs)
+         int mode = Values.clamp(value, 0, 2);
+         if (mode == 1 && legacyListedOnly) {
+            mode = 2; // an older manager sent bossnotice = 1 before view1 = 1 (FEATURES.md 2.16)
+         }
+
+         ModInfoOverlay.showBossNotice = mode > 0;
+         TaiptMod.filterBossNoticeMode = filterMode(mode);
+         Rms.saveRMSInt("PaintBoss", mode > 0 ? 1 : 0);
       } else if (key.equals("akb")) {
          // "Boss cần auto đánh": attack the listed bosses and keep them as the target. An empty list would match every
          // boss (BossInfo.isWatchedBoss matches "" in any name), so it means none

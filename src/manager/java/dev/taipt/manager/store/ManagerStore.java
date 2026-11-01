@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
+import dev.taipt.manager.ManagerLog;
 import dev.taipt.manager.Settings;
 import dev.taipt.manager.account.Account;
 import dev.taipt.manager.mod.ModCatalog;
@@ -89,6 +90,7 @@ public final class ManagerStore {
         Properties p = read(PROFILES);
         int n = Integer.parseInt(p.getProperty("count", "0"));
         List<ModProfile> list = new ArrayList<>();
+        boolean migrated = false;
         for (int i = 0; i < n; i++) {
             String k = "profile." + i + ".";
             Map<String, String> values = new LinkedHashMap<>();
@@ -98,7 +100,17 @@ public final class ManagerStore {
                     values.put(name.substring(prefix.length()), p.getProperty(name));
                 }
             }
-            list.add(new ModProfile(p.getProperty(k + "id"), p.getProperty(k + "name"), sortByCatalog(migrate(values))));
+            Map<String, String> now = migrate(values);
+            ModProfile m = new ModProfile(p.getProperty(k + "id"), p.getProperty(k + "name"),
+                sortByCatalog(new LinkedHashMap<>(now)));
+            if (!now.equals(values)) {
+                migrated = true;
+                ManagerLog.info("Nhóm mod \"" + m.name + "\": chuyển cài đặt cũ (" + changes(values, now) + ").");
+            }
+            list.add(m);
+        }
+        if (migrated) {
+            saveProfiles(list); // FEATURES.md 2.16: converted once, then written back
         }
         Properties settings = read(SETTINGS);
         String capsule = settings.getProperty("capsuleMode");
@@ -187,6 +199,11 @@ public final class ManagerStore {
         if ("1".equals(v.remove("cskb"))) use.append(use.length() > 0 ? "," : "").append("380:0");
         if ("1".equals(v.remove("anho"))) use.append(use.length() > 0 ? "," : "").append("211:0,212:0");
         if (use.length() > 0) v.put("itemuse", use.toString());
+        // Thông báo boss is one enum on view1 (FEATURES.md 2.16): 1 + "only listed" (bossnotice) becomes 2
+        String onlyListed = v.remove("bossnotice");
+        if ("1".equals(onlyListed) && "1".equals(v.get("view1"))) {
+            v.put("view1", "2");
+        }
         // Auto chat's lowest gap (FEATURES.md 2.16, E25): 5 s for map chat, 30 s for the world channel
         String delay = v.get("atcdelay");
         if (delay != null) {
@@ -208,6 +225,23 @@ public final class ManagerStore {
             }
         }
         return v;
+    }
+
+    /** What migrate changed, for the log: "a 1 → 2", "b bỏ", "c = 1". */
+    static String changes(Map<String, String> before, Map<String, String> after) {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, String> e : before.entrySet()) {
+            String now = after.get(e.getKey());
+            if (now == null) {
+                out.add(e.getKey() + " bỏ");
+            } else if (!now.equals(e.getValue())) {
+                out.add(e.getKey() + " " + e.getValue() + " → " + now);
+            }
+        }
+        for (Map.Entry<String, String> e : after.entrySet()) {
+            if (!before.containsKey(e.getKey())) out.add(e.getKey() + " = " + e.getValue());
+        }
+        return String.join(", ", out);
     }
 
     /** Properties forget order; keep the catalog's (apply) order so the files and the UI read the same way. */
@@ -245,7 +279,7 @@ public final class ManagerStore {
         for (String m : p.getProperty("members", "").split(",")) {
             if (!m.isEmpty()) members.add(m);
         }
-        return new Draft(id, sortByCatalog(values), members);
+        return new Draft(id, sortByCatalog(migrate(values)), members);
     }
 
     public synchronized void clearDraft() throws IOException {

@@ -236,10 +236,10 @@ public final class ModCatalog {
         l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
         l.add(bool("annguoi", "Cấu hình đồ hoạ", "Ẩn người chơi khác", Tier.SAFE, false, ""));
         l.add(bool("tdhs", "Cấu hình đồ hoạ", "Ẩn hiệu ứng Thái dương hạ san", Tier.SAFE, false, ""));
-        l.add(bool("bossnotice", "Cấu hình hiển thị", "Chỉ thông báo boss có tên trong danh sách (Auto boss)", Tier.SAFE,
-            false, ""));
         l.add(bool("bg", "Cấu hình đồ hoạ", "Ảnh nền riêng", Tier.SAFE, false, ""));
-        l.add(bool("view1", "Cấu hình hiển thị", "Thông báo boss", Tier.SAFE, false, ""));
+        l.add(choice("view1", "Cấu hình hiển thị", "Thông báo boss", "0",
+            "Danh sách lấy ở thẻ Boss cần auto đánh (nhóm Auto boss)",
+            "0|Tắt", "1|Mọi boss", "2|Chỉ boss có tên trong danh sách"));
         l.add(bool("akb", "Auto boss", "Boss cần auto đánh", Tier.SAFE, false,
             "Đánh boss có tên trong danh sách khi nó xuất hiện trong khu và khoá mục tiêu vào boss đó"));
         l.add(bool("anhat", "Auto nhặt", "Auto nhặt", Tier.SAFE, false,
@@ -375,7 +375,8 @@ public final class ModCatalog {
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
         new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6"),
-        new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", "view1", "", "view1", "bossnotice"),
+        new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", null,
+            "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,
             "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm.", "itemuse"),
         new Component("petcall", "Auto up đệ", "Đánh quái khi đệ gọi", "petcall", "Đánh quái gần nhất một lần.",

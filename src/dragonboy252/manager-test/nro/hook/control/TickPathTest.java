@@ -52,7 +52,6 @@ public class TickPathTest {
       m.put("view6", new String[] {OVERLAY, "if (showCheckInfo)"});
       m.put("dbq", new String[] {"java/nro/model/Mob.java", "TaiptMod.freezeMobs"});
       m.put("bossnames", new String[] {"java/nro/mod/auto/BossInfo.java", "TaiptMod.bossNames"});
-      m.put("bossnotice", new String[] {"java/nro/mod/auto/BossNotify.java", "TaiptMod.filterBossNoticeMode"});
       m.put("pickids", new String[] {"java/nro/model/Item.java", "TaiptMod.pickItemIds"});
       m.put("nopickids", new String[] {"java/nro/model/Item.java", "TaiptMod.ignoreItemIds"});
       m.put("atc", new String[] {CONTROL, "AutoChat.update(now)"});
