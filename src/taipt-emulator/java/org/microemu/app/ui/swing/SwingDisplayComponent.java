@@ -48,13 +48,16 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
 
    @Override
    public void paintComponent(Graphics g) {
+      long perfT0 = EmuPerf.start();
       int i = this.getWidth();
       int j = this.getHeight();
       if (i > 0 && j > 0) {
          g.setColor(new Color(18, 20, 26));
          g.fillRect(0, 0, i, j);
          if (this.displayImage != null) {
+            long perfW0 = EmuPerf.start();
             synchronized (this.displayImage) {
+               EmuPerf.end("emu.paint.wait", perfW0);
                int k = this.displayImage.getWidth();
                int l = this.displayImage.getHeight();
                if (k > 0 && l > 0) {
@@ -66,6 +69,8 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
             }
          }
       }
+
+      EmuPerf.end("emu.paint", perfT0);
    }
 
    public DisplayAccess getSlotDisplayAccess() {

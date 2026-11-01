@@ -2053,6 +2053,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
          return;
       }
 
+      long hookPaintT0 = nro.hook.core.Perf.start(); // Control Manager: UI
       long i = System.currentTimeMillis();
       frameCount++;
       if (i - lastFpsTime >= 1000L) {
@@ -2286,6 +2287,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
       }
 
       mfont.drawString(this.g, String.valueOf(fps), 0, 0, 0, mFont.tahoma_7);
+      nro.hook.core.Perf.end("paint", hookPaintT0); // Control Manager: UI
    }
 
    public final void sizeChanged(int width, int height) {

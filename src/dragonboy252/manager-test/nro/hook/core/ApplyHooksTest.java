@@ -25,6 +25,8 @@ public class ApplyHooksTest {
    private static final String SCRIPT = "../../tools/manager/apply_hooks.py";
    private static final String[] FILES = {"GameCanvas.java", "model/Char.java", "mod/TaiptMod.java", "net/Controller.java", "net/Controller2.java"};
    private static final String NOTE = " // Control Manager: event for the game thread";
+   /** inserted lines of the client UI call sites (docs/design/client-ui.md 4.2) */
+   private static final String UI_NOTE = " // Control Manager: UI";
 
    @Test
    public void putsEveryHookBackOnAPlainTreeAndASecondRunChangesNothing() throws Exception {
@@ -101,7 +103,7 @@ public class ApplyHooksTest {
    private static String plain(String f, String s) {
       List<String> keep = new ArrayList<String>();
       for (String line : s.split("\n", -1)) {
-         if (!line.endsWith(NOTE)) {
+         if (!line.endsWith(NOTE) && !line.endsWith(UI_NOTE)) {
             keep.add(line);
          }
       }

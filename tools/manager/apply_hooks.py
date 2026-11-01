@@ -35,6 +35,14 @@ def before(name, anchor, indent, args):
 C = 'net/Controller.java'
 C2 = 'net/Controller2.java'
 
+# Call sites of the new client UI (docs/design/client-ui.md 4.2): inserted lines carry UI_NOTE.
+UI_NOTE = ' // Control Manager: UI'
+
+
+def ui_line(indent, code):
+    return ' ' * indent + code + UI_NOTE + '\n'
+
+
 PATCHES = [
     # the hook's tick, top of GameCanvas.update
     ('GameCanvas.java',
@@ -122,6 +130,15 @@ PATCHES = [
     after(C2, '               Char.vItemTime.addElement(itemtime);\n', 15, 'Cmd.ITEM_TIME, short2, short3, null'),
     # CHAT_VIP 93: obj = the text
     after(C2, '               GameScr.gI().chatVip(s2);\n', 15, 'Cmd.CHAT_VIP, 0, 0, s2'),
+
+    # --- client UI (docs/design/client-ui.md 4.2) ---
+    # [perf] hook.paint: GameCanvas.paint of a painted frame, from after the shouldPaint gate to its end
+    ('GameCanvas.java',
+     '      if (!ManagerHook.shouldPaint()) {\n         return;\n      }\n\n',
+     '      if (!ManagerHook.shouldPaint()) {\n         return;\n      }\n\n' + ui_line(6, 'long hookPaintT0 = nro.hook.core.Perf.start();')),
+    ('GameCanvas.java',
+     '   }\n\n   public final void sizeChanged(int width, int height) {\n',
+     ui_line(6, 'nro.hook.core.Perf.end("paint", hookPaintT0);') + '   }\n\n   public final void sizeChanged(int width, int height) {\n'),
 ]
 
 for name, old, new in PATCHES:
