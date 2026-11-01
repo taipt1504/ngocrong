@@ -40,7 +40,7 @@ public class GoBack {
             isGoingBack = true;
             lastActionTime = System.currentTimeMillis();
          }
-      } else if (nro.hook.supply.HomeHeal.busy()) {
+      } else if (nro.hook.core.Body.takenAbove(nro.hook.core.Body.TRIP)) { // HomeHeal picking the chicken
          lastXmapTime = System.currentTimeMillis(); // the chicken at home first, then the walk back
       } else if (!XMap.isRunning) {
          if (savedMapId != -1

@@ -4,9 +4,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
+import nro.hook.farm.EventHunter;
+import nro.hook.farm.FarmEngine;
+import nro.hook.supply.HomeHeal;
+import nro.mod.auto.AutoAttack;
+import nro.mod.auto.AutoPick;
 import org.junit.Test;
 
 /** One owner of the character at a time, by level (FEATURES.md 4.2, P1.2). Owner names "t-..." are this test's own. */
@@ -155,5 +161,76 @@ public class BodyTest {
          Body.release("t-bad");
          Body.release("t-trip");
       }
+   }
+
+   /**
+    * The port to Body is a pure refactor (P1.2): in every state of the trip lock, HomeHeal, Tàn sát and the event
+    * hunter, each check gives what the old code (TripLock, HomeHeal.busy, FarmEngine/EventHunter.running) gave.
+    */
+   @Test
+   public void theOldChecksGiveTheSameAnswersInEveryState() throws Exception {
+      String[] trips = {null, "goto", "event", "stash"};
+      try {
+         for (int t = 0; t < trips.length; t++) {
+            for (int bits = 0; bits < 8; bits++) {
+               String trip = trips[t];
+               boolean home = (bits & 1) != 0;
+               boolean farm = (bits & 2) != 0;
+               boolean event = (bits & 4) != 0;
+               set(HomeHeal.class, "busy", home);
+               set(FarmEngine.class, "enabled", farm);
+               set(EventHunter.class, "enabled", event);
+               if (trip != null) {
+                  assertTrue(Body.claim(trip, Body.TRIP));
+               }
+
+               String at = trip + " home=" + home + " farm=" + farm + " event=" + event;
+               // akb, its focus by name (KeepTarget) and Auto nhặt: FarmEngine.running() || EventHunter.running()
+               assertEquals(at, farm || event, AutoAttack.standsAside());
+               assertEquals(at, farm || event, AutoPick.standsAside());
+               // TripLock.busy(), TripLock.owner(): Tàn sát, DropQueue, TDLT, đậu, Go back's reset in ManagerHook
+               assertEquals(at, trip != null, Body.busyAt(Body.TRIP));
+               assertEquals(at, trip != null ? trip : "", Body.ownerAt(Body.TRIP));
+               // HomeHeal.busy(): Travel.to and Go back wait, Tàn sát pauses
+               assertEquals(at, home, Body.takenAbove(Body.TRIP));
+               assertEquals(at, home, Body.busyAt(Body.HOME));
+               // FarmEngine.tick: EventHunter.running()
+               assertEquals(at, event, Body.attackOwnerAbove(Body.FARM));
+               // TargetKeeper (ak): farm || event || TripLock.busy()
+               assertEquals(at, farm || event || trip != null, Body.attackOwnerAbove(Body.AK) || Body.busyAt(Body.TRIP));
+               // PetKeeper: farm || event (petcall), and || TripLock.busy() (antiidle)
+               assertEquals(at, farm || event, Body.attackOwnerAbove(Body.PET));
+               // EventHunter: TripLock.busy() && !TripLock.owner().equals("event")
+               assertEquals(at, trip != null && !trip.equals("event"), Body.busyAt(Body.TRIP) && !Body.ownerAt(Body.TRIP).equals("event"));
+               // TripLock.acquire(who): free, or held by who already
+               for (int w = 1; w < trips.length; w++) {
+                  boolean was = Body.busyAt(Body.TRIP);
+                  boolean got = Body.claim(trips[w], Body.TRIP);
+                  assertEquals(at + " acquire " + trips[w], trip == null || trip.equals(trips[w]), got);
+                  if (got && !was) {
+                     Body.release(trips[w]);
+                  }
+               }
+
+               Body.tick(); // callbacks of the ported owners do nothing
+               if (trip != null) {
+                  Body.release(trip);
+               }
+            }
+         }
+      } finally {
+         set(HomeHeal.class, "busy", false);
+         set(FarmEngine.class, "enabled", false);
+         set(EventHunter.class, "enabled", false);
+         for (int t = 1; t < trips.length; t++) {
+            Body.release(trips[t]);
+         }
+      }
+   }
+
+   private static void set(Class<?> c, String name, boolean v) throws Exception {
+      Field f = c.getDeclaredField(name);
+      f.setAccessible(true);
+      f.setBoolean(null, v);
    }
 }

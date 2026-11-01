@@ -3,8 +3,8 @@ package nro.hook.item;
 import java.util.Hashtable;
 import java.util.Random;
 
+import nro.hook.core.Body;
 import nro.hook.core.EventBus;
-import nro.hook.core.TripLock;
 import nro.hook.core.Values;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
@@ -87,7 +87,7 @@ public final class DropQueue {
       }
 
       int map = TileMap.mapID;
-      if (now < nextAt || TripLock.busy() || TaiptMod.isMeDead() || map >= 21 && map <= 23) {
+      if (now < nextAt || Body.busyAt(Body.TRIP) || TaiptMod.isMeDead() || map >= 21 && map <= 23) {
          return;
       }
 

@@ -1,6 +1,6 @@
 package nro.mod.auto;
 
-import nro.hook.farm.EventHunter;
+import nro.hook.core.Body;
 import nro.hook.farm.FarmEngine;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -27,9 +27,9 @@ public class AutoAttack {
    private static long lastSend;
    private static long resetAt;
 
-   /** Tàn sát and Săn boss sự kiện choose and fire on their own: akb (and its focus by name) stands back. */
+   /** Tàn sát and Săn boss sự kiện choose and fire on their own: akb (and its focus by name) stands back (Body). */
    public static boolean standsAside() {
-      return FarmEngine.running() || EventHunter.running();
+      return Body.attackOwnerAbove(Body.AKB);
    }
 
    public static void updateAttackBoss() {

@@ -14,7 +14,6 @@ import nro.hook.core.EventBus;
 import nro.hook.core.Perf;
 import nro.hook.core.Scheduler;
 import nro.hook.core.Travel;
-import nro.hook.core.TripLock;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.hook.farm.FarmEngine;
@@ -309,7 +308,7 @@ public final class ManagerHook {
       if (inGame()) {
          watchStall();
          countMyDrops();
-         if (TripLock.busy()) {
+         if (Body.busyAt(Body.TRIP)) {
             // our own trip (Map đích, Đi tới map, stash) moves the character on purpose: Go back starts over from
             // where it ends instead of walking back to the map it left
             nro.mod.auto.GoBack.savedMapId = -1;
@@ -328,7 +327,7 @@ public final class ManagerHook {
             error = "goto: " + t;
             gotoMap = -1;
             Travel.stop();
-            TripLock.release("goto");
+            Body.release("goto");
          }
 
          try {
@@ -394,7 +393,7 @@ public final class ManagerHook {
          StopSwitch.stop();
          gotoMap = -1;
          Travel.stop();
-         TripLock.release("goto");
+         Body.release("goto");
          nro.mod.auto.GoBack.savedMapId = -1; // a Go back walking now ends too (FEATURES.md 2.15)
          nro.mod.auto.GoBack.isGoingBack = false;
       }
@@ -639,7 +638,7 @@ public final class ManagerHook {
          return;
       }
 
-      if (!TripLock.acquire("goto")) {
+      if (!Body.claim("goto", Body.TRIP)) {
          return;
       }
 
@@ -647,7 +646,7 @@ public final class ManagerHook {
       if (!r.equals("go")) {
          gotoState = r.equals("ok") ? "ok:" + gotoMap : r;
          gotoMap = -1;
-         TripLock.release("goto");
+         Body.release("goto");
       } else {
          gotoState = "go:" + gotoMap;
       }

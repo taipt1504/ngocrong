@@ -3,8 +3,7 @@ package nro.mod.auto;
 import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Vector;
-import nro.hook.farm.EventHunter;
-import nro.hook.farm.FarmEngine;
+import nro.hook.core.Body;
 import nro.map.MovePoint;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -45,9 +44,9 @@ public class AutoPick {
    private static ItemMap current;
    private static long currentSince;
 
-   /** Tàn sát and Săn boss sự kiện pick their own drops: Auto nhặt waits until they stop. */
+   /** Tàn sát and Săn boss sự kiện pick their own drops: Auto nhặt waits until they stop (Body). */
    public static boolean standsAside() {
-      return FarmEngine.running() || EventHunter.running();
+      return Body.attackOwnerAbove(Body.PICK);
    }
 
    /**

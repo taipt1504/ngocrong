@@ -3,8 +3,8 @@ package nro.hook.pet;
 import java.util.Hashtable;
 import java.util.Random;
 
+import nro.hook.core.Body;
 import nro.hook.core.Values;
-import nro.hook.farm.FarmEngine;
 import nro.mod.TaiptMod;
 import nro.mod.auto.PetHelper;
 import nro.model.Char;
@@ -184,7 +184,7 @@ public final class PetKeeper {
    }
 
    private static void idleStep(Char me, long now) {
-      if (me.cx != idleX || me.cy != idleY || FarmEngine.running() || nro.hook.farm.EventHunter.running() || nro.hook.core.TripLock.busy()) {
+      if (me.cx != idleX || me.cy != idleY || Body.attackOwnerAbove(Body.PET) || Body.busyAt(Body.TRIP)) {
          if (idleBack != 0 && me.currentMovePoint == null) {
             idleBack = 0;
          }
@@ -317,7 +317,7 @@ public final class PetKeeper {
 
       answeredCall = calledAt;
       nextKeepAlive = now + 900000L + RANDOM.nextInt(600000);
-      if (now - lastMasterAttack < 10000L || FarmEngine.running() || nro.hook.farm.EventHunter.running() || GameScr.canAutoPlay && GameScr.isAutoPlay) {
+      if (now - lastMasterAttack < 10000L || Body.attackOwnerAbove(Body.PET) || GameScr.canAutoPlay && GameScr.isAutoPlay) {
          state = "đệ gọi: đang đánh rồi";
          return; // the master is attacking anyway, which is what the pet waits for
       }

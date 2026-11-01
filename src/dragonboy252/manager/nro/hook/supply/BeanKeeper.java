@@ -5,7 +5,7 @@ import java.util.Random;
 import java.util.Vector;
 
 import nro.GameCanvas;
-import nro.hook.core.TripLock;
+import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.map.MovePoint;
 import nro.map.TileMap;
@@ -151,7 +151,7 @@ public final class BeanKeeper {
    private static void harvestStep(Char me, long now) {
       MagicTree tree = GameScr.gI().magicTree;
       boolean home = TileMap.mapID == me.cgender + 21;
-      if (!home || tree == null || TripLock.busy() || now < nextHarvest) {
+      if (!home || tree == null || Body.busyAt(Body.TRIP) || now < nextHarvest) {
          harvestStep = "";
          return;
       }

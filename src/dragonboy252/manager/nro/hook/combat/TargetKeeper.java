@@ -1,8 +1,7 @@
 package nro.hook.combat;
 
-import nro.hook.core.TripLock;
+import nro.hook.core.Body;
 import nro.hook.core.Values;
-import nro.hook.farm.FarmEngine;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.IMapObject;
@@ -27,7 +26,7 @@ public final class TargetKeeper {
          return;
       }
 
-      if (FarmEngine.running() || nro.hook.farm.EventHunter.running() || TripLock.busy() || TaiptMod.isMeDead() || Char.isLoadingMap
+      if (Body.attackOwnerAbove(Body.AK) || Body.busyAt(Body.TRIP) || TaiptMod.isMeDead() || Char.isLoadingMap
          || GameScr.gI().mobCapcha != null) {
          return; // the farm engine or a trip owns the attack
       }

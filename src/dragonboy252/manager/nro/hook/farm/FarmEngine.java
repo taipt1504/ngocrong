@@ -3,7 +3,7 @@ package nro.hook.farm;
 import java.util.Hashtable;
 import java.util.Vector;
 
-import nro.hook.core.TripLock;
+import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.map.MovePoint;
@@ -320,7 +320,7 @@ public final class FarmEngine {
    }
 
    public static void tick() {
-      if (!enabled || EventHunter.running()) { // the event hunter owns the attack while it is on
+      if (!enabled || Body.attackOwnerAbove(Body.FARM)) { // the event hunter owns the attack while it is on
          return;
       }
 
@@ -372,8 +372,8 @@ public final class FarmEngine {
          me.itemFocus = null;
       }
 
-      if (TripLock.busy()) {
-         state = "trip:" + TripLock.owner(); // a drop/stash trip owns the character
+      if (Body.busyAt(Body.TRIP)) {
+         state = "trip:" + Body.ownerAt(Body.TRIP); // a drop/stash trip owns the character
          return;
       }
 
@@ -624,7 +624,7 @@ public final class FarmEngine {
       if (GameScr.gI().mobCapcha != null) return "captcha";
       if (me.cStamina <= 0) return "hết thể lực";
       if (GameScr.isAutoPlaySuspended) return "bị tấn công";
-      if (nro.hook.supply.HomeHeal.busy()) return "ăn đùi gà";
+      if (Body.busyAt(Body.HOME)) return "ăn đùi gà";
       return "";
    }
 
@@ -1399,8 +1399,17 @@ public final class FarmEngine {
       return false;
    }
 
-   /** Whether the farm engine runs: the other attack features stand back while it does. */
+   /** Whether the farm engine runs: the other attack features stand back while it does (its Body claim). */
    public static boolean running() {
       return enabled;
+   }
+
+   /** Tàn sát's claim on the body: wanted while it runs, below the trips and the event hunter (Body.FARM). */
+   static {
+      Body.claim("farm", Body.FARM, new Body.Owner() {
+         public boolean wants() {
+            return enabled;
+         }
+      });
    }
 }

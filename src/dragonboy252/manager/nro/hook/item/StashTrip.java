@@ -4,7 +4,7 @@ import java.util.Hashtable;
 
 import nro.GameCanvas;
 import nro.hook.core.Travel;
-import nro.hook.core.TripLock;
+import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.map.MovePoint;
 import nro.mod.TaiptMod;
@@ -50,8 +50,8 @@ public final class StashTrip {
          return;
       }
 
-      if (!TripLock.acquire(LOCK)) {
-         state = "need:đang bận " + TripLock.owner();
+      if (!Body.claim(LOCK, Body.TRIP)) {
+         state = "need:đang bận " + Body.ownerAt(Body.TRIP);
          return;
       }
 
@@ -225,6 +225,6 @@ public final class StashTrip {
       Travel.stop();
       step = "IDLE";
       state = result;
-      TripLock.release(LOCK);
+      Body.release(LOCK);
    }
 }

@@ -2,7 +2,7 @@ package nro.hook.farm;
 
 import java.util.Hashtable;
 import java.util.Vector;
-import nro.hook.core.TripLock;
+import nro.hook.core.Body;
 import nro.hook.core.Travel;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
@@ -23,7 +23,7 @@ import nro.screen.GameScr;
  *   climb over a wall the walk stops at. With TDLT, as Tàn sát: always teleport onto it (one jump, any distance) and send
  *   the stock attack packet as soon as the skill is cooled down (no animation).
  * - A Zombie blows itself up when it dies: the zone is left at once (the stock "any zone" request).
- * - Zone changes through ZoneKeeper (one request, 5 s apart, as a player); trips through Travel under TripLock.
+ * - Zone changes through ZoneKeeper (one request, 5 s apart, as a player); trips through Travel under a Body trip claim.
  * While on, the farm engine, auto attack and the stock TDLT loop stand back. Game thread only.
  */
 public final class EventHunter {
@@ -103,6 +103,15 @@ public final class EventHunter {
       return enabled;
    }
 
+   /** The hunter's claim on the body while it runs (Body.EVENT): Tàn sát, akb, ak and Auto nhặt stand aside. */
+   static {
+      Body.claim("evhunt", Body.EVENT, new Body.Owner() {
+         public boolean wants() {
+            return enabled;
+         }
+      });
+   }
+
    /**
     * The creature type of a char, or -1: a server boss (negative id, attackable by all) whose name starts with one of
     * the names (case-insensitive).
@@ -169,8 +178,8 @@ public final class EventHunter {
          return;
       }
 
-      if (TripLock.busy() && !TripLock.owner().equals("event")) {
-         state = "wait:" + TripLock.owner();
+      if (Body.busyAt(Body.TRIP) && !Body.ownerAt(Body.TRIP).equals("event")) {
+         state = "wait:" + Body.ownerAt(Body.TRIP);
          return;
       }
 
@@ -494,7 +503,7 @@ public final class EventHunter {
    }
 
    private static void travel(long now) {
-      if (!TripLock.acquire("event")) {
+      if (!Body.claim("event", Body.TRIP)) {
          return;
       }
 
@@ -504,7 +513,7 @@ public final class EventHunter {
          return;
       }
 
-      TripLock.release("event");
+      Body.release("event");
       if (!r.equals("ok")) {
          state = "need:không tới được map " + travelMap;
          mapIndex++;
@@ -691,7 +700,7 @@ public final class EventHunter {
       drop();
       if (travelMap >= 0) {
          Travel.stop();
-         TripLock.release("event");
+         Body.release("event");
          travelMap = -1;
       }
 

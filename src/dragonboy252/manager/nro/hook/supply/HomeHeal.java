@@ -1,6 +1,8 @@
 package nro.hook.supply;
 
 import java.util.Hashtable;
+
+import nro.hook.core.Body;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
@@ -13,7 +15,8 @@ import nro.screen.GameScr;
 /**
  * At home (map cgender + 21) without full HP or KI, picks the Đùi gà nướng lying on the floor first (the game's tip:
  * it heals 100 % HP and KI; e4 trace, Nhà Moori: template 74, no owner). Back home after "Về nhà" a character would
- * otherwise set off again at 1 HP. While it does, every trip (Travel), the event hunter and Go back wait (busy).
+ * otherwise set off again at 1 HP. While it does, every trip (Travel), the event hunter and Go back wait: its Body
+ * claim (Body.HOME) is above the trips.
  * Walks as a player, TDLT or not: a teleport is only the hop to an attack target (FEATURES.md E9). Game thread only.
  */
 public final class HomeHeal {
@@ -37,9 +40,13 @@ public final class HomeHeal {
    private HomeHeal() {
    }
 
-   /** Picking the chicken: trips and the hunter wait. */
-   public static boolean busy() {
-      return busy;
+   /** Picking the chicken: the body is HomeHeal's, trips and the hunter wait (they keep their claims). */
+   static {
+      Body.claim("home", Body.HOME, new Body.Owner() {
+         public boolean wants() {
+            return busy;
+         }
+      });
    }
 
    /** The home chicken: template 74, nobody's or ours. */

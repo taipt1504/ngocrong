@@ -2,7 +2,7 @@ package nro.hook.supply;
 
 import java.util.Hashtable;
 
-import nro.hook.core.TripLock;
+import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -40,7 +40,7 @@ public final class TdltKeeper {
       }
 
       long now = System.currentTimeMillis();
-      if (TripLock.busy() || TaiptMod.isMeDead() || Char.isLoadingMap) {
+      if (Body.busyAt(Body.TRIP) || TaiptMod.isMeDead() || Char.isLoadingMap) {
          return;
       }
 

@@ -89,7 +89,7 @@ public final class Travel {
          return "ok";
       }
 
-      if (nro.hook.supply.HomeHeal.busy()) {
+      if (Body.takenAbove(Body.TRIP)) {
          return "go"; // eating the chicken at home first
       }
 
