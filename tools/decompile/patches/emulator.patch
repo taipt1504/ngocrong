@@ -173,6 +173,103 @@ index 198c395..e394b6b 100644
        } else if (className.startsWith("javax.microedition.")) {
           return true;
        } else if (className.startsWith("javax.")) {
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
+index 6d1f6c5..59cc4e3 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
+@@ -409,6 +409,10 @@ public class EmulatorSlotPanel extends JPanel {
+ 
+    public void setState(EmulatorSlotPanel.State state) {
+       this.currentState = state;
++      if (this.multiScreenPanel != null) {
++         this.multiScreenPanel.fireState(this);
++      }
++
+       this.cardLayout.show(this.centerContainer, state.name());
+       if (state == EmulatorSlotPanel.State.RUNNING) {
+          this.btnReload.setVisible(true);
+@@ -499,6 +503,15 @@ public class EmulatorSlotPanel extends JPanel {
+       this.slotId = id;
+       this.multiScreenPanel = parentPanel;
+       this.initUI();
++      this.addHierarchyListener(new java.awt.event.HierarchyListener() {
++         @Override
++         public void hierarchyChanged(java.awt.event.HierarchyEvent e) {
++            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0L
++               && EmulatorSlotPanel.this.multiScreenPanel != null) {
++               EmulatorSlotPanel.this.multiScreenPanel.fireVisibility(EmulatorSlotPanel.this);
++            }
++         }
++      });
+    }
+ 
+    public void setupDropTarget() {
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java
+index 1e43730..1a64030 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java
+@@ -49,6 +49,8 @@ import org.microemu.app.ui.Message;
+ public class MultiScreenPanel extends JPanel implements KeyListener {
+    public static final int TOTAL_SLOTS = 10;
+    public final List<EmulatorSlotPanel> slots = new ArrayList<>();
++   /** Control Manager: slot state, visibility and removal (SlotStateListener). */
++   public final List<SlotStateListener> stateListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public EmulatorSlotPanel activeSlot = null;
+    public MultiScreenPanel.ViewMode currentViewMode = MultiScreenPanel.ViewMode.GRID;
+    public boolean isUpdatingTabs = false;
+@@ -139,6 +141,36 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+       }
+    }
+ 
++   public void fireState(EmulatorSlotPanel p) {
++      for (SlotStateListener l : this.stateListeners) {
++         try {
++            l.onState(p.getSlotId(), p.getCurrentState(), p.slotClassLoader);
++         } catch (Throwable t) {
++            t.printStackTrace();
++         }
++      }
++   }
++
++   public void fireVisibility(EmulatorSlotPanel p) {
++      for (SlotStateListener l : this.stateListeners) {
++         try {
++            l.onVisibility(p.getSlotId(), p.isShowing());
++         } catch (Throwable t) {
++            t.printStackTrace();
++         }
++      }
++   }
++
++   public void fireRemoved(int slotId) {
++      for (SlotStateListener l : this.stateListeners) {
++         try {
++            l.onRemoved(slotId);
++         } catch (Throwable t) {
++            t.printStackTrace();
++         }
++      }
++   }
++
+    public List<EmulatorSlotPanel> getAllSlots() {
+       return new ArrayList<>(this.slots);
+    }
+@@ -474,6 +506,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+             }
+ 
+             this.slots.add(emulatorslotpanel1);
++            this.fireState(emulatorslotpanel1);
+             Collections.sort(this.slots, new Comparator<EmulatorSlotPanel>() {
+                public int compare(EmulatorSlotPanel first, EmulatorSlotPanel second) {
+                   return first.getSlotId() - second.getSlotId();
+@@ -699,6 +732,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+          int k = this.slots.indexOf(emulatorslotpanel);
+          emulatorslotpanel.destroyCurrentMidlet();
+          this.slots.remove(emulatorslotpanel);
++         this.fireRemoved(emulatorslotpanel.getSlotId());
+          if (this.tabbedPane != null) {
+             this.tabbedPane.remove(emulatorslotpanel);
+          }
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
 index b8fa471..28ecddf 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/ProxyDialog.java
@@ -207,6 +304,29 @@ index b8fa471..28ecddf 100644
                    }
  
                    URL url = new URL("http://www.google.com");
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotStateListener.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotStateListener.java
+new file mode 100644
+index 0000000..6b2e38f
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotStateListener.java
+@@ -0,0 +1,17 @@
++package org.microemu.app.ui.swing;
++
++/**
++ * Slot changes pushed to the Control Manager (docs/design/control-manager.md 2.2), so it never has to read the slot
++ * list on the Swing thread. Called on the Swing thread; an implementation must return at once (no locks, no I/O).
++ * client-ui.md phase 4 extends this into SlotViewListener.
++ */
++public interface SlotStateListener {
++   /** The slot's state changed, or it was just created (EMPTY); loader is the slot's current MIDlet class loader. */
++   void onState(int slot, EmulatorSlotPanel.State state, ClassLoader loader);
++
++   /** The slot became visible or hidden on screen (tab switch, grid, window minimised). */
++   void onVisibility(int slot, boolean shown);
++
++   /** The slot's tab was removed. */
++   void onRemoved(int slot);
++}
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
 index 26e49aa..4bc859f 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
