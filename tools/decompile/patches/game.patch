@@ -3460,14 +3460,14 @@ index 739809e..1406269 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-index 14337d4..392be7e 100644
+index 14337d4..330671c 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
 @@ -1,84 +1,49 @@
  package nro.mod.auto;
  
 -import nro.GameCanvas;
-+import nro.hook.farm.EventHunter;
++import nro.hook.core.Body;
 +import nro.hook.farm.FarmEngine;
  import nro.mod.TaiptMod;
  import nro.model.Char;
@@ -3545,9 +3545,9 @@ index 14337d4..392be7e 100644
 +   private static long lastSend;
 +   private static long resetAt;
 +
-+   /** Tàn sát and Săn boss sự kiện choose and fire on their own: akb (and its focus by name) stands back. */
++   /** Tàn sát and Săn boss sự kiện choose and fire on their own: akb (and its focus by name) stands back (Body). */
 +   public static boolean standsAside() {
-+      return FarmEngine.running() || EventHunter.running();
++      return Body.attackOwnerAbove(Body.AKB);
     }
  
     public static void updateAttackBoss() {
@@ -4380,17 +4380,16 @@ index d27599a..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoPick.java a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-index 7dbcaf6..ec267b8 100644
+index 7dbcaf6..e8c6f96 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoPick.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-@@ -1,22 +1,70 @@
+@@ -1,22 +1,69 @@
  package nro.mod.auto;
  
 +import java.util.Enumeration;
 +import java.util.Hashtable;
 +import java.util.Vector;
-+import nro.hook.farm.EventHunter;
-+import nro.hook.farm.FarmEngine;
++import nro.hook.core.Body;
  import nro.map.MovePoint;
  import nro.mod.TaiptMod;
 -import nro.mod.xmap.AutoMove;
@@ -4433,9 +4432,9 @@ index 7dbcaf6..ec267b8 100644
 +   private static ItemMap current;
 +   private static long currentSince;
 +
-+   /** Tàn sát and Săn boss sự kiện pick their own drops: Auto nhặt waits until they stop. */
++   /** Tàn sát and Săn boss sự kiện pick their own drops: Auto nhặt waits until they stop (Body). */
 +   public static boolean standsAside() {
-+      return FarmEngine.running() || EventHunter.running();
++      return Body.attackOwnerAbove(Body.PICK);
 +   }
 +
 +   /**
@@ -4456,7 +4455,7 @@ index 7dbcaf6..ec267b8 100644
  
     public static int countItemInBag(short itemId) {
        int i = 0;
-@@ -45,12 +93,29 @@ public class AutoPick {
+@@ -45,12 +92,29 @@ public class AutoPick {
     }
  
     public static void update() {
@@ -4487,7 +4486,7 @@ index 7dbcaf6..ec267b8 100644
                 boolean flag = false;
                 if (TaiptMod.autoPickMode == 0) {
                    if ((itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1) && !Item.isInNoPickList(String.valueOf(itemmap.template.id))) {
-@@ -65,7 +130,6 @@ public class AutoPick {
+@@ -65,7 +129,6 @@ public class AutoPick {
  
                 if (flag) {
                    items[itemCount] = itemmap;
@@ -4495,7 +4494,7 @@ index 7dbcaf6..ec267b8 100644
                    itemCount++;
                    if (itemCount >= 100) {
                       break;
-@@ -84,7 +148,7 @@ public class AutoPick {
+@@ -84,7 +147,7 @@ public class AutoPick {
  
        if (isPicking && itemCount > 0) {
           ItemMap itemmap1 = items[itemCount - 1];
@@ -4504,7 +4503,7 @@ index 7dbcaf6..ec267b8 100644
              itemCount--;
              return;
           }
-@@ -94,34 +158,41 @@ public class AutoPick {
+@@ -94,34 +157,41 @@ public class AutoPick {
              return;
           }
  
@@ -5687,7 +5686,7 @@ index 7c8d658..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java a/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java
-index c6d5e44..6a2a3e5 100644
+index c6d5e44..7ecde18 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java
 @@ -4,10 +4,34 @@ import nro.model.Char;
@@ -5734,7 +5733,7 @@ index c6d5e44..6a2a3e5 100644
 -   public void run() {
 -      while (isRunning) {
 +   /**
-+    * Game thread, in game. replies: ME_LOAD_POINT messages the client has received so far (Controller.cmdCount).
++    * Game thread, in game. replies: ME_LOAD_POINT messages the game thread has seen so far (EventBus.count).
 +    */
 +   public static void tick(long now, int replies) {
 +      if (!active) {
@@ -6116,7 +6115,7 @@ index adc4ab6..3fa0ada 100644
        if (mapName != null && !mapName.equals("")) {
           String s = mapName.toLowerCase().trim();
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-index 74dea94..931a3df 100644
+index 74dea94..9faabcb 100644
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/GoBack.java
 @@ -1,8 +1,10 @@
@@ -6149,7 +6148,7 @@ index 74dea94..931a3df 100644
              isGoingBack = true;
              lastActionTime = System.currentTimeMillis();
           }
-+      } else if (nro.hook.supply.HomeHeal.busy()) {
++      } else if (nro.hook.core.Body.takenAbove(nro.hook.core.Body.TRIP)) { // HomeHeal picking the chicken
 +         lastXmapTime = System.currentTimeMillis(); // the chicken at home first, then the walk back
        } else if (!XMap.isRunning) {
           if (savedMapId != -1
