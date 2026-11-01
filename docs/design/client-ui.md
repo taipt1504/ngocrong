@@ -355,6 +355,8 @@ Giữ nguyên các điều kiện gốc, không chỉ giữ gói:
   - gọi `InfoDlg.showWait()`;
   - `type == 3` gửi `requestChangeZone`, `type == 14` gửi `requestMapSelect`.
   Cờ `isChangeZone` được xoá để `moveCamera` không gửi lần hai.
+  - Gói vẫn đi qua `Service.requestChangeZone`, nơi FEATURES.md (E14, P0.5) giữ mốc thời gian và cổng ≥ 10 s giữa hai gói
+    `21`. Phím tắt và mục dời lên đầu cũng đi qua đúng hàm đó, nên luồng ngắn hơn không làm đổi khu dày hơn.
 - **Phím tắt và mục "Đổi khu" dời lên đầu** gọi đúng handler mà dòng trên màn hình gọi. Với đổi khu, đó là nhánh
   `case 4` của "Chức năng" (`ui/Panel.java:1019-1027`): kiểm `statusMe == 14` trước, rồi mới `openUIZone`. Phím tắt không
   bao giờ gọi `Service` trực tiếp. Nếu gọi thẳng, một nhân vật đã chết sẽ gửi thứ client gốc không bao giờ gửi.
@@ -654,6 +656,8 @@ Code decompile chỉ còn lời gọi tới hàm đó. Bản gốc giữ nguyên
   - Thiết kế: gọi chúng từ `ManagerHook.tick` với cùng chu kỳ 100 ms, đo theo đồng hồ thật. Bỏ `new AutoThread().start()`
     ở `mod/TaiptMod.java:97`.
   - Làm vậy bớt một luồng mỗi slot và hết đua dữ liệu với luồng game.
+  - **Chủ sở hữu:** việc này làm ở [`FEATURES.md`](../control-manager/FEATURES.md) P0.1 (cùng với các luồng thứ hai khác gửi
+    gói). Giai đoạn 5 ở đây chỉ dọn phần còn lại sau P0.1.
   - Cần benchmark Tàn sát trước và sau, vì đổi luồng có thể đổi nhịp ra đòn (CLAUDE.md nguyên tắc 5).
 - **Nhánh chết:**
   - `TaiptMod.autoRevive` không chỗ nào gán `true` (`mod/TaiptMod.java:46`, `:189`);
@@ -735,7 +739,7 @@ Kiểm chứng chung cho mọi giai đoạn:
 | **2. HUD mới** | thanh trên (HP/KI/exp có số, buff dời từ `vItemTime`), vòng hồi chiêu, khung mục tiêu, minimap và đếm ngược khu, toast; key `hud` (mới), `view1..view7` (giữ); `UiEvents` | M | trung bình | PNG khung render ở cả ba preset; kiểm `UiLayout` không đè vùng chạm; 0 gói mới (session ghi gói khi mở / đóng HUD: dãy rỗng); rác mỗi frame bằng 0 khi giá trị đứng yên (JFR allocation) |
 | **3. Panel và phím tắt** | lưới hành trang và shop, chi tiết item cột phải, kéo-thả skill, lưới khu, menu NPC dọc có phím số; phím tắt (`UiKeys`, key `uikeys`); nhấp đúp dùng item | L | trung bình-cao (`Panel.java` 9 044 dòng) | test chuỗi gói cho từng luồng trong bảng 3.3.2; PNG từng panel; phân trang shop vẫn gửi đúng `kigui` |
 | **4. Nhiều slot** | lưới giữ tỉ lệ, focus, phóng to, huy hiệu trạng thái; giao diện `SlotView` / `SlotViewListener` cho manager; bỏ "Scaled display"; dọn menu Swing | M | thấp-trung bình | ảnh chụp lưới 4 slot offline; EDT không có sự kiện > 50 ms khi 10 slot; manager bỏ được `invokeAndWait` trong `poll` |
-| **5. Dọn dẹp** | `AutoThread` về `ManagerHook.tick`; xoá `autoRevive`, `levelScreenKN`, `ModInfoOverlay` (nội dung chuyển sang `ModStrip`, key `view*` giữ nguyên); dời chuỗi cứng còn lại vào bảng chuỗi; `hud` mặc định Mới | S-M | trung bình (nhịp Tàn sát) | benchmark Tàn sát xen kẽ cùng khu trước / sau (`farm-strategy.md`); regen-diff rỗng; số luồng mỗi slot giảm 1 |
+| **5. Dọn dẹp** | (`AutoThread` đã làm ở FEATURES P0.1); xoá `autoRevive`, `levelScreenKN`, `ModInfoOverlay` (nội dung chuyển sang `ModStrip`, key `view*` giữ nguyên); dời chuỗi cứng còn lại vào bảng chuỗi; `hud` mặc định Mới | S-M | trung bình (nhịp Tàn sát) | benchmark Tàn sát xen kẽ cùng khu trước / sau (`farm-strategy.md`); regen-diff rỗng; số luồng mỗi slot giảm 1 |
 
 **Phạm vi giai đoạn 1 (đề xuất làm trước):** giai đoạn 0 cộng giai đoạn 1 ở trên.
 
