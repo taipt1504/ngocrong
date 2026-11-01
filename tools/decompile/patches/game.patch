@@ -4250,17 +4250,18 @@ index d27599a..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoPick.java a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-index 7dbcaf6..64d5bd8 100644
+index 7dbcaf6..ec267b8 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoPick.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-@@ -1,22 +1,67 @@
+@@ -1,22 +1,70 @@
  package nro.mod.auto;
  
++import java.util.Enumeration;
 +import java.util.Hashtable;
++import java.util.Vector;
 +import nro.hook.farm.EventHunter;
 +import nro.hook.farm.FarmEngine;
  import nro.map.MovePoint;
-+import nro.map.TileMap;
  import nro.mod.TaiptMod;
 -import nro.mod.xmap.AutoMove;
  import nro.model.Char;
@@ -4293,9 +4294,11 @@ index 7dbcaf6..64d5bd8 100644
     public static int returnY;
     public static int returnX;
     public static boolean isPicking;
-+   /** itemMapID -> picks sent, for this map (triesMap). */
++   /**
++    * ItemMap -> picks sent, for the items still on the ground. Keyed by the object, not itemMapID: a new drop (a zone
++    * change, an id the server reuses) is a new ItemMap and starts with no tries.
++    */
 +   private static final Hashtable tries = new Hashtable();
-+   private static int triesMap = -1;
 +   private static long lastPickAt;
 +   private static ItemMap current;
 +   private static long currentSince;
@@ -4323,7 +4326,7 @@ index 7dbcaf6..64d5bd8 100644
  
     public static int countItemInBag(short itemId) {
        int i = 0;
-@@ -45,12 +90,23 @@ public class AutoPick {
+@@ -45,12 +93,29 @@ public class AutoPick {
     }
  
     public static void update() {
@@ -4333,13 +4336,19 @@ index 7dbcaf6..64d5bd8 100644
 +         return;
 +      }
 +
-+      if (triesMap != TileMap.mapID) {
-+         triesMap = TileMap.mapID;
-+         tries.clear();
-+      }
-+
        if (!isPicking) {
           itemCount = 0;
++         Vector gone = new Vector();
++         for (Enumeration e = tries.keys(); e.hasMoreElements();) {
++            Object it = e.nextElement();
++            if (!GameScr.vItemMap.contains(it)) {
++               gone.addElement(it); // picked, or left with the map or zone
++            }
++         }
++
++         for (int i = 0; i < gone.size(); i++) {
++            tries.remove(gone.elementAt(i));
++         }
  
           for (int i = 0; i < GameScr.vItemMap.size(); i++) {
              ItemMap itemmap = (ItemMap)GameScr.vItemMap.elementAt(i);
@@ -4348,7 +4357,7 @@ index 7dbcaf6..64d5bd8 100644
                 boolean flag = false;
                 if (TaiptMod.autoPickMode == 0) {
                    if ((itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1) && !Item.isInNoPickList(String.valueOf(itemmap.template.id))) {
-@@ -65,7 +121,6 @@ public class AutoPick {
+@@ -65,7 +130,6 @@ public class AutoPick {
  
                 if (flag) {
                    items[itemCount] = itemmap;
@@ -4356,7 +4365,7 @@ index 7dbcaf6..64d5bd8 100644
                    itemCount++;
                    if (itemCount >= 100) {
                       break;
-@@ -84,7 +139,7 @@ public class AutoPick {
+@@ -84,7 +148,7 @@ public class AutoPick {
  
        if (isPicking && itemCount > 0) {
           ItemMap itemmap1 = items[itemCount - 1];
@@ -4365,7 +4374,7 @@ index 7dbcaf6..64d5bd8 100644
              itemCount--;
              return;
           }
-@@ -94,34 +149,41 @@ public class AutoPick {
+@@ -94,34 +158,41 @@ public class AutoPick {
              return;
           }
  
@@ -4381,26 +4390,26 @@ index 7dbcaf6..64d5bd8 100644
 +         if (itemmap1 != current) {
 +            current = itemmap1;
 +            currentSince = now;
-+         }
-+
-+         Char me = Char.myCharz();
-+         int k = step(itemmap1.x - me.cx, itemmap1.y - me.cy, triesOf(itemmap1), now - currentSince, now - lastPickAt);
-+         if (k == LEAVE) {
-+            tries.put(new Integer(itemmap1.itemMapID), new Integer(MAX_TRIES)); // not again in this map
-+            itemCount--;
-+            return;
           }
  
 -         Service.gI().pickItem(itemmap1.itemMapID);
 -         int[] aint = pickAttempts;
 -         int j = itemCount - 1;
 -         aint[j]++;
++         Char me = Char.myCharz();
++         int k = step(itemmap1.x - me.cx, itemmap1.y - me.cy, triesOf(itemmap1), now - currentSince, now - lastPickAt);
++         if (k == LEAVE) {
++            tries.put(itemmap1, new Integer(MAX_TRIES)); // not again while it lies there
++            itemCount--;
++            return;
++         }
++
 +         if (k == WALK) {
 +            me.currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y); // the stock walk, as a tap on the ground
 +         } else if (k == PICK) {
 +            Service.gI().pickItem(itemmap1.itemMapID);
 +            lastPickAt = now;
-+            tries.put(new Integer(itemmap1.itemMapID), new Integer(triesOf(itemmap1) + 1));
++            tries.put(itemmap1, new Integer(triesOf(itemmap1) + 1));
 +         }
        }
  
@@ -4419,7 +4428,7 @@ index 7dbcaf6..64d5bd8 100644
     }
  
 +   private static int triesOf(ItemMap it) {
-+      Integer n = (Integer)tries.get(new Integer(it.itemMapID));
++      Integer n = (Integer)tries.get(it);
 +      return n != null ? n.intValue() : 0;
 +   }
 +
@@ -5968,7 +5977,7 @@ index adc4ab6..bd27288 100644
        if (mapName != null && !mapName.equals("")) {
           String s = mapName.toLowerCase().trim();
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-index 74dea94..91ac652 100644
+index 74dea94..5c64c83 100644
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/GoBack.java
 @@ -2,7 +2,9 @@ package nro.mod.auto;
@@ -5994,7 +6003,7 @@ index 74dea94..91ac652 100644
  
     public static void update() {
        if (TaiptMod.isMeDead()) {
-@@ -30,38 +38,36 @@ public class GoBack {
+@@ -30,38 +38,38 @@ public class GoBack {
              isGoingBack = true;
              lastActionTime = System.currentTimeMillis();
           }
@@ -6036,8 +6045,11 @@ index 74dea94..91ac652 100644
              if (TileMap.mapID == savedMapId) {
                 if (System.currentTimeMillis() - lastActionTime >= 1000L) {
 -                  if (TileMap.zoneID != savedZoneId) {
+-                     Service.gI().requestChangeZone(savedZoneId);
 +                  if (!zoneDone(TileMap.zoneID, savedZoneId, mapOnly)) {
-                      Service.gI().requestChangeZone(savedZoneId);
++                     if (nro.hook.core.ZoneKeeper.gapLeft(System.currentTimeMillis()) == 0L) { // 10 s since any zone change
++                        Service.gI().requestChangeZone(savedZoneId);
++                     }
                    } else {
                       isGoingBack = false;
 -                     AutoSellItems.isDone = false;
@@ -6047,7 +6059,7 @@ index 74dea94..91ac652 100644
                    }
  
                    lastActionTime = System.currentTimeMillis();
-@@ -73,4 +79,24 @@ public class GoBack {
+@@ -73,4 +81,24 @@ public class GoBack {
           }
        }
     }
