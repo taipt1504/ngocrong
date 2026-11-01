@@ -1,6 +1,6 @@
 # Sự kiện Halloween 2026: nghiên cứu để build tool cày sự kiện
 
-Trạng thái: nghiên cứu, chưa build. Sự kiện chạy từ sau bảo trì 31/10/2026 tới 23h59 17/11/2026. Bài gốc của admin nằm
+Trạng thái: đã build nhóm mod "Săn boss sự kiện" (mục 5) và chạy thật 5 lượt với 3 tài khoản (mục 5.2). Sự kiện chạy từ sau bảo trì 31/10/2026 tới 23h59 17/11/2026. Bài gốc của admin nằm
 ở `docs/prompts/261101-sk-hallowen.md` (không commit).
 
 Mức bằng chứng:
@@ -23,7 +23,7 @@ Không có template nào trong `mobs.tsv` [DATA]. Vì vậy Tàn sát (`FarmEngi
 |---|---|---|---|---|
 | Ma trơi N | 500 000 | 651/652/653 | 84 Siêu Thị (9, 14; chỉ rà 15/50 khu), 99 Thung lũng phía bắc (0, 2, 13), 100 Thị trấn Ginder (0, 3, 13) | Siêu Thị, Thung Lũng Phía Bắc, Thị Trấn Ginder |
 | Bí ma N | 500 000 | 760/761/762 | 29 Nam Kamê (1, 6, 7), 37 Thung lũng đen (0–6) | Nam Guru, Nam Kame, Thung Lũng Đen |
-| Xương khô N | 500 000 | 545/548/549 | 28 (0), 35 (0) | "Bộ Xương" |
+| Xương khô N | 500 000 | 545/548/549 | 28 (0), 35 (0) | "Bộ Xương"; theo người dùng không thuộc sự kiện này |
 | Zombie N | 10 000 000 | 547/548/549 | 29 (12, 14), 37 (5), 42 Vách núi Aru (4, 8) | khu 2 trở lên, không ở chỗ tân thủ |
 | Dơi Nhí | chưa thấy | chưa biết | không thấy ở 7, 14, 42 | Làng Aru, Kakarot, Mori, Vách Núi |
 
@@ -39,7 +39,9 @@ Ghi chú:
   - hạ được sau 106 lần ra chiêu trong 93 s, đứng một mình trong khu;
   - Bí ma đánh trả rất nhẹ: HP của mình chỉ mất 1 rồi hồi ngay.
   Sức đánh không quyết định tốc độ hạ; tốc độ ra đòn và tỉ lệ chí mạng mới quyết định. Zombie 10 000 000 HP cần khoảng
-  2 200 đòn, tức khoảng 30 phút một mình, nếu cùng cơ chế (chưa thử).
+  2 200 đòn một mình; trên server đông, nhiều người cùng đánh nên Zombie chết nhanh hơn nhiều (mục 5.2).
+- **Zombie tự nổ khi chết** (theo người dùng): đứng gần lúc nó chết là mất máu. Mod rời khu ngay khi thấy nó chết
+  (mục 5).
 - **Hạ Bí ma không thấy rơi gì.** Không có item rơi, không có thông báo, Kẹo bàn tay trong túi giữ nguyên 15. Có thể phần
   thưởng là ngẫu nhiên, hoặc cần điều kiện chưa biết. Kẹo bàn tay rơi tự do (owner −1) vẫn thấy ở khu 0 của map 37.
 - **Con thứ hai không đánh được.** Sau khi hạ con đầu, skill đang chọn đổi thành "Liên hoàn" cấp 4. Auto-fire của client
@@ -136,9 +138,24 @@ Săn boss.
   - Zombie chỉ xem khu 2 trở lên.
 - **Đánh:**
   - skill thường (type 1) hồi nhanh nhất, đủ KI, vì mỗi đòn trừ HP cố định;
-  - có TDLT: như Tàn sát, dịch chuyển tới boss và gửi gói đánh của client gốc khi skill hồi xong (cách nhau ≥ 500 ms);
-  - không có TDLT: auto-fire của client gốc, đi bộ;
+  - có TDLT: luôn dịch chuyển, không bao giờ đi bộ. Gói đánh của client gốc đi ra trong cùng tick với lần dịch chuyển
+    cuối, khi skill hồi xong (cách nhau ≥ 500 ms);
+  - không có TDLT: auto-fire của client gốc, đi bộ như người chơi; gặp tường hoặc bậc thì leo như Tàn sát
+    (`FarmEngine.climbWall`: chạm một điểm thẳng phía trên rồi sang ngang qua đỉnh);
   - 3 lần 6 s không trừ được HP thì bỏ con đó 2 phút.
+- **Dịch chuyển trên địa hình gồ ghề** (commit `065a8bf`, `a2901ce`):
+  - server kéo về những bước nhảy dài: ở lượt 1, không bước nào trong 44 bước ≥ 300 px đứng lại được, bước < 200 px
+    thì được. Server kéo về bằng `Char.setResetPoint`: `statusMe = 16`, client trượt về chỗ cũ (`updateResetPoint`);
+  - boss xa thì đi từng bước 150 px (`FarmEngine.HOP_PX`), mỗi bước đặt lên mặt đất dưới đường đi
+    (`FarmEngine.ground`: ô có `cy % 24 == 0` và `TileMap.tileTypeAt(x, y, 2)`);
+  - đích là mặt đất gần nhất dưới boss trong tầm skill (`max(24, dy của skill)`). Boss bay trên biển hoặc quá cao,
+    không có đất bên dưới, thì không dịch chuyển tới; trace ghi "ở chỗ không đứng được";
+  - không dịch chuyển khi đang bị kéo về (`statusMe 16`) và 2 s sau đó; một boss làm server kéo về 3 lần thì bỏ 2
+    phút. Lượt 2 từng kẹt 20 s trong vòng lặp nhảy, bị kéo về, nhảy lại;
+  - mọi lần dịch chuyển vào giữa một bậc thì đặt lên đỉnh bậc (cả Tàn sát).
+- **Zombie nổ:** khi Zombie đang đánh chết (biến mất lúc HP ≤ 5 % cũng tính), mod rời khu ngay
+  (`ZoneKeeper.escape`: `requestChangeZone(-1)` như client gốc làm khi bị đánh lúc auto), không chờ 10 s giữa hai
+  lần đổi khu. Đồ rơi chỉ nhặt khi không đang đổi khu.
 - **Nhặt:** mọi đồ của mình hoặc đồ tự do (trừ danh sách "Item không nhặt"), không theo `pickids`. Lần nhặt khi đang
   đánh hoặc trong 30 s sau khi hạ được ghi nguồn (tên boss) vào Lịch sử nhặt.
 - **Túi Đựng Ngọc:** Ma trơi và Dơi nhí chỉ rơi Ngọc Bí khi có túi [POST]. Không có túi (tìm theo tên item trong
@@ -159,17 +176,50 @@ Săn boss.
 
 Lượt e6 có 4 Kẹo bàn tay từ 9 Bí ma. Ở lượt e5 và lần test đầu, 5 con hạ được không rơi gì: tỉ lệ rơi thấp.
 
+### 5.1 Về nhà sau khi chết: ăn đùi gà trước
+
+Code: `hook/supply/HomeHeal.java` (commit `065a8bf`, `5b091ec`), chạy cho mọi tính năng, không riêng săn boss.
+
+- Nhà là map `cgender + 21` (22 Nhà Moori). Trên sàn có "Đùi gà nướng": ItemMap template 74, owner −1, ở khoảng
+  43,320. Nhặt nó hồi 100 % HP và KI.
+- **`itemMapID` của đùi gà luôn là −1**, và `Service.pickItem(-1)` vẫn nhặt được. Bản đầu đếm giờ thử theo id, nên
+  coi con gà là đã thử quá 10 s và bỏ qua ngay; lượt 4 rời nhà với 1 HP. Bản sửa đếm giờ từ lúc lần về nhà này thấy
+  con gà.
+- Ở nhà mà HP hoặc KI chưa đầy: có TDLT thì dịch chuyển tới con gà, không thì đi bộ; trong tầm 40 px thì nhặt, 1 s
+  một lần. Không thấy con gà thì chờ tối đa 5 s sau khi vào map. Một con gà nhặt 10 s không được thì bỏ qua lần về
+  nhà này.
+- Trong lúc đó Auto map (`Travel`), Go back, Tàn sát và săn boss sự kiện đều chờ (`HomeHeal.busy()`).
+- [LIVE] Lượt 5: về nhà với HP 1, khoảng 1 s sau HP và KI đầy, rồi mới đi tiếp. Trace `[hometrace]` khi chạy với
+  `-Dnro.farmtrace=true`.
+
+### 5.2 Kết quả chạy thật (Vũ trụ 15, 01/11, chỉ Zombie, 3 tài khoản có TDLT)
+
+| Lượt | Bản build | Ghi chú |
+|---|---|---|
+| 1 | `e4c98d0` | phát hiện server kéo về bước nhảy dài (mục 5, Dịch chuyển); TDLT ô 1 đã hết hạn |
+| 2–3 | `065a8bf` | bước 150 px đứng lại được; lượt 2 có vòng lặp kéo về 20 s, nên thêm chặn `statusMe 16` |
+| 4 | `a2901ce`, `ebd39cf` | về nhà rời đi với 1 HP: lỗi đùi gà id −1 (mục 5.1) |
+| 5 | `5b091ec` | khoảng 100 lần Zombie chết đều rời khu ngay; mất kết nối 7 lần, đều tự đăng nhập lại; ăn đùi gà đúng |
+
+Đồ ghi nguồn Zombie trong Lịch sử nhặt (lượt 1–5, ít nhất; danh sách chi tiết của lượt 5 không còn):
+- Pet ma dơi (2094) ×3;
+- CT Lý Tiểu Nương Bikini (1512) ×7 trở lên;
+- Rồng nhí 2 sao (1814) ×1;
+- Vàng (188/189/190) nhiều lần.
+
+Chưa thử thật: đi bộ leo tường khi không có TDLT (cả 3 tài khoản đều có TDLT).
 ## 6. Câu hỏi mở (cần thử trên server thật)
 
 1. ~~Mỗi đòn trừ bao nhiêu HP?~~ Đã trả lời ở mục 1: 4 500 cố định, chí mạng 10 750; khoảng 110 đòn, 1,5 phút một con
    500 000 HP.
 2. **Hạ Bí ma được gì?** Kẹo bàn tay: 4 cái từ 14 con qua 3 lượt (mục 5).
-3. **Ai được rơi đồ khi con boss chết:** người hạ, hay người gây nhiều sát thương nhất? Có cần Túi Đựng Ngọc với Bí ma
+3. **Zombie rơi gì?** Cải trang, pet và Rồng nhí 2 sao (mục 5.2).
+4. **Ai được rơi đồ khi con boss chết:** người hạ, hay người gây nhiều sát thương nhất? Có cần Túi Đựng Ngọc với Bí ma
    và Xương khô không?
-4. **Dơi Nhí ra vào giờ nào?** Có lịch "bầu trời đen tối" không?
-5. **Quái thường có rơi Ngọc Bí hoặc kẹo không?** Rơi bao nhiêu mỗi giờ? Thử bằng một lượt Tàn sát + Auto nhặt 30 phút.
-6. **Sinh vật hồi sinh sau bao lâu**, và có đi theo lịch map cố định không?
-7. **Id thật của "Túi Đựng Ngọc"**: mở shop Santa xem, không mua.
+5. **Dơi Nhí ra vào giờ nào?** Có lịch "bầu trời đen tối" không?
+6. **Quái thường có rơi Ngọc Bí hoặc kẹo không?** Rơi bao nhiêu mỗi giờ? Thử bằng một lượt Tàn sát + Auto nhặt 30 phút.
+7. **Sinh vật hồi sinh sau bao lâu**, và có đi theo lịch map cố định không?
+8. **Id thật của "Túi Đựng Ngọc"**: mở shop Santa xem, không mua.
 
 ## 7. Cần người dùng cho phép (tài khoản thật)
 
