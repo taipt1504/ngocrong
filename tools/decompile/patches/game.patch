@@ -2423,7 +2423,7 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..3f954e3 100644
+index 739809e..6a511eb 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
 @@ -4,19 +4,11 @@ import nro.GameCanvas;
@@ -2470,7 +2470,7 @@ index 739809e..3f954e3 100644
  import nro.mod.xmap.AutoMove;
  import nro.mod.xmap.XMap;
  import nro.model.Char;
-@@ -54,634 +29,45 @@ import nro.util.NinjaUtil;
+@@ -54,634 +29,44 @@ import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
@@ -2524,13 +2524,13 @@ index 739809e..3f954e3 100644
 -   public static String backgroundImagePath;
 -   public static byte quickCapsuleMode;
 -   public static byte backgroundMode;
+-   public static byte autoPickMoveType;
+-   public static int petBeanStamina;
+-   public static String proxyUser;
 +   public static String autoChatContent = "";
 +   public static String backgroundImagePath = "";
 +   public static byte quickCapsuleMode = 1;
 +   public static byte backgroundMode = 1;
-    public static byte autoPickMoveType;
--   public static int petBeanStamina;
--   public static String proxyUser;
     public static TaiptMod instance;
     public static int tanSatCenterY;
 -   public static boolean autoOpenMysteryCapsule;
@@ -3123,7 +3123,7 @@ index 739809e..3f954e3 100644
  
     public static int findGroundY(int x) {
        int i = 50;
-@@ -702,151 +88,10 @@ public class TaiptMod {
+@@ -702,151 +87,10 @@ public class TaiptMod {
        return -1;
     }
  
@@ -3275,7 +3275,7 @@ index 739809e..3f954e3 100644
        }
  
        return instance;
-@@ -858,8 +103,6 @@ public class TaiptMod {
+@@ -858,8 +102,6 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3284,7 +3284,7 @@ index 739809e..3f954e3 100644
           String s1 = Rms.loadRMSString("RangeTanSat");
           if (s1 != null) {
              tanSatRange = Integer.parseInt(s1);
-@@ -877,27 +120,6 @@ public class TaiptMod {
+@@ -877,27 +119,6 @@ public class TaiptMod {
              gameSpeedDelay = Long.parseLong(Rms.loadRMSString("SpeedGame"));
           }
  
@@ -3312,7 +3312,7 @@ index 739809e..3f954e3 100644
        } catch (Exception exception) {
        }
     }
-@@ -916,13 +138,11 @@ public class TaiptMod {
+@@ -916,13 +137,11 @@ public class TaiptMod {
  
     public void update() {
        AutoMove.update();
@@ -3327,7 +3327,7 @@ index 739809e..3f954e3 100644
           && (Char.myCharz().statusMe == 2 || Char.myCharz().statusMe == 4 || Char.myCharz().statusMe == 10)) {
           int i = Char.myCharz().cx + Char.myCharz().cdir * 24;
           if (TileMap.tileTypeAtPixel(Char.myCharz().cx, Char.myCharz().cy - 24) == 0
-@@ -943,11 +163,7 @@ public class TaiptMod {
+@@ -943,11 +162,7 @@ public class TaiptMod {
           }
        }
  
@@ -3340,7 +3340,7 @@ index 739809e..3f954e3 100644
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
-@@ -961,59 +177,16 @@ public class TaiptMod {
+@@ -961,59 +176,16 @@ public class TaiptMod {
           GoBack.update();
        }
  
@@ -3401,12 +3401,33 @@ index 739809e..3f954e3 100644
  
     public static void teleportTo(int x, int y) {
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-index 14337d4..e5474ce 100644
+index 14337d4..07a189b 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-@@ -13,40 +13,6 @@ public class AutoAttack {
-    public static long[] lastSkillUseTimes = new long[10];
-    public static long lastBossTeleportTime;
+@@ -1,84 +1,49 @@
+ package nro.mod.auto;
+ 
+-import nro.GameCanvas;
++import nro.hook.farm.EventHunter;
++import nro.hook.farm.FarmEngine;
+ import nro.mod.TaiptMod;
+ import nro.model.Char;
+ import nro.model.Skill;
+ import nro.net.Service;
+ import nro.screen.GameScr;
+ import nro.util.MyVector;
+-import nro.util.Res;
+ 
++/**
++ * "Boss cần auto đánh" (akb), run from ModControl.tick (docs/control-manager/FEATURES.md X2, P0.3): attacks the
++ * nearest listed boss that is alive. Without TDLT the stock sticky fire on charFocus (the double tap) walks into reach
++ * and fires at the stock pace. With TDLT, as Tàn sát: one hop towards the boss (one charMove, FarmEngine.teleportToward)
++ * and the stock attack packet with one target, never sooner than Tàn sát's gate (FarmEngine.attackDue, E3). Stands back
++ * while Tàn sát or Săn boss sự kiện runs: they pick their own targets.
++ */
+ public class AutoAttack {
+-   public static long[] lastSkillUseTimes = new long[10];
+-   public static long lastBossTeleportTime;
     public static boolean autoAttackBoss;
 -   public static boolean autoAttack;
 -
@@ -3442,18 +3463,185 @@ index 14337d4..e5474ce 100644
 -      } catch (Exception exception) {
 -      }
 -   }
- 
-    public static int getCurrentSkillSlot() {
-       Skill[] askill = GameCanvas.isTouch ? GameScr.onScreenSkill : GameScr.keySkill;
-@@ -65,7 +31,7 @@ public class AutoAttack {
+-
+-   public static int getCurrentSkillSlot() {
+-      Skill[] askill = GameCanvas.isTouch ? GameScr.onScreenSkill : GameScr.keySkill;
+-      if (askill != null && askill.length != 0) {
+-         for (int i = 0; i < askill.length; i++) {
+-            if (askill[i] != null && askill[i] == Char.myCharz().myskill) {
+-               return i;
+-            }
+-         }
+-
+-         return -1;
+-      } else {
+-         return -1;
+-      }
++   /** The stock sticky fire is armed again at most this often (EventHunter.ARM_MS). */
++   private static final long ARM_MS = 1000L;
++   /** After the server pulled us back (FarmEngine.ST_RESET), no teleport for this long (E9). */
++   private static final long RESET_BACKOFF_MS = 2000L;
++   private static Char target;
++   private static long armAt;
++   private static long lastSend;
++   private static long resetAt;
++
++   /** Tàn sát and Săn boss sự kiện choose and fire on their own: akb (and its focus by name) stands back. */
++   public static boolean standsAside() {
++      return FarmEngine.running() || EventHunter.running();
+    }
  
     public static void updateAttackBoss() {
        try {
 -         if (!autoAttackBoss || TaiptMod.isMeDead()) {
-+         if (!autoAttackBoss || TaiptMod.isMeDead() || nro.hook.farm.EventHunter.running()) { // the hunter fires the stock way
++         if (!autoAttackBoss || standsAside() || TaiptMod.isMeDead()) {
              return;
           }
  
+          Char c0 = Char.myCharz();
+          MyVector myvector = GameScr.vCharInMap;
+-         if (myvector == null || myvector.isEmpty()) {
+-            return;
+-         }
+-
+          Char c1 = null;
+          double d0 = Double.MAX_VALUE;
+ 
+-         for (int i = 0; i < myvector.size(); i++) {
++         for (int i = 0; myvector != null && i < myvector.size(); i++) {
+             Char c2 = (Char)myvector.elementAt(i);
+             if (c2 != null && c2.cName != null && BossInfo.isBossChar(c2) && c2.cHP > 0L && c0.isMeCanAttackOtherPlayer(c2)) {
+                boolean flag = false;
+@@ -100,70 +65,80 @@ public class AutoAttack {
+             }
+          }
+ 
+-         if (c1 != null) {
++         if (c1 == null) {
++            // dead or gone: never a packet at it, and the stock fire lets it go too
++            if (target != null && c0.charFocus == target) {
++               c0.charFocus = null;
++               GameScr.gI().auto = 0;
++            }
++
++            target = null;
++            return;
++         }
++
++         if (c1 != target) {
++            target = c1;
++            armAt = 0L;
++         }
++
++         if (c0.charFocus != c1) {
+             KeepTarget.clearMyFocus();
+             c0.charFocus = c1;
+-            int j = Math.abs(c0.cx - c1.cx);
+-            int k = Math.abs(c0.cy - c1.cy);
+-            if (j <= 40 && k <= 40) {
+-               tryAttackCharFocus();
+-            } else {
+-               long l = System.currentTimeMillis();
+-               if (l - lastBossTeleportTime >= 500L) {
+-                  lastBossTeleportTime = l;
+-                  TaiptMod.teleportTo(c1.cx, c1.cy);
+-               }
+-            }
++         }
++
++         long now = System.currentTimeMillis();
++         if (FarmEngine.teleporting()) {
++            quickHit(c0, c1, now);
++         } else if (GameScr.gI().auto <= 0 && c0.currentMovePoint == null && now - armAt >= ARM_MS) {
++            GameScr.gI().doDoubleClickToObj(c1); // stock sticky fire: walks into reach, fires at the skill's pace
++            armAt = now;
+          }
+       } catch (Exception exception) {
+          GameScr.info1.addInfo("Lỗi: " + exception.getMessage(), 0);
+       }
+    }
+ 
+-   public static long getSkillDelay(Skill skill) {
+-      if (skill.template.id != 29 && skill.template.id != 22 && skill.template.id != 7 && skill.template.id != 18 && skill.template.id != 23) {
+-         long i = (long)(skill.coolDown * 1.2);
+-         return i < 406L ? 406L : i;
+-      } else {
+-         return skill.coolDown + 500L;
++   /**
++    * Under TDLT: out of reach, one hop towards the ground under the boss, only in a slot the attack may go out in (so
++    * at most one charMove per attack); in reach, the stock attack packet with the boss as its one target.
++    */
++   private static void quickHit(Char me, Char c, long now) {
++      Skill s = me.myskill;
++      if (s == null || Char.isLoadingMap || s.template.type == 3 || s.template.id == 10 || s.template.id == 11 || s.paintCanNotUseSkill) {
++         return;
+       }
+-   }
+ 
+-   public static void attackMobFocus() {
+-      try {
+-         MyVector myvector = new MyVector("vMob");
+-         myvector.addElement(Char.myCharz().mobFocus);
+-         Service.gI().sendPlayerAttack(myvector, new MyVector(""), 1);
+-      } catch (Exception exception) {
++      GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
++      me.currentMovePoint = null;
++      if (me.statusMe == FarmEngine.ST_RESET) {
++         resetAt = now; // the server refused a teleport and pulls us back: wait it out
++         return;
+       }
+-   }
+ 
+-   public static void attackCharFocus() {
+-      try {
+-         MyVector myvector = new MyVector("vChar");
+-         myvector.addElement(Char.myCharz().charFocus);
+-         Service.gI().sendPlayerAttack(new MyVector(""), myvector, 2);
+-      } catch (Exception exception) {
++      if (!FarmEngine.attackDue(now, s.lastTimeUseThisSkill, s.coolDown, lastSend)) {
++         return;
+       }
+-   }
+ 
+-   public static void tryAttackCharFocus() {
+-      if (!Char.isLoadingMap
+-         && Char.myCharz().myskill.template.type != 3
+-         && Char.myCharz().myskill.template.id != 10
+-         && Char.myCharz().myskill.template.id != 11
+-         && !Char.myCharz().myskill.paintCanNotUseSkill) {
+-         int i = getCurrentSkillSlot();
+-         if (i >= 0
+-            && i < lastSkillUseTimes.length
+-            && System.currentTimeMillis() - lastSkillUseTimes[i] > getSkillDelay(Char.myCharz().myskill)
+-            && Char.myCharz().charFocus != null
+-            && Char.myCharz().isMeCanAttackOtherPlayer(Char.myCharz().charFocus)
+-            && Res.abs(Char.myCharz().charFocus.cx - Char.myCharz().cx) < Char.myCharz().myskill.dx * 1.5) {
+-            Char.myCharz().myskill.lastTimeUseThisSkill = System.currentTimeMillis();
+-            attackCharFocus();
+-            lastSkillUseTimes[i] = System.currentTimeMillis();
++      if (!inReach(me, c, s)) {
++         int gy = FarmEngine.ground(c.cx, c.cy, Math.max(24, s.dy));
++         if (gy < 0 || !FarmEngine.teleportDue(now) || now - resetAt < RESET_BACKOFF_MS) {
++            return;
++         }
++
++         if (!FarmEngine.teleportToward(me, c.cx, gy, now) || !inReach(me, c, s)) {
++            return; // a far boss: the next hop in a later slot
+          }
+       }
++
++      s.lastTimeUseThisSkill = now; // what the stock cast stamps
++      MyVector v = new MyVector("vChar");
++      v.addElement(c);
++      Service.gI().sendPlayerAttack(new MyVector("vMob"), v, 2); // the stock packet for a char focus
++      lastSend = now;
++   }
++
++   /** The stock fire's reach (EventHunter.inReach): dx - 20 px across, the skill's dy up and down. */
++   private static boolean inReach(Char me, Char c, Skill s) {
++      return Math.abs(me.cx - c.cx) <= Math.max(24, s.dx - 20) && Math.abs(me.cy - c.cy) <= Math.max(24, s.dy);
+    }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoChat.java a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
 index 8045f78..06d5bc4 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoChat.java
@@ -4062,10 +4250,159 @@ index d27599a..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoPick.java a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-index 7dbcaf6..74b18a9 100644
+index 7dbcaf6..64d5bd8 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoPick.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-@@ -112,12 +112,10 @@ public class AutoPick {
+@@ -1,22 +1,67 @@
+ package nro.mod.auto;
+ 
++import java.util.Hashtable;
++import nro.hook.farm.EventHunter;
++import nro.hook.farm.FarmEngine;
+ import nro.map.MovePoint;
++import nro.map.TileMap;
+ import nro.mod.TaiptMod;
+-import nro.mod.xmap.AutoMove;
+ import nro.model.Char;
+ import nro.model.Item;
+ import nro.model.ItemMap;
+ import nro.net.Service;
+ import nro.screen.GameScr;
+ 
++/**
++ * Auto nhặt (anhat), FEATURES.md X1, X8 (P0.4): walks to each wanted item in reach and sends one pick when it is in
++ * the stock 40 x 40 box (GameScr.pickItem), at most one pick a second (servers drop a second one within 1 000 ms), at
++ * most MAX_TRIES per item, never a teleport. Stands back while Tàn sát or Săn boss sự kiện runs (they pick their own
++ * drops) without touching isAutoPick, so anhat is on again as set once they stop.
++ */
+ public class AutoPick {
++   static final int BOX_DX = 40;
++   static final int BOX_DY = 40;
++   static final long GAP_MS = 1000L;
++   static final int MAX_TRIES = 3;
++   /** An item not reached in this long is left (FarmEngine.PICK_GIVE_UP_MS): a ledge the walk never gets onto. */
++   static final long GIVE_UP_MS = 5000L;
++   static final int WALK = 0;
++   static final int PICK = 1;
++   static final int WAIT = 2;
++   static final int LEAVE = 3;
+    public static ItemMap[] items = new ItemMap[100];
+-   public static int[] pickAttempts = new int[100];
+    public static boolean isAutoPick;
+    public static int itemCount;
+    public static int returnY;
+    public static int returnX;
+    public static boolean isPicking;
++   /** itemMapID -> picks sent, for this map (triesMap). */
++   private static final Hashtable tries = new Hashtable();
++   private static int triesMap = -1;
++   private static long lastPickAt;
++   private static ItemMap current;
++   private static long currentSince;
++
++   /** Tàn sát and Săn boss sự kiện pick their own drops: Auto nhặt waits until they stop. */
++   public static boolean standsAside() {
++      return FarmEngine.running() || EventHunter.running();
++   }
++
++   /**
++    * What to do about the item now: LEAVE it (tried MAX_TRIES times, or not reached in GIVE_UP_MS), WALK while it is
++    * outside the stock box (|dx| <= 40, |dy| < 40), WAIT for the 1 s gap since the last pick, else PICK. Pure.
++    */
++   static int step(int dx, int dy, int tried, long walkedMs, long sinceLastPick) {
++      if (tried >= MAX_TRIES) {
++         return LEAVE;
++      }
++
++      if (Math.abs(dx) > BOX_DX || Math.abs(dy) >= BOX_DY) {
++         return walkedMs > GIVE_UP_MS ? LEAVE : WALK;
++      }
++
++      return sinceLastPick < GAP_MS ? WAIT : PICK;
++   }
+ 
+    public static int countItemInBag(short itemId) {
+       int i = 0;
+@@ -45,12 +90,23 @@ public class AutoPick {
+    }
+ 
+    public static void update() {
++      if (standsAside()) {
++         isPicking = false;
++         itemCount = 0;
++         return;
++      }
++
++      if (triesMap != TileMap.mapID) {
++         triesMap = TileMap.mapID;
++         tries.clear();
++      }
++
+       if (!isPicking) {
+          itemCount = 0;
+ 
+          for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+             ItemMap itemmap = (ItemMap)GameScr.vItemMap.elementAt(i);
+-            if (itemmap != null && distanceTo(itemmap) <= TaiptMod.autoPickDistance) {
++            if (itemmap != null && distanceTo(itemmap) <= TaiptMod.autoPickDistance && triesOf(itemmap) < MAX_TRIES) {
+                boolean flag = false;
+                if (TaiptMod.autoPickMode == 0) {
+                   if ((itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1) && !Item.isInNoPickList(String.valueOf(itemmap.template.id))) {
+@@ -65,7 +121,6 @@ public class AutoPick {
+ 
+                if (flag) {
+                   items[itemCount] = itemmap;
+-                  pickAttempts[itemCount] = 0;
+                   itemCount++;
+                   if (itemCount >= 100) {
+                      break;
+@@ -84,7 +139,7 @@ public class AutoPick {
+ 
+       if (isPicking && itemCount > 0) {
+          ItemMap itemmap1 = items[itemCount - 1];
+-         if (!GameScr.vItemMap.contains(itemmap1) || pickAttempts[itemCount - 1] > 50) {
++         if (!GameScr.vItemMap.contains(itemmap1)) {
+             itemCount--;
+             return;
+          }
+@@ -94,34 +149,41 @@ public class AutoPick {
+             return;
+          }
+ 
+-         if (distanceTo(itemmap1) > 5) {
+-            if (TaiptMod.autoPickMoveType == 0) {
+-               Char.myCharz().currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y);
+-            } else if (TaiptMod.autoPickMoveType == 1) {
+-               TaiptMod.teleportTo(itemmap1.x, itemmap1.y);
+-            } else if (TaiptMod.autoPickMoveType == 2) {
+-               AutoMove.moveTo(itemmap1.x, itemmap1.y);
+-            }
++         long now = System.currentTimeMillis();
++         if (itemmap1 != current) {
++            current = itemmap1;
++            currentSince = now;
++         }
++
++         Char me = Char.myCharz();
++         int k = step(itemmap1.x - me.cx, itemmap1.y - me.cy, triesOf(itemmap1), now - currentSince, now - lastPickAt);
++         if (k == LEAVE) {
++            tries.put(new Integer(itemmap1.itemMapID), new Integer(MAX_TRIES)); // not again in this map
++            itemCount--;
++            return;
+          }
+ 
+-         Service.gI().pickItem(itemmap1.itemMapID);
+-         int[] aint = pickAttempts;
+-         int j = itemCount - 1;
+-         aint[j]++;
++         if (k == WALK) {
++            me.currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y); // the stock walk, as a tap on the ground
++         } else if (k == PICK) {
++            Service.gI().pickItem(itemmap1.itemMapID);
++            lastPickAt = now;
++            tries.put(new Integer(itemmap1.itemMapID), new Integer(triesOf(itemmap1) + 1));
++         }
+       }
  
        if (isPicking && itemCount <= 0) {
           isPicking = false;
@@ -4075,13 +4412,20 @@ index 7dbcaf6..74b18a9 100644
 -            } else {
 -               TaiptMod.teleportTo(returnX, returnY);
 -            }
-+         if (TaiptMod.autoPickMoveType == 2) {
-+            AutoMove.moveTo(returnX, returnY);
-+         } else {
-+            TaiptMod.teleportTo(returnX, returnY);
-          }
+-         }
++         current = null;
++         Char.myCharz().currentMovePoint = new MovePoint(returnX, returnY); // walk back where it started
        }
     }
+ 
++   private static int triesOf(ItemMap it) {
++      Integer n = (Integer)tries.get(new Integer(it.itemMapID));
++      return n != null ? n.intValue() : 0;
++   }
++
+    public static int distanceTo(ItemMap itemMap) {
+       return (int)Math.sqrt(
+          (Char.myCharz().cx - itemMap.x) * (Char.myCharz().cx - itemMap.x) + (Char.myCharz().cy - itemMap.y) * (Char.myCharz().cy - itemMap.y)
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoReconnect.java a/src/dragonboy252/java/nro/mod/auto/AutoReconnect.java
 deleted file mode 100644
 index 553a590..0000000
@@ -5550,6 +5894,44 @@ index b91677b..bd4a590 100644
 -      }
 -   }
  }
+diff --git b/src/dragonboy252/java/nro/mod/auto/BossInfo.java a/src/dragonboy252/java/nro/mod/auto/BossInfo.java
+index f5f966a..8d7aed7 100644
+--- b/src/dragonboy252/java/nro/mod/auto/BossInfo.java
++++ a/src/dragonboy252/java/nro/mod/auto/BossInfo.java
+@@ -10,15 +10,24 @@ public class BossInfo {
+    public long time;
+ 
+    public static boolean isBossChar(Char c) {
+-      return c != null
+-         && c.cName != null
+-         && c.cName.length() != 0
+-         && !c.isPet
+-         && !c.isMiniPet
+-         && Character.isUpperCase(c.cName.charAt(0))
+-         && !c.cName.equals("Trọng tài")
+-         && !c.cName.startsWith("#")
+-         && !c.cName.startsWith("$");
++      return c != null && isBoss(c.cName, c.charID, c.isPet, c.isMiniPet);
++   }
++
++   /**
++    * A server boss (FEATURES.md X20): a negative char id that is not a pet. Pets have negative ids too; Char sets isPet
++    * and isMiniPet only when it paints the name, so the "$"/"#" name prefixes count as well. Players have positive ids,
++    * whatever the case of their name.
++    */
++   public static boolean isBoss(String name, int charId, boolean pet, boolean miniPet) {
++      return charId < 0
++         && name != null
++         && name.length() != 0
++         && !pet
++         && !miniPet
++         && !name.equals("Trọng tài")
++         && !name.startsWith("#")
++         && !name.startsWith("$")
++         && !name.startsWith("Đệ tử");
+    }
+ 
+    public static boolean isWatchedBoss(String name) {
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossNotify.java a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
 index adc4ab6..bd27288 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossNotify.java
@@ -5710,6 +6092,19 @@ index fc6f2e7..35b937d 100644
  
     public static void clearItemMap() {
        for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+diff --git b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
+index f3b066f..f7bdb26 100644
+--- b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
++++ a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
+@@ -29,7 +29,7 @@ public class KeepTarget {
+    }
+ 
+    public static void update() {
+-      if (autoTargetByName) {
++      if (autoTargetByName && !AutoAttack.standsAside()) { // Tàn sát, Săn boss sự kiện: their focus, not ours
+          Char c0 = null;
+          int i = 1000;
+          int j = 10000;
 diff --git b/src/dragonboy252/java/nro/mod/form/AddServerForm.java a/src/dragonboy252/java/nro/mod/form/AddServerForm.java
 deleted file mode 100644
 index 9a37ae1..0000000
@@ -8344,7 +8739,7 @@ index 5018129..91ba014 100644
              }
  
 diff --git b/src/dragonboy252/java/nro/net/Service.java a/src/dragonboy252/java/nro/net/Service.java
-index 309f79a..9e2ea0a 100644
+index 309f79a..5e1e57f 100644
 --- b/src/dragonboy252/java/nro/net/Service.java
 +++ a/src/dragonboy252/java/nro/net/Service.java
 @@ -55,7 +55,8 @@ public final class Service {
@@ -8413,6 +8808,14 @@ index 309f79a..9e2ea0a 100644
        Message message = null;
  
        try {
+@@ -1144,6 +1160,7 @@ public final class Service {
+       try {
+          message.writer().writeByte(zoneId);
+          this.session.sendMessage(message);
++         nro.hook.core.ZoneKeeper.sent(System.currentTimeMillis()); // every zone change counts for the 10 s gap
+          message.cleanup();
+       } catch (Exception exception) {
+       }
 diff --git b/src/dragonboy252/java/nro/net/Session_ME.java a/src/dragonboy252/java/nro/net/Session_ME.java
 index 59f1397..ae9fd21 100644
 --- b/src/dragonboy252/java/nro/net/Session_ME.java
