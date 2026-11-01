@@ -236,6 +236,10 @@ public final class ManagerHook {
    public static void tick() {
       long perfT0 = Perf.start();
       // what the network thread posted (Controller) reaches the features here, before anything acts this frame
+      if (!wired) {
+         wire();
+      }
+
       EventBus.drain();
       Scheduler.runDue();
       if (stopId != stoppedId) {
@@ -338,7 +342,7 @@ public final class ManagerHook {
          }
 
          try {
-            nro.mod.auto.AutoUpPotential.tick(System.currentTimeMillis(), nro.net.Controller.cmdCount[nro.net.Cmd.ME_LOAD_POINT & 0xFF]);
+            nro.mod.auto.AutoUpPotential.tick(System.currentTimeMillis(), EventBus.count(nro.net.Cmd.ME_LOAD_POINT));
          } catch (Throwable t) {
             error = "uppoint: " + t;
          }
@@ -538,14 +542,45 @@ public final class ManagerHook {
       h.put(p + "stamina", c.cStamina + "/" + c.cMaxStamina);
    }
 
-   /** Our own pick the server confirmed (Controller ITEMMAP_MYPICK): for the manager's pick history. */
+   /**
+    * Our own pick the server confirmed (Controller ITEMMAP_MYPICK, network thread): for the manager's pick history,
+    * handed to the game thread (EventBus PICKED, wire).
+    */
    public static void onPick(int templateId, int quantity) {
-      nro.hook.item.PickLog.add(templateId, quantity, TileMap.mapID, nro.hook.farm.EventHunter.pickSource());
-      nro.hook.farm.EventHunter.onPick(templateId, quantity);
+      EventBus.post(EventBus.PICKED, templateId, quantity, new Integer(TileMap.mapID));
    }
 
+   /** From Char.addInfo (patched by tools/manager/apply_hooks.py), mostly on the network thread: EventBus CHAT. */
    public static void onChat(Char c, String text) {
-      PetKeeper.onChat(c, text);
+      EventBus.post(EventBus.CHAT, 0, 0, new Object[] {c, text});
+   }
+
+   private static boolean wired;
+
+   /**
+    * The EventBus listeners of the features, registered once from here (not from static initializers, so a test of
+    * one class never loses another's listener): what used to run on the network thread now runs on the game thread.
+    */
+   private static void wire() {
+      wired = true;
+      EventBus.listen(EventBus.PICKED, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.hook.item.PickLog.add(e.a, e.b, ((Integer)e.obj).intValue(), nro.hook.farm.EventHunter.pickSource());
+            nro.hook.farm.EventHunter.onPick(e.a, e.b);
+         }
+      });
+      EventBus.listen(EventBus.CHAT, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            Object[] o = (Object[])e.obj;
+            PetKeeper.onChat((Char)o[0], (String)o[1]);
+         }
+      });
+      EventBus.listen(EventBus.USE_PROMPT, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            int[] o = (int[])e.obj;
+            DropQueue.onPrompt(e.a, e.b, o[0], o[1]);
+         }
+      });
    }
 
    /** From the manager (any thread): whether this slot is on screen. Not queued: it must not wait behind a login. */

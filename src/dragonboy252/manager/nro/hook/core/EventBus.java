@@ -16,7 +16,7 @@ public final class EventBus {
    public static final int MAP_READY = 1000;
    /** Our own pick the server confirmed (ManagerHook.onPick): a = template id, b = quantity, obj = Integer map id. */
    public static final int PICKED = 1001;
-   /** The server's prompt for a use or drop (DropQueue.takePrompt): a = action type, b = where, obj = Integer {index, request}. */
+   /** The server's prompt for a use or drop (DropQueue.takePrompt): a = action type, b = where, obj = int[] {index, request}. */
    public static final int USE_PROMPT = 1002;
    /** A chat bubble of any char in the map (Char.addInfo through ManagerHook.onChat): obj = Object[] {Char, String}. */
    public static final int CHAT = 1003;

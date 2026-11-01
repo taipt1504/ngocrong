@@ -3,6 +3,7 @@ package nro.hook.item;
 import java.util.Hashtable;
 import java.util.Random;
 
+import nro.hook.core.EventBus;
 import nro.hook.core.TripLock;
 import nro.hook.core.Values;
 import nro.map.TileMap;
@@ -16,7 +17,8 @@ import nro.net.Service;
  * stock two-step confirmation: useItem(1) -> the server's prompt -> the YES packet for that same slot only. The prompt
  * for our own request never shows (takePrompt); any other prompt shows as usual. Never in maps 21-23, never a
  * protected item (ItemGuard). The mod's version auto-confirms every prompt and sleeps in AutoThread.
- * Game thread only.
+ * Game thread only, but for takePrompt: the network thread decides there whether the prompt shows and hands the rest
+ * to the game thread through the EventBus (USE_PROMPT, onPrompt).
  */
 public final class DropQueue {
    private static final Random RANDOM = new Random();
@@ -26,12 +28,16 @@ public final class DropQueue {
    private static int dropped;
 
    private static volatile int pendingIndex = -1; // read by takePrompt on the network thread
+   /** Bumped at each drop we ask for, read by takePrompt: a prompt is taken once per request. */
+   private static volatile int request;
+   /** Network thread only: the request whose prompt takePrompt already took. */
+   private static int takenRequest = -1;
    private static int pendingTemplate = -1;
    private static long sentAt;
    private static long confirmDelay;
    private static boolean confirmed;
    /** The server's prompt for pendingIndex arrived (not shown): its action type and where, as the stock YES sends them. */
-   private static volatile boolean prompted; // set last by takePrompt (network thread), after type and where
+   private static boolean prompted;
    private static int promptType;
    private static int promptWhere;
    private static long nextAt;
@@ -88,6 +94,7 @@ public final class DropQueue {
       for (int i = me.arrItemBag.length - 1; i >= 0; i--) {
          Item it = me.arrItemBag[i];
          if (it != null && it.template != null && listed(it.template.id) && !ItemGuard.isProtected(it, true)) {
+            request++;
             pendingIndex = i;
             pendingTemplate = it.template.id;
             confirmed = false;
@@ -105,17 +112,29 @@ public final class DropQueue {
 
    /**
     * The server's drop prompt (USE_ITEM) arrived: true when it is for the item we asked to drop, then it is confirmed
-    * by tick without showing; false lets the stock dialog show it. Network thread (Controller).
+    * by tick without showing; false lets the stock dialog show it. Network thread (Controller): it only decides and
+    * posts USE_PROMPT; onPrompt keeps the prompt on the game thread before tick runs.
     */
    public static boolean takePrompt(int type, int where, int index) {
-      if (!enabled || pendingIndex < 0 || index != pendingIndex || prompted) {
+      int req = request;
+      if (!enabled || pendingIndex < 0 || index != pendingIndex || takenRequest == req) {
          return false;
+      }
+
+      takenRequest = req;
+      EventBus.post(EventBus.USE_PROMPT, type, where, new int[] {index, req});
+      return true;
+   }
+
+   /** Game thread (EventBus USE_PROMPT): the prompt takePrompt took, kept for tick's YES if still for our drop. */
+   public static void onPrompt(int type, int where, int index, int req) {
+      if (!enabled || req != request || index != pendingIndex || prompted) {
+         return;
       }
 
       promptType = type;
       promptWhere = where;
       prompted = true;
-      return true;
    }
 
    private static boolean listed(int templateId) {

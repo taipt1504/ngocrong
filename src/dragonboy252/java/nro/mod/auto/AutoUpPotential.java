@@ -46,7 +46,7 @@ public class AutoUpPotential {
    }
 
    /**
-    * Game thread, in game. replies: ME_LOAD_POINT messages the client has received so far (Controller.cmdCount).
+    * Game thread, in game. replies: ME_LOAD_POINT messages the game thread has seen so far (EventBus.count).
     */
    public static void tick(long now, int replies) {
       if (!active) {

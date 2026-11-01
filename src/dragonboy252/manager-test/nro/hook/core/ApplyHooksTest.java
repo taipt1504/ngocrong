@@ -73,6 +73,30 @@ public class ApplyHooksTest {
       assertTrue("posts found: " + posts, posts >= 20);
    }
 
+   /** The hook methods the network thread calls (Controller, Char.addInfo) post and change no state of the hook (E24). */
+   @Test
+   public void theHookMethodsTheNetworkThreadCallsOnlyPost() throws IOException {
+      String hook = read(new File("manager/nro/ManagerHook.java"));
+      String drop = read(new File("manager/nro/hook/item/DropQueue.java"));
+      String[][] bodies = {
+         {"onPick", body(hook, "public static void onPick(")},
+         {"onChat", body(hook, "public static void onChat(")},
+         {"takePrompt", body(drop, "public static boolean takePrompt(")},
+      };
+      for (String[] b : bodies) {
+         assertTrue(b[0], b[1].contains("EventBus.post("));
+         for (String state : new String[] {"PickLog", "EventHunter", "PetKeeper", "prompted =", "promptType", "promptWhere"}) {
+            assertFalse(b[0] + " touches " + state, b[1].contains(state));
+         }
+      }
+   }
+
+   private static String body(String src, String signature) {
+      int from = src.indexOf(signature);
+      assertTrue(signature, from >= 0);
+      return src.substring(from, src.indexOf("\n   }\n", from));
+   }
+
    /** The committed source with every edit of apply_hooks.py taken out: what a regen gives before the script. */
    private static String plain(String f, String s) {
       List<String> keep = new ArrayList<String>();
