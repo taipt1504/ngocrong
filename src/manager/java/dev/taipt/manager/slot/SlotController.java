@@ -17,9 +17,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 
 import javax.swing.SwingUtilities;
@@ -32,20 +35,34 @@ import org.microemu.app.util.ProxyManager;
 
 import dev.taipt.manager.ManagerLog;
 import dev.taipt.manager.account.Account;
+import dev.taipt.manager.link.ApplyTracker;
+import dev.taipt.manager.link.HookAdapter;
+import dev.taipt.manager.link.SlotRegistry;
+import dev.taipt.manager.link.StopState;
 import dev.taipt.manager.mod.ModCatalog;
 import dev.taipt.manager.mod.ModStatus;
 import dev.taipt.manager.mod.SkillNames;
 import dev.taipt.manager.perf.Perf;
 import dev.taipt.manager.store.MapNames;
 import dev.taipt.manager.store.ModRms;
+import dev.taipt.manager.store.StoreWriter;
+import dev.taipt.manager.ui.UiPump;
 
 /**
- * Watches the emulator slots and logs accounts into them.
+ * Watches the emulator slots and logs accounts into them (docs/design/control-manager.md 2).
  *
- * Everything runs on one thread ("manager-poll"): the 1 s poll and the login/logout requests, so the session table
- * needs no locking. Swing objects (slot list, loadGame, close) are touched through invokeAndWait; the game snapshot
- * (reflection, may block on the slot classloader) is read on the poll thread. Reading state sends nothing to the
- * game server. A failed or dropped login is retried on its own only for accounts with auto login on (AutoLogin).
+ * Threads:
+ * - "manager-core" owns the session table (no locking): it binds a HookAdapter per slot class loader, reads a slot's
+ *   snapshot when the game's notifier says it published (API 2) or every second (a game.jar before API 2), runs the
+ *   login state machine, auto login, Go back and Rà boss, and a 1 s timer for deadlines. It never waits for the Swing
+ *   thread and does no file I/O (StoreWriter, "manager-io").
+ * - "manager-cmd" writes the user's commands into the games at once: the desired mod state (versioned, latest wins,
+ *   acknowledged per slot), the stop flag, FIFO commands. It only reads published, thread-safe tables.
+ * - The slot list comes from the emulator (SlotRegistry, pushed on the Swing thread); Swing work (loadGame, close)
+ *   goes through invokeLater with the rest handed back to core. Updates reach the UI through a UiPump (33 ms batches,
+ *   acks and alerts at once).
+ * Reading state sends nothing to the game server. A failed or dropped login is retried on its own only for accounts
+ * with auto login on (AutoLogin), never for an account stopped with "Dừng tất cả" until "Tiếp tục".
  */
 public final class SlotController implements LoginTarget {
     public interface Listener {
@@ -64,22 +81,8 @@ public final class SlotController implements LoginTarget {
     /** Polls in a row without the game screen before an in-game account counts as disconnected. */
     private static final int MISSING_POLLS = 3;
 
-    private static final class Raw {
-        final int id;
-        final SlotInfo.Emu emu;
-        final ClassLoader loader;
-        final boolean showing;
-
-        Raw(int id, SlotInfo.Emu emu, ClassLoader loader, boolean showing) {
-            this.id = id;
-            this.emu = emu;
-            this.loader = loader;
-            this.showing = showing;
-        }
-    }
-
-    /** Last visibility sent to each slot's game, by class loader (a reload starts visible). */
-    private final Map<Integer, Object[]> renderSent = new HashMap<>();
+    /** Last visibility sent to each slot's game (core); cleared with the slot's adapter (a reload starts visible). */
+    private final Map<Integer, Boolean> renderSent = new HashMap<>();
 
     /** Mutable session, poll thread only. */
     /** Pause between two "offline" nudges of a game stuck on its login screen. */
@@ -140,8 +143,12 @@ public final class SlotController implements LoginTarget {
         /** Auto map: the goto state last logged ("ok:5", "need:..."), the capsule landing list last saved. */
         String gotoLogged = "";
         String capsuleSaved = "";
-        /** Probe 6/13: an apply was sent and its result is not in yet. */
+        /** Probe 6/13: an apply was sent and its result is not in yet (game before API 2). */
         boolean perfAwait;
+        /** API 2: the last desired version the game acknowledged. */
+        long ackVer;
+        /** The slow part's version last turned into a mod status (API 2). */
+        int modSlowVer = -1;
 
         Session(Account account, int attempt) {
             this.account = account;
@@ -155,9 +162,44 @@ public final class SlotController implements LoginTarget {
 
     private final MultiScreenPanel screens;
     private final String launchJar;
-    private final Map<Integer, GameLink> links = new HashMap<>();
+    /** One adapter per slot class loader (core writes; manager-cmd reads through targets). */
+    private final Map<Integer, HookAdapter> adapters = new HashMap<>();
     private final Map<Integer, SlotInfo> lastLogged = new HashMap<>();
-    private final Map<Integer, ClassLoader> loaders = new HashMap<>();
+    private final Map<Integer, SlotInfo> infos = new HashMap<>();
+    /** API 2: the slow part last read per slot, {Integer slowVer, Hashtable}, core only. */
+    private final Map<Integer, Object[]> slowParts = new HashMap<>();
+    /** The hook tables behind each slot's SlotInfo, {fast, slow}: the same tables mean nothing changed. Core only. */
+    private final Map<Integer, Object[]> lastRead = new HashMap<>();
+    /** When the game of a slot last told the core it published (System.nanoTime), core only. */
+    private final Map<Integer, Long> heardAt = new HashMap<>();
+    private final SlotRegistry registry = new SlotRegistry(this::slotsChanged);
+    private final Set<Integer> notified = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean drainQueued = new AtomicBoolean();
+    private final AtomicBoolean registryQueued = new AtomicBoolean();
+    /** What manager-cmd needs to reach an account's game, rebuilt by core on every publish. */
+    private volatile Map<String, Target> targets = Collections.emptyMap();
+    /** The desired mod state last written per account (manager-cmd and core write, core reads at the ack). */
+    private final Map<String, Map<String, String>> lastDesired = new ConcurrentHashMap<>();
+    private final AtomicLong desiredVer = new AtomicLong();
+    private final ApplyTracker tracker = new ApplyTracker();
+    private final StopState stops = new StopState();
+    /** Slots the Swing thread picked for a login and has not loaded yet (Swing thread only). */
+    private final Set<Integer> reserved = new HashSet<>();
+    private final UiPump pump = new UiPump(this::deliver);
+    private volatile boolean urgent;
+
+    /** An account's game as manager-cmd sees it. Immutable. */
+    private static final class Target {
+        final int slotId;
+        final HookAdapter hook;
+        final boolean inGame;
+
+        Target(int slotId, HookAdapter hook, boolean inGame) {
+            this.slotId = slotId;
+            this.hook = hook;
+            this.inGame = inGame;
+        }
+    }
     private final Map<String, Session> sessions = new LinkedHashMap<>();
     private final Map<String, Integer> attempts = new ConcurrentHashMap<>();
     /** Auto login, poll thread only: attempts in a row per account, and the map to walk back to after a drop. */
@@ -170,7 +212,12 @@ public final class SlotController implements LoginTarget {
     private final Set<String> knownServers = new LinkedHashSet<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "manager-poll");
+        Thread t = new Thread(r, "manager-core");
+        t.setDaemon(true);
+        return t;
+    });
+    private final ExecutorService cmd = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "manager-cmd");
         t.setDaemon(true);
         return t;
     });
@@ -192,7 +239,8 @@ public final class SlotController implements LoginTarget {
     }
 
     public void start() {
-        worker.scheduleWithFixedDelay(() -> safely(this::poll), 0, 1, TimeUnit.SECONDS);
+        registry.attach(screens);
+        worker.scheduleWithFixedDelay(() -> safely(this::timer), 1, 1, TimeUnit.SECONDS);
     }
 
     public void addListener(Listener l) {
@@ -203,24 +251,140 @@ public final class SlotController implements LoginTarget {
         modValues = provider;
     }
 
-    /** Sends each account's mod group again, to those of them that are in game. */
+    /**
+     * "Lưu và áp dụng": writes each account's mod group into its game's desired-state register at once, on
+     * manager-cmd, without waiting for the core thread (docs/design/control-manager.md 2.4). The game applies it on
+     * its next tick in game and acknowledges it; applySummary() follows the batch. A game.jar before API 2 gets the
+     * old "mod" command from the core thread. Accounts stopped with "Dừng tất cả" are skipped (only "Tiếp tục" clears
+     * them). Call on the Swing thread: the group values are read here.
+     */
     public void applyMods(Collection<String> accountIds) {
-        List<String> ids = new ArrayList<>(accountIds);
-        long queued = System.nanoTime();
-        for (String id : ids) Perf.mark("apply:" + id, queued); // probe 6/13: ack seen on the Swing thread
-        worker.execute(() -> safely(() -> {
-            Perf.record("apply.queue", (System.nanoTime() - queued) / 1000L); // probe 4
+        long t0 = System.nanoTime();
+        List<String> ids = new ArrayList<>();
+        List<String> stopped = new ArrayList<>();
+        Map<String, String[]> kv = new HashMap<>();
+        for (String id : accountIds) {
+            if (stops.isStopped(id)) {
+                stopped.add(id);
+                continue;
+            }
+            ids.add(id);
+            kv.put(id, ModCatalog.applyArgs(modValues.apply(id)).toArray(new String[0]));
+            Perf.mark("apply:" + id, t0); // probe 13: ack on screen
+        }
+        tracker.begin(t0, ids, stopped);
+        cmd.execute(() -> {
+            List<String> legacy = new ArrayList<>();
             for (String id : ids) {
-                Session s = sessions.get(id);
-                if (s != null && s.state == AccountSession.State.IN_GAME) {
-                    sendMods(s);
-                    s.perfAwait = Perf.ON;
+                Target t = targets.get(id);
+                if (t == null) {
+                    tracker.skip(id);
+                    Perf.since("apply:" + id, "apply.skipped");
+                    continue; // not running: the group goes in on its next login
+                }
+                if (t.hook.api >= 2) {
+                    writeDesired(id, t, kv.get(id), t0);
+                } else if (!t.hook.ok()) {
+                    tracker.broken(id);
+                } else {
+                    tracker.sent(id, 1, t.inGame);
+                    legacy.add(id);
+                }
+            }
+            Perf.record("apply.cmd", (System.nanoTime() - t0) / 1000L); // click to every register written
+            worker.execute(() -> safely(() -> {
+                Perf.record("apply.queue", (System.nanoTime() - t0) / 1000L); // probe 4
+                for (String id : ids) {
+                    Session s = sessions.get(id);
+                    if (s == null || s.state != AccountSession.State.IN_GAME) continue;
+                    if (legacy.contains(id)) {
+                        sendMods(s);
+                        s.perfAwait = true;
+                    }
                     sendTravel(s);
                     goToGoal(s, slotInfo(s.slotId));
                 }
+                publish();
+            }));
+        });
+        pump.urgent();
+    }
+
+    /** manager-cmd (or core at login): one versioned write into the game's register; never queued behind anything. */
+    private void writeDesired(String accountId, Target t, String[] kv, long t0) {
+        long ver = desiredVer.incrementAndGet();
+        Map<String, String> want = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) want.put(kv[i], kv[i + 1]);
+        lastDesired.put(accountId, want);
+        if (t.hook.setDesired(ver, kv, t0)) {
+            tracker.sent(accountId, ver, t.inGame);
+        } else {
+            tracker.broken(accountId);
+        }
+    }
+
+    /** Result of the last apply batch for the UI ("Đã áp 8/8 slot · 120 ms", ...). */
+    public String applySummary() {
+        return tracker.summary();
+    }
+
+    public ApplyTracker.State applyState(String accountId) {
+        return tracker.state(accountId);
+    }
+
+    /**
+     * "Dừng tất cả" (FEATURES C24): every running account's game turns its acting features off at the top of its next
+     * tick, out of band (not queued behind a login), and the accounts stay stopped in the manager: a relogin (auto
+     * login included) does not apply the group, Go back, Rà boss and Map đích leave them alone, until resumeAll().
+     * Swing thread; returns at once.
+     */
+    public void stopAll() {
+        long t0 = System.nanoTime();
+        Map<String, Target> t = targets;
+        List<String> running = new ArrayList<>(t.keySet());
+        long id = stops.stop(running, running);
+        for (String a : running) Perf.mark("stop:" + a, t0); // probe 19
+        cmd.execute(() -> {
+            String[] off = ModCatalog.stoppedArgs();
+            for (Map.Entry<String, Target> e : t.entrySet()) {
+                HookAdapter h = e.getValue().hook;
+                if (h.api >= 2) {
+                    writeDesired(e.getKey(), e.getValue(), off, t0); // a relogin in the same game must not turn them on
+                    h.requestStop(id);
+                } else {
+                    String[] cmdArgs = new String[off.length + 1];
+                    cmdArgs[0] = "mod";
+                    System.arraycopy(off, 0, cmdArgs, 1, off.length);
+                    h.post(cmdArgs); // a game before API 2: through its command queue, in game only
+                    stops.acked(e.getKey(), id);
+                    Perf.since("stop:" + e.getKey(), "stop.e2e");
+                }
             }
-            publish();
-        }));
+            Perf.record("stop.cmd", (System.nanoTime() - t0) / 1000L);
+        });
+        ManagerLog.warn("Dừng tất cả: " + running.size() + " tài khoản đang chạy; mod tắt tới khi bấm Tiếp tục.");
+        pump.urgent();
+    }
+
+    /** "Tiếp tục": clears every stop and applies each account's group again. Swing thread, after the spend check. */
+    public List<String> resumeAll() {
+        List<String> ids = stops.resume();
+        ManagerLog.info("Tiếp tục: áp lại nhóm mod cho " + ids.size() + " tài khoản.");
+        applyMods(ids);
+        return ids;
+    }
+
+    public boolean stopped(String accountId) {
+        return stops.isStopped(accountId);
+    }
+
+    public boolean anyStopped() {
+        return stops.any();
+    }
+
+    /** "Đã dừng 3/4" while a stop is on, else "". */
+    public String stopSummary() {
+        return stops.summary();
     }
 
     /** Walks each account that is in game to a map (the game's Xmap stepper, walking mode). */
@@ -230,7 +394,7 @@ public final class SlotController implements LoginTarget {
             for (String id : ids) {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
-                    link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(mapId));
+                    hook(s.slotId).post("goto", String.valueOf(mapId));
                     s.gotoLogged = "";
                     ManagerLog.info(s.account, "đi tới " + MapNames.label(mapId) + ".");
                 }
@@ -240,7 +404,7 @@ public final class SlotController implements LoginTarget {
 
     /** "map [mapId] khu z, x,y" of an account in game, or "" (from the last poll). */
     public String position(String accountId) {
-        Session s = sessions.get(accountId);
+        AccountSession s = published.get(accountId);
         if (s == null || s.state != AccountSession.State.IN_GAME) {
             return "";
         }
@@ -260,9 +424,9 @@ public final class SlotController implements LoginTarget {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
                     if (arg.isEmpty()) {
-                        link(s.slotId).post(loaders.get(s.slotId), "act", action);
+                        hook(s.slotId).post("act", action);
                     } else {
-                        link(s.slotId).post(loaders.get(s.slotId), "act", action, arg);
+                        hook(s.slotId).post("act", action, arg);
                     }
                     ManagerLog.info(s.account, logText + ".");
                 }
@@ -277,7 +441,7 @@ public final class SlotController implements LoginTarget {
             for (String id : ids) {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
-                    link(s.slotId).post(loaders.get(s.slotId), "stash", itemIds);
+                    hook(s.slotId).post("stash", itemIds);
                     ManagerLog.info(s.account, "về nhà cất " + itemIds + " vào rương.");
                 }
             }
@@ -370,12 +534,25 @@ public final class SlotController implements LoginTarget {
         if (old != null && old.state == AccountSession.State.WAITING && old.slotId > 0 && retryInSlot(old)) {
             return; // auto login kept the game loaded: log in again from its server list
         }
-        if (old != null && old.slotId > 0) {
-            closeSlot(old.slotId, old.account); // retry after FAILED/DISCONNECTED: start from a fresh slot
-        }
-
         Session s = new Session(a, attempts.merge(a.id, 1, Integer::sum));
         sessions.put(a.id, s);
+        if (old != null && old.slotId > 0) {
+            // retry after FAILED/DISCONNECTED: start from a fresh slot, once the old one is closed and saved
+            closeSlot(old.slotId, old.account, () -> startLoad(s));
+        } else {
+            startLoad(s);
+        }
+        publish();
+    }
+
+    /**
+     * Picks a slot and loads the game into it without waiting for the Swing thread: the slot is chosen there (and kept
+     * from other logins), the account's mod settings go into the slot on manager-io, then the Swing thread loads the
+     * game and the core thread takes the slot. Core thread.
+     */
+    private void startLoad(Session s) throws Exception {
+        if (sessions.get(s.account.id) != s) return; // logged out or replaced meanwhile
+        Account a = s.account;
         File jar = new File(effectiveGameJar());
         if (!jar.isFile()) {
             fail(s, "Không tìm thấy file game: " + jar);
@@ -388,33 +565,43 @@ public final class SlotController implements LoginTarget {
                 return;
             }
         }
-
-        int[] chosen = {0};
-        SwingUtilities.invokeAndWait(() -> {
-            EmulatorSlotPanel slot = chooseSlot(a.preferredSlot);
+        Set<Integer> taken = new HashSet<>();
+        for (Session o : sessions.values()) taken.add(o.slotId);
+        int max = maxSlots;
+        SwingUtilities.invokeLater(() -> {
+            EmulatorSlotPanel slot = chooseSlot(a.preferredSlot, taken, max);
             if (slot == null) {
+                worker.execute(() -> safely(() -> {
+                    if (sessions.get(a.id) == s) fail(s, "Hết slot trống (tối đa " + max + "; tăng trong Cài đặt).");
+                    publish();
+                }));
                 return;
             }
-            chosen[0] = slot.getSlotId();
-            wipeLoginData(chosen[0]);
-            try {
-                ModRms.restoreToSlot(accountDir(a), slotDir(chosen[0]), ModRms.suiteName(jar));
-            } catch (IOException e) {
-                ManagerLog.warn(a, "không chép được cài đặt mod vào slot " + chosen[0] + ": " + e);
-            }
-            ProxyManager.getInstance().assignProxy("slot_" + chosen[0], a.proxyId.isEmpty() ? null : a.proxyId);
-            slot.updateProxyStatus();
-            slot.loadGame(jar);
+            int id = slot.getSlotId();
+            reserved.add(id);
+            StoreWriter.shared().execute(() -> { // after any release of this slot still queued there
+                wipeLoginData(id);
+                try {
+                    ModRms.restoreToSlot(accountDir(a), slotDir(id), ModRms.suiteName(jar));
+                } catch (IOException e) {
+                    ManagerLog.warn(a, "không chép được cài đặt mod vào slot " + id + ": " + e);
+                }
+                SwingUtilities.invokeLater(() -> {
+                    reserved.remove(id);
+                    ProxyManager.getInstance().assignProxy("slot_" + id, a.proxyId.isEmpty() ? null : a.proxyId);
+                    slot.updateProxyStatus();
+                    slot.loadGame(jar);
+                    worker.execute(() -> safely(() -> {
+                        if (sessions.get(a.id) != s) return; // gone meanwhile: the slot shows the game, nobody owns it
+                        s.slotId = id;
+                        s.deadline = System.currentTimeMillis() + LOAD_TIMEOUT_MS;
+                        ManagerLog.info(a, "→ slot " + id + (a.proxyId.isEmpty() ? "" : ", proxy " + a.proxyId)
+                            + ". Nạp game.");
+                        publish();
+                    }));
+                });
+            });
         });
-        if (chosen[0] == 0) {
-            fail(s, "Hết slot trống (tối đa " + maxSlots + "; tăng trong Cài đặt).");
-            return;
-        }
-        s.slotId = chosen[0];
-        s.deadline = System.currentTimeMillis() + LOAD_TIMEOUT_MS;
-        ManagerLog.info(a, "→ slot " + s.slotId + (a.proxyId.isEmpty() ? "" : ", proxy " + a.proxyId)
-            + ". Nạp game.");
-        publish();
     }
 
     /**
@@ -436,21 +623,18 @@ public final class SlotController implements LoginTarget {
         return true;
     }
 
-    /** Swing thread. */
-    private EmulatorSlotPanel chooseSlot(int preferred) {
+    /** Swing thread. taken: slots of the sessions as the core thread saw them; reserved: picked, not loaded yet. */
+    private EmulatorSlotPanel chooseSlot(int preferred, Set<Integer> taken, int max) {
         List<Integer> ids = new ArrayList<>();
         Set<Integer> empty = new HashSet<>();
-        Set<Integer> taken = new HashSet<>();
-        for (Session s : sessions.values()) {
-            taken.add(s.slotId);
-        }
         for (EmulatorSlotPanel p : screens.getAllSlots()) {
             ids.add(p.getSlotId());
-            if (p.getCurrentState() == EmulatorSlotPanel.State.EMPTY && !taken.contains(p.getSlotId())) {
+            if (p.getCurrentState() == EmulatorSlotPanel.State.EMPTY && !taken.contains(p.getSlotId())
+                && !reserved.contains(p.getSlotId())) {
                 empty.add(p.getSlotId());
             }
         }
-        int id = pickSlot(ids, empty, preferred, maxSlots);
+        int id = pickSlot(ids, empty, preferred, max);
         if (id == NEW_TAB) {
             screens.addNewTab();
             List<EmulatorSlotPanel> all = screens.getAllSlots();
@@ -473,31 +657,41 @@ public final class SlotController implements LoginTarget {
             return;
         }
         if (s.slotId > 0) {
-            closeSlot(s.slotId, s.account);
+            closeSlot(s.slotId, s.account, null);
         }
         ManagerLog.info(s.account, "thoát" + (s.slotId > 0 ? ", trả slot " + s.slotId : "") + ".");
         publish();
     }
 
-    private void closeSlot(int slotId, Account owner) throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
+    /**
+     * Closes the slot on the Swing thread, then saves and wipes its files on manager-io; then (may be null) runs on
+     * the core thread after that. Returns at once.
+     */
+    private void closeSlot(int slotId, Account owner, ThrowingRunnable then) {
+        SwingUtilities.invokeLater(() -> {
             EmulatorSlotPanel p = screens.getSlot(slotId);
             if (p != null) {
                 p.destroyCurrentMidlet();
                 p.setState(EmulatorSlotPanel.State.EMPTY);
             }
+            releaseSlot(slotId, owner, then);
         });
-        releaseSlot(slotId, owner);
     }
 
-    /** The slot is empty: keep the account's mod settings, then remove them and the saved login from the slot. */
-    private void releaseSlot(int slotId, Account owner) {
-        try {
-            ModRms.saveToAccount(slotDir(slotId), accountDir(owner));
-        } catch (IOException e) {
-            ManagerLog.warn(owner, "không lưu được cài đặt mod từ slot " + slotId + ": " + e);
-        }
-        wipeLoginData(slotId);
+    /**
+     * The slot is empty: keep the account's mod settings, then remove them and the saved login from the slot
+     * (manager-io), then run then (may be null) on the core thread.
+     */
+    private void releaseSlot(int slotId, Account owner, ThrowingRunnable then) {
+        StoreWriter.shared().execute(() -> {
+            try {
+                ModRms.saveToAccount(slotDir(slotId), accountDir(owner));
+            } catch (IOException e) {
+                ManagerLog.warn(owner, "không lưu được cài đặt mod từ slot " + slotId + ": " + e);
+            }
+            wipeLoginData(slotId);
+            if (then != null) worker.execute(() -> safely(then));
+        });
     }
 
     private Path accountDir(Account a) {
@@ -533,42 +727,121 @@ public final class SlotController implements LoginTarget {
         }
     }
 
-    private void poll() throws Exception {
-        long perfT0 = Perf.start();
-        List<Raw> raws = new ArrayList<>();
-        long perfWait = Perf.start();
-        SwingUtilities.invokeAndWait(() -> {
-            for (EmulatorSlotPanel p : screens.getAllSlots()) {
-                raws.add(new Raw(p.getSlotId(), SlotInfo.Emu.valueOf(p.getCurrentState().name()), p.slotClassLoader,
-                    p.isShowing()));
-            }
-        });
-        Perf.end("poll.edtwait", perfWait); // probe 3: how long the poll waited for the Swing thread
+    /** Swing thread (SlotRegistry): the slot list changed; the core thread looks at it once. */
+    private void slotsChanged() {
+        if (registryQueued.compareAndSet(false, true)) {
+            worker.execute(() -> safely(() -> {
+                registryQueued.set(false);
+                Set<Integer> ids = new HashSet<>(infos.keySet());
+                for (SlotRegistry.Entry e : registry.table()) ids.add(e.id);
+                for (int id : ids) ingest(id);
+                afterIngest(false);
+            }));
+        }
+    }
 
-        Map<Integer, SlotInfo> byId = new HashMap<>();
-        List<SlotInfo> infos = new ArrayList<>();
-        loaders.clear();
-        for (Raw r : raws) {
-            long perfSlot = Perf.start();
-            Map<String, String> snap = null;
-            if (r.emu == SlotInfo.Emu.RUNNING) {
-                snap = link(r.id).snapshot(r.loader);
-                loaders.put(r.id, r.loader);
-                if (snap != null) shareIcons(r.id, r.loader);
-                Object[] sent = renderSent.get(r.id);
-                if (snap != null && (sent == null || sent[0] != r.loader || (Boolean) sent[1] != r.showing)) {
-                    // slots not on screen (other tabs) paint about once a second to save CPU
-                    if (link(r.id).setVisible(r.loader, r.showing)) {
-                        renderSent.put(r.id, new Object[] {r.loader, r.showing});
-                    }
+    /**
+     * The game of a slot published (its thread runs this through the notifier): queue the slot id for the core thread
+     * and return. No lock, no I/O, never blocks the game.
+     */
+    private final class Notifier implements Runnable {
+        final int slotId;
+        final ClassLoader loader;
+
+        Notifier(int slotId, ClassLoader loader) {
+            this.slotId = slotId;
+            this.loader = loader;
+        }
+
+        @Override
+        public void run() {
+            long t0 = Perf.start();
+            notified.add(slotId);
+            if (drainQueued.compareAndSet(false, true)) worker.execute(drain);
+            Perf.end("notify", t0); // probe 15
+        }
+    }
+
+    private final Runnable drain = () -> safely(() -> {
+        drainQueued.set(false);
+        long t0 = Perf.start();
+        List<Integer> ids = new ArrayList<>(notified);
+        notified.removeAll(ids);
+        for (int id : ids) {
+            heardAt.put(id, System.nanoTime());
+            ingest(id);
+        }
+        afterIngest(false);
+        Perf.end("core.ingest", t0); // probe 16
+    });
+
+    /**
+     * Every second: what has deadlines (login timeouts, auto login retries, Rà boss), the games before API 2 (read here
+     * as the old poll did), and any API 2 game not heard from for 5 s (in case its notifier stopped).
+     */
+    private void timer() throws Exception {
+        long t0 = Perf.start();
+        long now = System.nanoTime();
+        for (SlotRegistry.Entry e : registry.table()) {
+            if (e.emu != SlotInfo.Emu.RUNNING) continue;
+            HookAdapter h = adapters.get(e.id);
+            Long heard = heardAt.get(e.id);
+            if (h == null || h.api < 2 || heard == null || now - heard > 5_000_000_000L) ingest(e.id);
+        }
+        afterIngest(true);
+        Perf.end("poll", t0);
+    }
+
+    /** Reads one slot's game as it is now and keeps the result in infos; core thread. */
+    private void ingest(int id) {
+        long t0 = Perf.start();
+        SlotRegistry.Entry e = registry.get(id);
+        if (e == null) {
+            infos.remove(id);
+            lastRead.remove(id);
+            dropAdapter(id);
+            return;
+        }
+        HookAdapter h = adapterFor(e);
+        Map<?, ?> fast = null;
+        Map<?, ?> slow = null;
+        boolean slowChanged = false;
+        if (e.emu == SlotInfo.Emu.RUNNING && h != null && h.ok()) {
+            fast = h.snapshot();
+            if (fast != null && h.api >= 2) {
+                int ver = num(fast.get("slowVer"));
+                Object[] cached = slowParts.get(id);
+                if (cached == null || (Integer) cached[0] != ver) {
+                    slow = h.slow();
+                    slowParts.put(id, new Object[] {ver, slow});
+                    slowChanged = true;
+                } else {
+                    slow = (Map<?, ?>) cached[1];
                 }
             }
-            SlotInfo info = new SlotInfo(r.id, r.emu, snap);
-            if (snap != null) Perf.end("poll.slot", perfSlot); // snapshot copy + SlotInfo of one slot
-            if (!info.equals(lastLogged.get(r.id))) {
-                System.out.println("[manager] " + info.summary()); // stdout only: too chatty for the window
-                lastLogged.put(r.id, info);
+            if (fast != null) {
+                shareIcons(id, h);
+                Boolean sent = renderSent.get(id);
+                if (sent == null || sent != e.shown) {
+                    // slots not on screen (other tabs) paint about once a second to save CPU
+                    if (h.setVisible(e.shown)) renderSent.put(id, e.shown);
+                }
             }
+        }
+        SlotInfo prev = infos.get(id);
+        Object[] seen = lastRead.get(id);
+        if (prev != null && prev.emu == e.emu && seen != null && seen[0] == fast && seen[1] == slow) {
+            return; // the game published nothing new since the last read: keep the same SlotInfo, nothing to tell
+        }
+        lastRead.put(id, new Object[] {fast, slow});
+        SlotInfo info = new SlotInfo(id, e.emu, fast, slow);
+        SlotInfo before = infos.put(id, info);
+        if (fast != null) Perf.end("poll.slot", t0); // snapshot + SlotInfo of one slot
+        if (!info.equals(lastLogged.get(id))) {
+            System.out.println("[manager] " + info.summary()); // stdout only: too chatty for the window
+            lastLogged.put(id, info);
+        }
+        if (h == null || h.api < 2 || slowChanged) {
             SkillNames.learn(info.skillset);
             MapNames.learn(info.maps);
             dev.taipt.manager.store.MobNames.learn(info.mobTypes);
@@ -576,32 +849,136 @@ public final class SlotController implements LoginTarget {
             dev.taipt.manager.store.ItemNames.seeBag(info.bag);
             dev.taipt.manager.store.ItemNames.seeGround(info.ground);
             dev.taipt.manager.store.BossNames.learn(info.bossIcons);
-            if (knownServers.addAll(info.servers)) {
-                servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
-            }
-            byId.put(r.id, info);
-            infos.add(info);
         }
-        current = Collections.unmodifiableList(infos);
-        fetchIcons();
+        if (knownServers.addAll(info.servers)) {
+            servers = Collections.unmodifiableList(new ArrayList<>(knownServers));
+        }
+        if (before == null || before.screen != info.screen || before.connected != info.connected
+            || before.captcha != info.captcha || before.emu != info.emu) {
+            urgent = true;
+        }
+        if (h != null && h.api >= 2 && fast != null) acks(id, fast, info, slowChanged);
+    }
 
-        for (Session s : new ArrayList<>(sessions.values())) {
-            advance(s, byId.get(s.slotId));
-        }
-        // after advance: this poll's slot list predates the new attempt, its slot would look closed by hand
-        long now = System.currentTimeMillis();
-        for (Session s : new ArrayList<>(sessions.values())) {
-            if (s.state == AccountSession.State.WAITING && now >= s.retryAt) {
-                ManagerLog.info(s.account, "tự đăng nhập lại (lần " + retries.getOrDefault(s.account.id, 0) + ").");
-                doLogin(s.account);
+    /** API 2: the game acknowledged a desired version or a stop (both on the fast path to the UI). */
+    private void acks(int slotId, Map<?, ?> fast, SlotInfo info, boolean slowChanged) {
+        Session s = sessionIn(slotId);
+        if (s == null) return;
+        long ver = lnum(fast.get("modVer"));
+        if (ver != 0 && ver != s.ackVer) {
+            s.ackVer = ver;
+            String ack = String.valueOf(fast.get("modAck"));
+            Map<String, String> want = lastDesired.getOrDefault(s.account.id, Collections.<String, String>emptyMap());
+            s.modDesired = want;
+            s.modMatched.clear();
+            ModStatus.State was = s.mod.state;
+            s.mod = want.isEmpty() ? ModStatus.NONE : ModStatus.compute(want, info.mod, ack, info.buff, s.modMatched);
+            s.modSlowVer = num(fast.get("slowVer"));
+            if (s.mod.state != was && s.mod.state != ModStatus.State.OK && s.mod.state != ModStatus.State.NONE) {
+                ManagerLog.warn(s.account, "mod " + s.mod.state.label.toLowerCase() + ": " + String.join("; ", s.mod.details));
             }
+            if (tracker.acked(s.account.id, ver, ack)) {
+                long sent = lnum(fast.get("modAckNanos"));
+                if (sent != 0L && Perf.ON) {
+                    acked.add(s.account.id); // probe 13: shown on the Swing thread
+                    ackSent.put(s.account.id, sent);
+                }
+            }
+            urgent = true;
+        } else if (slowChanged && !s.modDesired.isEmpty()) {
+            // the values in game changed later (an engine turned itself off, a key changed in game)
+            ModStatus.State was = s.mod.state;
+            s.mod = ModStatus.compute(s.modDesired, info.mod, info.modResult, info.buff, s.modMatched);
+            if (s.mod.state != was && s.mod.state != ModStatus.State.OK) {
+                ManagerLog.warn(s.account, "mod " + s.mod.state.label.toLowerCase() + ": " + String.join("; ", s.mod.details));
+            }
+        }
+        long stopId = lnum(fast.get("stopId"));
+        if (stopId != 0 && stops.acked(s.account.id, stopId)) {
+            if (Perf.ON) stopAcked.add(s.account.id);
+            urgent = true;
+        }
+    }
+
+    /** After reading slots: session state machines, auto login, shared data, then the UI. Core thread. */
+    private void afterIngest(boolean timerTick) throws Exception {
+        List<SlotInfo> list = new ArrayList<>();
+        for (SlotRegistry.Entry e : registry.table()) {
+            SlotInfo i = infos.get(e.id);
+            if (i != null) list.add(i);
+        }
+        List<SlotInfo> was = current;
+        boolean same = was.size() == list.size();
+        for (int i = 0; same && i < list.size(); i++) same = was.get(i) == list.get(i);
+        if (!same) current = Collections.unmodifiableList(list); // an unchanged list keeps its identity: no publish
+        if (timerTick) fetchIcons();
+        for (Session s : new ArrayList<>(sessions.values())) {
+            advance(s, slotInfo(s.slotId), timerTick);
+        }
+        if (timerTick) {
+            // after advance: this tick's slot list predates the new attempt, its slot would look closed by hand
+            long now = System.currentTimeMillis();
+            for (Session s : new ArrayList<>(sessions.values())) {
+                if (s.state == AccountSession.State.WAITING && now >= s.retryAt) {
+                    ManagerLog.info(s.account, "tự đăng nhập lại (lần " + retries.getOrDefault(s.account.id, 0) + ").");
+                    doLogin(s.account);
+                }
+            }
+            bossScan(now);
         }
         shareOwners();
-        bossScan(now);
         long perfPub = Perf.start();
         publish();
         Perf.end("poll.publish", perfPub);
-        Perf.end("poll", perfT0);
+    }
+
+    /** The adapter of the slot's current class loader, bound once (core thread); null when no game is loaded. */
+    private HookAdapter adapterFor(SlotRegistry.Entry e) {
+        HookAdapter h = adapters.get(e.id);
+        if (e.loader == null || e.emu == SlotInfo.Emu.EMPTY) {
+            if (h != null) dropAdapter(e.id);
+            return null;
+        }
+        if (h != null && h.loader == e.loader) return h;
+        if (h != null) dropAdapter(e.id);
+        if (e.emu != SlotInfo.Emu.RUNNING) return null; // bind once the MIDlet is up
+        h = HookAdapter.bind(e.loader);
+        adapters.put(e.id, h);
+        if (h.api >= 2) h.setNotifier(new Notifier(e.id, e.loader));
+        if (!h.ok()) urgent = true;
+        return h;
+    }
+
+    /** Forgets a slot's adapter: its Methods hold the whole game's class loader (docs/design/control-manager.md 2.3). */
+    private void dropAdapter(int id) {
+        HookAdapter h = adapters.remove(id);
+        if (h != null && h.ok() && h.api >= 2) h.setNotifier(null);
+        slowParts.remove(id);
+        renderSent.remove(id);
+        heardAt.remove(id);
+    }
+
+    private Session sessionIn(int slotId) {
+        for (Session s : sessions.values()) {
+            if (s.slotId == slotId) return s;
+        }
+        return null;
+    }
+
+    private static int num(Object v) {
+        try {
+            return v != null ? Integer.parseInt(v.toString()) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static long lnum(Object v) {
+        try {
+            return v != null ? Long.parseLong(v.toString()) : 0L;
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
     }
 
     /** Rà boss: when each account of a group last asked for a zone (poll thread). */
@@ -675,10 +1052,11 @@ public final class SlotController implements LoginTarget {
     }
 
     private void askZone(Session s, int zone, long now, String why) {
+        if (stops.isStopped(s.account.id)) return;
         Long at = scanAskedAt.get(s.account.id);
         if (at != null && now - at < SCAN_ASK_MS) return;
         scanAskedAt.put(s.account.id, now);
-        link(s.slotId).post(loaders.get(s.slotId), "act", "zone", String.valueOf(zone));
+        hook(s.slotId).post("act", "zone", String.valueOf(zone));
         ManagerLog.info(s.account, why + ".");
     }
 
@@ -695,16 +1073,17 @@ public final class SlotController implements LoginTarget {
             returnZone.remove(s.account.id);
             s.zone = slot.zone;
             String p = returnPos.remove(s.account.id);
-            if (slot.zone == back[1] && p != null && "2".equals(modValues.apply(s.account.id).get("gb"))) {
-                link(s.slotId).post(loaders.get(s.slotId), "act", "move", p);
+            if (slot.zone == back[1] && p != null && "2".equals(modValues.apply(s.account.id).get("gb"))
+                && !stops.isStopped(s.account.id)) {
+                hook(s.slotId).post("act", "move", p);
                 ManagerLog.info(s.account, "về lại vị trí " + p + " như trước khi mất kết nối.");
             }
             return;
         }
-        if (now - s.zoneAskedAt >= 15_000L) {
+        if (now - s.zoneAskedAt >= 15_000L && !stops.isStopped(s.account.id)) {
             s.zoneAsks++;
             s.zoneAskedAt = now;
-            link(s.slotId).post(loaders.get(s.slotId), "act", "zone", String.valueOf(back[1]));
+            hook(s.slotId).post("act", "zone", String.valueOf(back[1]));
             ManagerLog.info(s.account, "về lại khu " + back[1] + " như trước khi mất kết nối.");
         }
     }
@@ -720,13 +1099,14 @@ public final class SlotController implements LoginTarget {
         return v != null && !"0".equals(v);
     }
 
-    private void advance(Session s, SlotInfo slot) throws Exception {
+    /** @param timerTick the 1 s timer, not a push: only it counts polls without the game screen (MISSING_POLLS) */
+    private void advance(Session s, SlotInfo slot, boolean timerTick) throws Exception {
         long now = System.currentTimeMillis();
         AccountSession.State st = s.state;
         if (s.slotId > 0 && (slot == null || slot.emu == SlotInfo.Emu.EMPTY)) {
             // closed by hand (the slot's × button) or the tab was removed
             sessions.remove(s.account.id);
-            releaseSlot(s.slotId, s.account);
+            releaseSlot(s.slotId, s.account, null);
             ManagerLog.info(s.account, "slot " + s.slotId + " đã đóng.");
             return;
         }
@@ -750,7 +1130,7 @@ public final class SlotController implements LoginTarget {
                     && !slot.data.isEmpty() && !slot.data.equals("ready")) {
                     s.state = AccountSession.State.READY;
                     if (!s.downloadRequested) {
-                        s.downloadRequested = link(s.slotId).post(loaders.get(s.slotId), "download");
+                        s.downloadRequested = hook(s.slotId).post("download");
                         ManagerLog.info(s.account, "slot " + s.slotId + " chưa có dữ liệu game, tải lần đầu.");
                     }
                     if (slot.percent != s.lastPercent) {
@@ -758,11 +1138,11 @@ public final class SlotController implements LoginTarget {
                         s.deadline = now + LOAD_TIMEOUT_MS; // still downloading: keep waiting
                     }
                 } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.LOGIN && !slot.connected
-                    && now - s.nudgedAt >= NUDGE_MS) {
+                    && now - s.nudgedAt >= NUDGE_MS && timerTick) {
                     // the game left the server list between two attempts (after "Hệ thống đang quá tải"): the login
                     // command starts from the server list, so bring it back instead of waiting out LOAD_TIMEOUT_MS
                     s.nudgedAt = now;
-                    link(s.slotId).post(loaders.get(s.slotId), "offline");
+                    hook(s.slotId).post("offline");
                 } else if (now > s.deadline) {
                     fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa tới màn chọn server.");
                 } else if (st == AccountSession.State.LOADING && slot.emu == SlotInfo.Emu.RUNNING) {
@@ -792,12 +1172,12 @@ public final class SlotController implements LoginTarget {
                     fail(s, s.drops > 0 || s.offlinePolls > 5
                         ? "Server đông: " + (now - s.postedAt) / 60_000 + " phút vẫn chưa vào được."
                         : "Quá " + LOGIN_TIMEOUT_MS / 1000 + " s chưa vào game.");
-                } else {
+                } else if (timerTick) {
                     busyServer(s, slot, now);
                 }
                 break;
             case IN_GAME:
-                updateMods(s, slot);
+                if (hook(s.slotId).api < 2) updateMods(s, slot);
                 alerts(s, slot);
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.missing = 0;
@@ -822,7 +1202,7 @@ public final class SlotController implements LoginTarget {
                     }
                 } else if (slot.connected && slot.screen == SlotInfo.Screen.OTHER) {
                     s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
-                } else if (++s.missing >= MISSING_POLLS) {
+                } else if (timerTick && ++s.missing >= MISSING_POLLS) {
                     s.state = AccountSession.State.DISCONNECTED;
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
                     if (autoLogin(s.account) && goBack(s.account) && s.mapId >= 0) {
@@ -865,16 +1245,29 @@ public final class SlotController implements LoginTarget {
         cmd.addAll(names);
         for (Session s : sessions.values()) {
             if (s.state == AccountSession.State.IN_GAME) {
-                link(s.slotId).post(loaders.get(s.slotId), cmd.toArray(new String[0]));
+                hook(s.slotId).post(cmd.toArray(new String[0]));
             }
         }
         ownersSent = names;
     }
 
-    /** Sends the account's mod group to its game (MODS.md 4.2); the hook runs it once the bag is loaded. */
+    /**
+     * Sends the account's mod group to its game (MODS.md 4.2): API 2 through the desired-state register (applied on
+     * the next tick in game, acknowledged with its version), a game before API 2 through the "mod" command, which the
+     * hook runs once the bag is loaded. A stopped account gets only its stop keys, off.
+     */
     private void sendMods(Session s) {
+        HookAdapter h = hook(s.slotId);
+        if (h.api >= 2) {
+            String[] kv = stops.isStopped(s.account.id) ? ModCatalog.stoppedArgs()
+                : ModCatalog.applyArgs(modValues.apply(s.account.id)).toArray(new String[0]);
+            writeDesired(s.account.id, new Target(s.slotId, h, s.state == AccountSession.State.IN_GAME), kv, System.nanoTime());
+            s.mod = ModStatus.NONE;
+            ManagerLog.info(s.account, (stops.isStopped(s.account.id) ? "đang dừng: chỉ tắt mod" : "áp nhóm mod (" + kv.length / 2 + " giá trị)") + ".");
+            return;
+        }
         Map<String, String> values = modValues.apply(s.account.id);
-        List<String> args = ModCatalog.applyArgs(values);
+        List<String> args = stops.isStopped(s.account.id) ? Arrays.asList(ModCatalog.stoppedArgs()) : ModCatalog.applyArgs(values);
         if (args.isEmpty()) {
             s.modPostedSeq = -1;
             s.mod = ModStatus.NONE;
@@ -884,7 +1277,7 @@ public final class SlotController implements LoginTarget {
         cmd.add("mod");
         cmd.addAll(args);
         SlotInfo slot = slotInfo(s.slotId);
-        if (slot == null || !link(s.slotId).post(loaders.get(s.slotId), cmd.toArray(new String[0]))) {
+        if (slot == null || !hook(s.slotId).post(cmd.toArray(new String[0]))) {
             ManagerLog.warn(s.account, "không gửi được nhóm mod.");
             return;
         }
@@ -916,7 +1309,9 @@ public final class SlotController implements LoginTarget {
         s.mod = ModStatus.compute(s.modDesired, slot.mod, slot.modResult, slot.buff, s.modMatched);
         if (s.perfAwait) {
             s.perfAwait = false;
-            acked.add(s.account.id);
+            tracker.acked(s.account.id, 1, slot.modResult);
+            if (Perf.ON) acked.add(s.account.id);
+            urgent = true;
         }
         if (s.mod.state != before && s.mod.state != ModStatus.State.OK) {
             ManagerLog.warn(s.account, "mod " + s.mod.state.label.toLowerCase() + ": "
@@ -1027,7 +1422,7 @@ public final class SlotController implements LoginTarget {
         s.capsuleSaved = known;
         Map<String, String> v = modValues.apply(s.account.id);
         int bits = ("0".equals(v.get("mapcs194")) ? 0 : 1) | ("1".equals(v.get("mapcs193")) ? 2 : 0);
-        link(s.slotId).post(loaders.get(s.slotId), "travel", String.valueOf(bits), known);
+        hook(s.slotId).post("travel", String.valueOf(bits), known);
     }
 
     /** Logs the end of an auto map trip once, and keeps the capsule landing list the game learned. */
@@ -1043,13 +1438,13 @@ public final class SlotController implements LoginTarget {
         }
         if (!slot.capsuleMaps.isEmpty() && !slot.capsuleMaps.equals(s.capsuleSaved)) {
             s.capsuleSaved = slot.capsuleMaps;
-            try {
-                Path f = capsuleFile(s.account);
+            Path f = capsuleFile(s.account);
+            byte[] data = slot.capsuleMaps.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            Account a = s.account;
+            StoreWriter.shared().submit(f.toString(), 0, () -> {
                 Files.createDirectories(f.getParent());
-                Files.write(f, slot.capsuleMaps.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            } catch (IOException e) {
-                ManagerLog.warn(s.account, "không lưu được danh sách capsule: " + e);
-            }
+                Files.write(f, data);
+            }, e -> ManagerLog.warn(a, "không lưu được danh sách capsule: " + e));
         }
     }
 
@@ -1063,8 +1458,8 @@ public final class SlotController implements LoginTarget {
      */
     private boolean walkBack(Session s, SlotInfo slot) {
         Integer back = returnMap.remove(s.account.id);
-        if (back != null && back >= 0 && slot.mapId >= 0 && slot.mapId != back) {
-            link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(back));
+        if (back != null && back >= 0 && slot.mapId >= 0 && slot.mapId != back && !stops.isStopped(s.account.id)) {
+            hook(s.slotId).post("goto", String.valueOf(back));
             ManagerLog.info(s.account, "quay lại map " + back + " như trước khi mất kết nối.");
         }
         return back != null && back >= 0;
@@ -1077,16 +1472,20 @@ public final class SlotController implements LoginTarget {
         if (picks.isEmpty()) return;
         for (dev.taipt.manager.store.PickHistory.Pick p : picks) dev.taipt.manager.store.ItemNames.seeGround(String.valueOf(p.item));
         if ("0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
-        try {
-            dev.taipt.manager.store.PickHistory.append(pickFile(s.account.id), picks);
-        } catch (IOException e) {
-            ManagerLog.warn(s.account, "không ghi được lịch sử nhặt: " + e);
-        }
+        Path f = pickFile(s.account.id);
+        Account a = s.account;
+        StoreWriter.shared().execute(() -> { // appends keep their order on manager-io
+            try {
+                dev.taipt.manager.store.PickHistory.append(f, picks);
+            } catch (IOException e) {
+                ManagerLog.warn(a, "không ghi được lịch sử nhặt: " + e);
+            }
+        });
     }
 
     /** The last snapshot of the account's game, or null when it is not in game (quick view). */
     public SlotInfo infoOf(String accountId) {
-        Session s = sessions.get(accountId);
+        AccountSession s = published.get(accountId);
         if (s == null || s.state != AccountSession.State.IN_GAME) return null;
         for (SlotInfo i : current) {
             if (i.slotId == s.slotId) return i;
@@ -1107,13 +1506,13 @@ public final class SlotController implements LoginTarget {
      * the server, which answers only about 130 icon requests per login; what the server sends any game is written
      * there, so the other games and later logins have it.
      */
-    private void shareIcons(int slotId, ClassLoader cl) {
-        GameLink l = link(slotId);
+    private void shareIcons(int slotId, HookAdapter l) {
+        ClassLoader cl = l.loader;
         if (!iconsGiven.containsKey(cl)) {
             java.nio.file.Path d = dev.taipt.manager.store.ItemIcons.dir();
-            if (d != null && l.setIconDir(cl, d.toString())) iconsGiven.put(cl, Boolean.TRUE);
+            if (d != null && l.setIconDir(d.toString())) iconsGiven.put(cl, Boolean.TRUE);
         }
-        Object[] fresh = l.takeFreshIcons(cl);
+        Object[] fresh = l.takeFreshIcons();
         if (fresh == null) return;
         int[] ids = (int[]) fresh[0];
         byte[][] png = (byte[][]) fresh[1];
@@ -1125,7 +1524,7 @@ public final class SlotController implements LoginTarget {
         for (Session s : sessions.values()) {
             if (s.state != AccountSession.State.IN_GAME) continue;
             for (int id : dev.taipt.manager.store.ItemIcons.take(40)) {
-                byte[] b = link(s.slotId).icon(loaders.get(s.slotId), id);
+                byte[] b = hook(s.slotId).icon(id);
                 if (b == null) {
                     dev.taipt.manager.store.ItemIcons.again(id); // queued in the game, read on its thread
                 } else {
@@ -1144,10 +1543,10 @@ public final class SlotController implements LoginTarget {
         } catch (NumberFormatException e) {
             return;
         }
-        if (goal < 0 || slot == null || slot.mapId == goal) {
+        if (goal < 0 || slot == null || slot.mapId == goal || stops.isStopped(s.account.id)) {
             return;
         }
-        link(s.slotId).post(loaders.get(s.slotId), "goto", String.valueOf(goal));
+        hook(s.slotId).post("goto", String.valueOf(goal));
         s.gotoLogged = "";
         ManagerLog.info(s.account, "đi tới map đích " + MapNames.label(goal) + ".");
     }
@@ -1168,13 +1567,13 @@ public final class SlotController implements LoginTarget {
             return false;
         }
         if (s.slotId > 0) {
-            link(s.slotId).cancel(loaders.get(s.slotId));
+            hook(s.slotId).cancel();
             if (keepsSlot(s) && !why.contains("danh sách server")) { // a new load fetches the server list again
-                // keep the game loaded: back to its server list, offline and quiet until the next attempt
-                Thread.sleep(300L); // the cancel clears the game's command queue on its next tick
-                link(s.slotId).post(loaders.get(s.slotId), "offline");
+                // keep the game loaded: back to its server list, offline and quiet until the next attempt; the cancel
+                // only drops the commands queued before it, so "offline" right behind it stays
+                hook(s.slotId).post("offline");
             } else {
-                closeSlot(s.slotId, s.account);
+                closeSlot(s.slotId, s.account, null);
                 s.slotId = 0;
             }
         }
@@ -1210,7 +1609,7 @@ public final class SlotController implements LoginTarget {
             return;
         }
         String dial = autoLogin(s.account) ? String.valueOf(dialMs) : "0"; // 0: the game's own pace
-        if (!link(s.slotId).post(loaders.get(s.slotId), "login", s.account.username, s.account.password,
+        if (!hook(s.slotId).post("login", s.account.username, s.account.password,
             s.account.server, dial, String.valueOf(keyWaitMs))) {
             fail(s, "Game trong slot " + s.slotId + " không có ManagerHook.");
             return;
@@ -1230,7 +1629,7 @@ public final class SlotController implements LoginTarget {
         }
         if (s.slotId > 0) {
             // the slot stays open to show the game's message; make sure the game does not log in later on its own
-            link(s.slotId).cancel(loaders.get(s.slotId));
+            hook(s.slotId).cancel();
         }
         s.state = AccountSession.State.FAILED;
         s.error = why;
@@ -1248,43 +1647,96 @@ public final class SlotController implements LoginTarget {
         });
     }
 
-    private GameLink link(int slotId) {
-        return links.computeIfAbsent(slotId, k -> new GameLink());
+    /** The game of a slot (core thread); a dead adapter that refuses every call when none is bound. */
+    private HookAdapter hook(int slotId) {
+        HookAdapter h = adapters.get(slotId);
+        return h != null ? h : HookAdapter.NONE;
     }
 
-    /** Accounts whose apply was acknowledged since the last publish (probe 6/13), poll thread. */
+    /** Accounts whose apply (probe 13) or stop (probe 19) was acknowledged since the last publish; core thread. */
     private final List<String> acked = new ArrayList<>();
+    private final Map<String, Long> ackSent = new HashMap<>();
+    private final List<String> stopAcked = new ArrayList<>();
     /** Snapshot build times already shown, by slot (M2 freshness). */
     private final Map<Integer, Long> shownNanos = new HashMap<>();
+    private Map<String, AccountSession> lastPublished = Collections.emptyMap();
+    private List<SlotInfo> lastSlots = Collections.emptyList();
+    /** Perf: what the next Swing update reports, handed over from core. */
+    private final java.util.concurrent.ConcurrentLinkedQueue<Object[]> perfShown = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
+    /**
+     * Hands the new state to the UI when something changed: through the 33 ms batch, or at once (acks, stops, screen
+     * and connection changes, captcha, broken links). Also rebuilds what manager-cmd reads. Core thread.
+     */
     private void publish() {
-        List<String> ackedNow = acked.isEmpty() ? Collections.<String>emptyList() : new ArrayList<>(acked);
-        acked.clear();
-        Map<Integer, Long> fresh = new HashMap<>();
+        Map<String, AccountSession> m = new LinkedHashMap<>();
+        Map<String, Target> t = new HashMap<>();
+        for (Map.Entry<String, Session> e : sessions.entrySet()) {
+            Session s = e.getValue();
+            m.put(e.getKey(), s.view());
+            HookAdapter h = adapters.get(s.slotId);
+            if (s.slotId > 0 && h != null) t.put(e.getKey(), new Target(s.slotId, h, s.state == AccountSession.State.IN_GAME));
+        }
+        targets = Collections.unmodifiableMap(t);
+        List<SlotInfo> slots = current;
+        boolean changed = !m.equals(lastPublished) || slots != lastSlots;
+        if (!changed && !urgent) return;
+        published = Collections.unmodifiableMap(m);
+        lastPublished = m;
+        lastSlots = slots;
         if (Perf.ON) {
-            for (SlotInfo i : current) {
+            for (String id : acked) perfShown.add(new Object[] {"apply:" + id, ackSent.remove(id)});
+            for (String id : stopAcked) perfShown.add(new Object[] {"stop:" + id, null});
+            for (SlotInfo i : slots) {
                 Long seen = shownNanos.get(i.slotId);
                 if (i.nanos != 0L && (seen == null || seen != i.nanos)) {
-                    fresh.put(i.slotId, i.nanos);
                     shownNanos.put(i.slotId, i.nanos);
+                    perfShown.add(new Object[] {"age", i.nanos});
                 }
             }
         }
-        Map<String, AccountSession> m = new LinkedHashMap<>();
-        for (Map.Entry<String, Session> e : sessions.entrySet()) {
-            m.put(e.getKey(), e.getValue().view());
+        acked.clear();
+        stopAcked.clear();
+        loginAllWake();
+        if (urgent) {
+            urgent = false;
+            pump.urgent();
+        } else {
+            pump.post();
         }
-        published = Collections.unmodifiableMap(m);
+    }
+
+    /** Swing thread (UiPump): the listeners get the latest state, whatever was published since the last update. */
+    private void deliver() {
         List<SlotInfo> slots = current;
         Map<String, AccountSession> sess = published;
-        SwingUtilities.invokeLater(() -> {
-            for (Listener l : listeners) {
-                l.onUpdate(slots, sess);
+        for (Listener l : listeners) {
+            l.onUpdate(slots, sess);
+        }
+        if (!Perf.ON) return;
+        long now = System.nanoTime();
+        for (Object[] p; (p = perfShown.poll()) != null; ) {
+            String k = (String) p[0];
+            if (k.equals("age")) {
+                Perf.record("ui.age", (now - (Long) p[1]) / 1000L); // M2
+            } else if (k.startsWith("apply:")) {
+                Perf.since(k, "apply.e2e"); // M1 offline, from the click (or the hook's t0) to the screen
+                if (p[1] != null) Perf.record("apply.ack.ui", (now - (Long) p[1]) / 1000L);
+            } else {
+                Perf.since(k, "stop.e2e"); // M5
             }
-            for (String id : ackedNow) Perf.since("apply:" + id, "apply.e2e");
-            long now = System.nanoTime();
-            for (Long built : fresh.values()) Perf.record("ui.age", (now - built) / 1000L); // M2
-        });
+        }
+    }
+
+    /** LoginOrchestrator waits on session changes instead of sleeping. */
+    private volatile Runnable loginAllWake = () -> { };
+
+    public void onSessionsChanged(Runnable r) {
+        loginAllWake = r;
+    }
+
+    private void loginAllWake() {
+        loginAllWake.run();
     }
 
     private static void safely(ThrowingRunnable r) {

@@ -236,4 +236,20 @@ public class ModCatalogTest {
         s.saveAccounts(Arrays.asList(a));
         assertEquals("g1", new ManagerStore(dir).loadAccounts().get(0).profileId);
     }
+
+    /** docs/design/control-manager.md 2.4: the manager's stop keys are the hook's StopSwitch.KEYS, in the catalog. */
+    @Test
+    public void stopKeysMatchTheHooksStopSwitch() throws Exception {
+        String src = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+            "../dragonboy252/manager/nro/hook/control/StopSwitch.java")), "UTF-8");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("KEYS = \\{([^}]*)\\}").matcher(src);
+        assertTrue(m.find());
+        java.util.List<String> hook = new java.util.ArrayList<>();
+        java.util.regex.Matcher k = java.util.regex.Pattern.compile("\"([a-z0-9]+)\"").matcher(m.group(1));
+        while (k.find()) hook.add(k.group(1));
+        assertEquals(hook, ModCatalog.STOP_KEYS);
+        for (String key : ModCatalog.STOP_KEYS) {
+            assertTrue(key + " in the catalog", ModCatalog.get(key) != null && !ModCatalog.get(key).managerOnly);
+        }
+    }
 }

@@ -22,6 +22,8 @@ public final class ReflectionBoundaryCheck {
         try {
             check(load(stubJar), true);
             check(load(legacyJar), false);
+            adapter(load(stubJar), 2);
+            adapter(load(legacyJar), 1);
             return null;
         } catch (Throwable t) {
             java.io.StringWriter w = new java.io.StringWriter();
@@ -76,6 +78,30 @@ public final class ReflectionBoundaryCheck {
             snapshot.invoke(null);
         }
         setNotifier.invoke(null, (Object) null);
+    }
+
+    /** The manager's own binding: HookAdapter sees the contract version and every call goes through. */
+    private static void adapter(ClassLoader cl, int api) {
+        HookAdapter h = HookAdapter.bind(cl);
+        if (!h.ok() || h.api != api) throw new AssertionError("HookAdapter api " + h.api + ", broken " + h.broken());
+        final int[] notified = {0};
+        if (api >= 2 && !h.setNotifier(() -> notified[0]++)) throw new AssertionError("setNotifier");
+        for (int i = 0; i < CALLS; i++) {
+            if (!h.post("owners", "TK " + i)) throw new AssertionError("post");
+            h.setVisible(i % 2 == 0);
+            h.icon(i);
+            h.takeFreshIcons();
+            h.snapshot();
+            h.cancel();
+            if (api >= 2) {
+                if (!h.setDesired(i + 1, new String[] {"anquai", "1"}, System.nanoTime())) throw new AssertionError("setDesired");
+                if (!h.requestStop(i + 1)) throw new AssertionError("requestStop");
+                h.slow();
+            } else if (h.setDesired(i + 1, new String[0], 0L) || h.requestStop(1)) {
+                throw new AssertionError("API 1 has no register");
+            }
+        }
+        if (!h.ok()) throw new AssertionError("broken: " + h.broken());
     }
 
     private static Method optional(Class<?> c, String name, Class<?>... args) {

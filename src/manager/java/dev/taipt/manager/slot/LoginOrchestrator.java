@@ -42,6 +42,15 @@ public final class LoginOrchestrator {
         this.pollMs = pollMs;
     }
 
+    private final Object wake = new Object();
+
+    /** The controller published new sessions (any thread): the account being waited for is looked at now. */
+    public void sessionsChanged() {
+        synchronized (wake) {
+            wake.notifyAll();
+        }
+    }
+
     public void addListener(Listener l) {
         listeners.add(l);
     }
@@ -169,7 +178,9 @@ public final class LoginOrchestrator {
                 return new AccountSession(AccountSession.State.FAILED, 0, "", "", "timeout", s.attempt);
             }
             try {
-                Thread.sleep(pollMs);
+                synchronized (wake) {
+                    wake.wait(pollMs); // woken by sessionsChanged() as soon as the controller publishes
+                }
             } catch (InterruptedException e) {
                 if (stopRequested) {
                     return null;

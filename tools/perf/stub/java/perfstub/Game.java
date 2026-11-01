@@ -15,6 +15,8 @@ import java.util.Vector;
  * changed (slowVer); the desired-state register and the stop flag, applied at the top of the next tick; the injected
  * notifier called after each publish.
  *
+ * -Dnro.perf.still=1 (read every tick) stops the movement: an idle slot whose snapshot does not change.
+ *
  * Applying a key costs -Dnro.perf.applyus µs of busy time (500 by default) for the keys that write RMS in the real
  * hook (ModFlags display keys), 20 µs for the others.
  *
@@ -275,8 +277,8 @@ public final class Game {
          urgent = true;
       }
 
-      if (!screen.equals("IN_GAME") || now - lastMove < 500L) {
-         return;
+      if (!screen.equals("IN_GAME") || now - lastMove < 500L || "1".equals(System.getProperty("nro.perf.still"))) {
+         return; // -Dnro.perf.still=1 (the bench sets it while idle): a character standing still, nothing changes
       }
 
       lastMove = now;

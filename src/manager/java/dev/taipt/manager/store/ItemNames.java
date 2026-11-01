@@ -78,11 +78,9 @@ public final class ItemNames {
         synchronized (ItemNames.class) {
             for (Integer id : onGround) b.append(b.length() > 0 ? "," : "").append(id);
         }
-        try {
-            Files.write(f, b.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            ManagerLog.warn("không lưu được " + f + ": " + e);
-        }
+        byte[] data = b.toString().getBytes(StandardCharsets.UTF_8);
+        StoreWriter.shared().submit(f.toString(), 0, () -> Files.write(f, data), // manager-io, latest wins
+            e -> ManagerLog.warn("không lưu được " + f + ": " + e));
     }
 
     /** Template ids seen in the bag of any character in this run (Auto item offers these). */

@@ -123,11 +123,18 @@ public final class PerfRun {
             if (!waitUntil(() -> inGame() == SLOTS, 120_000)) line("! only " + inGame() + "/" + SLOTS + " in game");
             line("login_all_ms " + (System.nanoTime() - t0) / 1_000_000);
 
+            System.setProperty("nro.perf.still", "1"); // the stub's characters stand still: nothing changes
             Thread.sleep(3000);
             Perf.reset();
-            idle(20_000);
-            section("idle", "poll", "poll.edtwait", "poll.slot", "poll.publish", "ui.refresh", "ui.age", "edt.event",
-                "edt.slow", "core.ingest", "ui.pump", "ui.pump.rows");
+            idle("idle", 20_000);
+            section("idle (standing still)", "poll", "poll.edtwait", "poll.slot", "poll.publish", "ui.refresh", "ui.age",
+                "edt.event", "edt.slow", "core.ingest", "ui.pump", "ui.pump.rows");
+            System.setProperty("nro.perf.still", "0");
+            Thread.sleep(2000);
+            Perf.reset();
+            idle("moving", 20_000);
+            section("moving (HP, position, kills change every 0.5-2 s)", "poll", "poll.edtwait", "poll.slot",
+                "poll.publish", "ui.refresh", "ui.age", "edt.event", "edt.slow", "core.ingest", "ui.pump", "ui.pump.rows");
 
             Perf.reset();
             for (int n = 0; n < 50; n++) {
@@ -189,25 +196,30 @@ public final class PerfRun {
             }
         }
 
-        /** M8 and M10: CPU time and allocation of the manager's own threads (and the Swing thread) while idle. */
-        void idle(long ms) throws InterruptedException {
+        /**
+         * M8 and M10: CPU time and allocation of the manager's own threads ("manager-*") and, apart, of the Swing
+         * thread, which the emulator shares (its repaint and status timers run there too).
+         */
+        void idle(String name, long ms) throws InterruptedException {
             Map<Long, long[]> before = managerThreads();
             long w0 = System.nanoTime();
             Thread.sleep(ms);
             long wall = System.nanoTime() - w0;
             Map<Long, long[]> after = managerThreads();
-            long cpu = 0;
-            long alloc = 0;
+            long[] mgr = new long[2];
+            long[] edt = new long[2];
             for (Map.Entry<Long, long[]> e : after.entrySet()) {
                 long[] b = before.get(e.getKey());
-                if (b == null) b = new long[] {0, 0};
-                cpu += e.getValue()[0] - b[0];
-                alloc += e.getValue()[1] - b[1];
+                if (b == null) b = new long[] {0, 0, 0};
+                long[] to = e.getValue()[2] == 1 ? edt : mgr;
+                to[0] += e.getValue()[0] - b[0];
+                to[1] += e.getValue()[1] - b[1];
             }
-            double pct = 100.0 * cpu / wall;
-            line(String.format(java.util.Locale.ROOT, "idle_cpu_pct_total %.3f per_slot %.3f", pct, pct / SLOTS));
-            line(String.format(java.util.Locale.ROOT, "idle_alloc_kb_s_total %.1f per_slot %.1f",
-                alloc / 1024.0 / (wall / 1e9), alloc / 1024.0 / (wall / 1e9) / SLOTS));
+            double s = wall / 1e9;
+            line(String.format(java.util.Locale.ROOT,
+                "%s_cpu_pct manager %.3f (per slot %.3f) edt %.3f | alloc_kb_s manager %.1f (per slot %.1f) edt %.1f",
+                name, 100.0 * mgr[0] / wall, 100.0 * mgr[0] / wall / SLOTS, 100.0 * edt[0] / wall,
+                mgr[1] / 1024.0 / s, mgr[1] / 1024.0 / s / SLOTS, edt[1] / 1024.0 / s));
         }
 
         Map<Long, long[]> managerThreads() {
@@ -221,7 +233,8 @@ public final class PerfRun {
                     if (!n.startsWith("AWT-EventQueue")) continue;
                 }
                 long id = i.getThreadId();
-                m.put(id, new long[] {mx.getThreadCpuTime(id), sun != null ? sun.getThreadAllocatedBytes(id) : 0});
+                m.put(id, new long[] {mx.getThreadCpuTime(id), sun != null ? sun.getThreadAllocatedBytes(id) : 0,
+                    n.startsWith("AWT-EventQueue") ? 1 : 0});
             }
             return m;
         }

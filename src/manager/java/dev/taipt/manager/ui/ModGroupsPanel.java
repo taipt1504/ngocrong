@@ -52,6 +52,9 @@ final class ModGroupsPanel extends JPanel {
 
         void applyMods(Collection<String> accountIds);
 
+        /** "Đã áp 5/5 slot · 98 ms" for the last apply, "" before any. */
+        String applySummary();
+
         /** @return the unsaved edits left by the last run, or null */
         ManagerStore.Draft loadDraft();
 
@@ -81,6 +84,7 @@ final class ModGroupsPanel extends JPanel {
     private final MemberModel members = new MemberModel();
     private final JButton saveApply = new JButton();
     private final JLabel dirtyLabel = new JLabel(" ");
+    private final JLabel applyLabel = new JLabel(" ");
     /** Working copy of the selected group's values and members. */
     private Map<String, String> values = new LinkedHashMap<>();
     private Set<String> memberIds = new LinkedHashSet<>();
@@ -208,6 +212,8 @@ final class ModGroupsPanel extends JPanel {
         saveRow.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S2, Theme.S2));
         saveRow.add(dirtyLabel, BorderLayout.NORTH);
         saveRow.add(saveButtons, BorderLayout.CENTER);
+        applyLabel.setBorder(BorderFactory.createEmptyBorder(0, Theme.S1, 0, 0));
+        saveRow.add(applyLabel, BorderLayout.SOUTH);
         JScrollPane memberScroll = new JScrollPane(memberTable);
         memberScroll.setBorder(Theme.lines(1, 0, 1, 0));
         JPanel right = new JPanel(new BorderLayout());
@@ -270,9 +276,13 @@ final class ModGroupsPanel extends JPanel {
 
     /** Account states changed: refresh the member list's "trong game" column and the apply button. */
     void refreshMembers() {
-        members.fireTableDataChanged();
+        if (members.getRowCount() > 0) members.fireTableRowsUpdated(0, members.getRowCount() - 1); // keeps the selection
         groups.repaint(); // member counts
         updateButtons();
+        String applied = host.applySummary();
+        applyLabel.setText(applied.isEmpty() ? " " : applied);
+        applyLabel.setForeground(applied.contains("lỗi") ? Theme.err() : applied.contains("thiếu") || applied.contains("chờ")
+            || applied.contains("chưa") ? Theme.waitColor() : Theme.ok());
     }
 
     private void select(ModProfile p) {
@@ -385,11 +395,7 @@ final class ModGroupsPanel extends JPanel {
         dirty = false;
         current = updated;
         if (apply) {
-            List<String> live = new ArrayList<>();
-            for (String id : memberIds) {
-                if (host.inGame(id)) live.add(id);
-            }
-            host.applyMods(live);
+            host.applyMods(new ArrayList<>(memberIds)); // in game: applied next tick; logging in: on entering the game
         }
         reload(updated.id);
         dev.taipt.manager.perf.Perf.end("ui.groups.save", perfT0); // probe 9

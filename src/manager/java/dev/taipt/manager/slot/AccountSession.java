@@ -55,4 +55,17 @@ public final class AccountSession {
         this.attempt = attempt;
         this.mod = mod;
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof AccountSession)) return false;
+        AccountSession a = (AccountSession) o;
+        return state == a.state && slotId == a.slotId && attempt == a.attempt && charName.equals(a.charName)
+            && map.equals(a.map) && error.equals(a.error) && mod.state == a.mod.state && mod.details.equals(a.mod.details);
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(state, slotId, attempt, charName, map, error);
+    }
 }

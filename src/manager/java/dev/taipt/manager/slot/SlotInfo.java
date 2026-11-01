@@ -94,11 +94,19 @@ public final class SlotInfo {
     public final long nanos;
 
     SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
+        this(slotId, emu, snap, null);
+    }
+
+    /**
+     * From the hook's tables as they are (no copy): fast holds the frequent keys (the whole snapshot for a game before
+     * API 2), slow the big and rarely changing ones (API 2, may be null). A key in fast wins.
+     */
+    public SlotInfo(int slotId, Emu emu, Map<?, ?> fast, Map<?, ?> slow) {
         this.slotId = slotId;
         this.emu = emu;
-        Map<String, String> s = snap != null ? snap : Collections.<String, String>emptyMap();
+        View s = new View(fast, slow);
         Screen sc = Screen.UNKNOWN;
-        if (snap != null) {
+        if (fast != null) {
             try {
                 sc = Screen.valueOf(s.get("screen"));
             } catch (RuntimeException e) {
@@ -128,7 +136,7 @@ public final class SlotInfo {
         Map<String, String> bn = new HashMap<>();
         Map<String, String> ev = new HashMap<>();
         Map<String, String> st = new HashMap<>();
-        for (Map.Entry<String, String> e : s.entrySet()) {
+        for (Map.Entry<String, String> e : s.entries()) {
             if (e.getKey().startsWith("me.") || e.getKey().startsWith("pet")) st.put(e.getKey(), e.getValue());
             if (e.getKey().startsWith("mod.")) m.put(e.getKey().substring(4), e.getValue());
             if (e.getKey().startsWith("buff.")) bf.put(e.getKey().substring(5), e.getValue());
@@ -216,6 +224,40 @@ public final class SlotInfo {
     @Override
     public int hashCode() {
         return Objects.hash(summary());
+    }
+
+    /** The two hook tables read as one, without copying them. */
+    private static final class View {
+        private final Map<?, ?> fast;
+        private final Map<?, ?> slow;
+
+        View(Map<?, ?> fast, Map<?, ?> slow) {
+            this.fast = fast != null ? fast : Collections.emptyMap();
+            this.slow = slow != null ? slow : Collections.emptyMap();
+        }
+
+        String get(String k) {
+            Object v = fast.get(k);
+            if (v == null) v = slow.get(k);
+            return v != null ? v.toString() : null;
+        }
+
+        boolean containsKey(String k) {
+            return fast.containsKey(k) || slow.containsKey(k);
+        }
+
+        List<Map.Entry<String, String>> entries() {
+            List<Map.Entry<String, String>> out = new java.util.ArrayList<>(fast.size() + slow.size());
+            for (Map.Entry<?, ?> e : slow.entrySet()) {
+                if (!fast.containsKey(e.getKey())) out.add(entry(e));
+            }
+            for (Map.Entry<?, ?> e : fast.entrySet()) out.add(entry(e));
+            return out;
+        }
+
+        private static Map.Entry<String, String> entry(Map.Entry<?, ?> e) {
+            return new java.util.AbstractMap.SimpleImmutableEntry<>(String.valueOf(e.getKey()), String.valueOf(e.getValue()));
+        }
     }
 
     private static List<String> lines(String v) {

@@ -436,6 +436,30 @@ public final class ModCatalog {
      * The command arguments for the hook: key, value pairs in apply order.
      * Unknown keys and invalid values are dropped.
      */
+    /**
+     * "Dừng tất cả": the keys that make a character act, turned off for the session on a stop and kept off in the
+     * desired state of a stopped account (docs/design/control-manager.md 2.4). The hook's StopSwitch.KEYS lists the
+     * same (ModCatalogTest).
+     */
+    public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
+        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
+        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse"));
+
+    /** The value of a STOP_KEYS key that turns it off. */
+    public static String stopOff(String key) {
+        return "itemuse".equals(key) ? "" : "0";
+    }
+
+    /** The desired state of a stopped account: every stop key off, nothing else. */
+    public static String[] stoppedArgs() {
+        String[] kv = new String[STOP_KEYS.size() * 2];
+        for (int i = 0; i < STOP_KEYS.size(); i++) {
+            kv[2 * i] = STOP_KEYS.get(i);
+            kv[2 * i + 1] = stopOff(STOP_KEYS.get(i));
+        }
+        return kv;
+    }
+
     public static List<String> applyArgs(Map<String, String> values) {
         List<String> out = new ArrayList<>();
         for (Feature f : ALL) {

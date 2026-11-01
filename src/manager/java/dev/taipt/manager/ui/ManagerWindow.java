@@ -89,6 +89,11 @@ public final class ManagerWindow extends JFrame {
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
     private final JButton logoutChecked = new JButton("Thoát đã chọn");
+    /** "Dừng tất cả" (red), then "Tiếp tục" while accounts are stopped. */
+    private final JButton stopAllButton = new JButton("Dừng tất cả");
+    /** Last rendered row per table, to fire updates for changed rows only (selection and edits stay). */
+    private final List<String> accountRows = new ArrayList<>();
+    private final List<String> slotRows = new ArrayList<>();
     private final JPanel progressPanel = new JPanel(new BorderLayout(10, 0));
     private final JLabel progressText = new JLabel();
     private final JProgressBar progress = new JProgressBar();
@@ -119,11 +124,12 @@ public final class ManagerWindow extends JFrame {
         model.fireTableDataChanged(); // the sorter was built before the accounts were loaded
         ManagerLog.addListener((time, level, account, text) ->
             SwingUtilities.invokeLater(() -> log.append(time, level, account, text)));
-        slots.addListener((s, sess) -> {
+        slots.addListener((s, sess) -> { // on the Swing thread, batched by the controller's UiPump
             slotInfos = s;
             sessions = sess;
             refresh();
         });
+        slots.onSessionsChanged(loginAll::sessionsChanged);
         loginAll.addListener(o -> SwingUtilities.invokeLater(this::refresh));
         ManagerLog.info("Mở Control Manager. Đọc " + accounts.size() + " tài khoản.");
         refresh();
@@ -150,6 +156,15 @@ public final class ManagerWindow extends JFrame {
         logout.addActionListener(e -> withSelected(a -> logoutOne(a, true)));
         loginAllButton.addActionListener(e -> confirmLoginAll());
         stopButton.addActionListener(e -> loginAll.stop());
+        stopAllButton.addActionListener(e -> stopOrResume());
+        stopAllButton.setIcon(Icons.icon(Icons.STOP, 16, java.awt.Color.WHITE));
+        stopAllButton.setBackground(new Color(0xB91C1C));
+        stopAllButton.setForeground(Color.WHITE);
+        stopAllButton.setToolTipText("Tắt ngay mọi mod đang chạy ở mọi slot (không đóng game); bấm lại để Tiếp tục ("
+            + shortcutName("shift .") + ")");
+        getRootPane().registerKeyboardAction(e -> stopOrResume(), javax.swing.KeyStroke.getKeyStroke(
+            java.awt.event.KeyEvent.VK_PERIOD, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()
+                | java.awt.event.InputEvent.SHIFT_MASK), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
         logoutChecked.addActionListener(e -> logoutCheckedAccounts());
         settingsButton.addActionListener(e -> editSettings());
         loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16, java.awt.Color.WHITE));
@@ -189,6 +204,8 @@ public final class ManagerWindow extends JFrame {
 
         // one row of tools, grouped: account | session | queue | mods and travel | data, settings, theme
         JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 2, Theme.S1));
+        bar.add(stopAllButton);
+        bar.add(separator());
         bar.add(add);
         bar.add(edit);
         bar.add(delete);
@@ -820,6 +837,10 @@ public final class ManagerWindow extends JFrame {
             if (!ids.isEmpty()) slots.applyMods(ids);
         }
 
+        public String applySummary() {
+            return slots.applySummary();
+        }
+
         public ManagerStore.Draft loadDraft() {
             try {
                 return store.loadDraft();
@@ -889,8 +910,14 @@ public final class ManagerWindow extends JFrame {
                 used++;
             }
         }
+        String applied = slots.applySummary();
+        String stopped = slots.stopSummary();
         header.setText(inGame + "/" + accounts.size() + " tài khoản trong game · " + used + "/" + slotInfos.size()
-            + " slot đang dùng (tối đa " + settings.maxSlots + ")");
+            + " slot đang dùng (tối đa " + settings.maxSlots + ")" + (applied.isEmpty() ? "" : " · " + applied)
+            + (stopped.isEmpty() ? "" : " · " + stopped));
+        boolean anyStopped = slots.anyStopped();
+        stopAllButton.setText(anyStopped ? "Tiếp tục" + (stopped.isEmpty() ? "" : " (" + stopped + ")") : "Dừng tất cả");
+        stopAllButton.setBackground(new Color(anyStopped ? 0x15803D : 0xB91C1C));
         boolean running = loginAll.running();
         loginAllButton.setText(checked.isEmpty() ? "Đăng nhập tất cả" : "Đăng nhập đã chọn (" + checked.size() + ")");
         loginAllButton.setEnabled(!running);
@@ -904,11 +931,72 @@ public final class ManagerWindow extends JFrame {
             progressText.setText("Đăng nhập tất cả: " + loginAll.done() + "/" + loginAll.total() + " xong"
                 + (next.isEmpty() ? "" : " · tiếp theo: " + next + " sau " + settings.loginGapSec + " s"));
         }
-        if (!accounts.isEmpty()) {
-            model.fireTableRowsUpdated(0, accounts.size() - 1);
-        }
-        slotModel.fireTableDataChanged();
+        int rows = fireChangedRows(model, accountRows) + fireChangedRows(slotModel, slotRows);
+        dev.taipt.manager.perf.Perf.record("ui.pump.rows", rows);
         dev.taipt.manager.perf.Perf.end("ui.refresh", perfT0); // probe 7
+    }
+
+    /** Fires an update for the rows whose rendered values changed; a changed row count rebuilds. @return rows fired */
+    private static int fireChangedRows(javax.swing.table.AbstractTableModel m, List<String> last) {
+        int n = m.getRowCount();
+        if (n != last.size()) {
+            last.clear();
+            for (int r = 0; r < n; r++) last.add(rowKey(m, r));
+            m.fireTableDataChanged();
+            return n;
+        }
+        int fired = 0;
+        for (int r = 0; r < n; r++) {
+            String k = rowKey(m, r);
+            if (!k.equals(last.get(r))) {
+                last.set(r, k);
+                m.fireTableRowsUpdated(r, r);
+                fired++;
+            }
+        }
+        return fired;
+    }
+
+    private static String rowKey(javax.swing.table.TableModel m, int r) {
+        StringBuilder b = new StringBuilder();
+        for (int c = 0; c < m.getColumnCount(); c++) {
+            Object v = m.getValueAt(r, c);
+            b.append(v instanceof Object[] ? java.util.Arrays.deepToString((Object[]) v) : String.valueOf(v)).append('\u0001');
+        }
+        return b.toString();
+    }
+
+    /**
+     * "Dừng tất cả" at once (no question: stopping is safe and undone with Tiếp tục); "Tiếp tục" goes through the same
+     * spend check as "Lưu và áp dụng" before the groups go back in.
+     */
+    private void stopOrResume() {
+        if (!slots.anyStopped()) {
+            slots.stopAll();
+            refresh();
+            return;
+        }
+        List<String> spends = new ArrayList<>();
+        int affected = 0;
+        for (Account a : accounts) {
+            if (!slots.stopped(a.id)) continue;
+            affected++;
+            Map<String, String> v = modValuesFor(a.id);
+            for (dev.taipt.manager.mod.ModCatalog.Feature f : dev.taipt.manager.mod.ModCatalog.all()) {
+                if (f.tier == dev.taipt.manager.mod.ModCatalog.Tier.SPENDS && "1".equals(v.get(f.key))
+                    && !spends.contains(f.label)) {
+                    spends.add(f.label);
+                }
+            }
+        }
+        if (!spends.isEmpty() && JOptionPane.showConfirmDialog(this,
+            "Tiếp tục sẽ bật lại tính năng tiêu ngọc / tài nguyên cho " + affected + " tài khoản:\n- "
+                + String.join("\n- ", spends) + "\n\nCó giới hạn mỗi phiên và được ghi nhật ký. Vẫn tiếp tục?",
+            "Tiêu tài nguyên", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        slots.resumeAll();
+        refresh();
     }
 
     private void filter() {
@@ -1179,6 +1267,16 @@ public final class ManagerWindow extends JFrame {
     /** Swing thread. */
     public void perfSaveAndApply(Map<String, String> changes) {
         groupsPanel.perfSaveAndApply(changes);
+    }
+
+    /** Swing thread. */
+    public void perfStopAll() {
+        slots.stopAll();
+    }
+
+    /** Swing thread: Tiếp tục without the spend question (the bench group has no spending key). */
+    public void perfResumeAll() {
+        slots.resumeAll();
     }
 
     /** Swing thread. */
