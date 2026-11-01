@@ -29,10 +29,10 @@ public final class UiLayout {
 
    /**
     * The close button's x: W - 20 from the left panel's edge (156 in a 176 panel, as stock); a panel on the right
-    * (position 1) keeps the stock x.
+    * (position 1), or one not laid out yet (W still 0), keeps the stock x.
     */
    public static int closeX(int position, int panelX, int panelW) {
-      return position == 0 ? panelX + panelW - CLOSE_INSET : STOCK_CLOSE_X;
+      return position == 0 && panelW > CLOSE_INSET ? panelX + panelW - CLOSE_INSET : STOCK_CLOSE_X;
    }
 
    /**

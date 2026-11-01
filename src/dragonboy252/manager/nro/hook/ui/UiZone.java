@@ -18,6 +18,10 @@ public final class UiZone {
 
    /** Panel.doFireZone with a zone (or map) picked. */
    public static void fire(Panel p) {
+      if (closing(p.isClose, p.cmtoX)) {
+         return; // sent at the first tap and sliding closed: one send per open, as stock sends once at the close
+      }
+
       if (!sendsNow(p == GameCanvas.panel, p.timeShow)) {
          // stock: hide() does nothing while the panel is still locked open, so the send waits for the close as before
          p.isChangeZone = true;
@@ -38,6 +42,11 @@ public final class UiZone {
       p.isChangeZone = true; // hide() then slides the panel closed, as stock, instead of going back to the main panel
       p.hide();
       p.isChangeZone = false; // sent: moveCamera does not send it a second time
+   }
+
+   /** A left panel already sliding closed: hide() was called (isClose) or moveCamera aims it off screen (cmtoX). */
+   static boolean closing(boolean isClose, int cmtoX) {
+      return isClose || cmtoX != 0;
    }
 
    /** Whether the tap sends now: the main panel (moveCamera's own) and no longer locked open, so hide() closes it. */

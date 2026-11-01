@@ -38,6 +38,7 @@ public class UiLayoutTest {
       assertEquals(193, UiLayout.closeX(0, 0, 213));
       assertEquals(240, UiLayout.closeX(0, 0, 260));
       assertEquals(156, UiLayout.closeX(1, 380, 260)); // a right-hand panel keeps the stock x
+      assertEquals(156, UiLayout.closeX(0, 0, 0)); // not laid out yet
    }
 
    @Test

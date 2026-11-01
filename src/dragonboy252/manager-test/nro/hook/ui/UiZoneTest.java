@@ -23,10 +23,20 @@ public class UiZoneTest {
    }
 
    @Test
+   public void aSecondTapWhileThePanelSlidesClosedSendsNothing() throws IOException {
+      assertFalse("open, at rest", UiZone.closing(false, 0));
+      assertTrue("hide() called", UiZone.closing(true, 0));
+      assertTrue("moveCamera aims it off screen", UiZone.closing(false, 172));
+      String zone = read("manager/nro/hook/ui/UiZone.java");
+      String fire = zone.substring(zone.indexOf("public static void fire(Panel p) {"));
+      assertTrue("checked before anything else", fire.indexOf("closing(p.isClose, p.cmtoX)") < fire.indexOf("sendsNow("));
+   }
+
+   @Test
    public void theTapSendsWithMoveCamerasChecksThroughService() throws IOException {
       String zone = read("manager/nro/hook/ui/UiZone.java");
       String fire = zone.substring(zone.indexOf("public static void fire(Panel p) {"), zone.indexOf("static boolean sendsNow("));
-      int deferred = fire.indexOf("return;");
+      int deferred = fire.indexOf("return;", fire.indexOf("sendsNow("));
       int checks = fire.indexOf("me.cHP > 0L && me.statusMe != 14");
       int wait = fire.indexOf("InfoDlg.showWait();");
       int zoneSend = fire.indexOf("Service.gI().requestChangeZone(p.selected);");
