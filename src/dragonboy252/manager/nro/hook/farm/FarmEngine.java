@@ -41,6 +41,8 @@ public final class FarmEngine {
     * 400 ms paid as well as 200 ms (farm-strategy.md 14.11).
     */
    static final long TELE_GAP_MS = 400L;
+   /** The longest teleport the server keeps (teleportToward). */
+   static final int HOP_PX = 150;
    private static final int PICK_REACH_PX = 120;
    /**
     * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
@@ -488,7 +490,7 @@ public final class FarmEngine {
          return;
       }
 
-      if (!teleporting() && !inReach(me, mob) && climbWall(me, mob, now)) {
+      if (!teleporting() && !inReach(me, mob) && climbWall(me, mob.getX(), mob.mobId, now)) {
          state = "climb:" + id;
          return;
       }
@@ -518,9 +520,12 @@ public final class FarmEngine {
     * Without TDLT the stock walk to a mob behind a wall jumps once, hits it, and Char drops the move point (cx clamped,
     * cvy 0); the auto-fire then walks into it again until the mob is skipped. A player flies over it: tap a point above
     * the wall. This sets that point (stock flight and charMove, no teleport) when we stand against a wall towards the
-    * mob, and holds the stock auto-fire until it is reached. True while climbing.
+    * mob, and holds the stock auto-fire until it is reached. True while climbing. Also the event hunter's walk to a
+    * boss without TDLT (key: the boss's charID, negative, so never a mob id).
+    * @param tx  the x of the mob or boss walked to
+    * @param key the mob id or boss charID
     */
-   private static boolean climbWall(Char me, Mob mob, long now) {
+   static boolean climbWall(Char me, int tx, int key, long now) {
       if (climb != null) {
          if (me.currentMovePoint == climb && now < climbUntil) {
             GameScr.gI().auto = 0; // its walk to the mob would replace the point within 5 frames
@@ -540,12 +545,12 @@ public final class FarmEngine {
          climbNext = null; // done, replaced or timed out: the stock walk goes on, unless a wall still stops us
       }
 
-      if (mob.mobId != climbMob) {
-         climbMob = mob.mobId;
+      if (key != climbMob) {
+         climbMob = key;
          climbs = 0;
       }
 
-      int d = mob.getX() > me.cx ? 1 : -1;
+      int d = tx > me.cx ? 1 : -1;
       int bit = d == 1 ? 4 : 8;
       int px = d == 1 ? me.cx + me.chw + 1 : me.cx - me.chw - 2;
       if (me.cvx != 0 || !TileMap.tileTypeAt(px, me.cy - 1, bit) && !TileMap.tileTypeAt(px, me.cy - me.chh, bit)
@@ -621,6 +626,7 @@ public final class FarmEngine {
       if (GameScr.gI().mobCapcha != null) return "captcha";
       if (me.cStamina <= 0) return "hết thể lực";
       if (GameScr.isAutoPlaySuspended) return "bị tấn công";
+      if (nro.hook.supply.HomeHeal.busy()) return "ăn đùi gà";
       return "";
    }
 
@@ -1121,7 +1127,7 @@ public final class FarmEngine {
    }
 
    /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
-   static boolean teleporting() {
+   public static boolean teleporting() {
       return GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended;
    }
 
@@ -1132,6 +1138,21 @@ public final class FarmEngine {
     */
    private static boolean quick() {
       return teleporting();
+   }
+
+   /**
+    * One teleport towards a point, at most HOP_PX on each axis: the server resets a longer jump (setResetPoint, the
+    * character flies back with statusMe 16). Vũ trụ 15, Zombie hunt: none of 44 teleports of 300 px or more landed,
+    * those under 200 px did. True when this one lands on the point itself.
+    */
+   public static boolean teleportToward(Char me, int x, int y, long now) {
+      teleportTo(me, hop(me.cx, x), hop(me.cy, y), now);
+      return me.cx == x && me.cy == y;
+   }
+
+   /** The coordinate one hop from from towards to. */
+   static int hop(int from, int to) {
+      return from + Math.max(-HOP_PX, Math.min(HOP_PX, to - from));
    }
 
    static void teleportTo(Char me, int x, int y, long now) {

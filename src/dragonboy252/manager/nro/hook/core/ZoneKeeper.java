@@ -20,9 +20,11 @@ public final class ZoneKeeper {
    /** Only move when the emptiest zone has at least this many fewer players than ours. */
    private static final int MIN_GAIN = 2;
 
-   /** -1 idle, -2 least crowded, else a zone id. */
+   /** -1 idle, -2 least crowded, ESCAPE, else a zone id. */
    private static int target = -1;
+   private static final int ESCAPE = -3;
    private static int mapAtStart = -1;
+   private static int zoneAtStart = -1;
    private static int tries;
    private static long startedAt;
    private static long listAskedAt;
@@ -46,9 +48,18 @@ public final class ZoneKeeper {
       start(zoneId);
    }
 
+   /**
+    * Leave this zone now, as the stock auto-play does when hit (Controller: requestChangeZone(-1), the server picks
+    * the zone), without opening the list first. Still never within GAP_MS of the previous request.
+    */
+   public static void escape() {
+      start(ESCAPE);
+   }
+
    private static void start(int t) {
       target = t;
       mapAtStart = TileMap.mapID;
+      zoneAtStart = TileMap.zoneID;
       tries = 0;
       startedAt = System.currentTimeMillis();
       listAskedAt = 0L;
@@ -80,6 +91,11 @@ public final class ZoneKeeper {
       long now = System.currentTimeMillis();
       if (TileMap.mapID != mapAtStart) {
          finish("map đổi");
+         return;
+      }
+
+      if (target == ESCAPE) {
+         escapeStep(now);
          return;
       }
 
@@ -136,6 +152,24 @@ public final class ZoneKeeper {
       requestedZone = z;
       tries++;
       state = "request:" + z;
+   }
+
+   private static void escapeStep(long now) {
+      if (TileMap.zoneID != zoneAtStart) {
+         finish("ok:" + TileMap.zoneID);
+      } else if (requestedZone == ESCAPE && now - lastRequestAt < MOVE_WAIT_MS) {
+         state = "request:-1";
+      } else if (tries >= MAX_TRIES || now - startedAt > GIVE_UP_MS) {
+         finish("need:không rời được khu");
+      } else if (now - lastRequestAt < GAP_MS) {
+         state = "wait:" + ((GAP_MS - (now - lastRequestAt)) / 1000L + 1L);
+      } else {
+         Service.gI().requestChangeZone(-1);
+         lastRequestAt = now;
+         requestedZone = ESCAPE;
+         tries++;
+         state = "request:-1";
+      }
    }
 
    /** @return the zone to request, or -1 when there is none worth moving to */

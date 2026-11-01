@@ -92,6 +92,10 @@ public final class Travel {
          return "ok";
       }
 
+      if (nro.hook.supply.HomeHeal.busy()) {
+         return "go"; // eating the chicken at home first
+      }
+
       if (target != mapId) {
          String locked = locked(mapId, me.taskMaint.taskId);
          if (locked != null) {

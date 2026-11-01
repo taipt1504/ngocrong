@@ -222,6 +222,12 @@ public final class ManagerHook {
          }
 
          try {
+            nro.hook.supply.HomeHeal.tick();
+         } catch (Throwable t) {
+            error = "home: " + t;
+         }
+
+         try {
             gotoStep();
          } catch (Throwable t) {
             error = "goto: " + t;

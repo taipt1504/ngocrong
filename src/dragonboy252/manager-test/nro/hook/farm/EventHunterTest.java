@@ -60,4 +60,12 @@ public class EventHunterTest {
       for (int i = 0; i < a.length; i++) b.append(i > 0 ? "," : "").append(a[i]);
       return b.toString();
    }
+
+   @Test
+   public void aFarTeleportGoesInHopsTheServerKeeps() {
+      assertEquals(1098, FarmEngine.hop(1248, 50)); // 1 200 px away: one hop of 150
+      assertEquals(150, FarmEngine.hop(100, 150)); // close: straight onto it
+      assertEquals(360, FarmEngine.hop(360, 360));
+      assertEquals(-20 + 150, FarmEngine.hop(-20, 900));
+   }
 }

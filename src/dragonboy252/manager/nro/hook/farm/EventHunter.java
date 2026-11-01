@@ -19,8 +19,10 @@ import nro.screen.GameScr;
  * - The creatures are server bosses: charID < 0, cTypePk 5, named "Bí ma 47", "Ma trơi 41"... Players wearing their
  *   disguise are never targets (positive id).
  * - Every hit takes a fixed amount of HP whatever the damage, so the skill is the fastest attack skill we can afford.
- * - Without TDLT: the stock sticky fire on charFocus (the double tap) and the stock walk, as a player. With TDLT, as
- *   Tàn sát: teleport onto it and send the stock attack packet as soon as the skill is cooled down (no animation).
+ * - Without TDLT: the stock sticky fire on charFocus (the double tap) and the stock walk, as a player, with Tàn sát's
+ *   climb over a wall the walk stops at. With TDLT, as Tàn sát: always teleport onto it (in hops when far) and send
+ *   the stock attack packet as soon as the skill is cooled down (no animation).
+ * - A Zombie blows itself up when it dies: the zone is left at once (the stock "any zone" request).
  * - Zone changes through ZoneKeeper (one request, 10 s apart, as a player); trips through Travel under TripLock.
  * While on, the farm engine, auto attack and the stock TDLT loop stand back. Game thread only.
  */
@@ -33,6 +35,8 @@ public final class EventHunter {
    static final int[][] MAPS = {{37, 29, 33}, {99, 100, 84}, {37, 29, 42}, {7, 14, 0, 42}};
    static final int[] MIN_ZONE = {0, 0, 2, 0};
    static final boolean[] NEEDS_BAG = {false, true, false, true};
+   /** Blows itself up when it dies (the user): leave its zone at once. */
+   static final boolean[] EXPLODES = {false, false, true, false};
    public static final String[] KEYS = {"evhunt", "evbima", "evmatroi", "evzombie", "evdoinhi"};
 
    /** Zones of one map tried before the next map, so a 50-zone map does not starve the others. */
@@ -56,18 +60,6 @@ public final class EventHunter {
    private static Char target;
    private static int targetType = -1;
    private static long armAt, castSeen, castSeenAt, selectAt, hpSeen, lastSend;
-   /**
-    * Teleports onto the current target since its HP last went down; past TELE_NO_HIT the target is walked to the
-    * stock way instead (a walking boss: each teleport lands where it was, e7 sent 70 in 30 s and the server dropped
-    * us). Teleports overall: at most TELE_BUDGET per TELE_WINDOW_MS.
-    */
-   private static int telesNoHit;
-   private static boolean walkTarget;
-   private static final int TELE_NO_HIT = 6;
-   private static final int TELE_BUDGET = 10;
-   private static final long TELE_WINDOW_MS = 10000L;
-   private static final long[] teleTimes = new long[TELE_BUDGET];
-   private static int teleAt;
    private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
    private static int stalls;
    private static final Hashtable skipped = new Hashtable();
@@ -186,6 +178,11 @@ public final class EventHunter {
          if (target != null) return;
       }
 
+      if (ZoneKeeper.busy()) {
+         state = "zone:" + ZoneKeeper.state(); // a zone change (the scan, or leaving a Zombie that blows up) owns us
+         return;
+      }
+
       if (FarmEngine.pickUp(me, now, false)) {
          state = "pick";
          return;
@@ -208,7 +205,7 @@ public final class EventHunter {
          if (c == null || c.cHP <= 0L) continue;
          int t = typeOf(c.cName, c.charID, c.cTypePk);
          if (t < 0 || !hunted(t) || TileMap.zoneID < MIN_ZONE[t]) continue;
-         if (c.cx < 0 || c.cy < 0 || c.cx > TileMap.pxw || c.cy > TileMap.pxh) continue; // off the map: out of reach
+         if (offMap(c)) continue; // out of reach
          Long until = (Long)skipped.get(new Integer(c.charID));
          if (until != null && until.longValue() > now) continue;
          int d = Math.abs(me.cx - c.cx) + Math.abs(me.cy - c.cy);
@@ -225,8 +222,6 @@ public final class EventHunter {
       target = c;
       targetType = typeOf(c.cName, c.charID, c.cTypePk);
       stalls = 0;
-      telesNoHit = 0;
-      walkTarget = false;
       castSeen = me.myskill != null ? me.myskill.lastTimeUseThisSkill : 0L;
       castSeenAt = now;
       hpSeen = c.cHP;
@@ -237,14 +232,17 @@ public final class EventHunter {
    /** Attacks the target until it dies or leaves. */
    private static void follow(Char me, long now) {
       Char c = target;
-      if (!GameScr.vCharInMap.contains(c) || c.cHP <= 0L) {
-         if (c.cHP <= 0L) {
+      boolean gone = !GameScr.vCharInMap.contains(c);
+      if (gone || c.cHP <= 0L) {
+         // a Zombie may leave the map as it blows up, before its HP 0 arrives: gone at 5 % or less counts as a kill
+         if (c.cHP <= 0L || gone && EXPLODES[targetType] && c.cHP * 20L <= c.cHPFull) {
             settleLoot(Long.MAX_VALUE); // the previous kill's window, if still open
             kills[targetType]++;
             lootType = targetType;
             lootUntil = now + LOOT_MS;
             bagAtKill = bag();
             pickedSinceKill.clear();
+            if (EXPLODES[targetType]) escape();
          }
 
          drop();
@@ -275,8 +273,7 @@ public final class EventHunter {
          return;
       }
 
-      boolean quick = FarmEngine.teleporting() && !walkTarget;
-      if (c.cHP < hpSeen) telesNoHit = 0;
+      boolean quick = FarmEngine.teleporting();
       if (c.cHP < hpSeen || !quick && s.lastTimeUseThisSkill != castSeen) {
          // progress: its HP went down, or (stock fire) one of our casts went out
          hpSeen = c.cHP;
@@ -302,6 +299,11 @@ public final class EventHunter {
          return;
       }
 
+      if (!inReach(me, c, s) && FarmEngine.climbWall(me, c.cx, c.charID, now)) {
+         state = "climb:" + c.cName; // a wall the stock walk stopped at: flown over as a player taps above it
+         return;
+      }
+
       if (GameScr.gI().auto <= 0 && me.currentMovePoint == null && now - armAt >= ARM_MS) {
          GameScr.gI().doDoubleClickToObj(c); // stock sticky fire: walks into reach, fires at the skill's pace
          armAt = now;
@@ -310,43 +312,58 @@ public final class EventHunter {
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
    }
 
-   /** Under TDLT, as Tàn sát: stand on it with one move packet, then the stock attack packet at the skill's pace. */
+   /**
+    * Under TDLT, as Tàn sát: always teleports, never walks. A far boss is reached in hops (the server resets a longer
+    * jump); a near one is landed on in the tick the attack can go out, with the stock attack packet: on the next tick
+    * a drifting boss is out of reach again (a teleport each tick while the skill cooled down was e7's storm, 70 in
+    * 30 s). A boss off the map (it flies, y < 0) is waited for.
+    */
    private static void quickHit(Char me, Char c, Skill s, long now) {
       GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
       me.currentMovePoint = null;
+      boolean ready = now - s.lastTimeUseThisSkill >= s.coolDown + FarmEngine.QUICK_MARGIN_MS
+         && now - lastSend >= FarmEngine.MIN_ATTACK_GAP_MS;
+      state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
       if (!inReach(me, c, s)) {
-         if (telesNoHit >= TELE_NO_HIT) {
-            walkTarget = true; // the stock walk and fire from now on (next tick)
-            if (TRACE) trace("TELE-WALK " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy);
+         if (offMap(c)) {
+            state = "tele:" + c.cName + " ngoài map";
             return;
          }
 
-         if (now - FarmEngine.lastTeleport < FarmEngine.TELE_GAP_MS || now - teleTimes[teleAt] < TELE_WINDOW_MS) {
-            state = "tele:" + c.cName; // the gap, or the overall budget is spent
+         if (now - FarmEngine.lastTeleport < FarmEngine.TELE_GAP_MS) return;
+         if (Math.abs(c.cx - me.cx) > FarmEngine.HOP_PX || Math.abs(c.cy - me.cy) > FarmEngine.HOP_PX) {
+            if (TRACE) trace("HOP " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy + " st=" + me.statusMe);
+            FarmEngine.teleportToward(me, c.cx, c.cy, now);
+            state = "tele:" + c.cName;
             return;
          }
 
-         if (TRACE && telesNoHit > 0) trace("TELE-MISS " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + ","
-            + me.cy + " st=" + me.statusMe + " freez=" + me.isFreez + " lock=" + me.isLockMove + " hold=" + me.holder);
+         if (!ready) return;
+         if (TRACE) trace("TELE " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy + " st=" + me.statusMe);
          FarmEngine.teleportTo(me, c.cx, c.cy, now);
-         teleTimes[teleAt] = now;
-         teleAt = (teleAt + 1) % TELE_BUDGET;
-         telesNoHit++;
-         // and fire in the same tick, as Tàn sát: on the next one a walking boss is out of reach again
       }
 
-      if (now - s.lastTimeUseThisSkill < s.coolDown + FarmEngine.QUICK_MARGIN_MS
-         || now - lastSend < FarmEngine.MIN_ATTACK_GAP_MS) {
-         state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
-         return;
-      }
-
+      if (!ready) return;
       s.lastTimeUseThisSkill = now; // what the stock cast stamps
       nro.util.MyVector v = new nro.util.MyVector("vChar");
       v.addElement(c);
       Service.gI().sendPlayerAttack(new nro.util.MyVector("vMob"), v, 2); // the stock packet for a char focus
       lastSend = now;
-      state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
+   }
+
+   private static boolean offMap(Char c) {
+      return c.cx < 0 || c.cy < 0 || c.cx > TileMap.pxw || c.cy > TileMap.pxh;
+   }
+
+   /**
+    * Leaves the zone of a boss that blows itself up as it dies, at once: the stock "any zone" request. Its zone goes
+    * out of the hot list (no boss there now).
+    */
+   private static void escape() {
+      ZoneKeeper.escape();
+      Vector v = (Vector)hot.get(new Integer(TileMap.mapID));
+      if (v != null) v.removeElement(new Integer(TileMap.zoneID));
+      if (TRACE) trace("ESCAPE m" + TileMap.mapID + "z" + TileMap.zoneID);
    }
 
    private static void trace(String s) {
