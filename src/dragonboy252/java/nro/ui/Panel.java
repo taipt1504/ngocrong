@@ -1002,7 +1002,7 @@ public final class Panel implements IActionListener, IChatable {
          if (SoundMn.isShowDeleteAccount && this.selected == strTool.length - 1) {
             Service.gI().sendDelAcc();
          } else if (!Char.myCharz().havePet) {
-            switch (this.selected) {
+            switch (nro.hook.ui.UiMenus.toolCase(this.selected)) { // Control Manager: UI (client-ui.md)
                case 0:
                   this.openRadar();
                   return;
@@ -1067,7 +1067,7 @@ public final class Panel implements IActionListener, IChatable {
                   }
             }
          } else {
-            switch (this.selected) {
+            switch (nro.hook.ui.UiMenus.toolCase(this.selected)) { // Control Manager: UI (client-ui.md)
                case 0:
                   this.openRadar();
                   return;
@@ -3825,6 +3825,7 @@ public final class Panel implements IActionListener, IChatable {
    public void setTabTool() {
       SoundMn.gI();
       SoundMn.getSoundOption();
+      strTool = nro.hook.ui.UiMenus.zoneFirst(strTool, mResources.changeZone); // Control Manager: UI
       this.currentListLength = strTool.length;
       this.ITEM_HEIGHT = 24;
       this.selected = GameCanvas.isTouch ? -1 : 0;

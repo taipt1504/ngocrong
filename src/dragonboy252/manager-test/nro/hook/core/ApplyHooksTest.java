@@ -44,6 +44,7 @@ public class ApplyHooksTest {
       {"      this.timeShow = nro.hook.ui.UiWaits.PANEL_LOCK;", "      this.timeShow = 20;\n"},
       {"         this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN;", "         this.cmvx = this.cmtoX - this.cmx << 2;\n"},
       {"         nro.hook.ui.UiZone.fire(this);", "         this.isChangeZone = true;\n         GameCanvas.panel.hide();\n"},
+      {"            switch (nro.hook.ui.UiMenus.toolCase(this.selected)) {", "            switch (this.selected) {\n"},
    };
 
    @Test

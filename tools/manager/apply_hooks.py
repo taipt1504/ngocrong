@@ -187,6 +187,18 @@ PATCHES = [
     ('ui/Panel.java',
      '         Res.outz("FIRE ZONE");\n         this.isChangeZone = true;\n         GameCanvas.panel.hide();\n',
      '         Res.outz("FIRE ZONE");\n' + ui_call(9, 'nro.hook.ui.UiZone.fire(this);')),
+    # "Đổi khu" first in Chức năng (3.3.1, UiMenus): the list shown moves, the tap maps back to the stock row
+    ('ui/Panel.java',
+     '      SoundMn.getSoundOption();\n      this.currentListLength = strTool.length;\n',
+     '      SoundMn.getSoundOption();\n' + ui_line(6, 'strTool = nro.hook.ui.UiMenus.zoneFirst(strTool, mResources.changeZone);')
+     + '      this.currentListLength = strTool.length;\n'),
+    ('ui/Panel.java',
+     '         } else if (!Char.myCharz().havePet) {\n            switch (this.selected) {\n',
+     '         } else if (!Char.myCharz().havePet) {\n' + ui_call(12, 'switch (nro.hook.ui.UiMenus.toolCase(this.selected)) {')),
+    ('ui/Panel.java',
+     '         } else {\n            switch (this.selected) {\n               case 0:\n                  this.openRadar();\n',
+     '         } else {\n' + ui_call(12, 'switch (nro.hook.ui.UiMenus.toolCase(this.selected)) {')
+     + '               case 0:\n                  this.openRadar();\n'),
 ]
 
 for name, old, new in PATCHES:
