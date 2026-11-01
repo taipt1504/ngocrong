@@ -99,6 +99,7 @@ public final class ManagerWindow extends JFrame {
         this.storeDir = storeDir;
         this.slots = slots;
         this.loginAll = loginAll;
+        setIconImages(org.microemu.app.Main.iconImages());
         setDefaultCloseOperation(HIDE_ON_CLOSE);
 
         try {

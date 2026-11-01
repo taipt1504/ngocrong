@@ -89,6 +89,29 @@ import org.microemu.util.JadProperties;
 public class Main extends JFrame {
    public static final String TITLE = "TaiPT.DEV Emulator";
    public static final String ABOUT = "Modified by: TaiPT.DEV";
+
+   /** The official Ngọc Rồng Online icon (from the PC client 2.5.2) in every size, for window title bars and task bars. */
+   public static List<java.awt.Image> iconImages() {
+      List<java.awt.Image> list = new ArrayList<>();
+      String[] names = {"icon16", "icon", "icon48", "icon64", "icon128", "icon256"};
+      for (String n : names) {
+         URL url = Main.class.getResource("/org/microemu/" + n + ".png");
+         if (url != null) list.add(Toolkit.getDefaultToolkit().getImage(url));
+      }
+      return list;
+   }
+
+   /** macOS Dock icon (java.awt.Taskbar, Java 9+; by reflection as the sources compile for Java 8). */
+   private static void setDockIcon() {
+      try {
+         Class<?> taskbar = Class.forName("java.awt.Taskbar");
+         Object bar = taskbar.getMethod("getTaskbar").invoke(null);
+         URL url = Main.class.getResource("/org/microemu/icon256.png");
+         taskbar.getMethod("setIconImage", java.awt.Image.class).invoke(bar, Toolkit.getDefaultToolkit().getImage(url));
+      } catch (Throwable ignored) {
+         // Java 8, or a platform without a task bar icon
+      }
+   }
    public static Main instance = null;
    public boolean isSleeping = false;
    public long lastActivityTime = System.currentTimeMillis();
@@ -763,7 +786,8 @@ public class Main extends JFrame {
       jmenubar.add(jpanel);
       this.setJMenuBar(jmenubar);
       this.setTitle(TITLE);
-      this.setIconImage(Toolkit.getDefaultToolkit().getImage(Main.class.getResource("/org/microemu/icon.png")));
+      this.setIconImages(iconImages());
+      setDockIcon();
       this.addWindowListener(this.windowListener);
       Config.loadConfig(defaultDevice, this.emulatorContext);
       MemoryManager.getInstance().start(this);
