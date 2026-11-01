@@ -84,14 +84,16 @@ public final class ManagerWindow extends JFrame {
     private List<SlotInfo> slotInfos = Collections.emptyList();
 
     private final AccountModel model = new AccountModel();
-    private final EmptyTable table = new EmptyTable(model, "Chưa có tài khoản nào.\nBấm \"Thêm\" (" + shortcutName("N") + ") hoặc nhập cấu hình đã xuất (nút cạnh Cài đặt).");
+    private final EmptyTable table = new EmptyTable(model, "Chưa có tài khoản nào.\nBấm \"Thêm\" (" + shortcutName("N") + ") hoặc Cài đặt → Dữ liệu → Nhập cấu hình.");
     private final TableRowSorter<AccountModel> sorter = new TableRowSorter<>(model);
     private final SlotModel slotModel = new SlotModel();
     private final LogTabs log = new LogTabs();
     private final JTextField search = new JTextField(14);
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
-    private final JButton logoutChecked = new JButton("Thoát đã chọn");
+    private final JLabel accountsTitle = new JLabel("Tài khoản");
+    private javax.swing.table.TableColumn usernameColumn;
+    private final dev.taipt.manager.ui.accounts.BulkBar bulk = new dev.taipt.manager.ui.accounts.BulkBar(this::clearChosen);
     /** Last rendered row per table, to fire updates for changed rows only (selection and edits stay). */
     private final List<String> accountRows = new ArrayList<>();
     private final List<String> slotRows = new ArrayList<>();
@@ -147,145 +149,16 @@ public final class ManagerWindow extends JFrame {
     }
 
     private void buildUi() {
-        JButton add = Theme.tool(new JButton("Thêm", Icons.icon(Icons.ADD, 16)));
-        JButton edit = Theme.tool(new JButton("Sửa", Icons.icon(Icons.EDIT, 16)));
-        JButton delete = Theme.tool(new JButton("Xoá", Icons.icon(Icons.DELETE, 16)));
-        JButton login = Theme.tool(new JButton("Đăng nhập", Icons.icon(Icons.LOGIN, 16)));
-        JButton logout = Theme.tool(new JButton("Thoát", Icons.icon(Icons.LOGOUT, 16)));
-        JButton quick = Theme.tool(new JButton("Xem nhanh", Icons.icon(Icons.EYE, 16)));
-        quick.setToolTipText("Sư phụ, đệ tử, hành trang và lịch sử nhặt của tài khoản đang chọn");
-        quick.addActionListener(e -> withSelected(this::quickView));
-        add.setToolTipText("Thêm tài khoản (" + shortcutName("N") + ")");
-        edit.setToolTipText("Sửa tài khoản đang chọn (Enter hoặc nháy đúp)");
-        delete.setToolTipText("Xoá tài khoản đang chọn (Delete)");
-        add.addActionListener(e -> addAccount());
-        edit.addActionListener(e -> withSelected(this::editAccount));
-        delete.addActionListener(e -> withSelected(this::deleteAccount));
-        login.addActionListener(e -> withSelected(this::loginOne));
-        logout.addActionListener(e -> withSelected(a -> logoutOne(a, true)));
-        loginAllButton.addActionListener(e -> confirmLoginAll());
-        stopButton.addActionListener(e -> loginAll.stop());
-        logoutChecked.addActionListener(e -> logoutCheckedAccounts());
-        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16, Theme.onAccent()));
-        Theme.primary(loginAllButton);
-        stopButton.setIcon(Icons.icon(Icons.STOP, 16));
-        logoutChecked.setIcon(Icons.icon(Icons.LOGOUT, 16));
-        Theme.tool(stopButton);
-        Theme.tool(logoutChecked);
-        JButton assignGroup = Theme.tool(new JButton("Gán nhóm…", Icons.icon(Icons.GROUP, 16)));
-        JButton applyMods = Theme.tool(new JButton("Áp dụng mod", Icons.icon(Icons.APPLY, 16)));
-        assignGroup.addActionListener(e -> assignGroup());
-        applyMods.addActionListener(e -> applyModsToChosen());
-        JButton gotoMap = Theme.tool(new JButton("Đi tới map…", Icons.icon(Icons.MAP, 16)));
-        gotoMap.addActionListener(e -> gotoMapChosen());
-        JButton actions = Theme.tool(new JButton("Thao tác ▾"));
-        actions.addActionListener(e -> actionsMenu(actions));
-
-        // one row of tools, grouped: account | session | queue | mods and travel
-        JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 2, Theme.S1));
-        bar.add(add);
-        bar.add(edit);
-        bar.add(delete);
-        bar.add(quick);
-        bar.add(separator());
-        bar.add(login);
-        bar.add(logout);
-        bar.add(separator());
-        bar.add(loginAllButton);
-        bar.add(stopButton);
-        bar.add(logoutChecked);
-        bar.add(separator());
-        bar.add(assignGroup);
-        bar.add(applyMods);
-        bar.add(gotoMap);
-        bar.add(actions);
-        JPanel tools = bar; // one wrapping row: WrapLayout grows it to a second line when the window is narrow
-        tools.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S2, 0, Theme.S2));
-
-        Theme.search(search, "Tìm tài khoản, server, nhóm… (" + shortcutName("F") + ")");
-        search.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { filter(); }
-            public void removeUpdate(DocumentEvent e) { filter(); }
-            public void changedUpdate(DocumentEvent e) { filter(); }
-        });
-
-        JPanel north = new JPanel();
-        north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
-        tools.addComponentListener(new java.awt.event.ComponentAdapter() {
-            private int width = -1;
-
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                if (tools.getWidth() != width) { // the wrapped height depends on the width: ask for it again
-                    width = tools.getWidth();
-                    SwingUtilities.invokeLater(north::revalidate);
-                }
-            }
-        });
-        JComponent rule = new javax.swing.JSeparator();
-        for (JComponent c : new JComponent[] {tools, rule}) {
-            c.setAlignmentX(Component.LEFT_ALIGNMENT);
-            north.add(c);
-        }
-
-        table.setRowSorter(sorter);
-        table.setRowHeight(30);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setDefaultRenderer(Object.class, new StatusRenderer());
-        int[] widths = {30, 130, 110, 90, 80, 70, 110, 180, 120, 220};
-        for (int i = 0; i < widths.length; i++) {
-            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
-        table.getColumnModel().getColumn(0).setMaxWidth(36);
-        table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && table.columnAtPoint(e.getPoint()) != 0) {
-                    withSelected(ManagerWindow.this::editAccount);
-                }
-            }
-
-            @Override
-            public void mousePressed(MouseEvent e) {
-                popup(e);
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                popup(e);
-            }
-        });
-        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_ENTER, 0, () -> withSelected(this::editAccount));
-        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_DELETE, 0, () -> withSelected(this::deleteAccount));
-        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_BACK_SPACE, 0, () -> withSelected(this::deleteAccount));
-
-        JPanel tableHead = new JPanel(new BorderLayout(Theme.S2, 0));
-        tableHead.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S3, Theme.S1, Theme.S2));
-        tableHead.add(Theme.header("Tài khoản", Icons.USER), BorderLayout.WEST);
-        search.setColumns(26);
-        tableHead.add(search, BorderLayout.EAST);
-        JScrollPane tableScroll = new JScrollPane(table);
-        tableScroll.setBorder(Theme.lines(1, 0, 0, 0));
-        JPanel accountsTab = new JPanel(new BorderLayout());
-        JPanel head = new JPanel(new BorderLayout());
-        head.add(tableHead, BorderLayout.NORTH);
-        head.add(north, BorderLayout.CENTER);
-        accountsTab.add(head, BorderLayout.NORTH);
-        accountsTab.add(tableScroll, BorderLayout.CENTER);
-
+        groupsPanel = new ModGroupsPanel(new GroupsHost());
+        buildCommands();
+        JComponent accountsPage = accountsPage();
         JTable slotTable = new EmptyTable(slotModel, "Chưa có slot nào");
         slotTable.setRowHeight(26);
         slotTable.setDefaultRenderer(Object.class, new SlotRenderer());
         slotTable.getColumnModel().getColumn(0).setMaxWidth(40);
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
-                log.showAccount(accounts.get(table.convertRowIndexToModel(table.getSelectedRow())).id);
-            }
-        });
-        groupsPanel = new ModGroupsPanel(new GroupsHost());
 
         shell.addPage(NavState.OVERVIEW, titled("Slot emulator", Icons.SLOT, new JScrollPane(slotTable)));
-        shell.addPage(NavState.ACCOUNTS, accountsTab);
+        shell.addPage(NavState.ACCOUNTS, accountsPage);
         shell.addPage(NavState.GROUPS, groupsPanel);
         shell.addPage(NavState.EVENTS, titled("Nhật ký", Icons.LOG, log));
         JPanel settingsPage = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S3, Theme.S3));
@@ -306,7 +179,6 @@ public final class ManagerWindow extends JFrame {
         shell.top.theme.addActionListener(e -> toggleTheme());
         shell.top.keys.addActionListener(e -> keyHelp.display());
         shell.status.queueStop.addActionListener(e -> loginAll.stop());
-        buildCommands();
         Shortcuts.bind(getRootPane(), commands);
         getContentPane().add(shell, BorderLayout.CENTER);
         setSize(1320, 800);
@@ -354,13 +226,19 @@ public final class ManagerWindow extends JFrame {
                 else addAccount();
             }, null));
         commands.add(new Command("account.add", "Thêm tài khoản", cmd, "tạo", null, this::addAccount, null));
+        commands.add(new Command("account.view", "Xem nhanh tài khoản đang chọn", cmd, "chi tiet su phu de hanh trang",
+            null, () -> withSelected(this::quickView), () -> selectedAccount() != null));
+        commands.add(new Command("account.edit", "Sửa tài khoản đang chọn", cmd, "", null,
+            () -> withSelected(this::editAccount), () -> selectedAccount() != null && chosenAccounts().size() == 1));
+        commands.add(new Command("account.delete", "Xoá tài khoản đang chọn", cmd, "", null,
+            () -> withSelected(this::deleteAccount), () -> selectedAccount() != null && chosenAccounts().size() == 1));
         commands.add(new Command("login.all", "Đăng nhập tất cả (hoặc đã chọn)", cmd, "dang nhap", null,
             this::confirmLoginAll, () -> !loginAll.running()));
         commands.add(new Command("login.chosen", "Đăng nhập tài khoản đang chọn", cmd, "", Shortcuts.menu(KeyEvent.VK_L),
             this::loginChosen, null));
         commands.add(new Command("queue.stop", "Dừng hàng đợi đăng nhập", cmd, "huy", null, loginAll::stop, loginAll::running));
         commands.add(new Command("logout.chosen", "Thoát tài khoản đã chọn", cmd, "dong slot", null,
-            this::logoutCheckedAccounts, () -> !checked.isEmpty()));
+            this::logoutCheckedAccounts, null));
         commands.add(new Command("assign", "Gán nhóm mod cho tài khoản đã chọn…", cmd, "", null, this::assignGroup, null));
         commands.add(new Command("apply.chosen", "Áp mod cho tài khoản đã chọn", cmd, "ap dung", null,
             this::applyModsToChosen, null));
@@ -452,6 +330,143 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         slots.applyMods(ids);
+    }
+
+    /**
+     * Tài khoản (docs/design/control-manager.md 3.2): three tools (Thêm, Đăng nhập tất cả, Dừng hàng), the table, and
+     * the bulk bar for the chosen rows; every other action is in the bulk bar, the right-click menu and the palette.
+     */
+    private JComponent accountsPage() {
+        JButton add = new JButton("Thêm", Icons.icon(Icons.ADD, 16));
+        add.setToolTipText("Thêm tài khoản (" + shortcutName("N") + ")");
+        add.addActionListener(e -> addAccount());
+        loginAllButton.addActionListener(e -> confirmLoginAll());
+        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16, Theme.onAccent()));
+        Theme.primary(loginAllButton);
+        stopButton.addActionListener(e -> loginAll.stop());
+        stopButton.setIcon(Icons.icon(Icons.STOP, 16));
+        Theme.search(search, "Tìm tài khoản, server, nhóm… (" + shortcutName("F") + ")");
+        search.setColumns(24);
+        search.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { filter(); }
+            public void removeUpdate(DocumentEvent e) { filter(); }
+            public void changedUpdate(DocumentEvent e) { filter(); }
+        });
+        accountsTitle.setFont(accountsTitle.getFont().deriveFont(Font.BOLD, 18f));
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S3, 0));
+        left.add(accountsTitle);
+        left.add(search);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.S2, 0));
+        right.add(add);
+        right.add(loginAllButton);
+        right.add(stopButton);
+        JPanel head = new JPanel(new BorderLayout());
+        head.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S1, Theme.S2, Theme.S3));
+        head.add(left, BorderLayout.WEST);
+        head.add(right, BorderLayout.EAST);
+
+        table.setRowSorter(sorter);
+        table.setRowHeight(28);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        table.setDefaultRenderer(Object.class, new StatusRenderer());
+        int[] widths = {30, 130, 110, 100, 110, 160, 130, 70, 80, 240};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        table.getColumnModel().getColumn(0).setMaxWidth(36);
+        usernameColumn = table.getColumnModel().getColumn(2);
+        showUsername("1".equals(Theme.recall("col.username", "0")));
+        table.getTableHeader().addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                headerMenu(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                headerMenu(e);
+            }
+        });
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && table.columnAtPoint(e.getPoint()) != 0) {
+                    withSelected(ManagerWindow.this::editAccount);
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent e) {
+                popup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                popup(e);
+            }
+        });
+        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_ENTER, 0, () -> withSelected(this::editAccount));
+        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_DELETE, 0, () -> withSelected(this::deleteAccount));
+        key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_BACK_SPACE, 0, () -> withSelected(this::deleteAccount));
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) return;
+            Account a = selectedAccount();
+            if (a != null) log.showAccount(a.id);
+            bulk.update(chosenAccounts().size());
+        });
+
+        bulk.add(commands.get("login.chosen"), "Đăng nhập", Icons.LOGIN);
+        bulk.add(commands.get("logout.chosen"), "Thoát", Icons.LOGOUT);
+        bulk.addGap();
+        bulk.add(commands.get("assign"), "Gán nhóm…", Icons.GROUP);
+        bulk.add(commands.get("apply.chosen"), "Áp mod", Icons.APPLY);
+        bulk.add(commands.get("goto.chosen"), "Đi tới map…", Icons.MAP);
+        JButton actions = Theme.tool(new JButton("Thao tác ▾", Icons.icon(Icons.BOLT, 14)));
+        actions.setToolTipText("Capsule, bông tai, đổi khu, cộng tiềm năng, đi tới toạ độ, xem toạ độ");
+        actions.addActionListener(e -> actionsMenu(actions));
+        bulk.add(actions);
+        bulk.addGap();
+        bulk.add(commands.get("account.view"), "Xem nhanh", Icons.EYE);
+        bulk.add(commands.get("account.edit"), "Sửa", Icons.EDIT);
+        bulk.add(commands.get("account.delete"), "Xoá", Icons.DELETE);
+
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(Theme.lines(1, 0, 0, 0));
+        JPanel page = new JPanel(new BorderLayout());
+        page.add(head, BorderLayout.NORTH);
+        page.add(tableScroll, BorderLayout.CENTER);
+        page.add(bulk, BorderLayout.SOUTH);
+        return page;
+    }
+
+    /** "Tài khoản" (the login name) is hidden unless asked for from the header's menu (3.2). */
+    private void showUsername(boolean on) {
+        javax.swing.table.TableColumnModel cm = table.getColumnModel();
+        boolean shown = false;
+        for (int i = 0; i < cm.getColumnCount(); i++) shown |= cm.getColumn(i) == usernameColumn;
+        if (on && !shown) {
+            cm.addColumn(usernameColumn);
+            cm.moveColumn(cm.getColumnCount() - 1, 2);
+        } else if (!on && shown) {
+            cm.removeColumn(usernameColumn);
+        }
+        Theme.remember("col.username", on ? "1" : "0");
+    }
+
+    private void headerMenu(MouseEvent e) {
+        if (!e.isPopupTrigger()) return;
+        JPopupMenu m = new JPopupMenu();
+        javax.swing.JCheckBoxMenuItem user = new javax.swing.JCheckBoxMenuItem("Hiện cột Tài khoản (tên đăng nhập)",
+            "1".equals(Theme.recall("col.username", "0")));
+        user.addActionListener(ev -> showUsername(user.isSelected()));
+        m.add(user);
+        m.show(table.getTableHeader(), e.getX(), e.getY());
+    }
+
+    /** The row with the selection's lead, or null. */
+    private Account selectedAccount() {
+        int row = table.getSelectedRow();
+        return row < 0 ? null : accounts.get(table.convertRowIndexToModel(row));
     }
 
     /** A list or table under a section title, in place of a titled border. */
@@ -561,8 +576,8 @@ public final class ManagerWindow extends JFrame {
 
     private void logoutCheckedAccounts() {
         List<Account> list = new ArrayList<>();
-        for (Account a : accounts) {
-            if (checked.contains(a.id) && session(a).state != AccountSession.State.IDLE) {
+        for (Account a : chosenAccounts()) {
+            if (session(a).state != AccountSession.State.IDLE) {
                 list.add(a);
             }
         }
@@ -778,7 +793,7 @@ public final class ManagerWindow extends JFrame {
         if (row < 0) {
             return;
         }
-        table.setRowSelectionInterval(row, row);
+        if (!table.isRowSelected(row)) table.setRowSelectionInterval(row, row);
         Account a = accounts.get(table.convertRowIndexToModel(row));
         JPopupMenu m = new JPopupMenu();
         add(m, "Đăng nhập", () -> loginOne(a));
@@ -787,6 +802,21 @@ public final class ManagerWindow extends JFrame {
         add(m, "Xem nhanh (sư phụ, đệ tử, hành trang, lịch sử nhặt)", () -> quickView(a));
         add(m, "Sửa", () -> editAccount(a));
         add(m, "Xoá", () -> deleteAccount(a));
+        m.addSeparator();
+        int n = chosenAccounts().size();
+        String of = n > 1 ? " (" + n + " tài khoản)" : "";
+        add(m, "Gán nhóm mod…" + of, this::assignGroup);
+        add(m, "Áp mod" + of, this::applyModsToChosen);
+        add(m, "Đi tới map…" + of, this::gotoMapChosen);
+        javax.swing.JMenu act = new javax.swing.JMenu("Thao tác" + of);
+        for (String id : new String[] {"act.capsule", "act.earring", "act.zone", "act.uppoint", "act.uppoint.stop",
+            "act.move", "act.focus", "act.position"}) {
+            Command c = commands.get(id);
+            JMenuItem i = new JMenuItem(c.title);
+            i.addActionListener(ev -> c.run());
+            act.add(i);
+        }
+        m.add(act);
         m.show(table, e.getX(), e.getY());
     }
 
@@ -816,10 +846,16 @@ public final class ManagerWindow extends JFrame {
         for (Account a : accounts) {
             if (checked.contains(a.id)) list.add(a);
         }
-        if (list.isEmpty() && table.getSelectedRow() >= 0) {
-            list.add(accounts.get(table.convertRowIndexToModel(table.getSelectedRow())));
+        if (list.isEmpty()) {
+            for (int row : table.getSelectedRows()) list.add(accounts.get(table.convertRowIndexToModel(row)));
         }
         return list;
+    }
+
+    private void clearChosen() {
+        checked.clear();
+        table.clearSelection();
+        refresh();
     }
 
     private void assignGroup() {
@@ -1054,7 +1090,8 @@ public final class ManagerWindow extends JFrame {
         loginAllButton.setText(checked.isEmpty() ? "Đăng nhập tất cả" : "Đăng nhập đã chọn (" + checked.size() + ")");
         loginAllButton.setEnabled(!running);
         stopButton.setEnabled(running);
-        logoutChecked.setEnabled(!checked.isEmpty());
+        accountsTitle.setText("Tài khoản (" + accounts.size() + ")");
+        bulk.update(chosenAccounts().size());
         shell.status.queue.setVisible(running);
         if (running) {
             shell.status.queueBar.setMaximum(Math.max(1, loginAll.total()));
@@ -1131,13 +1168,15 @@ public final class ManagerWindow extends JFrame {
         refresh();
     }
 
+    /** Every word typed, without diacritics, in the account's label, login, server or group. */
     private void filter() {
-        String q = search.getText().trim().toLowerCase();
+        String q = search.getText().trim();
         sorter.setRowFilter(q.isEmpty() ? null : new RowFilter<AccountModel, Integer>() {
             @Override
             public boolean include(Entry<? extends AccountModel, ? extends Integer> e) {
                 Account a = accounts.get(e.getIdentifier());
-                return (a.label + " " + a.username + " " + a.server).toLowerCase().contains(q);
+                return dev.taipt.manager.ui.shell.Fold.matches(q, a.label + " " + a.username + " " + a.server + " "
+                    + groupName(a.profileId));
             }
         });
     }
@@ -1235,8 +1274,8 @@ public final class ManagerWindow extends JFrame {
     }
 
     private final class AccountModel extends AbstractTableModel {
-        private final String[] cols = {"", "Tên gợi nhớ", "Tài khoản", "Server", "Slot", "Proxy", "Nhóm mod", "Trạng thái",
-            "Mod", "Chi tiết"};
+        private final String[] cols = {"", "Tên gợi nhớ", "Tài khoản", "Server", "Nhóm mod", "Trạng thái", "Mod", "Slot",
+            "Proxy", "Chi tiết"};
 
         public int getRowCount() { return accounts.size(); }
 
@@ -1266,11 +1305,11 @@ public final class ManagerWindow extends JFrame {
                 case 1: return a.label;
                 case 2: return a.username;
                 case 3: return a.server;
-                case 4: return s.slotId > 0 ? "Slot " + s.slotId : a.preferredSlot > 0 ? "ưu tiên " + a.preferredSlot : "tự động";
-                case 5: return a.proxyId.isEmpty() ? "—" : proxyName(a.proxyId);
-                case 6: return groupName(a.profileId);
-                case 7: return status(a);
-                case 8: return modStatus(s);
+                case 4: return groupName(a.profileId);
+                case 5: return status(a);
+                case 6: return modStatus(s);
+                case 7: return s.slotId > 0 ? "Slot " + s.slotId : a.preferredSlot > 0 ? "ưu tiên " + a.preferredSlot : "tự động";
+                case 8: return a.proxyId.isEmpty() ? "—" : proxyName(a.proxyId);
                 default: return status(a)[2];
             }
         }

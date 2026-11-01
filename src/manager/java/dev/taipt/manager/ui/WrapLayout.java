@@ -6,8 +6,8 @@ import java.awt.FlowLayout;
 import java.awt.Insets;
 
 /** FlowLayout that wraps to more rows and reports the height it needs (plain FlowLayout cuts the overflow off). */
-final class WrapLayout extends FlowLayout {
-    WrapLayout(int align, int hgap, int vgap) {
+public final class WrapLayout extends FlowLayout {
+    public WrapLayout(int align, int hgap, int vgap) {
         super(align, hgap, vgap);
     }
 
