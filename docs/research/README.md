@@ -15,6 +15,9 @@
 | [`mod-features.md`](mod-features.md) | Kiểm kê 73 tính năng của bản mod hiện tại: kích hoạt, mặc định, cơ chế. Có danh sách lệnh chat, khoảng trống, lỗi. |
 | [`capture.md`](capture.md) | Trình tự đăng nhập và đổi map quan sát thật, thống kê 5 281 message, các phát hiện từ bản ghi. |
 | [`external.md`](external.md) | Công thức chiến đấu, tiềm năng, nâng cấp, đệ tử, boss (từ private server). Những gì server kiểm tra hoặc không kiểm tra. Tín hiệu chống bot của server chính thức. Mod cộng đồng. |
+| [`server-session-move-map-items.md`](server-session-move-map-items.md) | Server xử lý gói client: phiên/đăng nhập, di chuyển, đổi map/khu, vật phẩm, chat, giới hạn tần suất. Có phép thử chọn dòng code server lậu gần client 2.5.2 nhất. |
+| [`server-combat-mob-boss-pet.md`](server-combat-mob-boss-pet.md) | Server xử lý gói đánh và skill, vòng đời quái, đồ rơi và quyền nhặt, boss, đệ tử, đậu thần, TDLT, hồi sinh, nhiệm vụ. Bảng gói server→client mà mod dựa vào. |
+| [`community-mods.md`](community-mods.md) | Mod cộng đồng mới (11/2026) và 30 ý tưởng tính năng C1–C30, kèm danh sách không khuyến nghị. |
 | [`proposals.md`](proposals.md) | Đề xuất: việc cần sửa trước, tính năng mới xếp theo giá trị, công sức, rủi ro; những thứ không nên làm; việc cần kiểm chứng. |
 | `data/*.tsv` | Bảng dữ liệu server gửi về, giải mã từ cache RMS: 187 map, 88 NPC (kèm menu), 97 quái, 2 103 item, 269 item option, 32 skill template, 221 cấp skill, 63 skill option. |
 
@@ -50,3 +53,20 @@
   python3 tools/research/capstats.py src/dragonboy252/java/nro/net/Cmd.java <capture>/msgs.tsv
   ```
 - Bản ghi thô (`msgs.tsv`) và ảnh chụp không được commit. Chúng chứa id nhân vật, chat của người chơi khác và cache RMS có mật khẩu.
+
+## Cơ sở tri thức server (11/2026)
+
+Hai tài liệu `server-*.md` tổ chức theo từng gói client gửi: hàm ghi trong `Service.java`, handler trong bốn mã nguồn server lậu, các kiểm tra, hậu quả khi vi phạm và hàm ý cho mod. Mục đích là giữ mod trong đúng phạm vi client gốc làm, không phải tìm chỗ server không kiểm tra. Server chính thức có chống bot không công khai, nên "server lậu không kiểm tra X" không bao giờ là lý do để gửi thứ client gốc không gửi.
+
+Những luật quan trọng nhất:
+
+1. **Dòng gần client 2.5.2 nhất là `NDLong1601/nro-server` (`nro.models`).** So thứ tự đọc 22 gói client→server: 18 khớp, 2 chấp nhận được, 2 lệch. Không dòng nào hiểu đúng 2.5.2 (cả bốn đọc `-29/0` và `11` theo bản cũ), nên số liệu của chúng chỉ là mô hình.
+2. **Bước nhảy dài bị kéo về trên server chính thức** [live]: server gửi `RESET_POINT 46`, client trượt về (`statusMe 16`). Bước ≥ 300 px chưa lần nào giữ được, bước < 200 px trên mặt đất thì giữ. Không server lậu nào có kiểm tra này, nên chúng không dùng được để đo an toàn di chuyển.
+3. **Một gói đánh, một mục tiêu.** Gói đánh trước hồi chiêu hoặc vào quái đã chết bị bỏ im lặng, không mất KI hay hồi chiêu. Đánh cận chiến ngoài tầm (50–100 px tuỳ dòng) là trượt nhưng vẫn mất hồi chiêu, KI, thể lực. `-94` là gói đồng bộ hồi chiêu định kỳ, không phải tín hiệu bị từ chối; tín hiệu đánh trúng là `-3` cộng exp và HP giảm trong `-9`.
+4. **Đòn cuối giữ đồ rơi**; đệ tử giết thì đồ thuộc chủ. Thời gian chỉ chủ nhặt 15–45 s tuỳ dòng; client không được báo lúc đồ thành của chung.
+5. **Nhặt đồ: 1 lần/giây/người** ở mọi dòng lậu, gói dư bị bỏ im lặng. Client gốc chỉ nhặt trong ô 40 × 40 px.
+6. **Đổi khu: 10 s/lần** ở ba trong bốn dòng (dòng ND 5 s); khu đầy báo "Khu vực đã đầy".
+7. **Đăng nhập:** sai mật khẩu 5 lần khoá IP 15 phút (lậu), đăng nhập trùng đá phiên cũ, 2–5 kết nối/IP.
+8. **Hồi quái chính thức** có trung vị 5,6 s ± 0,4 (live), khác 2 s của server lậu.
+
+Chưa xác định trên server chính thức: ngưỡng kéo về thật (khoảng cách hay chỗ đứng), hồi chiêu dung sai và tầm cận chiến, thời gian chủ đồ, tần suất nhặt có giới hạn không, cách dùng `-78`/`-120`/`-121`, timeout rảnh, giới hạn IP. Các mục này chỉ được lấp bằng quan sát thụ động khi chơi bình thường, không dò server.
