@@ -357,9 +357,6 @@ public final class BeanKeeper {
          maxDonate = Values.clamp(value, 0, 500);
       }
 
-      if (key.equals("eatbean") || key.equals("thudau") || key.equals("xindau") || key.equals("chodau")) {
-         }
-
       return "ok";
    }
 
@@ -367,11 +364,6 @@ public final class BeanKeeper {
    public static boolean canEat(Char me) {
       int bag = beans(me.arrItemBag);
       return eat ? bag > reserve && eatenLastHour(System.currentTimeMillis()) < maxPerHour : bag > 0;
-   }
-
-   /** Whether this keeper eats beans: the farm engine then leaves eating to it. */
-   public static boolean eats() {
-      return eat;
    }
 
    public static void setOwners(Vector names) {
