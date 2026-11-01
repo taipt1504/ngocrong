@@ -225,6 +225,61 @@ public class ModCatalogTest {
         assertEquals(Arrays.asList("dbq", "1"), ModCatalog.applyArgs(out.get(1).values));
     }
 
+    /**
+     * A profiles file saved before P1.8 (FEATURES.md 2.16): Go back's 3 becomes 1, view1 + bossnotice become the enum,
+     * the keys of merged cards keep their values, and the converted file is written back once.
+     */
+    @Test
+    public void profilesSavedBeforeTheCardChangesAreConverted() throws Exception {
+        Path dir = tmp.getRoot().toPath().resolve("p18");
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Files.write(dir.resolve("profiles.properties"), ("count=4\n"
+            + "profile.0.id=g1\nprofile.0.name=Farm\nprofile.0.value.gb=3\nprofile.0.value.farmhop=1\n"
+            + "profile.0.value.view1=1\nprofile.0.value.bossnotice=1\nprofile.0.value.petbean=1\n"
+            + "profile.0.value.flagon=1\nprofile.0.value.flagonmin=15\nprofile.0.value.tdlt=1\nprofile.0.value.petx2=0\n"
+            + "profile.0.value.petgoal=50\nprofile.0.value.petgoalmode=2\n"
+            + "profile.1.id=g2\nprofile.1.name=Treo\nprofile.1.value.gb=2\nprofile.1.value.view1=1\n"
+            + "profile.1.value.bossnotice=0\n"
+            + "profile.2.id=g3\nprofile.2.name=Tat\nprofile.2.value.view1=0\nprofile.2.value.bossnotice=1\n"
+            + "profile.3.id=g4\nprofile.3.name=Moi\nprofile.3.value.bossnotice=1\nprofile.3.value.dbq=1\n").getBytes("UTF-8"));
+        List<ModProfile> in = new ManagerStore(dir).loadProfiles();
+        Map<String, String> farm = in.get(0).values;
+        assertEquals("1", farm.get("gb"));
+        assertEquals("2", farm.get("view1"));
+        assertFalse(farm.containsKey("bossnotice"));
+        String[][] kept = {{"farmhop", "1"}, {"petbean", "1"}, {"flagon", "1"}, {"flagonmin", "15"}, {"tdlt", "1"},
+            {"petx2", "0"}, {"petgoal", "50"}, {"petgoalmode", "2"}};
+        for (String[] k : kept) assertEquals(k[0], k[1], farm.get(k[0]));
+        assertEquals("2", in.get(1).values.get("gb"));
+        assertEquals("1", in.get(1).values.get("view1"));
+        assertEquals("0", in.get(2).values.get("view1"));
+        assertFalse(in.get(3).values.containsKey("view1"));
+        for (ModProfile m : in) assertFalse(m.name, m.values.containsKey("bossnotice"));
+        String file = new String(java.nio.file.Files.readAllBytes(dir.resolve("profiles.properties")), "UTF-8");
+        assertFalse(file.contains("bossnotice"));
+        assertFalse(file.contains("gb=3"));
+        assertEquals(in, new ManagerStore(dir).loadProfiles());
+        List<String> args = ModCatalog.applyArgs(farm);
+        assertEquals("1", args.get(args.indexOf("gb") + 1));
+        assertEquals("2", args.get(args.indexOf("view1") + 1));
+        assertNotNull(ModCatalog.get("gb").check("3"));
+    }
+
+    @Test
+    public void aSavedDraftIsConvertedToo() throws Exception {
+        Path dir = tmp.getRoot().toPath().resolve("d");
+        ManagerStore s = new ManagerStore(dir);
+        Map<String, String> v = new LinkedHashMap<>();
+        v.put("gb", "3");
+        v.put("view1", "1");
+        v.put("bossnotice", "1");
+        s.saveDraft(new ManagerStore.Draft("g1", v, Arrays.asList("a1")));
+        ManagerStore.Draft d = new ManagerStore(dir).loadDraft();
+        assertEquals("1", d.values.get("gb"));
+        assertEquals("2", d.values.get("view1"));
+        assertFalse(d.values.containsKey("bossnotice"));
+    }
+
     /** Thông báo boss: one enum on view1 (FEATURES.md 2.8, X20), the old bossnotice folded in (2.16). */
     @Test
     public void bossNoticeIsOneEnumOnView1() {

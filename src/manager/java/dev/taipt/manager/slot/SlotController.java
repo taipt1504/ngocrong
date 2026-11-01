@@ -1115,6 +1115,15 @@ public final class SlotController implements LoginTarget {
         return v != null && !"0".equals(v);
     }
 
+    /**
+     * Go back returns to the map only while a feature picks the zone itself: Tự đổi khu, Rà boss, Săn boss sự kiện
+     * (FEATURES.md 2.1); the old "map only" choice (gb 3) is migrated to 1 (ManagerStore.migrate).
+     */
+    static boolean zoneChosenByMod(Map<String, String> values) {
+        return "1".equals(values.get("farmhop")) || "1".equals(values.get("bossscan"))
+            || "1".equals(values.get("evhunt"));
+    }
+
     /** @param timerTick the 1 s timer, not a push: only it counts polls without the game screen (MISSING_POLLS) */
     private void advance(Session s, SlotInfo slot, boolean timerTick) throws Exception {
         long now = System.currentTimeMillis();
@@ -1226,7 +1235,7 @@ public final class SlotController implements LoginTarget {
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
                     if (autoLogin(s.account) && goBack(s.account) && s.mapId >= 0) {
                         returnMap.put(s.account.id, s.mapId);
-                        if (s.zone >= 0 && !"3".equals(modValues.apply(s.account.id).get("gb"))) { // 3: map only
+                        if (s.zone >= 0 && !zoneChosenByMod(modValues.apply(s.account.id))) {
                             returnZone.put(s.account.id, new int[] {s.mapId, s.zone});
                             if (!s.pos.isEmpty()) returnPos.put(s.account.id, s.pos);
                         }

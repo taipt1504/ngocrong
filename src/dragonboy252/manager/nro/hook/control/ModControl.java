@@ -84,6 +84,9 @@ public final class ModControl {
          neutralDone = true;
       }
 
+      // Go back to the map only while a feature picks the zone itself: Tự đổi khu, Săn boss sự kiện (FEATURES.md 2.1)
+      nro.mod.auto.GoBack.mapOnly = zoneChosenByMod(Values.on(FarmEngine.get("farmhop")),
+         Values.on(nro.hook.farm.EventHunter.get("evhunt")));
       long now = System.currentTimeMillis();
       if (modPace.due(now)) {
          int speed = speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed);
@@ -96,6 +99,11 @@ public final class ModControl {
             AutoAttack.updateAttackBoss();
          }
       }
+   }
+
+   /** Whether a feature that picks the zone itself is on, so Go back does not ask for the saved zone again. */
+   static boolean zoneChosenByMod(boolean farmHop, boolean eventHunt) {
+      return farmHop || eventHunt;
    }
 
    /** The last speed choice seen, the last cspeed this hook wrote (-1 none) and the last value the server set. */

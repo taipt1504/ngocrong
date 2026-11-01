@@ -50,4 +50,18 @@ public class SlotControllerTest {
         assertTrue(SlotController.wantedBoss(Arrays.asList("Fide"), Collections.<String>emptyList()));
         assertFalse(SlotController.wantedBoss(Collections.<String>emptyList(), Collections.<String>emptyList()));
     }
+
+    /** Go back after a drop leaves the zone to Tự đổi khu, Rà boss or Săn boss sự kiện (FEATURES.md 2.1, gb 3 gone). */
+    @Test
+    public void goBackLeavesTheZoneToAFeatureThatPicksIt() {
+        java.util.Map<String, String> v = new java.util.HashMap<>();
+        v.put("gb", "1");
+        assertFalse(SlotController.zoneChosenByMod(v));
+        for (String k : new String[] {"farmhop", "bossscan", "evhunt"}) {
+            v.put(k, "1");
+            assertTrue(k, SlotController.zoneChosenByMod(v));
+            v.put(k, "0");
+        }
+        assertFalse(SlotController.zoneChosenByMod(v));
+    }
 }

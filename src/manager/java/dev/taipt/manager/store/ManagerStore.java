@@ -199,6 +199,10 @@ public final class ManagerStore {
         if ("1".equals(v.remove("cskb"))) use.append(use.length() > 0 ? "," : "").append("380:0");
         if ("1".equals(v.remove("anho"))) use.append(use.length() > 0 ? "," : "").append("211:0,212:0");
         if (use.length() > 0) v.put("itemuse", use.toString());
+        // Go back's "map only" (3) is gone: the mod sees Tự đổi khu, Rà boss, Săn boss sự kiện itself (FEATURES.md 2.16)
+        if ("3".equals(v.get("gb"))) {
+            v.put("gb", "1");
+        }
         // Thông báo boss is one enum on view1 (FEATURES.md 2.16): 1 + "only listed" (bossnotice) becomes 2
         String onlyListed = v.remove("bossnotice");
         if ("1".equals(onlyListed) && "1".equals(v.get("view1"))) {
