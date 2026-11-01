@@ -43,6 +43,8 @@ public final class FarmEngine {
    static final long TELE_GAP_MS = 400L;
    /** The longest teleport the server keeps (teleportToward). */
    static final int HOP_PX = 150;
+   /** Char.statusMe while the client flies back to where the server reset us (Char.setResetPoint). */
+   public static final int ST_RESET = 16;
    private static final int PICK_REACH_PX = 120;
    /**
     * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
@@ -1146,8 +1148,27 @@ public final class FarmEngine {
     * those under 200 px did. True when this one lands on the point itself.
     */
    public static boolean teleportToward(Char me, int x, int y, long now) {
-      teleportTo(me, hop(me.cx, x), hop(me.cy, y), now);
+      int hx = hop(me.cx, x);
+      int hy = hop(me.cy, y);
+      int g = ground(hx, hy, HOP_PX); // a hop lands on the ground under its line, not inside a hill or in the sky
+      teleportTo(me, hx, g >= 0 ? g : hy, now);
       return me.cx == x && me.cy == y;
+   }
+
+   /**
+    * The ground nearest to y at x within maxDy: a y where Char stands (a tile top, bit 2; cy % 24 == 0), or -1 when
+    * there is none (the sea, the sky).
+    */
+   public static int ground(int x, int y, int maxDy) {
+      if (x < 0 || x >= TileMap.pxw) return -1;
+      int best = -1;
+      for (int ty = 0; ty < TileMap.pxh; ty += TileMap.size) {
+         if (TileMap.tileTypeAt(x, ty, 2) && Math.abs(ty - y) <= maxDy && (best < 0 || Math.abs(ty - y) < Math.abs(best - y))) {
+            best = ty;
+         }
+      }
+
+      return best;
    }
 
    /** The coordinate one hop from from towards to. */
@@ -1156,6 +1177,8 @@ public final class FarmEngine {
    }
 
    static void teleportTo(Char me, int x, int y, long now) {
+      int g = ground(x, y, TileMap.size);
+      if (g >= 0 && g < y) y = g; // a point inside a step, below its top: on the top (a character stuck in the slope)
       me.cx = x;
       me.cy = y;
       me.currentMovePoint = null;

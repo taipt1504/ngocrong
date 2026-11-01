@@ -86,7 +86,7 @@ public final class HomeHeal {
          }
       } else if (FarmEngine.teleporting()) {
          me.currentMovePoint = null;
-         if (now - teleAt >= TELE_GAP_MS) {
+         if (now - teleAt >= TELE_GAP_MS && me.statusMe != FarmEngine.ST_RESET) {
             FarmEngine.teleportToward(me, it.x, it.y, now);
             teleAt = now;
          }

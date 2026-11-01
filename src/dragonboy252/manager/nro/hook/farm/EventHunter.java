@@ -60,6 +60,15 @@ public final class EventHunter {
    private static Char target;
    private static int targetType = -1;
    private static long armAt, castSeen, castSeenAt, selectAt, hpSeen, lastSend;
+   /**
+    * Server resets (Char.setResetPoint: it refused our teleport) since the target's HP last went down; a boss where
+    * we cannot follow (image: over the sea) is left after RESET_GIVE_UP instead of a teleport-reset loop.
+    */
+   private static int resets;
+   private static boolean inReset;
+   private static long resetAt;
+   private static final int RESET_GIVE_UP = 3;
+   private static final long RESET_BACKOFF_MS = 2000L;
    private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
    private static int stalls;
    private static final Hashtable skipped = new Hashtable();
@@ -222,6 +231,7 @@ public final class EventHunter {
       target = c;
       targetType = typeOf(c.cName, c.charID, c.cTypePk);
       stalls = 0;
+      resets = 0;
       castSeen = me.myskill != null ? me.myskill.lastTimeUseThisSkill : 0L;
       castSeenAt = now;
       hpSeen = c.cHP;
@@ -280,6 +290,7 @@ public final class EventHunter {
          castSeen = s.lastTimeUseThisSkill;
          castSeenAt = now;
          stalls = 0;
+         if (quick) resets = 0;
       } else if (now - castSeenAt > STALL_MS) {
          castSeenAt = now;
          if (++stalls >= STALL_GIVE_UP) {
@@ -324,23 +335,46 @@ public final class EventHunter {
       boolean ready = now - s.lastTimeUseThisSkill >= s.coolDown + FarmEngine.QUICK_MARGIN_MS
          && now - lastSend >= FarmEngine.MIN_ATTACK_GAP_MS;
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
+      if (me.statusMe == FarmEngine.ST_RESET) {
+         // the server refused a teleport and pulls us back: a teleport during it is refused again (hunt run 2: 20 s
+         // of it, hop after hop)
+         if (!inReset) {
+            inReset = true;
+            resets++;
+            if (TRACE) trace("RESET " + resets + " " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy);
+         }
+
+         resetAt = now;
+         state = "tele:server kéo về";
+         if (resets >= RESET_GIVE_UP) {
+            skipped.put(new Integer(c.charID), new Long(now + SKIP_MS));
+            state = "need:không tới được " + c.cName;
+            drop();
+         }
+
+         return;
+      }
+
+      inReset = false;
       if (!inReach(me, c, s)) {
-         if (offMap(c)) {
-            state = "tele:" + c.cName + " ngoài map";
+         // where we can stand to hit it: the ground under it within the skill's reach; none over the sea, or high up
+         int gy = offMap(c) ? -1 : FarmEngine.ground(c.cx, c.cy, Math.max(24, s.dy));
+         if (gy < 0) {
+            state = "tele:" + c.cName + " ở chỗ không đứng được";
             return;
          }
 
-         if (now - FarmEngine.lastTeleport < FarmEngine.TELE_GAP_MS) return;
-         if (Math.abs(c.cx - me.cx) > FarmEngine.HOP_PX || Math.abs(c.cy - me.cy) > FarmEngine.HOP_PX) {
+         if (now - FarmEngine.lastTeleport < FarmEngine.TELE_GAP_MS || now - resetAt < RESET_BACKOFF_MS) return;
+         if (Math.abs(c.cx - me.cx) > FarmEngine.HOP_PX || Math.abs(gy - me.cy) > FarmEngine.HOP_PX) {
             if (TRACE) trace("HOP " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy + " st=" + me.statusMe);
-            FarmEngine.teleportToward(me, c.cx, c.cy, now);
+            FarmEngine.teleportToward(me, c.cx, gy, now);
             state = "tele:" + c.cName;
             return;
          }
 
          if (!ready) return;
          if (TRACE) trace("TELE " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy + " st=" + me.statusMe);
-         FarmEngine.teleportTo(me, c.cx, c.cy, now);
+         FarmEngine.teleportTo(me, c.cx, gy, now);
       }
 
       if (!ready) return;
