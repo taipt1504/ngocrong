@@ -5,8 +5,11 @@ import java.util.Vector;
 
 import nro.hook.combat.TargetKeeper;
 import nro.hook.control.Actions;
+import nro.hook.control.ModApplier;
 import nro.hook.control.ModControl;
+import nro.hook.control.StopSwitch;
 import nro.hook.core.Bench;
+import nro.hook.core.Perf;
 import nro.hook.core.Travel;
 import nro.hook.core.TripLock;
 import nro.hook.core.Values;
@@ -40,8 +43,12 @@ import nro.util.Rms;
 /**
  * Control Manager side of one game instance (one emulator slot).
  *
- * The manager calls snapshot() and post() through reflection from its own threads, so the API uses java.* types
- * only. Commands run in tick(), on the game thread: the slot's RMS is bound to that thread (MIDletBridge.threadRms),
+ * The manager calls snapshot(), slow(), post(), setDesired() and requestStop() through reflection from its own
+ * threads, so the API uses java.* types only (contract API 2, docs/design/control-manager.md 2.3). Those calls only
+ * assign a volatile field or queue a command; the work happens in tick(). Snapshots are pushed: a fast part rebuilt
+ * when something the manager shows changed (at most every 250 ms, at once for an ack, a stop, a screen change or a
+ * finished command, checked every second otherwise), a slow part (items, maps, mod values...) republished only when it
+ * changed, and the manager's notifier run after each publish. Commands run in tick(), on the game thread: the slot's RMS is bound to that thread (MIDletBridge.threadRms),
  * and game statics are not thread-safe. tick() is called at the top of GameCanvas.update
  * (tools/manager/apply_hooks.py re-inserts that call after a regen).
  *
@@ -49,11 +56,31 @@ import nro.util.Rms;
  */
 public final class ManagerHook {
    /** Timers count wall-clock time: the frame period changes with the mod's game speed (td). */
-   private static final long SNAPSHOT_MS = 400L;
+   private static final long FAST_MS = 250L;
+   /** Without a change in the cheap signature, the fast part is still rebuilt and compared this often. */
+   private static final long CHECK_MS = 1000L;
+   /** The slow part is rebuilt and compared this often, or at once after an apply, a stop or a screen change. */
+   private static final long SLOW_MS = 1000L;
    /** The connection to the picked server settles this long before "Chơi TK". */
    private static final long CONNECTED_MS = 1000L;
    private static final Vector queue = new Vector();
    private static volatile Hashtable snapshot;
+   private static volatile Hashtable slowSnapshot;
+   private static volatile Runnable notifier;
+   /** Desired-state register {Long ver, String[] kv, Long nanos}: only the latest counts (setDesired). */
+   private static volatile Object[] desired;
+   private static volatile long stopId;
+   private static long stoppedId;
+   private static long appliedVer;
+   private static String modAck = "";
+   private static long modAckNanos;
+   private static int slowVer;
+   private static boolean urgent = true;
+   private static boolean slowDirty = true;
+   private static long fastBuiltAt;
+   private static long slowBuiltAt;
+   private static long fastSig;
+   private static long urgentSig;
    private static volatile boolean cancelRequested;
    /** The queued commands the pending cancel drops: only those queued before it, never a later "offline". */
    private static Vector cancelDrop = new Vector();
@@ -67,7 +94,6 @@ public final class ManagerHook {
    private static String error = "";
    private static String modResult = "";
    private static int seq;
-   private static long lastSnapshotAt;
    private static int loginStep;
    private static long connectedSince;
    /**
@@ -161,13 +187,56 @@ public final class ManagerHook {
       }
    }
 
-   /** Latest state built by tick(), or null until the game has ticked. Keys: see buildSnapshot(). */
+   /** Latest fast part built by tick(), or null until the game has ticked. Keys: see buildFast(). Never changed after. */
    public static Hashtable snapshot() {
       return snapshot;
    }
 
+   /** The contract version the manager binds to (HookAdapter): 2 = push, slow part, desired register, stop flag. */
+   public static int api() {
+      return 2;
+   }
+
+   /** Latest slow part (buildSlow), read by the manager when the fast part's slowVer changes. Never changed after. */
+   public static Hashtable slow() {
+      return slowSnapshot;
+   }
+
+   /**
+    * The manager's wake-up, run on the game thread after each publish; it only queues the slot id (no lock, no I/O),
+    * and anything it throws is dropped. java.lang.Runnable: the game never sees the manager's classes.
+    */
+   public static void setNotifier(Runnable r) {
+      notifier = r;
+   }
+
+   /**
+    * Desired-state register: the whole group as key, value pairs with a version (any manager thread). Overwrites a
+    * version not applied yet. Applied on the first tick in game whose version differs from the last one applied, then
+    * acknowledged in the fast part (modVer, modAck, modAckNanos = nanos).
+    */
+   public static void setDesired(long ver, String[] kv, long nanos) {
+      managed = true;
+      desired = new Object[] {new Long(ver), kv, new Long(nanos)};
+   }
+
+   /** "Dừng tất cả" (any manager thread): seen at the top of the next tick, before the command queue. Not queued. */
+   public static void requestStop(long id) {
+      managed = true;
+      stopId = id;
+   }
+
+   /** The manager runs with -Dnro.perf=true: time the hook too (hook.core.Perf). */
+   public static void setPerf(boolean on) {
+      Perf.setOn(on);
+   }
+
    public static void tick() {
-      long perfT0 = nro.hook.core.Perf.start();
+      long perfT0 = Perf.start();
+      if (stopId != stoppedId) {
+         stopNow();
+      }
+
       if (cancelRequested) {
          synchronized (queue) {
             for (int i = 0; i < cancelDrop.size(); i++) {
@@ -208,8 +277,22 @@ public final class ManagerHook {
          if (done) {
             queue.removeElement(cmd);
             seq++;
-            lastSnapshotAt = 0L;
+            urgent = true;
          }
+      }
+
+      Object[] want = desired;
+      if (want != null && ((Long)want[0]).longValue() != appliedVer && inGame()) {
+         long t0 = Perf.start();
+         String[] kv = (String[])want[1];
+         modAck = ModApplier.apply(kv);
+         modResult = modAck;
+         appliedVer = ((Long)want[0]).longValue();
+         modAckNanos = ((Long)want[2]).longValue();
+         urgent = true;
+         slowDirty = true;
+         Perf.end("apply", t0); // probe 14
+         Perf.record("apply.keys", kv.length / 2);
       }
 
       if (inGame()) {
@@ -284,19 +367,127 @@ public final class ManagerHook {
       }
 
       long now = System.currentTimeMillis();
-      if (now - lastSnapshotAt >= SNAPSHOT_MS) {
-         lastSnapshotAt = now;
-         try {
-            long t0 = nro.hook.core.Perf.start();
-            snapshot = buildSnapshot();
-            nro.hook.core.Perf.end("snapshot", t0); // probe 1
-         } catch (Throwable t) {
-            error = "snapshot: " + t;
+      try {
+         publish(now);
+      } catch (Throwable t) {
+         error = "snapshot: " + t;
+      }
+
+      Perf.end("tick", perfT0); // probe 2
+      Perf.tick(now);
+   }
+
+   /** The out-of-band stop: in game, every acting feature off for this session (StopSwitch); acknowledged at once. */
+   private static void stopNow() {
+      if (inGame()) {
+         StopSwitch.stop();
+         gotoMap = -1;
+         Travel.stop();
+         TripLock.release("goto");
+      }
+
+      stoppedId = stopId;
+      urgent = true;
+      slowDirty = true;
+   }
+
+   /** Rebuilds the slow part when due and the fast part when its signature says so; tells the manager on a change. */
+   private static void publish(long now) {
+      long t0 = Perf.start();
+      boolean changed = false;
+      long us = urgentSignature();
+      if (us != urgentSig) {
+         urgentSig = us;
+         urgent = true;
+         slowDirty = true;
+      }
+
+      if (slowDirty || now - slowBuiltAt >= SLOW_MS) {
+         slowDirty = false;
+         slowBuiltAt = now;
+         Hashtable s = buildSlow();
+         if (slowSnapshot == null || !s.equals(slowSnapshot)) {
+            slowSnapshot = s;
+            slowVer++;
+            urgent = true;
          }
       }
 
-      nro.hook.core.Perf.end("tick", perfT0); // probe 2
-      nro.hook.core.Perf.tick(now);
+      long sig = signature();
+      if (urgent || sig != fastSig && now - fastBuiltAt >= FAST_MS || now - fastBuiltAt >= CHECK_MS) {
+         fastSig = sig;
+         fastBuiltAt = now;
+         Hashtable f = buildFast();
+         if (urgent || snapshot == null || !sameButNanos(f, snapshot)) {
+            snapshot = f;
+            changed = true;
+         }
+
+         urgent = false;
+      }
+
+      if (!changed) {
+         return;
+      }
+
+      Perf.end("snapshot", t0); // probe 1
+      Runnable r = notifier;
+      if (r != null) {
+         long tn = Perf.start();
+         try {
+            r.run();
+         } catch (Throwable t) {
+            // the manager's problem, never the game's
+         }
+
+         Perf.end("notify", tn); // probe 15
+      }
+   }
+
+   /** Screen, connection, captcha: a change is published in the same tick. */
+   private static long urgentSignature() {
+      mScreen s = GameCanvas.currentScreen;
+      boolean connected = Session_ME.gI() != null && Session_ME.gI().isConnected();
+      boolean captcha = s == GameScr.instance && GameScr.gI().mobCapcha != null;
+      return (s != null ? System.identityHashCode(s) : 0) * 4L + (connected ? 2 : 0) + (captcha ? 1 : 0);
+   }
+
+   /** A few numbers that move with what the manager shows; the fast part is rebuilt when they change. */
+   private static long signature() {
+      long h = seq * 31L + queue.size();
+      h = h * 31L + ServerListScreen.percent;
+      h = h * 31L + System.identityHashCode(GameCanvas.currentDialog);
+      h = h * 31L + System.identityHashCode(error);
+      if (inGame()) {
+         Char me = Char.myCharz();
+         h = h * 31L + TileMap.mapID;
+         h = h * 31L + TileMap.zoneID;
+         h = h * 31L + me.cx;
+         h = h * 31L + me.cy;
+         h = h * 31L + me.cHP;
+         h = h * 31L + me.cMP;
+         h = h * 31L + me.cStamina;
+         h = h * 31L + myDrops;
+         h = h * 31L + GameScr.vCharInMap.size();
+      }
+
+      return h;
+   }
+
+   private static boolean sameButNanos(Hashtable a, Hashtable b) {
+      if (a.size() != b.size()) {
+         return false;
+      }
+
+      java.util.Enumeration e = a.keys();
+      while (e.hasMoreElements()) {
+         Object k = e.nextElement();
+         if (!"nanos".equals(k) && !a.get(k).equals(b.get(k))) {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    /**
@@ -570,7 +761,7 @@ public final class ManagerHook {
             return false;
          }
 
-         long perfT0 = nro.hook.core.Perf.start();
+         long perfT0 = Perf.start();
          StringBuffer sb = new StringBuffer();
          for (int i = 1; i + 1 < cmd.length; i += 2) {
             String r;
@@ -588,7 +779,8 @@ public final class ManagerHook {
          }
 
          modResult = sb.toString();
-         nro.hook.core.Perf.end("mod", perfT0); // probe 5
+         slowDirty = true;
+         Perf.end("mod", perfT0); // probe 5
          return true;
       }
 
@@ -720,22 +912,27 @@ public final class ManagerHook {
       }
    }
 
-   private static Hashtable buildSnapshot() {
-      Hashtable h = new Hashtable();
+   private static String screenName() {
       mScreen s = GameCanvas.currentScreen;
-      String screen = "OTHER";
       if (s == null || s == SplashScr.instance) {
-         screen = "SPLASH";
+         return "SPLASH";
       } else if (s == GameCanvas.serverScreen) {
-         screen = "SERVER_LIST";
+         return "SERVER_LIST";
       } else if (s == GameCanvas.loginScr) {
-         screen = "LOGIN";
+         return "LOGIN";
       } else if (s == GameCanvas.selectCharScr) {
-         screen = "SELECT_CHAR";
+         return "SELECT_CHAR";
       } else if (s == GameScr.instance) {
-         screen = "IN_GAME";
+         return "IN_GAME";
       }
 
+      return "OTHER";
+   }
+
+   /** What changes often: screen, connection, position, HP, engine reports, alerts, acks. */
+   private static Hashtable buildFast() {
+      Hashtable h = new Hashtable();
+      String screen = screenName();
       h.put("screen", screen);
       h.put("connected", String.valueOf(Session_ME.gI() != null && Session_ME.gI().isConnected()));
       h.put("key", String.valueOf(Session_ME.gI() != null && Session_ME.gI().getKeyComplete));
@@ -745,14 +942,6 @@ public final class ManagerHook {
       if (screen.equals("IN_GAME")) {
          h.put("char", Char.myCharz().cName);
          h.put("map", TileMap.mapName != null ? TileMap.mapName : "");
-         StringBuffer keys = new StringBuffer();
-         for (int i = 0; i < ModControl.KEYS.length; i++) {
-            String k = ModControl.KEYS[i];
-            h.put("mod." + k, ModControl.get(k));
-            keys.append(i > 0 ? "," : "").append(k);
-         }
-
-         h.put("modKeys", keys.toString());
          FarmEngine.report(h);
          nro.hook.farm.EventHunter.report(h);
          BuffScheduler.report(h);
@@ -771,16 +960,6 @@ public final class ManagerHook {
          h.put("mapId", String.valueOf(TileMap.mapID));
          Travel.report(h);
          Bench.report(h);
-         h.put("maps", mapList());
-         h.put("items", ItemCatalog.list());
-         h.put("bag", ItemCatalog.bag());
-         h.put("ground", ItemCatalog.ground());
-         h.put("pickers", String.valueOf(nro.net.Service.pickCallers));
-         h.put("picks", nro.hook.item.PickLog.text());
-         h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
-            + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size() + ", sent " + nro.net.Service.iconRequests
-            + ", cmd-67 " + nro.net.Controller.cmdCount[0xBD] + ", cmd66 " + nro.net.Controller.cmdCount[66] + ", cmd-74 "
-            + nro.net.Controller.cmdCount[0xB6] + ", probe " + ItemCatalog.probeState());
          stats(h, "me.", Char.myCharz());
          h.put("me.tn", String.valueOf(Char.myCharz().cTiemNang));
          h.put("me.gold", String.valueOf(Char.myCharz().xu));
@@ -791,8 +970,6 @@ public final class ManagerHook {
          if (Char.myCharz().havePet) {
             stats(h, "petinfo.", Char.myPetz()); // as of the last pet info the game asked for
          }
-         h.put("skillset", FarmEngine.skillset());
-         h.put("mobtypes", FarmEngine.mobTypes());
          h.put("tdlt.stock", String.valueOf(Item.findBagIndexByTemplateId((short)521) >= 0 ? 1 : 0));
          h.put("gems", String.valueOf(Char.myCharz().luong));
          h.put("captcha", GameScr.gI().mobCapcha != null ? "1" : "0");
@@ -834,6 +1011,42 @@ public final class ManagerHook {
       h.put("error", error);
       h.put("seq", String.valueOf(seq));
       h.put("pending", String.valueOf(queue.size()));
+      h.put("slowVer", String.valueOf(slowVer));
+      h.put("modVer", String.valueOf(appliedVer));
+      h.put("modAck", modAck);
+      h.put("modAckNanos", String.valueOf(modAckNanos));
+      h.put("stopId", String.valueOf(stoppedId));
+      h.put("nanos", String.valueOf(System.nanoTime()));
+      return h;
+   }
+
+   /** Big or rarely changing strings and the mod values; republished (slowVer + 1) only when one of them changed. */
+   private static Hashtable buildSlow() {
+      Hashtable h = new Hashtable();
+      if (!screenName().equals("IN_GAME")) {
+         return h;
+      }
+
+      StringBuffer keys = new StringBuffer();
+      for (int i = 0; i < ModControl.KEYS.length; i++) {
+         String k = ModControl.KEYS[i];
+         h.put("mod." + k, ModControl.get(k));
+         keys.append(i > 0 ? "," : "").append(k);
+      }
+
+      h.put("modKeys", keys.toString());
+      h.put("maps", mapList());
+      h.put("items", ItemCatalog.list());
+      h.put("bag", ItemCatalog.bag());
+      h.put("ground", ItemCatalog.ground());
+      h.put("pickers", String.valueOf(nro.net.Service.pickCallers));
+      h.put("picks", nro.hook.item.PickLog.text());
+      h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
+         + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size() + ", sent " + nro.net.Service.iconRequests
+         + ", cmd-67 " + nro.net.Controller.cmdCount[0xBD] + ", cmd66 " + nro.net.Controller.cmdCount[66] + ", cmd-74 "
+         + nro.net.Controller.cmdCount[0xB6] + ", probe " + ItemCatalog.probeState());
+      h.put("skillset", FarmEngine.skillset());
+      h.put("mobtypes", FarmEngine.mobTypes());
       return h;
    }
 
