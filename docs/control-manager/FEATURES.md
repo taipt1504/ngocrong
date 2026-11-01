@@ -940,7 +940,7 @@ Kiểm:
 | P1.5 MoveCore và ZoneCore (thay ZoneKeeper, `29` chỉ trước quyết định, quyền chọn khu) | X11, X17, X16 | M | vừa | `MoveCoreTest` (chỉ nhảy khi TDLT, < 200 px, chặn sau `46`), `ZoneCoreTest`; benchmark B5 |
 | P1.6 ItemCore và nguồn thông tin đệ | X18, X22 | M | thấp | `BuffTimerTest` mở rộng; test đếm `-107` ≤ 1/5 phút |
 | P1.7 Go back một cài đặt (`GoBackTask`), manager bỏ `walkBack`/`zoneBack`; xoá XMap, `GoBack.java` | X9 | M | vừa (đăng nhập lại là đường hay dùng) | `GoBackTest` mở rộng (ba tình huống); kiểm offline: thoát rồi đăng nhập lại, chết rồi về |
-| P1.8 Manager: gộp thẻ, tách TDLT, enum `view1`, bỏ `bossnotice`, `gb` 3 → 1, kẹp `atcdelay`, `speed` 0; `ModCatalogTest` | X20, X21, X27, X34, mục 2.16 | M | thấp | test round-trip nhóm cũ → nhóm mới, test tên nhóm và thẻ |
+| P1.8 Manager: gộp thẻ, tách TDLT, enum `view1`, bỏ `bossnotice`, `gb` 3 → 1, kẹp `atcdelay`, `speed` 0; `ModCatalogTest` (**xong 2026-11-02**: 39 thẻ, chưa có 2 thẻ mới của P2; `kẹp atcdelay` và `speed` 0 đã xong ở P0.10, P0.6; hook tự nhận `farmhop`/`evhunt`, manager nhận thêm `bossscan` khi đăng nhập lại) | X20, X21, X27, X34, mục 2.16 | M | thấp | test round-trip nhóm cũ → nhóm mới, test tên nhóm và thẻ |
 | P1.9 Xoá hẳn class mod cũ và `neutral()` | X10 | S | thấp | build; grep không còn tham chiếu |
 | P1.10 Nút dừng khẩn cấp (C24), phản ứng bị người chơi đánh (C21), về nhà hồi phục khi hết đậu (C1) | mới | M | thấp | test đơn vị điều kiện kích hoạt; kiểm offline nút dừng |
 | P1.11 `flagoff` theo gói tấn công; `xdh` và `bgcolor`; `view5` không reset | X25, X28, X29 | S | thấp | test đơn vị, kiểm offline |

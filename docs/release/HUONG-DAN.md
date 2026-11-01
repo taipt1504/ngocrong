@@ -72,16 +72,16 @@ Thẻ nào tiêu vàng, ngọc hoặc item thì manager hỏi lại trước khi
 
 | Nhóm | Làm gì |
 |---|---|
-| Auto luyện tập | Tàn sát: đánh quái liên tục. Có TDLT thì dịch chuyển, không có thì đi bộ như người chơi. Có Go back (về chỗ cũ sau khi chết hoặc rớt mạng; treo tự đổi khu thì chọn "Trở lại map"), chọn skill, chọn loại quái, đóng băng quái, tự đổi khu khi hết quái |
+| Auto luyện tập | Tàn sát: đánh quái liên tục. Có TDLT thì dịch chuyển, không có thì đi bộ như người chơi. Có Go back (về chỗ cũ sau khi chết hoặc rớt mạng; khi Tự đổi khu, Rà boss hoặc Săn boss sự kiện bật thì chỉ về map, khu do tính năng đó chọn), chọn skill, chọn loại quái, đóng băng quái, tự đổi khu khi hết quái |
 | Auto map | Map đích (tự đi tới khi vào game), phương tiện (capsule), tốc chạy (mặc định 0 = tốc server gửi). Nút **Đi tới map…** trên tab Tài khoản |
 | Auto boss | Đánh boss theo danh sách tên, rà boss qua nhiều khu bằng nhiều tài khoản cùng nhóm |
 | Auto nhặt | Item cần nhặt, item không nhặt, item tự bỏ |
-| Auto đậu thần | Ăn đậu theo % HP/KI, thu hoạch, xin và cho đậu trong bang |
+| Auto đậu thần | Thẻ Đậu thần: ăn đậu theo % HP/KI, cho đệ ăn khi đệ xin, thu hoạch, xin và cho đậu trong bang |
 | Auto skill | Tự dùng skill khi hồi xong, khoá skill không cho bấm nhầm |
 | Cấu hình đồ hoạ | Bớt đồ hoạ, ẩn quái, ẩn người, tốc game. Nên bật khi chạy nhiều slot |
-| Cấu hình hiển thị | Bảng thông tin, thông báo boss |
-| Auto item | Tự dùng lại các item có thời hạn khi hết hiệu lực |
-| Auto up đệ | Trạng thái đệ, đánh quái khi đệ gọi, cho đệ ăn đậu, chống mất kết nối, TDLT, đổi trạng thái khi đệ đạt sức mạnh |
+| Cấu hình hiển thị | Bảng thông tin; Thông báo boss: tắt, mọi boss, hoặc chỉ boss có tên trong danh sách của Auto boss |
+| Auto item | Tự dùng lại các item có thời hạn khi hết hiệu lực; thẻ TDLT (tự động luyện tập) |
+| Auto up đệ | Trạng thái đệ (cả trạng thái khi đệ đạt sức mạnh), đánh quái khi đệ gọi, chống mất kết nối, Cờ khi bị đánh (tắt cờ, bật lại sau), Bùa x2 đệ |
 | Auto login | Tự đăng nhập lại |
 | Auto chat | Chat tự động theo danh sách câu |
 | Lịch sử nhặt | Ghi lại các món server xác nhận đã nhặt |
