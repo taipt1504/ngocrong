@@ -3,21 +3,19 @@ package nro.hook.item;
 import java.util.Hashtable;
 import java.util.Random;
 
-import nro.GameCanvas;
 import nro.hook.core.TripLock;
 import nro.hook.core.Values;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Item;
-import nro.model.ItemObject;
 import nro.net.Service;
-import nro.ui.Dialog;
 
 /**
  * Drops listed items as soon as they are in the bag ("Item auto bỏ trong hành trang", enhance-plan.md), one at a time with the
- * stock two-step confirmation: useItem(1) -> the server's prompt -> YES on that same slot only. Never in maps
- * 21-23, never a protected item (ItemGuard). The mod's version auto-confirms every prompt and sleeps in AutoThread.
+ * stock two-step confirmation: useItem(1) -> the server's prompt -> the YES packet for that same slot only. The prompt
+ * for our own request never shows (takePrompt); any other prompt shows as usual. Never in maps 21-23, never a
+ * protected item (ItemGuard). The mod's version auto-confirms every prompt and sleeps in AutoThread.
  * Game thread only.
  */
 public final class DropQueue {
@@ -27,11 +25,15 @@ public final class DropQueue {
    private static int[] ids = new int[0];
    private static int dropped;
 
-   private static int pendingIndex = -1;
+   private static volatile int pendingIndex = -1; // read by takePrompt on the network thread
    private static int pendingTemplate = -1;
    private static long sentAt;
    private static long confirmDelay;
    private static boolean confirmed;
+   /** The server's prompt for pendingIndex arrived (not shown): its action type and where, as the stock YES sends them. */
+   private static volatile boolean prompted; // set last by takePrompt (network thread), after type and where
+   private static int promptType;
+   private static int promptWhere;
    private static long nextAt;
    private static String state = "";
 
@@ -63,10 +65,9 @@ public final class DropQueue {
             return;
          }
 
-         Dialog d = GameCanvas.currentDialog;
-         if (!confirmed && d != null && d.left != null && d.left.idAction == 2004 && d.left.p instanceof ItemObject
-            && ((ItemObject)d.left.p).id == pendingIndex && now - sentAt >= confirmDelay) {
-            d.left.performAction(); // YES for the slot we asked about, nothing else
+         if (prompted && !confirmed && now - sentAt >= confirmDelay) {
+            // what the prompt's YES (Panel action 2004) sends, for the slot we asked about only
+            Service.gI().useItem((byte)(promptType == 0 ? 3 : 2), (byte)promptWhere, (byte)pendingIndex, (short)-1);
             confirmed = true;
          }
 
@@ -90,6 +91,7 @@ public final class DropQueue {
             pendingIndex = i;
             pendingTemplate = it.template.id;
             confirmed = false;
+            prompted = false;
             sentAt = now;
             confirmDelay = 400L + RANDOM.nextInt(500);
             Service.gI().useItem((byte)1, (byte)1, (byte)i, (short)-1);
@@ -99,6 +101,21 @@ public final class DropQueue {
       }
 
       state = "";
+   }
+
+   /**
+    * The server's drop prompt (USE_ITEM) arrived: true when it is for the item we asked to drop, then it is confirmed
+    * by tick without showing; false lets the stock dialog show it. Network thread (Controller).
+    */
+   public static boolean takePrompt(int type, int where, int index) {
+      if (!enabled || pendingIndex < 0 || index != pendingIndex || prompted) {
+         return false;
+      }
+
+      promptType = type;
+      promptWhere = where;
+      prompted = true;
+      return true;
    }
 
    private static boolean listed(int templateId) {

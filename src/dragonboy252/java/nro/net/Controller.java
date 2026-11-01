@@ -4085,7 +4085,9 @@ public final class Controller implements IMessageHandler {
                byte b29 = msg.reader().readByte();
                byte b30 = msg.reader().readByte();
                String s4 = msg.reader().readUTF();
-               GameCanvas.panel.itemRequest(b28, s4, b29, b30);
+               if (!nro.hook.item.DropQueue.takePrompt(b28, b29, b30)) { // Control Manager: Item auto bỏ confirms its own drop
+                  GameCanvas.panel.itemRequest(b28, s4, b29, b30);
+               }
                break;
             case Cmd.ME_LOAD_POINT:
                Char.myCharz().cHPGoc = msg.readInt();
