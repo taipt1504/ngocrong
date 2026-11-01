@@ -1,6 +1,8 @@
 # Control Manager: thiết kế lại đường dữ liệu và giao diện (2026-11-02)
 
-Trạng thái: **thiết kế, chưa implement.** Tài liệu này không sửa code. Repo tại commit `0c7f086`. Dòng code được dẫn theo
+Trạng thái: **giai đoạn 0 và 1 đã implement (2026-11-02), giai đoạn 2–5 chưa.** Những chỗ làm khác thiết kế, phần
+hoãn lại và phần cần kiểm trong game: mục 7. Số đo: [`control-manager-bench.md`](control-manager-bench.md). Phần còn
+lại của tài liệu giữ nguyên bản thiết kế, viết khi repo ở commit `0c7f086`. Dòng code được dẫn theo
 dạng `đường/dẫn:dòng`. Đường dẫn manager tính từ `src/manager/java/dev/taipt/manager/`, đường dẫn hook tính từ
 `src/dragonboy252/manager/nro/`, đường dẫn emulator tính từ `src/taipt-emulator/java/org/microemu/`, trừ khi ghi rõ gốc
 khác.
@@ -65,6 +67,10 @@ baseline. Mỗi ngân sách được tách làm hai phần:
   dùng cho phép.
 
 Không bao giờ báo số offline như thể đó là số "Lưu → đã áp" thật.
+
+Sau giai đoạn 0–1 (mục 7.3): phần offline của M1, M2, M3, M5, M6, M8, M10 đạt ngân sách với game giả ở 1, 4 và 10
+slot, nên các con số dưới đây được giữ. Riêng M8 và M10 được tách ra: luồng `manager-*` (đạt) và EDT (dùng chung với
+emulator, đo riêng). Phần trong game của M1, M2, M4, M5, M9, M10 vẫn là ngân sách chưa đo.
 
 | # | Chỉ số | Mục tiêu (tạm) | Hiện tại | Phần offline | Phần trong game |
 |---|---|---|---|---|---|
@@ -986,3 +992,76 @@ Liên hệ với các lộ trình khác:
 11. **Chế độ ngủ của emulator.** Theo code, chế độ ngủ sau 300 s chỉ phủ một lớp kính lên cửa sổ và chặn phím
     (`app/Main.java:464-480`, `:1143-1151`); chưa thấy nó dừng luồng game. Cần kiểm trong bộ đo rằng hook vẫn tick và ack vẫn
     về khi emulator đang ngủ. Nếu không, manager phải đánh thức emulator trước khi áp.
+
+## 7. Ghi chú triển khai giai đoạn 0–1 (2026-11-02)
+
+### 7.1. Làm khác thiết kế
+
+- **Áp mọi key ở mỗi phiên bản mới, không so với `ModControl.get`** (mục 2.4 bước 1). Các commit P0.x sau bản thiết kế
+  dựa vào việc `set` chạy lại mỗi lần áp: TDLT, trạng thái đệ, bộ đếm item dùng tự động "thử lại từ đầu khi áp lại nhóm"
+  (FEATURES.md X21–X23, `SupplyResetTest`, `PetModeResetTest`, `BuffTimerTest`). Kết quả của `akb` còn phụ thuộc
+  `bossnames`. Bỏ qua key không đổi sẽ làm mất các hành vi đó, nên `hook/control/ModApplier` gọi `set` cho mọi key
+  như lệnh `mod` cũ; `ModApplierTest` khoá việc áp lại vẫn đặt lại bộ đếm. Chỉ thêm phần so sánh (giới hạn ở các key
+  hiển thị của `ModFlags` ghi RMS, không phụ thuộc key khác) nếu điểm đo 14 trong game thật vượt 10 ms.
+- `SlotStateListener` có thêm hàm thứ ba `onRemoved(int slot)`: chỉ `onState` thì không báo được tab bị xoá.
+  Visibility lấy từ một `HierarchyListener` (`SHOWING_CHANGED`) trên mỗi `EmulatorSlotPanel`, bắt cả đổi tab, lưới, thu
+  nhỏ cửa sổ.
+- Phần nhanh của snapshot được dựng khi chữ ký rẻ đổi (tối đa 4 lần/s), ngay khi có ack, dừng, đổi màn hình, mất kết nối
+  hoặc captcha, và **thêm một lần dựng rồi so mỗi 1 s** cho các trường không nằm trong chữ ký (báo cáo của bộ máy). Chỉ
+  công bố và gọi notifier khi nội dung đổi. Các khoá chỉ chạy theo đồng hồ (`nanos`, `bench.sec`, `bench.fps`, `icons`)
+  không tính là đổi. Phần chậm được dựng lại và so mỗi 1 s (hoặc ngay sau áp, dừng, đổi màn hình).
+- `snapshot()` của hook API 2 chỉ trả phần nhanh. **Manager cũ với `game.jar` mới không được hỗ trợ** (hai jar luôn phát
+  hành cùng nhau trong `releaseZip`); manager mới với `game.jar` cũ (API 1) vẫn chạy: đọc theo nhịp 1 s và lệnh `mod`.
+- Với game API 1, "Dừng tất cả" gửi lệnh `mod` tắt các key dừng qua hàng FIFO (chỉ chạy khi trong game, không có ack);
+  thanh ghi dừng ngoài băng chỉ có ở API 2.
+- Phạm vi "Dừng tất cả" (câu hỏi mở 5, chọn theo đề xuất): dừng mod của mọi tài khoản đang có phiên (đang đăng nhập, chờ
+  auto login, trong game) và các tài khoản còn trong hàng "Đăng nhập tất cả"; không huỷ đăng nhập. Danh sách key dừng là
+  `ModCatalog.STOP_KEYS` = `StopSwitch.KEYS` (19 key bộ máy: Tàn sát, săn sự kiện, tự đánh, đánh boss, tự nhặt, kaioken,
+  chat, TDLT, đậu, bỏ đồ, gọi đệ, chống đứng yên, tự dùng skill, item tự dùng); key hiển thị giữ nguyên. Hook còn dừng
+  Đi tới map, Go back đang đi, TripLock của chuyến đi. StashTrip chưa có điểm dừng, chuyến cất đồ đang chạy tự kết thúc.
+- `ui.UiPump` gom bằng một bộ hẹn giờ một lần như thiết kế, nhưng không giữ `SlotDelta` theo trường: khi bộ gom chạy,
+  `ManagerWindow` so giá trị hiển thị của từng hàng với lần trước và chỉ gọi `fireTableRowsUpdated` cho hàng đổi.
+- `manager-cmd` là một executor một luồng trong `SlotController` (không tách lớp `CommandChannel`); nó chỉ đọc bảng
+  `targets` bất biến do luồng lõi công bố. Ghi file đi qua `store.StoreWriter` (`manager-io`), icon qua `manager-icons`
+  trong `store.ItemIcons`.
+- Bộ đo không mở cổng điều khiển: `perf.PerfRun` chạy kịch bản ngay trong JVM khi có `-Dnro.perf=true -Dnro.perf.run=N`,
+  và chỉ chịu chạy với `perfstub.jar` trong một home tạm trống.
+
+### 7.2. Hoãn lại
+
+- Tuỳ chọn "Dừng cả đăng nhập" trong menu của nút dừng; phím tắt đã có (⌘/Ctrl+Shift+.).
+- `link.Ingest` và `SlotDelta` tách riêng, `IngestTest`, `UiPumpTest`, `SnapshotSignatureTest` (hook): logic nằm trong
+  `SlotController` và `ManagerHook`; được kiểm bằng bộ đo (kể cả bước "dừng giữ qua đăng nhập lại" của `PerfRun`).
+- `StoreWriter` chưa có băng lỗi "Thử lại" (lỗi ghi hiện hộp thoại và dòng nhật ký); lịch sử 10 bản mỗi nhóm thuộc giai
+  đoạn 3. `ModGroupsPanel.reload()` khi có thay đổi chưa lưu vẫn bỏ qua như cũ (băng "Dữ liệu nhóm vừa đổi" chưa làm).
+- `QuickViewDialog` vẫn đọc `picks.csv` trên EDT mỗi 5 s; `sendTravel` vẫn đọc file capsule nhỏ trên luồng lõi.
+- M4 (khoá ảnh màn hình emulator) chờ `client-ui.md` giai đoạn 1; điểm đo 10 và 11 (trong emulator) chưa thêm.
+
+### 7.3. Số đo trước / sau
+
+Bảng đầy đủ ở [`control-manager-bench.md`](control-manager-bench.md). Tóm tắt (game giả, 10 slot, p95):
+
+| Chỉ số | Baseline | Sau giai đoạn 1 | Mục tiêu |
+|---|---|---|---|
+| M1 offline: bấm → ack trên UI | 773 ms | 53 ms (gồm tick giả 40 ms) | ≤ 60 ms + tick |
+| M2 tuổi dữ liệu trên bảng | 420 ms | 43 ms | ≤ 500 ms |
+| M3 sự kiện EDT > 50 ms sau khi mở cửa sổ | 16 | 0 | 0 |
+| M5 dừng tất cả → mọi slot báo đã dừng | chưa có | 47 ms | < 150 ms |
+| M6 gõ ô tìm → lọc xong | 18 ms mỗi phím (dựng lại thẻ) | 131 ms từ phím cuối (giãn 120 + lọc 1,2) | ≤ 150 ms |
+| M8 CPU `manager-*` mỗi slot đứng yên | 0,24 % (gộp EDT, game giả vẫn chạy) | 0,010 % | ≤ 0,2 % |
+| M10 rác `manager-*` mỗi slot đứng yên | 116 KB/s (gộp EDT, game giả vẫn chạy) | 2,7 KB/s | ≤ 20 KB/s |
+| EDT bị chặn khi nhập 2 000 icon | 673 ms | 2 ms | — |
+
+`grep invokeAndWait src/manager` chỉ còn một chú thích; `PerfRun` (luồng của bộ đo) dùng `invokeLater` với
+`FutureTask`.
+
+### 7.4. Cần kiểm trong game thật (tài khoản test, khi người dùng cho phép)
+
+- Phần trong game của M1 và M5 (chờ tick, `ModApplier`, ghi RMS), điểm đo 14 (`hook.apply`) và 15 (`hook.notify`), M9
+  (`hook.snapshot`, `hook.tick`), M10 khi có game.
+- Slot đứng yên trong game thật có thật sự không công bố gì không: lần dựng-rồi-so 1 s có thể vẫn thấy đổi ở một báo cáo
+  bộ máy chưa biết; nếu có, thêm khoá đó vào `CLOCK_KEYS`.
+- Hook vẫn tick và ack vẫn về khi emulator ở chế độ ngủ (câu hỏi mở 11). Luồng lõi đọc lại slot API 2 nào im quá 5 s.
+- Đăng nhập, auto login, Go back, Rà boss trên luồng lõi mới (không còn `invokeAndWait`; đếm "mất màn game" chỉ theo nhịp
+  1 s như trước).
+- Chuỗi "Dừng tất cả" → rớt mạng → auto login → Tàn sát không chạy lại → "Tiếp tục".
