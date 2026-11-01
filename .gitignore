@@ -12,3 +12,8 @@ src/*/bin/
 # local sources and prompts
 docs/source/
 docs/prompts/
+
+# Eclipse metadata written by the jdtls language server (Gradle import)
+.project
+.classpath
+.settings/

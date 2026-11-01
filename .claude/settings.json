@@ -1,4 +1,12 @@
 {
+  "enabledPlugins": {
+    "static-analysis@trailofbits": true,
+    "insecure-defaults@trailofbits": true,
+    "sharp-edges@trailofbits": true,
+    "yara-authoring@trailofbits": true,
+    "jdtls-lsp@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": true
+  },
   "extraKnownMarketplaces": {
     "trailofbits": {
       "source": {
@@ -6,11 +14,5 @@
         "repo": "trailofbits/skills"
       }
     }
-  },
-  "enabledPlugins": {
-    "static-analysis@trailofbits": true,
-    "insecure-defaults@trailofbits": true,
-    "sharp-edges@trailofbits": true,
-    "yara-authoring@trailofbits": true
   }
 }
