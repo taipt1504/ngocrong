@@ -1267,27 +1267,32 @@ public final class ManagerWindow extends JFrame {
 
     /** Swing thread. */
     public void perfSaveAndApply(Map<String, String> changes) {
+        perfOnly();
         groupsPanel.perfSaveAndApply(changes);
     }
 
     /** Swing thread. */
     public void perfStopAll() {
+        perfOnly();
         slots.stopAll(loginAll.queued());
     }
 
     /** Swing thread: Tiếp tục without the spend question (the bench group has no spending key). */
     public void perfResumeAll() {
+        perfOnly();
         slots.resumeAll();
     }
 
     /** Swing thread. */
     public void perfSearch(String text) {
+        perfOnly();
         tabs.setSelectedIndex(1);
         groupsPanel.perfSearch(text);
     }
 
     /** Swing thread: "Nhập thư mục icon…" of the settings without the file chooser. */
     public void perfImportIcons(java.nio.file.Path from) {
+        perfOnly();
         long t0 = dev.taipt.manager.perf.Perf.start();
         importBusy = true;
         SettingsDialog.importIcons(this, from, n -> importBusy = false);
@@ -1298,5 +1303,10 @@ public final class ManagerWindow extends JFrame {
 
     public boolean perfImportBusy() {
         return importBusy;
+    }
+
+    /** The perf* entry points run the bench only (they skip the spend question): never in a normal run. */
+    private static void perfOnly() {
+        if (!dev.taipt.manager.perf.PerfRun.active()) throw new IllegalStateException("bench only (-Dnro.perf.run)");
     }
 }

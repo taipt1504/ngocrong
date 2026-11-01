@@ -83,7 +83,8 @@ public final class ApplyTracker {
     /** The game acknowledged version ver with ModControl's results ("k=ok;k=need:..."). @return it was this batch's */
     public synchronized boolean acked(String account, long ver, String results) {
         Entry e = entries.get(account);
-        if (e == null || e.ver == 0 || ver < e.ver || e.state == State.STOPPED) return false;
+        // only the first ack of this batch counts: a later stop or relogin write must not rewrite it or its time
+        if (e == null || e.ver == 0 || ver < e.ver || e.state != State.SENDING && e.state != State.WAIT_GAME) return false;
         e.state = results.contains("=err:") ? State.ERROR : results.contains("=need:") ? State.WARN : State.OK;
         e.ackNanos = clock.getAsLong();
         lastAck = Math.max(lastAck, e.ackNanos);

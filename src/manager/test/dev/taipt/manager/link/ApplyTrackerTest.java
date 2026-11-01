@@ -66,4 +66,17 @@ public class ApplyTrackerTest {
         t.broken("b");
         assertEquals("Đã áp 0/1 slot · 1 liên kết hỏng", t.summary());
     }
+
+    @Test
+    public void aLaterStopOrReloginAckDoesNotRewriteTheBatch() {
+        t.begin(now, Collections.singletonList("a"), Collections.<String>emptyList());
+        t.sent("a", 1, true);
+        now += 30_000_000L;
+        assertTrue(t.acked("a", 1, "x=ok"));
+        String done = t.summary();
+        now += 40_000_000_000L;
+        assertFalse(t.acked("a", 7, "x=err:stop")); // the stop's own desired write, acknowledged much later
+        assertEquals(done, t.summary());
+        assertEquals("Đã áp 1/1 slot · 30 ms", done);
+    }
 }
