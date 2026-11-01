@@ -384,6 +384,8 @@ public final class ManagerHook {
          gotoMap = -1;
          Travel.stop();
          TripLock.release("goto");
+         nro.mod.auto.GoBack.savedMapId = -1; // a Go back walking now ends too (FEATURES.md 2.15)
+         nro.mod.auto.GoBack.isGoingBack = false;
       }
 
       stoppedId = stopId;
@@ -406,7 +408,7 @@ public final class ManagerHook {
          slowDirty = false;
          slowBuiltAt = now;
          Hashtable s = buildSlow();
-         if (slowSnapshot == null || !s.equals(slowSnapshot)) {
+         if (slowSnapshot == null || !same(s, slowSnapshot)) {
             slowSnapshot = s;
             slowVer++;
             urgent = true;
@@ -418,7 +420,7 @@ public final class ManagerHook {
          fastSig = sig;
          fastBuiltAt = now;
          Hashtable f = buildFast();
-         if (urgent || snapshot == null || !sameButNanos(f, snapshot)) {
+         if (urgent || snapshot == null || !same(f, snapshot)) {
             snapshot = f;
             changed = true;
          }
@@ -474,7 +476,10 @@ public final class ManagerHook {
       return h;
    }
 
-   private static boolean sameButNanos(Hashtable a, Hashtable b) {
+   /** Keys that move with the clock alone (build time, seconds in game, frame rate, icon counters): no change by themselves. */
+   private static final String[] CLOCK_KEYS = {"nanos", "bench.sec", "bench.fps", "icons"};
+
+   private static boolean same(Hashtable a, Hashtable b) {
       if (a.size() != b.size()) {
          return false;
       }
@@ -482,7 +487,7 @@ public final class ManagerHook {
       java.util.Enumeration e = a.keys();
       while (e.hasMoreElements()) {
          Object k = e.nextElement();
-         if (!"nanos".equals(k) && !a.get(k).equals(b.get(k))) {
+         if (!Values.contains(CLOCK_KEYS, (String)k) && !a.get(k).equals(b.get(k))) {
             return false;
          }
       }

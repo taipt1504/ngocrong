@@ -67,6 +67,7 @@ public final class PerfRun {
             values.put(f.key, f.def);
         }
         values.put("autologin", "0"); // a stub game never drops; keep the retry path out of the numbers
+        values.put("anhat", "1"); // a stop key on: the stop phase checks it stays off across a relogin
         ModProfile group = new ModProfile("perf", "Nhóm đo", values);
         List<Account> accounts = new ArrayList<>();
         for (int i = 1; i <= SLOTS; i++) {
@@ -140,7 +141,7 @@ public final class PerfRun {
             for (int n = 0; n < 50; n++) {
                 Map<String, String> change = new HashMap<>();
                 change.put(FLIP[random.nextInt(FLIP.length)], random.nextBoolean() ? "1" : "0");
-                SwingUtilities.invokeAndWait(() -> window.perfSaveAndApply(change));
+                onEdt(() -> window.perfSaveAndApply(change));
                 waitUntil(() -> Perf.pending("apply:") == 0, 5_000);
                 Thread.sleep(200 + random.nextInt(400));
             }
@@ -151,14 +152,15 @@ public final class PerfRun {
             if (hasStop()) {
                 Perf.reset();
                 for (int n = 0; n < 20; n++) {
-                    SwingUtilities.invokeAndWait(() -> invoke("perfStopAll"));
+                    onEdt(() -> invoke("perfStopAll"));
                     waitUntil(() -> Perf.pending("stop:") == 0, 5_000);
                     Thread.sleep(300);
-                    SwingUtilities.invokeAndWait(() -> invoke("perfResumeAll"));
+                    onEdt(() -> invoke("perfResumeAll"));
                     waitUntil(() -> Perf.pending("apply:") == 0, 5_000);
                     Thread.sleep(300);
                 }
-                section("stop/resume x20", "stop.e2e", "stop.cmd", "apply.e2e", "edt.event", "edt.slow");
+                section("stop/resume x20", "stop.e2e", "stop.cmd", "stop.posted.api1", "apply.e2e", "edt.event", "edt.slow");
+                line("stop_holds_across_relogin " + stopAcrossRelogin());
             } else {
                 line("stop/resume: no stop all in this build");
             }
@@ -168,11 +170,11 @@ public final class PerfRun {
                 String q = "tan sat quai";
                 for (int i = 1; i <= q.length(); i++) {
                     String text = q.substring(0, i);
-                    SwingUtilities.invokeAndWait(() -> window.perfSearch(text));
+                    onEdt(() -> window.perfSearch(text));
                     Thread.sleep(90); // a fast typist
                 }
                 Thread.sleep(400);
-                SwingUtilities.invokeAndWait(() -> window.perfSearch(""));
+                onEdt(() -> window.perfSearch(""));
                 Thread.sleep(400);
             }
             section("search x3", "ui.search", "ui.cards.rebuild", "ui.cards.filter", "edt.event", "edt.slow");
@@ -182,7 +184,7 @@ public final class PerfRun {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
             for (int i = 0; i < 2000; i++) ImageIO.write(img, "png", icons.resolve((900_000 + i) + ".png").toFile());
             long ti = System.nanoTime();
-            SwingUtilities.invokeAndWait(() -> invoke("perfImportIcons", icons));
+            onEdt(() -> invoke("perfImportIcons", icons));
             waitUntil(() -> !Boolean.TRUE.equals(call("perfImportBusy")), 60_000);
             line("icons_import_ms " + (System.nanoTime() - ti) / 1_000_000);
             Thread.sleep(500);
@@ -251,6 +253,36 @@ public final class PerfRun {
             return new Account("perf" + i, "TK " + i, "tkgia" + i, "matkhaugia", SERVER, 0, "", "", "perf");
         }
 
+        /**
+         * docs/design/control-manager.md 2.4 end to end: after "Dừng tất cả" a relogin does not bring the group back
+         * (Tự nhặt, a stop key, stays off), "Lưu và áp dụng" skips the stopped account, "Tiếp tục" turns it on again.
+         */
+        String stopAcrossRelogin() throws Exception {
+            onEdt(() -> invoke("perfStopAll"));
+            waitUntil(() -> Perf.pending("stop:") == 0, 5_000);
+            slots.logout("perf1");
+            waitUntil(() -> slots.session("perf1").state == AccountSession.State.IDLE, 10_000);
+            slots.login(account(1));
+            if (!waitUntil(() -> anhat().equals("0"), 20_000)) return "FAIL: Tự nhặt is \"" + anhat() + "\" after the relogin";
+            Map<String, String> change = new HashMap<>();
+            change.put("anquai", "1");
+            onEdt(() -> window.perfSaveAndApply(change));
+            Thread.sleep(500);
+            if (slots.applyState("perf1") != dev.taipt.manager.link.ApplyTracker.State.STOPPED) {
+                return "FAIL: Lưu và áp dụng gave " + slots.applyState("perf1") + " for a stopped account";
+            }
+            if (!anhat().equals("0")) return "FAIL: Lưu và áp dụng turned Tự nhặt back on";
+            onEdt(() -> invoke("perfResumeAll"));
+            if (!waitUntil(() -> anhat().equals("1"), 10_000)) return "FAIL: Tiếp tục left Tự nhặt at \"" + anhat() + "\"";
+            return "PASS";
+        }
+
+        String anhat() {
+            dev.taipt.manager.slot.SlotInfo i = slots.infoOf("perf1");
+            String v = i != null ? i.mod.get("anhat") : null;
+            return v != null ? v : "";
+        }
+
         boolean hasStop() {
             try {
                 window.getClass().getMethod("perfStopAll");
@@ -290,6 +322,13 @@ public final class PerfRun {
 
         void line(String s) {
             out.append(s).append('\n');
+        }
+
+        /** Runs on the Swing thread and waits for it (the bench thread only; the manager itself never does this). */
+        void onEdt(Runnable r) throws Exception {
+            java.util.concurrent.FutureTask<Void> f = new java.util.concurrent.FutureTask<>(r, null);
+            SwingUtilities.invokeLater(f);
+            f.get();
         }
 
         interface Cond {

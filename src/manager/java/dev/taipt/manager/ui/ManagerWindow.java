@@ -972,7 +972,7 @@ public final class ManagerWindow extends JFrame {
      */
     private void stopOrResume() {
         if (!slots.anyStopped()) {
-            slots.stopAll();
+            slots.stopAll(loginAll.queued());
             refresh();
             return;
         }
@@ -1271,7 +1271,7 @@ public final class ManagerWindow extends JFrame {
 
     /** Swing thread. */
     public void perfStopAll() {
-        slots.stopAll();
+        slots.stopAll(loginAll.queued());
     }
 
     /** Swing thread: Tiếp tục without the spend question (the bench group has no spending key). */

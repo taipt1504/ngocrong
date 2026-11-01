@@ -179,7 +179,7 @@ public final class SlotController implements LoginTarget {
     /** What manager-cmd needs to reach an account's game, rebuilt by core on every publish. */
     private volatile Map<String, Target> targets = Collections.emptyMap();
     /** The desired mod state last written per account (manager-cmd and core write, core reads at the ack). */
-    private final Map<String, Map<String, String>> lastDesired = new ConcurrentHashMap<>();
+    private final Map<String, Object[]> lastDesired = new ConcurrentHashMap<>(); // {Long ver, Map values}
     private final AtomicLong desiredVer = new AtomicLong();
     private final ApplyTracker tracker = new ApplyTracker();
     private final StopState stops = new StopState();
@@ -273,6 +273,8 @@ public final class SlotController implements LoginTarget {
             Perf.mark("apply:" + id, t0); // probe 13: ack on screen
         }
         tracker.begin(t0, ids, stopped);
+        // an idle game publishes nothing: look again when "chưa xác nhận" may be due
+        worker.schedule(() -> pump.urgent(), 3100, TimeUnit.MILLISECONDS);
         cmd.execute(() -> {
             List<String> legacy = new ArrayList<>();
             for (String id : ids) {
@@ -283,7 +285,7 @@ public final class SlotController implements LoginTarget {
                     continue; // not running: the group goes in on its next login
                 }
                 if (t.hook.api >= 2) {
-                    writeDesired(id, t, kv.get(id), t0);
+                    writeDesired(id, t, kv.get(id), t0, true);
                 } else if (!t.hook.ok()) {
                     tracker.broken(id);
                 } else {
@@ -310,13 +312,18 @@ public final class SlotController implements LoginTarget {
         pump.urgent();
     }
 
-    /** manager-cmd (or core at login): one versioned write into the game's register; never queued behind anything. */
-    private void writeDesired(String accountId, Target t, String[] kv, long t0) {
+    /**
+     * manager-cmd (or core at login): one versioned write into the game's register; never queued behind anything.
+     * @param userBatch part of a "Lưu và áp dụng" / "Tiếp tục" batch (ApplyTracker); a login or stop write is not
+     */
+    private void writeDesired(String accountId, Target t, String[] kv, long t0, boolean userBatch) {
         long ver = desiredVer.incrementAndGet();
         Map<String, String> want = new LinkedHashMap<>();
         for (int i = 0; i + 1 < kv.length; i += 2) want.put(kv[i], kv[i + 1]);
-        lastDesired.put(accountId, want);
-        if (t.hook.setDesired(ver, kv, t0)) {
+        lastDesired.put(accountId, new Object[] {ver, want});
+        boolean ok = t.hook.setDesired(ver, kv, t0);
+        if (!userBatch) return;
+        if (ok) {
             tracker.sent(accountId, ver, t.inGame);
         } else {
             tracker.broken(accountId);
@@ -338,31 +345,36 @@ public final class SlotController implements LoginTarget {
      * login included) does not apply the group, Go back, Rà boss and Map đích leave them alone, until resumeAll().
      * Swing thread; returns at once.
      */
-    public void stopAll() {
+    public void stopAll(Collection<String> queued) {
         long t0 = System.nanoTime();
         Map<String, Target> t = targets;
         List<String> running = new ArrayList<>(t.keySet());
-        long id = stops.stop(running, running);
+        // every account with a session (loading, waiting for auto login, in game) and those queued for login
+        Set<String> all = new LinkedHashSet<>(published.keySet());
+        all.addAll(queued);
+        all.addAll(running);
+        long id = stops.stop(all, running);
         for (String a : running) Perf.mark("stop:" + a, t0); // probe 19
         cmd.execute(() -> {
             String[] off = ModCatalog.stoppedArgs();
             for (Map.Entry<String, Target> e : t.entrySet()) {
                 HookAdapter h = e.getValue().hook;
                 if (h.api >= 2) {
-                    writeDesired(e.getKey(), e.getValue(), off, t0); // a relogin in the same game must not turn them on
+                    writeDesired(e.getKey(), e.getValue(), off, t0, false); // a relogin in the same game must not turn them on
                     h.requestStop(id);
                 } else {
                     String[] cmdArgs = new String[off.length + 1];
                     cmdArgs[0] = "mod";
                     System.arraycopy(off, 0, cmdArgs, 1, off.length);
-                    h.post(cmdArgs); // a game before API 2: through its command queue, in game only
+                    h.post(cmdArgs); // a game before API 2: through its command queue, in game only (no ack)
                     stops.acked(e.getKey(), id);
-                    Perf.since("stop:" + e.getKey(), "stop.e2e");
+                    Perf.since("stop:" + e.getKey(), "stop.posted.api1");
                 }
             }
             Perf.record("stop.cmd", (System.nanoTime() - t0) / 1000L);
         });
-        ManagerLog.warn("Dừng tất cả: " + running.size() + " tài khoản đang chạy; mod tắt tới khi bấm Tiếp tục.");
+        ManagerLog.warn("Dừng tất cả: " + running.size() + " tài khoản đang chạy (" + all.size()
+            + " tính cả đang đăng nhập và trong hàng đợi); mod tắt tới khi bấm Tiếp tục.");
         pump.urgent();
     }
 
@@ -535,6 +547,7 @@ public final class SlotController implements LoginTarget {
             return; // auto login kept the game loaded: log in again from its server list
         }
         Session s = new Session(a, attempts.merge(a.id, 1, Integer::sum));
+        s.deadline = System.currentTimeMillis() + LOAD_TIMEOUT_MS; // the slot pick and load chain must end by then
         sessions.put(a.id, s);
         if (old != null && old.slotId > 0) {
             // retry after FAILED/DISCONNECTED: start from a fresh slot, once the old one is closed and saved
@@ -868,20 +881,23 @@ public final class SlotController implements LoginTarget {
         if (ver != 0 && ver != s.ackVer) {
             s.ackVer = ver;
             String ack = String.valueOf(fast.get("modAck"));
-            Map<String, String> want = lastDesired.getOrDefault(s.account.id, Collections.<String, String>emptyMap());
-            s.modDesired = want;
-            s.modMatched.clear();
+            Object[] d = lastDesired.get(s.account.id);
+            @SuppressWarnings("unchecked")
+            Map<String, String> want = d != null && (Long) d[0] == ver ? (Map<String, String>) d[1] : null;
             ModStatus.State was = s.mod.state;
-            s.mod = want.isEmpty() ? ModStatus.NONE : ModStatus.compute(want, info.mod, ack, info.buff, s.modMatched);
+            if (want != null) { // an older version's ack is not compared with newer values
+                s.modDesired = want;
+                s.modMatched.clear();
+                s.mod = want.isEmpty() ? ModStatus.NONE : ModStatus.compute(want, info.mod, ack, info.buff, s.modMatched);
+            }
             s.modSlowVer = num(fast.get("slowVer"));
             if (s.mod.state != was && s.mod.state != ModStatus.State.OK && s.mod.state != ModStatus.State.NONE) {
                 ManagerLog.warn(s.account, "mod " + s.mod.state.label.toLowerCase() + ": " + String.join("; ", s.mod.details));
             }
             if (tracker.acked(s.account.id, ver, ack)) {
-                long sent = lnum(fast.get("modAckNanos"));
-                if (sent != 0L && Perf.ON) {
+                if (Perf.ON) {
                     acked.add(s.account.id); // probe 13: shown on the Swing thread
-                    ackSent.put(s.account.id, sent);
+                    ackSent.put(s.account.id, info.nanos); // when the game built the snapshot carrying the ack
                 }
             }
             urgent = true;
@@ -1111,6 +1127,9 @@ public final class SlotController implements LoginTarget {
             return;
         }
         if (slot == null) {
+            if (s.slotId == 0 && st == AccountSession.State.LOADING && timerTick && now > s.deadline) {
+                fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa nạp được game vào slot.");
+            }
             return;
         }
         switch (st) {
@@ -1261,7 +1280,8 @@ public final class SlotController implements LoginTarget {
         if (h.api >= 2) {
             String[] kv = stops.isStopped(s.account.id) ? ModCatalog.stoppedArgs()
                 : ModCatalog.applyArgs(modValues.apply(s.account.id)).toArray(new String[0]);
-            writeDesired(s.account.id, new Target(s.slotId, h, s.state == AccountSession.State.IN_GAME), kv, System.nanoTime());
+            writeDesired(s.account.id, new Target(s.slotId, h, s.state == AccountSession.State.IN_GAME), kv, System.nanoTime(),
+                false);
             s.mod = ModStatus.NONE;
             ManagerLog.info(s.account, (stops.isStopped(s.account.id) ? "đang dừng: chỉ tắt mod" : "áp nhóm mod (" + kv.length / 2 + " giá trị)") + ".");
             return;
