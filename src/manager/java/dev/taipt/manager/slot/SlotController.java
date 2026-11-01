@@ -1536,7 +1536,7 @@ public final class SlotController implements LoginTarget {
         if (fresh == null) return;
         int[] ids = (int[]) fresh[0];
         byte[][] png = (byte[][]) fresh[1];
-        for (int i = 0; i < ids.length; i++) dev.taipt.manager.store.ItemIcons.put(ids[i], png[i]);
+        for (int i = 0; i < ids.length; i++) dev.taipt.manager.store.ItemIcons.putLater(ids[i], png[i]);
     }
 
     /** Item icons the UI asked for, from the first game in play (a few per poll: each is one RMS read). */
@@ -1548,7 +1548,7 @@ public final class SlotController implements LoginTarget {
                 if (b == null) {
                     dev.taipt.manager.store.ItemIcons.again(id); // queued in the game, read on its thread
                 } else {
-                    dev.taipt.manager.store.ItemIcons.put(id, b.length > 0 ? b : null);
+                    dev.taipt.manager.store.ItemIcons.putLater(id, b.length > 0 ? b : null);
                 }
             }
             return;

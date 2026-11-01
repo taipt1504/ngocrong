@@ -20,8 +20,10 @@ final class JvmGuide {
     /** @param inGame slots with a game loaded right now */
     static void show(Component owner, int inGame, int maxSlots) {
         Runtime rt = Runtime.getRuntime();
-        System.gc(); // the in-use figure below is otherwise mostly garbage
-        long used = (rt.totalMemory() - rt.freeMemory()) / MB;
+        // no System.gc() here: a full GC stops every slot. The heap after the last collection (old generation pools)
+        // is the in-use figure; before any collection, the plain used heap
+        long used = usedAfterGc();
+        if (used < 0) used = (rt.totalMemory() - rt.freeMemory()) / MB;
         long max = rt.maxMemory() / MB;
         String xmx = "";
         for (String a : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
@@ -55,5 +57,19 @@ final class JvmGuide {
         area.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 12));
         area.setMargin(new java.awt.Insets(Theme.S2, Theme.S2, Theme.S2, Theme.S2));
         JOptionPane.showMessageDialog(owner, new JScrollPane(area), "JVM và số slot", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /** MB in use after the last GC (sum of the pools' collection usage), or -1 when no pool reports one yet. */
+    private static long usedAfterGc() {
+        long sum = 0;
+        boolean any = false;
+        for (java.lang.management.MemoryPoolMXBean p : ManagementFactory.getMemoryPoolMXBeans()) {
+            java.lang.management.MemoryUsage u = p.getType() == java.lang.management.MemoryType.HEAP ? p.getCollectionUsage() : null;
+            if (u != null && u.getUsed() > 0) {
+                sum += u.getUsed();
+                any = true;
+            }
+        }
+        return any ? sum / MB : -1;
     }
 }

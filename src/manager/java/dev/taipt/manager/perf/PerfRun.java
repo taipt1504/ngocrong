@@ -147,7 +147,7 @@ public final class PerfRun {
             }
             int unacked = Perf.pending("apply:");
             section("apply x50" + (unacked > 0 ? " (" + unacked + " never acked)" : ""), "apply.e2e", "apply.queue",
-                "apply.cmd", "apply.ack.ui", "ui.groups.save", "ui.groups.dirty", "store.write", "edt.event", "edt.slow");
+                "apply.cmd", "apply.ack.ui", "ui.groups.save", "ui.cards.rebuild", "ui.groups.dirty", "store.write", "edt.event", "edt.slow");
 
             if (hasStop()) {
                 Perf.reset();

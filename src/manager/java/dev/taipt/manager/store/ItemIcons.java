@@ -17,15 +17,24 @@ import javax.imageio.ImageIO;
 
 /**
  * Item icons as the game saved them in RMS after the server sent them, copied once into manager/icons/<iconId>.png.
- * The UI asks with get(); a missing icon is queued and fetched by the poll thread from a game in play (take/put); the
- * listeners then repaint. An icon the game never showed stays missing: nothing is asked of the server for it.
+ * The UI asks with get(), which never touches the disk: an icon not in memory is decoded on "manager-icons" (or, when
+ * no file has it, queued and fetched by the core thread from a game in play, take/putLater); the listeners then
+ * repaint (docs/design/control-manager.md 2.9). An icon the game never showed stays missing: nothing is asked of the
+ * server for it.
  */
 public final class ItemIcons {
     public interface Listener {
         void onIcons();
     }
 
-    private static final Map<Integer, BufferedImage> cache = new HashMap<>();
+    private static final Map<Integer, BufferedImage> cache = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Icons being decoded on manager-icons, so each is read once. */
+    private static final Set<Integer> loading = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.concurrent.ExecutorService ICONS = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "manager-icons");
+        t.setDaemon(true);
+        return t;
+    });
     /** Icons asked for and not found on disk, to fetch from a game; and those no game had. */
     private static final Set<Integer> wanted = new LinkedHashSet<>();
     private static final Set<Integer> absent = new java.util.HashSet<>();
@@ -47,11 +56,33 @@ public final class ItemIcons {
         listeners.remove(l);
     }
 
-    /** @return the icon, or null for now (it is then fetched if a game has it) */
-    public static synchronized BufferedImage get(int iconId) {
+    /**
+     * @return the icon from memory, or null for now: it is then read from the store on manager-icons, or fetched from
+     * a game, and the listeners are told. Any thread; never reads the disk itself.
+     */
+    public static BufferedImage get(int iconId) {
         if (iconId < 0) return null;
         BufferedImage img = cache.get(iconId);
-        if (img != null || absent.contains(iconId)) return img;
+        if (img != null) return img;
+        synchronized (ItemIcons.class) {
+            if (absent.contains(iconId)) return null;
+        }
+        if (loading.add(iconId)) {
+            ICONS.execute(() -> {
+                try {
+                    load(iconId);
+                } finally {
+                    loading.remove(iconId);
+                }
+            });
+        }
+        return null;
+    }
+
+    /** manager-icons: decodes the stored file, or queues the icon for a game. */
+    private static void load(int iconId) {
+        long t0 = dev.taipt.manager.perf.Perf.start();
+        BufferedImage img = null;
         Path d = dir;
         if (d != null) {
             Path f = d.resolve(iconId + ".png");
@@ -61,17 +92,25 @@ public final class ItemIcons {
                 } catch (IOException ignored) {
                     // fetched again below
                 }
-                if (img != null) {
-                    cache.put(iconId, img);
-                    return img;
-                }
             }
         }
-        wanted.add(iconId);
-        return null;
+        if (img == null) {
+            synchronized (ItemIcons.class) {
+                wanted.add(iconId);
+            }
+            return;
+        }
+        cache.put(iconId, img);
+        dev.taipt.manager.perf.Perf.end("icons.decode", t0);
+        for (Listener l : listeners) l.onIcons();
     }
 
-    /** Up to n icons to fetch now (poll thread). */
+    /** The core thread got icon bytes from a game: decoded and stored on manager-icons, never on the caller's thread. */
+    public static void putLater(int iconId, byte[] png) {
+        ICONS.execute(() -> put(iconId, png));
+    }
+
+    /** Up to n icons to fetch now (core thread). */
     public static synchronized List<Integer> take(int n) {
         List<Integer> out = new ArrayList<>();
         for (Integer id : wanted) {
@@ -99,11 +138,27 @@ public final class ItemIcons {
      * machine's store). @return how many were added
      */
     public static int importFolder(Path from) throws IOException {
+        return importFolder(from, null, () -> false);
+    }
+
+    /**
+     * The same, off the Swing thread (SwingWorker on the caller's side): progress gets {files seen, total}, cancelled
+     * stops between two files.
+     */
+    public static int importFolder(Path from, java.util.function.BiConsumer<Integer, Integer> progress,
+                                   java.util.function.BooleanSupplier cancelled) throws IOException {
         Path d = dir();
         if (d == null) return 0;
         int n = 0;
+        List<Path> all = new ArrayList<>();
         try (java.util.stream.Stream<Path> files = Files.list(from)) {
-            for (Path f : (Iterable<Path>) files::iterator) {
+            for (Path f : (Iterable<Path>) files::iterator) all.add(f);
+        }
+        int seen = 0;
+        {
+            for (Path f : all) {
+                if (cancelled.getAsBoolean()) break;
+                if (progress != null && ++seen % 100 == 0) progress.accept(seen, all.size());
                 String name = f.getFileName().toString();
                 if (!name.matches("\\d+\\.png") || Files.size(f) > 1 << 20) continue;
                 Path to = d.resolve(name);
@@ -119,8 +174,8 @@ public final class ItemIcons {
         return n;
     }
 
-    /** Whether the icon is in the cache already (memory or disk). */
-    public static synchronized boolean cached(int iconId) {
+    /** Whether the icon is in the cache already (memory or disk); not on the Swing thread. */
+    public static boolean cached(int iconId) {
         Path d = dir;
         return cache.containsKey(iconId) || d != null && Files.isRegularFile(d.resolve(iconId + ".png"));
     }
@@ -143,8 +198,8 @@ public final class ItemIcons {
                 absent.add(iconId);
                 return false;
             }
-            cache.put(iconId, img);
         }
+        cache.put(iconId, img);
         Path d = dir;
         if (d != null) {
             try {

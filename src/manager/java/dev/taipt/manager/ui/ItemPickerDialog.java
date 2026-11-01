@@ -198,19 +198,9 @@ final class ItemPickerDialog extends JDialog {
         count.setText(chosen.size() + " món đã chọn");
     }
 
-    private static final java.util.Map<Long, ImageIcon> scaled = new java.util.HashMap<>();
-
-    /** An item icon scaled to size (Swing thread), or null while it is not known (the poll fetches it). */
-    static ImageIcon icon(int iconId, int size) {
-        ImageIcon done = scaled.get((long) iconId << 8 | size);
-        if (done != null) return done;
-        BufferedImage img = ItemIcons.get(iconId);
-        if (img == null) return null;
-        double k = Math.min((double) size / img.getWidth(), (double) size / img.getHeight());
-        done = new ImageIcon(img.getScaledInstance(Math.max(1, (int) (img.getWidth() * k)),
-            Math.max(1, (int) (img.getHeight() * k)), Image.SCALE_SMOOTH));
-        scaled.put((long) iconId << 8 | size, done);
-        return done;
+    /** An item icon at size px (Swing thread): blank until decoded off the Swing thread, then drawn (IconCache). */
+    static javax.swing.Icon icon(int iconId, int size) {
+        return IconCache.icon(iconId, size);
     }
 
     private static final class IconRenderer extends DefaultTableCellRenderer {

@@ -63,13 +63,14 @@ final class FeatureCards extends JPanel implements Scrollable {
         this.onChange = onChange;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S2, Theme.S2));
-        // item icons come from a game after the cards asked for them: show them once a batch is in
+        // item icons are decoded off the Swing thread after the cards asked for them: the icons paint themselves from
+        // the cache (IconCache), so a batch only needs a repaint, never a rebuild
         dev.taipt.manager.store.ItemIcons.addListener(() -> {
             if (!iconsPending) {
                 iconsPending = true;
                 javax.swing.SwingUtilities.invokeLater(() -> {
                     iconsPending = false;
-                    rebuild();
+                    repaint();
                 });
             }
         });
@@ -84,34 +85,52 @@ final class FeatureCards extends JPanel implements Scrollable {
         rebuild();
     }
 
+    /** Category, search text, managed only: shows and hides the cards already built (no rebuild). */
     void filter(String cat, String text, boolean managedOnly) {
+        long perfT0 = dev.taipt.manager.perf.Perf.start();
         category = cat;
         query = text.trim().toLowerCase();
         onlyManaged = managedOnly;
-        rebuild();
+        applyVisibility();
+        dev.taipt.manager.perf.Perf.end("ui.cards.filter", perfT0);
     }
+
+    /** Every card, built once per group shown or structural change: {component, card, gap after it}. */
+    private final java.util.List<Object[]> built = new java.util.ArrayList<>();
+    private JLabel none;
 
     private void rebuild() {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
         removeAll();
-        int shown = 0;
+        built.clear();
         for (ModCatalog.Component c : ModCatalog.components()) {
-            if (!category.isEmpty() && !c.category.equals(category)) continue;
-            if (onlyManaged && !managed(c)) continue;
-            if (!query.isEmpty() && !matches(c)) continue;
-            add(card(c));
-            add(Box.createVerticalStrut(Theme.S1 + 2));
-            shown++;
+            java.awt.Component card = card(c);
+            java.awt.Component gap = Box.createVerticalStrut(Theme.S1 + 2);
+            add(card);
+            add(gap);
+            built.add(new Object[] {c, card, gap});
         }
-        if (shown == 0) {
-            JLabel none = new JLabel("Không có tính năng nào khớp bộ lọc.");
-            none.setForeground(Theme.muted());
-            add(none);
-        }
+        none = new JLabel("Không có tính năng nào khớp bộ lọc.");
+        none.setForeground(Theme.muted());
+        add(none);
         add(Box.createVerticalGlue());
+        applyVisibility();
+        dev.taipt.manager.perf.Perf.end("ui.cards.rebuild", perfT0); // probe 8
+    }
+
+    private void applyVisibility() {
+        int shown = 0;
+        for (Object[] b : built) {
+            ModCatalog.Component c = (ModCatalog.Component) b[0];
+            boolean v = (category.isEmpty() || c.category.equals(category)) && (!onlyManaged || managed(c))
+                && (query.isEmpty() || matches(c));
+            ((java.awt.Component) b[1]).setVisible(v);
+            ((java.awt.Component) b[2]).setVisible(v);
+            if (v) shown++;
+        }
+        if (none != null) none.setVisible(shown == 0);
         revalidate();
         repaint();
-        dev.taipt.manager.perf.Perf.end("ui.cards.rebuild", perfT0); // probe 8
     }
 
     private boolean matches(ModCatalog.Component c) {

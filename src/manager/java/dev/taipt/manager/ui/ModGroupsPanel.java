@@ -85,6 +85,8 @@ final class ModGroupsPanel extends JPanel {
     private final JButton saveApply = new JButton();
     private final JLabel dirtyLabel = new JLabel(" ");
     private final JLabel applyLabel = new JLabel(" ");
+    /** Id of the group whose values the cards show (they edit the values map in place). */
+    private String shown;
     /** Working copy of the selected group's values and members. */
     private Map<String, String> values = new LinkedHashMap<>();
     private Set<String> memberIds = new LinkedHashSet<>();
@@ -97,7 +99,7 @@ final class ModGroupsPanel extends JPanel {
 
         groups.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         groups.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && groups.getSelectedValue() != current) {
+            if (!e.getValueIsAdjusting() && !reloading && groups.getSelectedValue() != current) {
                 select(groups.getSelectedValue());
             }
         });
@@ -262,17 +264,24 @@ final class ModGroupsPanel extends JPanel {
             return; // don't lose unsaved edits; the next save reloads
         }
         String keep = selectId != null ? selectId : current != null ? current.id : null;
-        groupModel.clear();
-        ModProfile pick = null;
-        for (ModProfile p : host.profiles()) {
-            groupModel.addElement(p);
-            if (p.id.equals(keep)) pick = p;
+        reloading = true; // clearing the list would select nothing, then the group again: two rebuilds of every card
+        try {
+            groupModel.clear();
+            ModProfile pick = null;
+            for (ModProfile p : host.profiles()) {
+                groupModel.addElement(p);
+                if (p.id.equals(keep)) pick = p;
+            }
+            if (pick == null && !groupModel.isEmpty()) pick = groupModel.get(0);
+            current = null;
+            groups.setSelectedValue(pick, true);
+            select(pick);
+        } finally {
+            reloading = false;
         }
-        if (pick == null && !groupModel.isEmpty()) pick = groupModel.get(0);
-        current = null;
-        groups.setSelectedValue(pick, true);
-        select(pick);
     }
+
+    private boolean reloading;
 
     /** Account states changed: refresh the member list's "trong game" column and the apply button. */
     void refreshMembers() {
@@ -294,8 +303,10 @@ final class ModGroupsPanel extends JPanel {
                 return;
             }
         }
+        // the group just saved, shown again with the same values: keep the cards (rebuilding them all costs 20-60 ms)
+        boolean same = p != null && shown != null && p.id.equals(shown) && p.values.equals(values);
         current = p;
-        values = p != null ? new LinkedHashMap<>(p.values) : new LinkedHashMap<>();
+        if (!same) values = p != null ? new LinkedHashMap<>(p.values) : new LinkedHashMap<>();
         memberIds = new LinkedHashSet<>();
         if (p != null) {
             for (Account a : host.accounts()) {
@@ -303,7 +314,8 @@ final class ModGroupsPanel extends JPanel {
             }
         }
         setDirty(false);
-        cards.show(values, p != null);
+        if (!same) cards.show(values, p != null);
+        shown = p != null ? p.id : null;
         members.fireTableDataChanged();
     }
 
@@ -479,10 +491,14 @@ final class ModGroupsPanel extends JPanel {
     /** When the search field last changed (System.nanoTime), for the M6 probe; 0 when no search is pending. */
     private long typedAt;
 
+    /** Filters 120 ms after the last keystroke (docs/design/control-manager.md M6), not on every character. */
+    private final javax.swing.Timer searchDelay = new javax.swing.Timer(120, e -> applyFilter());
+
     private void typed(String text) {
         typedAt = System.nanoTime();
         query = text;
-        applyFilter();
+        searchDelay.setRepeats(false);
+        searchDelay.restart();
     }
 
     private void applyFilter() {

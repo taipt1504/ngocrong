@@ -107,6 +107,14 @@ public final class ManagerWindow extends JFrame {
         this.loginAll = loginAll;
         setIconImages(org.microemu.app.Main.iconImages());
         setDefaultCloseOperation(HIDE_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                Thread t = new Thread(() -> writer.flush(2000), "manager-io-flush"); // pending writes now, not on the EDT
+                t.setDaemon(true);
+                t.start();
+            }
+        });
 
         try {
             accounts = new ArrayList<>(store.loadAccounts());
@@ -574,6 +582,7 @@ public final class ManagerWindow extends JFrame {
             "Xuất cấu hình", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
+        writer.flush(2000); // the export reads the files: pending saves first
         try {
             String json = Backup.export(store, storeDir, proxies(), withPasswords.isSelected());
             java.nio.file.Files.deleteIfExists(f);
@@ -623,6 +632,7 @@ public final class ManagerWindow extends JFrame {
             JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
             return;
         }
+        writer.flush(2000); // no pending save may land on top of the imported files
         try {
             Path saved = Backup.restore(c, store, storeDir, proxies());
             ProxyManager.getInstance().setProxies(new ArrayList<>(c.proxies));
@@ -815,15 +825,11 @@ public final class ManagerWindow extends JFrame {
         public List<Account> accounts() { return accounts; }
 
         public boolean saveProfiles(List<ModProfile> next) {
-            try {
-                store.saveProfiles(next);
-                profiles = new ArrayList<>(next);
-                model.fireTableDataChanged();
-                return true;
-            } catch (IOException e) {
-                error("Không lưu được nhóm mod: " + e);
-                return false;
-            }
+            List<ModProfile> copy = new ArrayList<>(next);
+            profiles = copy;
+            writer.submit("profiles", 0, () -> store.saveProfiles(copy), e -> saveFailed("nhóm mod", e));
+            model.fireTableDataChanged();
+            return true;
         }
 
         public boolean saveAccounts(List<Account> next) { return ManagerWindow.this.saveAccounts(next); }
@@ -851,46 +857,41 @@ public final class ManagerWindow extends JFrame {
         }
 
         public void saveDraft(ManagerStore.Draft draft) {
-            try {
-                store.saveDraft(draft);
-            } catch (IOException e) {
-                ManagerLog.warn("Không ghi được bản nháp nhóm mod: " + e);
-            }
+            // 500 ms after the last edit, off the Swing thread; same key as clearDraft so a late draft never follows a save
+            writer.submit("draft", 500, () -> store.saveDraft(draft),
+                e -> ManagerLog.warn("Không ghi được bản nháp nhóm mod: " + e));
         }
 
         public void clearDraft() {
-            try {
-                store.clearDraft();
-            } catch (IOException e) {
-                ManagerLog.warn("Không xoá được bản nháp nhóm mod: " + e);
-            }
+            writer.submit("draft", 0, store::clearDraft, e -> ManagerLog.warn("Không xoá được bản nháp nhóm mod: " + e));
         }
     }
 
     // ---- state --------------------------------------------------------------------------------------------------
 
+    /** Every file goes through manager-io (docs/design/control-manager.md 2.8); the window keeps the new state at once. */
+    private final dev.taipt.manager.store.StoreWriter writer = dev.taipt.manager.store.StoreWriter.shared();
+
     private boolean saveAccounts(List<Account> next) {
-        try {
-            store.saveAccounts(next);
-            accounts = next;
-            model.fireTableDataChanged();
-            refresh();
-            return true;
-        } catch (IOException e) {
-            error("Không lưu được tài khoản: " + e);
-            return false;
-        }
+        List<Account> copy = new ArrayList<>(next);
+        accounts = next;
+        writer.submit("accounts", 0, () -> store.saveAccounts(copy), e -> saveFailed("tài khoản", e));
+        model.fireTableDataChanged();
+        refresh();
+        return true;
     }
 
     private boolean saveSettings(Settings next) {
-        try {
-            store.saveSettings(next);
-            settings = next;
-            return true;
-        } catch (IOException e) {
-            error("Không lưu được cài đặt: " + e);
-            return false;
-        }
+        settings = next;
+        writer.submit("settings", 0, () -> store.saveSettings(next), e -> saveFailed("cài đặt", e));
+        return true;
+    }
+
+    /** manager-io: a save failed; the data in memory is still right, the user is told (Thử lại = save again). */
+    private void saveFailed(String what, IOException e) {
+        ManagerLog.error("Không lưu được " + what + ": " + e);
+        SwingUtilities.invokeLater(() -> error("Không lưu được " + what + " vào " + storeDir + ": " + e.getMessage()
+            + "\nDữ liệu trong cửa sổ vẫn đúng; lưu lại để thử lần nữa."));
     }
 
     private void refresh() {
@@ -1288,15 +1289,14 @@ public final class ManagerWindow extends JFrame {
     /** Swing thread: "Nhập thư mục icon…" of the settings without the file chooser. */
     public void perfImportIcons(java.nio.file.Path from) {
         long t0 = dev.taipt.manager.perf.Perf.start();
-        try {
-            dev.taipt.manager.store.ItemIcons.importFolder(from);
-        } catch (IOException e) {
-            ManagerLog.warn("perf: " + e);
-        }
-        dev.taipt.manager.perf.Perf.end("icons.import", t0);
+        importBusy = true;
+        SettingsDialog.importIcons(this, from, n -> importBusy = false);
+        dev.taipt.manager.perf.Perf.end("icons.import", t0); // Swing thread time only: the copy runs on a worker
     }
 
+    private volatile boolean importBusy;
+
     public boolean perfImportBusy() {
-        return false;
+        return importBusy;
     }
 }

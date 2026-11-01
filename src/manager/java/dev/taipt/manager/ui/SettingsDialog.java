@@ -78,13 +78,12 @@ final class SettingsDialog extends JDialog {
             JFileChooser fc = new JFileChooser();
             fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-            try {
-                int n = dev.taipt.manager.store.ItemIcons.importFolder(fc.getSelectedFile().toPath());
+            iconImport.setEnabled(false);
+            importIcons(this, fc.getSelectedFile().toPath(), n -> {
+                iconImport.setEnabled(true);
                 iconCount.setText(iconCount());
-                javax.swing.JOptionPane.showMessageDialog(this, "Thêm " + n + " icon vào kho.");
-            } catch (java.io.IOException ex) {
-                javax.swing.JOptionPane.showMessageDialog(this, "Không đọc được thư mục: " + ex.getMessage());
-            }
+                if (n >= 0) javax.swing.JOptionPane.showMessageDialog(this, "Thêm " + n + " icon vào kho.");
+            });
         });
         JPanel icons = new JPanel(new BorderLayout(6, 0));
         icons.add(iconCount, BorderLayout.CENTER);
@@ -155,5 +154,46 @@ final class SettingsDialog extends JDialog {
         c.insets = new Insets(4, 0, 4, 0);
         form.add(field, c);
         return y + 1;
+    }
+
+    /**
+     * "Nhập thư mục icon…" off the Swing thread (docs/design/control-manager.md 2.9): a SwingWorker copies the files,
+     * a progress window with Huỷ follows it, and done gets the number added (-1 on error, already reported) on the
+     * Swing thread.
+     */
+    static javax.swing.SwingWorker<Integer, int[]> importIcons(java.awt.Component owner, java.nio.file.Path from,
+                                                               java.util.function.IntConsumer done) {
+        javax.swing.ProgressMonitor pm = new javax.swing.ProgressMonitor(owner, "Nhập icon từ " + from.getFileName(), "",
+            0, 100);
+        pm.setMillisToDecideToPopup(300);
+        javax.swing.SwingWorker<Integer, int[]> w = new javax.swing.SwingWorker<Integer, int[]>() {
+            @Override
+            protected Integer doInBackground() throws Exception {
+                return dev.taipt.manager.store.ItemIcons.importFolder(from, (seen, total) -> publish(new int[] {seen, total}),
+                    () -> isCancelled() || pm.isCanceled());
+            }
+
+            @Override
+            protected void process(java.util.List<int[]> chunks) {
+                int[] last = chunks.get(chunks.size() - 1);
+                pm.setMaximum(Math.max(1, last[1]));
+                pm.setProgress(last[0]);
+                pm.setNote(last[0] + "/" + last[1] + " file");
+            }
+
+            @Override
+            protected void done() {
+                pm.close();
+                int n = -1;
+                try {
+                    n = get();
+                } catch (Exception ex) {
+                    javax.swing.JOptionPane.showMessageDialog(owner, "Không đọc được thư mục: " + ex.getMessage());
+                }
+                done.accept(n);
+            }
+        };
+        w.execute();
+        return w;
     }
 }
