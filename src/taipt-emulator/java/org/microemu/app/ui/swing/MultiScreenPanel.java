@@ -49,6 +49,8 @@ import org.microemu.app.ui.Message;
 public class MultiScreenPanel extends JPanel implements KeyListener {
    public static final int TOTAL_SLOTS = 10;
    public final List<EmulatorSlotPanel> slots = new ArrayList<>();
+   /** Control Manager: slot state, visibility and removal (SlotStateListener). */
+   public final List<SlotStateListener> stateListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
    public EmulatorSlotPanel activeSlot = null;
    public MultiScreenPanel.ViewMode currentViewMode = MultiScreenPanel.ViewMode.GRID;
    public boolean isUpdatingTabs = false;
@@ -136,6 +138,36 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
 
       if (this.mainFrame != null) {
          this.mainFrame.syncViewModeMenu(this.currentViewMode == MultiScreenPanel.ViewMode.TABBED);
+      }
+   }
+
+   public void fireState(EmulatorSlotPanel p) {
+      for (SlotStateListener l : this.stateListeners) {
+         try {
+            l.onState(p.getSlotId(), p.getCurrentState(), p.slotClassLoader);
+         } catch (Throwable t) {
+            t.printStackTrace();
+         }
+      }
+   }
+
+   public void fireVisibility(EmulatorSlotPanel p) {
+      for (SlotStateListener l : this.stateListeners) {
+         try {
+            l.onVisibility(p.getSlotId(), p.isShowing());
+         } catch (Throwable t) {
+            t.printStackTrace();
+         }
+      }
+   }
+
+   public void fireRemoved(int slotId) {
+      for (SlotStateListener l : this.stateListeners) {
+         try {
+            l.onRemoved(slotId);
+         } catch (Throwable t) {
+            t.printStackTrace();
+         }
       }
    }
 
@@ -474,6 +506,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
             }
 
             this.slots.add(emulatorslotpanel1);
+            this.fireState(emulatorslotpanel1);
             Collections.sort(this.slots, new Comparator<EmulatorSlotPanel>() {
                public int compare(EmulatorSlotPanel first, EmulatorSlotPanel second) {
                   return first.getSlotId() - second.getSlotId();
@@ -699,6 +732,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
          int k = this.slots.indexOf(emulatorslotpanel);
          emulatorslotpanel.destroyCurrentMidlet();
          this.slots.remove(emulatorslotpanel);
+         this.fireRemoved(emulatorslotpanel.getSlotId());
          if (this.tabbedPane != null) {
             this.tabbedPane.remove(emulatorslotpanel);
          }

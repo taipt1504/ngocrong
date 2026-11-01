@@ -409,6 +409,10 @@ public class EmulatorSlotPanel extends JPanel {
 
    public void setState(EmulatorSlotPanel.State state) {
       this.currentState = state;
+      if (this.multiScreenPanel != null) {
+         this.multiScreenPanel.fireState(this);
+      }
+
       this.cardLayout.show(this.centerContainer, state.name());
       if (state == EmulatorSlotPanel.State.RUNNING) {
          this.btnReload.setVisible(true);
@@ -499,6 +503,15 @@ public class EmulatorSlotPanel extends JPanel {
       this.slotId = id;
       this.multiScreenPanel = parentPanel;
       this.initUI();
+      this.addHierarchyListener(new java.awt.event.HierarchyListener() {
+         @Override
+         public void hierarchyChanged(java.awt.event.HierarchyEvent e) {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0L
+               && EmulatorSlotPanel.this.multiScreenPanel != null) {
+               EmulatorSlotPanel.this.multiScreenPanel.fireVisibility(EmulatorSlotPanel.this);
+            }
+         }
+      });
    }
 
    public void setupDropTarget() {
