@@ -760,6 +760,7 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   cũ nhất và đếm (`dropped`). `apply_hooks.py` chèn 23 lời gọi `post` vào `Controller`/`Controller2`, mỗi lời gọi đặt sau khi
   code gốc đã đọc gói và cập nhật trạng thái của nó, chỉ dùng biến cục bộ có sẵn: `-9`, `-12`, `-13`, `-17`, `-16`, `-42`,
   `46`, `-107`, `BAG`, `-34`, `68`, `-21`, `-19`, `29`, `-3`, `MAP_READY`, `-25`/`94` (`SERVER_TEXT`), `-116`, `-106`, `93`.
+  `MAP_READY` là "bước tải map đã xong", có cả khi tải hỏng (về màn đăng nhập); ZoneCore (P1.5) phải kiểm thêm trước khi dùng.
   `ApplyHooksTest` chạy script hai lần trên bản sao. Chuyển sang bus: câu hỏi của DropQueue (`USE_PROMPT`; quyết ẩn hộp thoại
   vẫn ở luồng mạng, mỗi yêu cầu một lần), lượt nhặt cho Lịch sử nhặt và săn sự kiện (`PICKED`, trước chạy trên luồng mạng),
   bóng chat cho PetKeeper (`CHAT`, cũng trước chạy trên luồng mạng), `act uppoint` đếm `-42` qua `EventBus.count` thay cho

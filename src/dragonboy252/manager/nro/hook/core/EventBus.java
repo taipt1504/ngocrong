@@ -12,7 +12,10 @@ import java.util.Vector;
  * are 1000 and up.
  */
 public final class EventBus {
-   /** The map finished loading (Controller, "Loadmap thanh cong"). */
+   /**
+    * The map load step ended (Controller, "Loadmap thanh cong"): printed after a failed load too (back to the login
+    * screen), so a listener checks the screen and Char.isLoadingMap; not yet "loaded OK" (P1.5).
+    */
    public static final int MAP_READY = 1000;
    /** Our own pick the server confirmed (ManagerHook.onPick): a = template id, b = quantity, obj = Integer map id. */
    public static final int PICKED = 1001;
