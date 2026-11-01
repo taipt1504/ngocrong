@@ -35,6 +35,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.SpinnerNumberModel;
@@ -59,6 +60,8 @@ import dev.taipt.manager.slot.SlotController;
 import dev.taipt.manager.slot.SlotInfo;
 import dev.taipt.manager.store.Backup;
 import dev.taipt.manager.store.ManagerStore;
+import dev.taipt.manager.ui.fleet.FleetPanel;
+import dev.taipt.manager.ui.fleet.FleetRow;
 import dev.taipt.manager.ui.shell.AppShell;
 import dev.taipt.manager.ui.shell.Command;
 import dev.taipt.manager.ui.shell.CommandPalette;
@@ -78,6 +81,10 @@ public final class ManagerWindow extends JFrame {
     private volatile List<Account> accounts = new ArrayList<>();
     private volatile List<ModProfile> profiles = new ArrayList<>();
     private ModGroupsPanel groupsPanel;
+    private FleetPanel fleet;
+    private DetailDrawer drawer;
+    /** Last Tổng quan rows by account id, for the drawer. */
+    private final Map<String, FleetRow> fleetRows = new java.util.HashMap<>();
     private Settings settings = Settings.DEFAULT;
     private final Set<String> checked = new LinkedHashSet<>();
     private Map<String, AccountSession> sessions = Collections.emptyMap();
@@ -157,7 +164,10 @@ public final class ManagerWindow extends JFrame {
         slotTable.setDefaultRenderer(Object.class, new SlotRenderer());
         slotTable.getColumnModel().getColumn(0).setMaxWidth(40);
 
-        shell.addPage(NavState.OVERVIEW, titled("Slot emulator", Icons.SLOT, new JScrollPane(slotTable)));
+        shell.addPage(NavState.OVERVIEW, overviewPage(slotTable));
+        drawer = new DetailDrawer(slots, new DrawerHost());
+        shell.setDrawer(drawer);
+        nav.addListener(this::syncDrawer);
         shell.addPage(NavState.ACCOUNTS, accountsPage);
         shell.addPage(NavState.GROUPS, groupsPanel);
         shell.addPage(NavState.EVENTS, titled("Nhật ký", Icons.LOG, log));
@@ -218,6 +228,8 @@ public final class ManagerWindow extends JFrame {
             keyHelp::display, null));
         commands.add(new Command("stop", "Dừng tất cả / Tiếp tục", cmd, "khẩn cấp dừng mod tiếp tục",
             Shortcuts.menuShift(KeyEvent.VK_PERIOD), this::stopOrResume, null));
+        commands.add(new Command("drawer.close", "Đóng ngăn chi tiết", cmd, "", KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+            nav::closeDrawer, nav::drawerVisible));
         commands.add(new Command("find", "Tìm trong mục đang mở", cmd, "tìm kiếm lọc", Shortcuts.menu(KeyEvent.VK_F),
             this::findInPage, null));
         commands.add(new Command("new", "Thêm tài khoản / thêm nhóm", cmd, "tạo mới", Shortcuts.menu(KeyEvent.VK_N),
@@ -411,7 +423,10 @@ public final class ManagerWindow extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             if (e.getValueIsAdjusting()) return;
             Account a = selectedAccount();
-            if (a != null) log.showAccount(a.id);
+            if (a != null) {
+                log.showAccount(a.id);
+                nav.follow(a.id);
+            }
             bulk.update(chosenAccounts().size());
         });
 
@@ -437,6 +452,139 @@ public final class ManagerWindow extends JFrame {
         page.add(tableScroll, BorderLayout.CENTER);
         page.add(bulk, BorderLayout.SOUTH);
         return page;
+    }
+
+    /** Tổng quan: the fleet, and the emulator's slots (also those not opened by the manager) folded under it. */
+    private JComponent overviewPage(JTable slotTable) {
+        fleet = new FleetPanel(new FleetPanel.Host() {
+            public void open(String id) {
+                nav.openDrawer(id);
+            }
+
+            public JPopupMenu menu(String id) {
+                Account a = account(id);
+                return a != null ? accountMenu(a) : null;
+            }
+
+            public void addAccount() {
+                ManagerWindow.this.addAccount();
+            }
+
+            public void loginAll() {
+                confirmLoginAll();
+            }
+        });
+        JScrollPane slotScroll = new JScrollPane(slotTable);
+        slotScroll.setPreferredSize(new Dimension(400, 150));
+        slotScroll.setBorder(Theme.lines(1, 0, 0, 0));
+        slotScroll.setVisible("1".equals(Theme.recall("overview.slots", "0")));
+        javax.swing.JToggleButton toggle = Theme.tool(new javax.swing.JToggleButton("Slot emulator",
+            Icons.icon(Icons.SLOT, 14), slotScroll.isVisible()));
+        toggle.setToolTipText("Mọi slot của emulator, cả slot không do manager mở, và màn hình đang ở");
+        JPanel slotsSection = new JPanel(new BorderLayout());
+        toggle.addActionListener(e -> {
+            slotScroll.setVisible(toggle.isSelected());
+            Theme.remember("overview.slots", toggle.isSelected() ? "1" : "0");
+            slotsSection.revalidate();
+        });
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S2, 2));
+        bar.setBorder(Theme.lines(1, 0, 0, 0));
+        bar.add(toggle);
+        slotsSection.add(bar, BorderLayout.NORTH);
+        slotsSection.add(slotScroll, BorderLayout.CENTER);
+        JPanel page = new JPanel(new BorderLayout());
+        page.add(fleet, BorderLayout.CENTER);
+        page.add(slotsSection, BorderLayout.SOUTH);
+        return page;
+    }
+
+    private Account account(String id) {
+        for (Account a : accounts) {
+            if (a.id.equals(id)) return a;
+        }
+        return null;
+    }
+
+    /** Right-click menu of one account on Tổng quan. */
+    private JPopupMenu accountMenu(Account a) {
+        JPopupMenu m = new JPopupMenu();
+        add(m, "Đăng nhập", () -> loginOne(a));
+        add(m, "Thoát", () -> logoutOne(a, true));
+        m.addSeparator();
+        add(m, "Chi tiết", () -> nav.openDrawer(a.id));
+        add(m, "Áp mod", () -> applyModsTo(Collections.singletonList(a)));
+        add(m, "Đi tới map…", () -> gotoMapFor(Collections.singletonList(a)));
+        add(m, "Sửa", () -> editAccount(a));
+        return m;
+    }
+
+    private void updateFleet() {
+        if (fleet == null) return;
+        List<String> queued = new ArrayList<>(loginAll.queued());
+        List<FleetRow> rows = new ArrayList<>();
+        List<String> groups = new ArrayList<>();
+        fleetRows.clear();
+        for (Account a : accounts) {
+            AccountSession s = session(a);
+            SlotInfo info = null;
+            if (s.slotId > 0) {
+                for (SlotInfo i : slotInfos) {
+                    if (i.slotId == s.slotId) info = i;
+                }
+            }
+            String g = groupName(a.profileId);
+            if (!g.equals("—") && !groups.contains(g)) groups.add(g);
+            FleetRow r = FleetRow.of(a, s, info, g.equals("—") ? "" : g, queued.indexOf(a.id) + 1, slots.applyState(a.id),
+                slots.stopped(a.id));
+            rows.add(r);
+            fleetRows.put(a.id, r);
+        }
+        fleet.update(rows, groups);
+        if (drawer != null && !drawer.accountId().isEmpty()) drawer.update(fleetRows.get(drawer.accountId()));
+    }
+
+    /** The drawer follows NavState: shown account, the highlighted card and row. */
+    private void syncDrawer() {
+        String id = nav.drawerAccount();
+        Account a = account(id);
+        if (a == null) {
+            if (!id.isEmpty()) nav.closeDrawer();
+            fleet.select("");
+            return;
+        }
+        drawer.show(a, fleetRows.get(id));
+        fleet.select(id);
+    }
+
+    private final class DrawerHost implements DetailDrawer.Host {
+        public void login(String id) {
+            Account a = account(id);
+            if (a != null) loginOne(a);
+        }
+
+        public void logout(String id) {
+            Account a = account(id);
+            if (a != null) logoutOne(a, true);
+        }
+
+        public void apply(String id) {
+            Account a = account(id);
+            if (a != null) applyModsTo(Collections.singletonList(a));
+        }
+
+        public void edit(String id) {
+            Account a = account(id);
+            if (a != null) editAccount(a);
+        }
+
+        public void gotoMap(String id) {
+            Account a = account(id);
+            if (a != null) gotoMapFor(Collections.singletonList(a));
+        }
+
+        public void close() {
+            nav.closeDrawer();
+        }
     }
 
     /** "Tài khoản" (the login name) is hidden unless asked for from the header's menu (3.2). */
@@ -885,8 +1033,12 @@ public final class ManagerWindow extends JFrame {
 
     /** Walk the chosen accounts that are in game to a map (by id, as in the game's map list). */
     private void gotoMapChosen() {
+        gotoMapFor(chosenAccounts());
+    }
+
+    private void gotoMapFor(List<Account> chosen) {
         List<String> ids = new ArrayList<>();
-        for (Account a : chosenAccounts()) {
+        for (Account a : chosen) {
             if (session(a).state == AccountSession.State.IN_GAME) ids.add(a.id);
         }
         if (ids.isEmpty()) {
@@ -959,8 +1111,12 @@ public final class ManagerWindow extends JFrame {
     }
 
     private void applyModsToChosen() {
+        applyModsTo(chosenAccounts());
+    }
+
+    private void applyModsTo(List<Account> chosen) {
         List<String> ids = new ArrayList<>();
-        for (Account a : chosenAccounts()) {
+        for (Account a : chosen) {
             if (!a.profileId.isEmpty() && session(a).state == AccountSession.State.IN_GAME) ids.add(a.id);
         }
         if (ids.isEmpty()) {
@@ -1100,6 +1256,7 @@ public final class ManagerWindow extends JFrame {
             shell.status.queueText.setText("Đăng nhập tất cả: " + loginAll.done() + "/" + loginAll.total() + " xong"
                 + (next.isEmpty() ? "" : " · tiếp theo: " + next + " sau " + settings.loginGapSec + " s"));
         }
+        updateFleet();
         int rows = fireChangedRows(model, accountRows) + fireChangedRows(slotModel, slotRows);
         dev.taipt.manager.perf.Perf.record("ui.pump.rows", rows);
         dev.taipt.manager.perf.Perf.end("ui.refresh", perfT0); // probe 7
@@ -1182,7 +1339,7 @@ public final class ManagerWindow extends JFrame {
     }
 
     private void quickView(Account a) {
-        new QuickViewDialog(this, slots, a).setVisible(true);
+        nav.openDrawer(a.id);
     }
 
     private void withSelected(java.util.function.Consumer<Account> action) {
@@ -1487,6 +1644,7 @@ public final class ManagerWindow extends JFrame {
         palette.dismiss();
         keyHelp.hideHelp();
         checked.clear();
+        if (!scene.equals("drawer")) nav.closeDrawer();
         switch (scene) {
             case "palette":
                 nav.select(NavState.OVERVIEW);
@@ -1495,12 +1653,21 @@ public final class ManagerWindow extends JFrame {
             case "keys":
                 keyHelp.display();
                 break;
+            case "overview-table":
+                nav.select(NavState.OVERVIEW);
+                fleet.showTable(true);
+                break;
+            case "drawer":
+                fleet.showTable(false);
+                if (!accounts.isEmpty()) nav.openDrawer(accounts.get(0).id);
+                break;
             case "accounts-bulk":
                 nav.select(NavState.ACCOUNTS);
                 for (int i = 0; i < Math.min(2, accounts.size()); i++) checked.add(accounts.get(i).id);
                 break;
             default:
-                nav.select(scene.startsWith("overview") || scene.equals("drawer") ? NavState.OVERVIEW : scene);
+                if (scene.equals("overview")) fleet.showTable(false);
+                nav.select(scene.startsWith("overview") ? NavState.OVERVIEW : scene);
         }
         refresh();
     }

@@ -49,6 +49,7 @@ public final class TopBar extends JPanel {
         palette.putClientProperty("FlatLaf.style", "foreground: $Label.disabledForeground; background: $TextField.background;"
             + " borderColor: $Component.borderColor; focusedBorderColor: $Component.focusedBorderColor");
         palette.setPreferredSize(new Dimension(380, 30));
+        palette.setFocusable(false); // ⌘/Ctrl+K from anywhere; the field never sits there looking focused
         palette.setToolTipText("Bảng lệnh: mọi thao tác, tài khoản, tính năng, cài đặt");
         JPanel middle = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         middle.setOpaque(false);

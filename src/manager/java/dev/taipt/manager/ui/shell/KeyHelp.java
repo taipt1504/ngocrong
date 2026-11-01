@@ -29,7 +29,7 @@ public final class KeyHelp extends Overlay {
         card.add(title, BorderLayout.NORTH);
         rows.setOpaque(false);
         scroll = new JScrollPane(rows);
-        scroll.setBorder(null);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         card.add(scroll, BorderLayout.CENTER);

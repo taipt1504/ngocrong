@@ -2,12 +2,10 @@ package dev.taipt.manager.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.Window;
 import java.io.IOException;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -20,7 +18,6 @@ import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -39,16 +36,26 @@ import dev.taipt.manager.store.MapNames;
 import dev.taipt.manager.store.PickHistory;
 
 /**
- * Quick view of one account (tab Tài khoản): master, pet, bag, and the pick history by time and by item. Live figures
- * come from the game's last snapshot (read only, nothing is asked of the server); the pet's are as of the last pet
- * info the game asked for. Swing thread only.
+ * The detail drawer's tabs for one account (docs/design/control-manager.md 3.2, was the "Xem nhanh" dialog): master,
+ * pet, bag, the pick history by time and by item, the event boss hunt. Live figures come from the game's last
+ * snapshot (read only, nothing is asked of the server); the pet's are as of the last pet info the game asked for.
+ * Refreshed each second only while the drawer shows; the pick history file is read off the Swing thread. Swing thread
+ * only.
  */
-final class QuickViewDialog extends JDialog {
+final class QuickView {
+    private static final java.util.concurrent.ExecutorService READER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "manager-picks");
+        t.setDaemon(true);
+        return t;
+    });
     private static final String[][] STATS = {{"power", "Sức mạnh"}, {"hp", "HP"}, {"mp", "KI"}, {"dam", "Sức đánh"},
         {"def", "Giáp"}, {"crit", "Chí mạng"}, {"stamina", "Thể lực"}};
 
     private final SlotController slots;
-    private final Account account;
+    private Account account;
+    private final Timer timer = new Timer(1000, e -> refresh());
+    private final java.util.List<Object[]> tabs = new ArrayList<>(); // {title, icon, component}
+    private boolean reading;
     private final JPanel master = new JPanel(new GridBagLayout());
     private final JPanel pet = new JPanel(new GridBagLayout());
     private final List<Object[]> bagRows = new ArrayList<>();
@@ -129,18 +136,13 @@ final class QuickViewDialog extends JDialog {
         }
     };
 
-    QuickViewDialog(Window owner, SlotController slots, Account account) {
-        super(owner, "Xem nhanh · " + account.label, ModalityType.MODELESS);
+    QuickView(SlotController slots) {
         this.slots = slots;
-        this.account = account;
         master.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S4, Theme.S3, Theme.S4));
         pet.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S4, Theme.S3, Theme.S4));
-
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.putClientProperty("JTabbedPane.tabType", "underlined");
-        tabs.addTab("Sư phụ", Icons.icon(Icons.USER, 14), top(master));
-        tabs.addTab("Đệ tử", Icons.icon(Icons.PET, 14), top(pet));
-        tabs.addTab("Hành trang", Icons.icon(Icons.ITEM, 14), new JScrollPane(table(bagModel, 0)));
+        tabs.add(new Object[] {"Sư phụ", Icons.icon(Icons.USER, 14), top(master)});
+        tabs.add(new Object[] {"Đệ tử", Icons.icon(Icons.PET, 14), top(pet)});
+        tabs.add(new Object[] {"Hành trang", Icons.icon(Icons.ITEM, 14), new JScrollPane(table(bagModel, 0))});
         JTabbedPane history = new JTabbedPane();
         history.addTab("Theo thời gian", new JScrollPane(table(timeModel, 1)));
         history.addTab("Theo item", new JScrollPane(table(itemModel, 0)));
@@ -148,31 +150,50 @@ final class QuickViewDialog extends JDialog {
         h.add(history, BorderLayout.CENTER);
         h.add(historyNote, BorderLayout.SOUTH);
         h.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S1, Theme.S1, Theme.S1));
-        tabs.addTab("Lịch sử nhặt", Icons.icon(Icons.LOG, 14), h);
+        tabs.add(new Object[] {"Lịch sử nhặt", Icons.icon(Icons.LOG, 14), h});
         hunt.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S4, Theme.S2, Theme.S4));
         JPanel hp = new JPanel(new BorderLayout(0, Theme.S1));
         hp.add(hunt, BorderLayout.NORTH);
         hp.add(new JScrollPane(table(lootModel, 0)), BorderLayout.CENTER);
         hp.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S1, Theme.S1, Theme.S1));
-        tabs.addTab("Săn boss", Icons.icon(Icons.CROWN, 14), hp);
-        getContentPane().add(tabs);
-        setPreferredSize(new Dimension(560, 480));
-        pack();
-        setLocationRelativeTo(owner);
+        tabs.add(new Object[] {"Săn boss", Icons.icon(Icons.CROWN, 14), hp});
+        ItemIcons.addListener(() -> javax.swing.SwingUtilities.invokeLater(() -> {
+            for (Object[] t : tabs) ((JComponent) t[2]).repaint();
+        }));
+    }
 
-        ItemIcons.Listener repaint = () -> javax.swing.SwingUtilities.invokeLater(tabs::repaint);
-        ItemIcons.addListener(repaint);
-        Timer t = new Timer(1000, e -> refresh());
-        t.start();
-        addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override
-            public void windowClosed(java.awt.event.WindowEvent e) {
-                t.stop();
-                ItemIcons.removeListener(repaint);
-            }
-        });
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        refresh();
+    /** Adds the tabs (Sư phụ, Đệ tử, Hành trang, Lịch sử nhặt, Săn boss) to the drawer's tab pane. */
+    void addTabsTo(JTabbedPane pane) {
+        for (Object[] t : tabs) pane.addTab((String) t[0], (javax.swing.Icon) t[1], (JComponent) t[2]);
+    }
+
+    /** Shows another account: everything read again at once. */
+    void setAccount(Account a) {
+        if (a == account || a != null && account != null && a.id.equals(account.id)) {
+            account = a;
+            return;
+        }
+        account = a;
+        bagShown = "";
+        historyReadAt = 0;
+        picks.clear();
+        byItem.clear();
+        loot.clear();
+        lootFrom.clear();
+        timeModel.fireTableDataChanged();
+        itemModel.fireTableDataChanged();
+        lootModel.fireTableDataChanged();
+        if (a != null) refresh();
+    }
+
+    /** Refreshes each second while the drawer is in view. */
+    void running(boolean on) {
+        if (on && !timer.isRunning()) {
+            timer.start();
+            if (account != null) refresh();
+        } else if (!on) {
+            timer.stop();
+        }
     }
 
     private static JComponent top(JPanel p) {
@@ -197,7 +218,8 @@ final class QuickViewDialog extends JDialog {
         return t;
     }
 
-    private void refresh() {
+    void refresh() {
+        if (account == null) return;
         SlotInfo i = slots.infoOf(account.id);
         Map<String, String> s = i != null ? i.stats : Collections.<String, String>emptyMap();
         fill(master, s, "me.", i == null ? "Tài khoản không ở trong game." : "",
@@ -224,28 +246,48 @@ final class QuickViewDialog extends JDialog {
         }
         fillHunt(i);
         long now = System.currentTimeMillis();
-        if (now - historyReadAt >= 5000L) {
+        if (now - historyReadAt >= 5000L && !reading) {
             historyReadAt = now;
-            try {
-                List<PickHistory.Pick> all = PickHistory.read(slots.pickFile(account.id));
-                if (all.size() != picks.size()) {
-                    picks.clear();
-                    picks.addAll(all);
-                    byItem.clear();
-                    byItem.addAll(PickHistory.byItem(all).entrySet());
-                    timeModel.fireTableDataChanged();
-                    itemModel.fireTableDataChanged();
-                    lootFrom.clear();
-                    loot.clear();
-                    loot.addAll(PickHistory.eventLoot(all, lootFrom).entrySet());
-                    lootModel.fireTableDataChanged();
+            reading = true;
+            Account forAccount = account;
+            java.nio.file.Path file = slots.pickFile(account.id);
+            READER.execute(() -> {
+                List<PickHistory.Pick> all = null;
+                String err = null;
+                try {
+                    all = PickHistory.read(file);
+                } catch (IOException e) {
+                    err = e.getMessage();
                 }
-                historyNote.setText(all.isEmpty() ? "Chưa có món nào. Lịch sử ghi khi nhóm mod bật \"Ghi lịch sử nhặt\" (mặc định bật)."
-                    : all.size() + " lần nhặt, từ " + new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date(all.get(0).at)));
-            } catch (IOException e) {
-                historyNote.setText("Không đọc được lịch sử nhặt: " + e.getMessage());
-            }
+                List<PickHistory.Pick> read = all;
+                String error = err;
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    reading = false;
+                    if (forAccount == account) history(read, error);
+                });
+            });
         }
+    }
+
+    private void history(List<PickHistory.Pick> all, String error) {
+        if (all == null) {
+            historyNote.setText("Không đọc được lịch sử nhặt: " + error);
+            return;
+        }
+        if (all.size() != picks.size()) {
+            picks.clear();
+            picks.addAll(all);
+            byItem.clear();
+            byItem.addAll(PickHistory.byItem(all).entrySet());
+            timeModel.fireTableDataChanged();
+            itemModel.fireTableDataChanged();
+            lootFrom.clear();
+            loot.clear();
+            loot.addAll(PickHistory.eventLoot(all, lootFrom).entrySet());
+            lootModel.fireTableDataChanged();
+        }
+        historyNote.setText(all.isEmpty() ? "Chưa có món nào. Lịch sử ghi khi nhóm mod bật \"Ghi lịch sử nhặt\" (mặc định bật)."
+            : all.size() + " lần nhặt, từ " + new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date(all.get(0).at)));
     }
 
     /** Săn boss sự kiện: what the hunter does now and what it killed since it was turned on (this game session). */
