@@ -34,7 +34,7 @@ final class ModFlags {
       if (key.equals("view1")) return Values.bool(ModInfoOverlay.showBossNotice);
       if (key.equals("akb")) return Values.bool(AutoAttack.autoAttackBoss);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
-      if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : "1";
+      if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : GoBack.mapOnly ? "3" : "1";
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
@@ -72,9 +72,10 @@ final class ModFlags {
             AutoPick.isPicking = false;
          }
       } else if (key.equals("gb")) {
-         // 0 off, 1 back to the map and zone, 2 also to the same point
+         // 0 off, 1 back to the map and zone, 2 also to the same point, 3 to the map only (the zone hop picks the zone)
          GoBack.isEnabled = !value.trim().equals("0");
          GoBack.exactPosition = value.trim().equals("2");
+         GoBack.mapOnly = value.trim().equals("3");
          if (!GoBack.isEnabled) {
             GoBack.savedMapId = -1;
             GoBack.savedZoneId = -1;

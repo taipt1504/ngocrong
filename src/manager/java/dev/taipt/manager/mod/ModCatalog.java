@@ -203,7 +203,8 @@ public final class ModCatalog {
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật"));
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",
             "Về map và khu cũ khi bị đưa đi (chết, về nhà) và sau khi mất kết nối, đăng nhập lại",
-            "0|Tắt", "1|Trở lại bình thường (map và khu)", "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
+            "0|Tắt", "3|Trở lại map (khu do Tự đổi khu chọn)", "1|Trở lại bình thường (map và khu)",
+            "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
         l.add(bool("evhunt", "Săn boss sự kiện", "Săn boss sự kiện", Tier.SAFE, false,
             "Đi các map có boss đã chọn, dò từng khu (10 s một khu, như người chơi), đánh tới khi boss chết bằng đường đánh"
                 + " của game rồi nhặt đồ rơi của mình. Tắt Tàn sát, Tự đánh và Boss cần auto đánh trong lúc chạy"));
@@ -339,7 +340,8 @@ public final class ModCatalog {
         new Component("farmsuper", "Auto luyện tập", "Đánh siêu quái", "farmsuper", "", "farmsuper"),
         new Component("dbq", "Auto luyện tập", "Đóng băng quái", "dbq", "", "dbq"),
         new Component("goback", "Auto luyện tập", "Go back", null,
-            "Đúng vị trí: chỗ đứng cuối cùng trong map đó, đi bộ theo đường như lệnh \"mv x y\" của mod.", "gb"),
+            "Trở lại map: chỉ về map cũ, không xin lại khu cũ; nên chọn khi treo Tự động đổi khu khi hết quái. Đúng vị trí: "
+                + "chỗ đứng cuối cùng trong map đó, đi bộ theo đường như lệnh \"mv x y\" của mod.", "gb"),
         new Component("farmskill", "Auto luyện tập", "Skill auto luyện tập", null,
             "Skill Tàn sát dùng ở từng hành tinh.", "farmskill0", "farmskill1", "farmskill2"),
         new Component("skilllock", "Auto skill", "Đóng băng skill", null,

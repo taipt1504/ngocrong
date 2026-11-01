@@ -72,7 +72,7 @@ Thẻ nào tiêu vàng, ngọc hoặc item thì manager hỏi lại trước khi
 
 | Nhóm | Làm gì |
 |---|---|
-| Auto luyện tập | Tàn sát: đánh quái liên tục. Có TDLT thì dịch chuyển, không có thì đi bộ như người chơi. Có Go back (về chỗ cũ sau khi chết hoặc rớt mạng), chọn skill, chọn loại quái, đóng băng quái, tự đổi khu khi hết quái |
+| Auto luyện tập | Tàn sát: đánh quái liên tục. Có TDLT thì dịch chuyển, không có thì đi bộ như người chơi. Có Go back (về chỗ cũ sau khi chết hoặc rớt mạng; treo tự đổi khu thì chọn "Trở lại map"), chọn skill, chọn loại quái, đóng băng quái, tự đổi khu khi hết quái |
 | Auto map | Map đích (tự đi tới khi vào game), phương tiện (capsule), tốc chạy. Nút **Đi tới map…** trên tab Tài khoản |
 | Auto boss | Đánh boss theo danh sách tên, rà boss qua nhiều khu bằng nhiều tài khoản cùng nhóm |
 | Auto nhặt | Item cần nhặt, item không nhặt, item tự bỏ |

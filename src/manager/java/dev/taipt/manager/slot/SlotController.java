@@ -812,7 +812,7 @@ public final class SlotController implements LoginTarget {
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
                     if (autoLogin(s.account) && goBack(s.account) && s.mapId >= 0) {
                         returnMap.put(s.account.id, s.mapId);
-                        if (s.zone >= 0) {
+                        if (s.zone >= 0 && !"3".equals(modValues.apply(s.account.id).get("gb"))) { // 3: map only
                             returnZone.put(s.account.id, new int[] {s.mapId, s.zone});
                             if (!s.pos.isEmpty()) returnPos.put(s.account.id, s.pos);
                         }

@@ -21,6 +21,8 @@ public class GoBack {
    public static boolean isEnabled;
    /** "Trở lại đúng vị trí": also walk back to where the character last stood in the saved map (x, y). */
    public static boolean exactPosition;
+   /** "Trở lại map": back to the saved map only; the zone is left to the zone hop (Tự đổi khu khi hết quái). */
+   public static boolean mapOnly;
    public static int savedX = -1;
    public static int savedY = -1;
 
@@ -61,7 +63,7 @@ public class GoBack {
          } else {
             if (TileMap.mapID == savedMapId) {
                if (System.currentTimeMillis() - lastActionTime >= 1000L) {
-                  if (TileMap.zoneID != savedZoneId) {
+                  if (!zoneDone(TileMap.zoneID, savedZoneId, mapOnly)) {
                      Service.gI().requestChangeZone(savedZoneId);
                   } else {
                      isGoingBack = false;
@@ -76,6 +78,11 @@ public class GoBack {
             }
          }
       }
+   }
+
+   /** In the saved map: the walk back ends in the saved zone, or in any zone under "Trở lại map". */
+   static boolean zoneDone(int zone, int savedZone, boolean mapOnly) {
+      return mapOnly || zone == savedZone;
    }
 
    private static void savePosition() {
