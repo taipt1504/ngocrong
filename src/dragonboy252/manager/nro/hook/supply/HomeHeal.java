@@ -32,6 +32,7 @@ public final class HomeHeal {
    private static boolean busy;
    private static long arrivedAt;
    private static int itemId = -1;
+   private static boolean tracking;
    private static long itemSince, pickAt, teleAt;
    private static final Hashtable given = new Hashtable();
 
@@ -62,7 +63,7 @@ public final class HomeHeal {
             .append(Char.isLoadingMap).append(" items=");
          for (int i = 0; i < GameScr.vItemMap.size(); i++) {
             ItemMap m = (ItemMap)GameScr.vItemMap.elementAt(i);
-            if (m != null && m.template != null) b.append(m.template.id).append('@').append(m.x).append(',').append(m.y).append('o').append(m.playerId).append(' ');
+            if (m != null && m.template != null) b.append(m.template.id).append('#').append(m.itemMapID).append('@').append(m.x).append(',').append(m.y).append('o').append(m.playerId).append(' ');
          }
 
          System.out.println(b.append(" chicken=").append(it != null ? it.itemMapID : -1));
@@ -70,6 +71,7 @@ public final class HomeHeal {
 
       if (TaiptMod.isMeDead() || Char.isLoadingMap || !home) {
          arrivedAt = 0L;
+         tracking = false; // hunt run 4: a chicken seen at once as tried for long (a stale or -1 id) was given up
          given.clear();
          return;
       }
@@ -84,7 +86,8 @@ public final class HomeHeal {
          return;
       }
 
-      if (it.itemMapID != itemId) {
+      if (!tracking || it.itemMapID != itemId) {
+         tracking = true;
          itemId = it.itemMapID;
          itemSince = now;
       } else if (now - itemSince > GIVE_UP_MS) {
