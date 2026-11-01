@@ -341,8 +341,8 @@ public final class ModCatalog {
         new Component("farmsuper", "Auto luyện tập", "Đánh siêu quái", "farmsuper", "", "farmsuper"),
         new Component("dbq", "Auto luyện tập", "Đóng băng quái", "dbq", "", "dbq"),
         new Component("goback", "Auto luyện tập", "Go back", null,
-            "Đúng vị trí: chỗ đứng cuối cùng trong map đó, đi bộ như người chơi. Khi Tự động đổi khu, Rà boss hoặc Săn boss "
-                + "sự kiện đang bật, chỉ về map cũ, khu do tính năng đó chọn.", "gb"),
+            "Đúng vị trí: chỗ đứng cuối cùng trong map đó, đi bộ như người chơi. Khi Tự động đổi khu hoặc Săn boss sự kiện "
+                + "đang bật (và Rà boss, sau khi đăng nhập lại), chỉ về map cũ, khu do tính năng đó chọn.", "gb"),
         new Component("farmskill", "Auto luyện tập", "Skill auto luyện tập", null,
             "Skill Tàn sát dùng ở từng hành tinh.", "farmskill0", "farmskill1", "farmskill2"),
         new Component("skilllock", "Auto skill", "Đóng băng skill", null,
