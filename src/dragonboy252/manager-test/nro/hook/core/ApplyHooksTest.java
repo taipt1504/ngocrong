@@ -23,10 +23,23 @@ import org.junit.Test;
  */
 public class ApplyHooksTest {
    private static final String SCRIPT = "../../tools/manager/apply_hooks.py";
-   private static final String[] FILES = {"GameCanvas.java", "model/Char.java", "mod/TaiptMod.java", "net/Controller.java", "net/Controller2.java"};
+   private static final String[] FILES = {"GameCanvas.java", "model/Char.java", "mod/TaiptMod.java", "net/Controller.java", "net/Controller2.java",
+      "ui/Panel.java", "screen/GameScr.java"};
    private static final String NOTE = " // Control Manager: event for the game thread";
    /** inserted lines of the client UI call sites (docs/design/client-ui.md 4.2) */
    private static final String UI_NOTE = " // Control Manager: UI";
+   private static final String UI_CALL = " // Control Manager: UI (client-ui.md)";
+   /** stock code replaced by a call into nro.hook.ui: {the call line without UI_CALL, the stock code} */
+   private static final String[][] UI_CALLS = {
+      {"      nro.hook.ui.Hud.paintDebug(this.g);",
+         "      mFont mfont = mFont.tahoma_7_green;\n      if (fps < 20) {\n         mfont = mFont.tahoma_7_red;\n"
+            + "      } else if (fps < 40) {\n         mfont = mFont.tahoma_7_yellow;\n      }\n\n"
+            + "      mfont.drawString(this.g, String.valueOf(fps), 0, 0, 0, mFont.tahoma_7);\n"},
+      {"      Panel.WIDTH_PANEL = nro.hook.ui.UiLayout.panelWidth(w);",
+         "      Panel.WIDTH_PANEL = 176;\n      if (176 > w) {\n         Panel.WIDTH_PANEL = w;\n      }\n"},
+      {"         this.left.x = nro.hook.ui.UiLayout.closeX(this.position, this.X, this.W);", "         this.left.x = 156;\n"},
+      {"            nro.hook.ui.ModStrip.paint(g);", "            ModInfoOverlay.paintModInfo(g);\n"},
+   };
 
    @Test
    public void putsEveryHookBackOnAPlainTreeAndASecondRunChangesNothing() throws Exception {
@@ -109,6 +122,11 @@ public class ApplyHooksTest {
       }
 
       s = String.join("\n", keep);
+      for (String[] call : UI_CALLS) {
+         s = s.replace(call[0] + UI_CALL + "\n", call[1]);
+      }
+
+      assertFalse(f + ": every UI call has its stock code in UI_CALLS", s.contains(UI_CALL));
       s = s.replace("   public final void update() {\n      ManagerHook.tick();\n", "   public final void update() {\n");
       s = s.replace("   public final void paint(Graphics gx) {\n      if (!ManagerHook.shouldPaint()) {\n         return;\n      }\n\n",
          "   public final void paint(Graphics gx) {\n");

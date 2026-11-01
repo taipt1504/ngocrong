@@ -1128,10 +1128,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
       Res.init();
       SmallImage.loadBigImage();
       PopUp.loadBg();
-      Panel.WIDTH_PANEL = 176;
-      if (176 > w) {
-         Panel.WIDTH_PANEL = w;
-      }
+      Panel.WIDTH_PANEL = nro.hook.ui.UiLayout.panelWidth(w); // Control Manager: UI (client-ui.md)
 
       img18 = mSystem.load("/mainImage/18+.png");
 
@@ -2279,14 +2276,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
       }
 
       resetTrans(this.g);
-      mFont mfont = mFont.tahoma_7_green;
-      if (fps < 20) {
-         mfont = mFont.tahoma_7_red;
-      } else if (fps < 40) {
-         mfont = mFont.tahoma_7_yellow;
-      }
-
-      mfont.drawString(this.g, String.valueOf(fps), 0, 0, 0, mFont.tahoma_7);
+      nro.hook.ui.Hud.paintDebug(this.g); // Control Manager: UI (client-ui.md)
       nro.hook.core.Perf.end("paint", hookPaintT0); // Control Manager: UI
    }
 

@@ -1055,7 +1055,7 @@ public final class GameScr extends mScreen implements IChatable {
 
          if (!isPaintOther && isPaintRada == 1 && !GameCanvas.panel.isShow) {
             this.paintInfoBar(g);
-            ModInfoOverlay.paintModInfo(g);
+            nro.hook.ui.ModStrip.paint(g); // Control Manager: UI (client-ui.md)
          }
 
          resetTranslate(g);

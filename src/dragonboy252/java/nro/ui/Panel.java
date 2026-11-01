@@ -747,7 +747,7 @@ public final class Panel implements IActionListener, IChatable {
 
    public final void show() {
       if (GameCanvas.isTouch) {
-         this.left.x = 156;
+         this.left.x = nro.hook.ui.UiLayout.closeX(this.position, this.X, this.W); // Control Manager: UI (client-ui.md)
          this.left.y = 3;
       } else {
          this.left.x = GameCanvas.w - 19;

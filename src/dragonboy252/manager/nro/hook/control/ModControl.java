@@ -30,7 +30,8 @@ public final class ModControl {
    }
 
    public static boolean known(String key) {
-      return Values.contains(KEYS, base(key)) || key.equals(ModFlags.LEGACY_BOSS_NOTICE);
+      return Values.contains(KEYS, base(key)) || key.equals(ModFlags.LEGACY_BOSS_NOTICE)
+         || nro.hook.ui.UiFlags.owns(key); // uidebug: routed here, the manager's catalog entry is pending
    }
 
    /** Current value as text, the same form set() takes. */
@@ -46,6 +47,7 @@ public final class ModControl {
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.get(key);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.get(key);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.get(key);
+      if (nro.hook.ui.UiFlags.owns(k)) return nro.hook.ui.UiFlags.get(key);
       return ModFlags.get(key);
    }
 
@@ -64,6 +66,7 @@ public final class ModControl {
       if (Values.contains(ModFlags.KEYS, k)) return ModFlags.set(key, value);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.set(key, value);
       if (k.equals(ModFlags.LEGACY_BOSS_NOTICE)) return ModFlags.setLegacyBossNotice(value);
+      if (nro.hook.ui.UiFlags.owns(k)) return nro.hook.ui.UiFlags.set(key, value);
       return "err:unknown key";
    }
 

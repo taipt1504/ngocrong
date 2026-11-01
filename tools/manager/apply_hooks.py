@@ -43,6 +43,14 @@ def ui_line(indent, code):
     return ' ' * indent + code + UI_NOTE + '\n'
 
 
+# A stock line replaced by a call into nro.hook.ui ends with UI_CALL (ApplyHooksTest puts the stock line back).
+UI_CALL = ' // Control Manager: UI (client-ui.md)'
+
+
+def ui_call(indent, code):
+    return ' ' * indent + code + UI_CALL + '\n'
+
+
 PATCHES = [
     # the hook's tick, top of GameCanvas.update
     ('GameCanvas.java',
@@ -139,6 +147,24 @@ PATCHES = [
     ('GameCanvas.java',
      '   }\n\n   public final void sizeChanged(int width, int height) {\n',
      ui_line(6, 'nro.hook.core.Perf.end("paint", hookPaintT0);') + '   }\n\n   public final void sizeChanged(int width, int height) {\n'),
+    # the FPS counter leaves (0, 0) and shows only in the diagnostic mode (uidebug), bottom right (3.2.6)
+    ('GameCanvas.java',
+     '      mFont mfont = mFont.tahoma_7_green;\n      if (fps < 20) {\n         mfont = mFont.tahoma_7_red;\n'
+     '      } else if (fps < 40) {\n         mfont = mFont.tahoma_7_yellow;\n      }\n\n'
+     '      mfont.drawString(this.g, String.valueOf(fps), 0, 0, 0, mFont.tahoma_7);\n',
+     ui_call(6, 'nro.hook.ui.Hud.paintDebug(this.g);')),
+    # panel width by screen width, w / 3 within 176..260 (3.1.4)
+    ('GameCanvas.java',
+     '      Panel.WIDTH_PANEL = 176;\n      if (176 > w) {\n         Panel.WIDTH_PANEL = w;\n      }\n',
+     ui_call(6, 'Panel.WIDTH_PANEL = nro.hook.ui.UiLayout.panelWidth(w);')),
+    # the close button anchored at the panel's right edge, W - 20 (156 in a 176 panel, as stock)
+    ('ui/Panel.java',
+     '         this.left.x = 156;\n',
+     ui_call(9, 'this.left.x = nro.hook.ui.UiLayout.closeX(this.position, this.X, this.W);')),
+    # the mod's status block: read-only, top right in the safe area, text built at most twice a second (3.6)
+    ('screen/GameScr.java',
+     '            ModInfoOverlay.paintModInfo(g);\n',
+     ui_call(12, 'nro.hook.ui.ModStrip.paint(g);')),
 ]
 
 for name, old, new in PATCHES:
