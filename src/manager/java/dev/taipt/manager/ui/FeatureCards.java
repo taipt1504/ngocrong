@@ -92,6 +92,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     }
 
     private void rebuild() {
+        long perfT0 = dev.taipt.manager.perf.Perf.start();
         removeAll();
         int shown = 0;
         for (ModCatalog.Component c : ModCatalog.components()) {
@@ -110,6 +111,7 @@ final class FeatureCards extends JPanel implements Scrollable {
         add(Box.createVerticalGlue());
         revalidate();
         repaint();
+        dev.taipt.manager.perf.Perf.end("ui.cards.rebuild", perfT0); // probe 8
     }
 
     private boolean matches(ModCatalog.Component c) {

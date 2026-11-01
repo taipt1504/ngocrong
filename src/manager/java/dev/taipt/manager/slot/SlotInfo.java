@@ -90,6 +90,8 @@ public final class SlotInfo {
     public final String route;
     public final String capsuleMaps;
     public final String gotoState;
+    /** System.nanoTime() when the game built this snapshot (same JVM), 0 when the game does not say. */
+    public final long nanos;
 
     SlotInfo(int slotId, Emu emu, Map<String, String> snap) {
         this.slotId = slotId;
@@ -157,6 +159,13 @@ public final class SlotInfo {
         this.route = str(s.get("travel.route"));
         this.capsuleMaps = str(s.get("travel.capsule"));
         this.gotoState = str(s.get("goto"));
+        long ns = 0L;
+        try {
+            ns = s.get("nanos") != null ? Long.parseLong(s.get("nanos")) : 0L;
+        } catch (NumberFormatException ignored) {
+            // keep 0
+        }
+        this.nanos = ns;
         this.captcha = "1".equals(s.get("captcha"));
         this.hasPet = "1".equals(s.get("pet.has"));
         this.tdlt = str(s.get("tdlt.on")) + "/" + str(s.get("tdlt.stock"));

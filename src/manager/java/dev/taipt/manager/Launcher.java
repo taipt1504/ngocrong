@@ -31,6 +31,7 @@ public final class Launcher {
     }
 
     public static void main(String[] args) throws Throwable {
+        dev.taipt.manager.perf.Perf.install();
         String gameJar = "";
         List<String> emulatorArgs = new ArrayList<>();
         for (String a : args) {
@@ -71,6 +72,11 @@ public final class Launcher {
             bar.revalidate();
             window.setLocationRelativeTo(main);
             window.setVisible(true);
+            if (dev.taipt.manager.perf.Perf.ON) { // M7: java start to a usable manager window
+                long ms = System.currentTimeMillis() - java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
+                dev.taipt.manager.perf.Perf.record("startup", ms * 1000L);
+                System.out.println("[perf] startup " + ms + " ms");
+            }
             if (slots.effectiveGameJar().isEmpty()) {
                 ManagerLog.warn("Chưa có file game: mở Cài đặt để chọn file .jar.");
             }

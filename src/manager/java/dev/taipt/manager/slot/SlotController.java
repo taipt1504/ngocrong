@@ -35,6 +35,7 @@ import dev.taipt.manager.account.Account;
 import dev.taipt.manager.mod.ModCatalog;
 import dev.taipt.manager.mod.ModStatus;
 import dev.taipt.manager.mod.SkillNames;
+import dev.taipt.manager.perf.Perf;
 import dev.taipt.manager.store.MapNames;
 import dev.taipt.manager.store.ModRms;
 
@@ -139,6 +140,8 @@ public final class SlotController implements LoginTarget {
         /** Auto map: the goto state last logged ("ok:5", "need:..."), the capsule landing list last saved. */
         String gotoLogged = "";
         String capsuleSaved = "";
+        /** Probe 6/13: an apply was sent and its result is not in yet. */
+        boolean perfAwait;
 
         Session(Account account, int attempt) {
             this.account = account;
@@ -203,11 +206,15 @@ public final class SlotController implements LoginTarget {
     /** Sends each account's mod group again, to those of them that are in game. */
     public void applyMods(Collection<String> accountIds) {
         List<String> ids = new ArrayList<>(accountIds);
+        long queued = System.nanoTime();
+        for (String id : ids) Perf.mark("apply:" + id, queued); // probe 6/13: ack seen on the Swing thread
         worker.execute(() -> safely(() -> {
+            Perf.record("apply.queue", (System.nanoTime() - queued) / 1000L); // probe 4
             for (String id : ids) {
                 Session s = sessions.get(id);
                 if (s != null && s.state == AccountSession.State.IN_GAME) {
                     sendMods(s);
+                    s.perfAwait = Perf.ON;
                     sendTravel(s);
                     goToGoal(s, slotInfo(s.slotId));
                 }
@@ -527,18 +534,22 @@ public final class SlotController implements LoginTarget {
     }
 
     private void poll() throws Exception {
+        long perfT0 = Perf.start();
         List<Raw> raws = new ArrayList<>();
+        long perfWait = Perf.start();
         SwingUtilities.invokeAndWait(() -> {
             for (EmulatorSlotPanel p : screens.getAllSlots()) {
                 raws.add(new Raw(p.getSlotId(), SlotInfo.Emu.valueOf(p.getCurrentState().name()), p.slotClassLoader,
                     p.isShowing()));
             }
         });
+        Perf.end("poll.edtwait", perfWait); // probe 3: how long the poll waited for the Swing thread
 
         Map<Integer, SlotInfo> byId = new HashMap<>();
         List<SlotInfo> infos = new ArrayList<>();
         loaders.clear();
         for (Raw r : raws) {
+            long perfSlot = Perf.start();
             Map<String, String> snap = null;
             if (r.emu == SlotInfo.Emu.RUNNING) {
                 snap = link(r.id).snapshot(r.loader);
@@ -553,6 +564,7 @@ public final class SlotController implements LoginTarget {
                 }
             }
             SlotInfo info = new SlotInfo(r.id, r.emu, snap);
+            if (snap != null) Perf.end("poll.slot", perfSlot); // snapshot copy + SlotInfo of one slot
             if (!info.equals(lastLogged.get(r.id))) {
                 System.out.println("[manager] " + info.summary()); // stdout only: too chatty for the window
                 lastLogged.put(r.id, info);
@@ -586,7 +598,10 @@ public final class SlotController implements LoginTarget {
         }
         shareOwners();
         bossScan(now);
+        long perfPub = Perf.start();
         publish();
+        Perf.end("poll.publish", perfPub);
+        Perf.end("poll", perfT0);
     }
 
     /** Rà boss: when each account of a group last asked for a zone (poll thread). */
@@ -899,6 +914,10 @@ public final class SlotController implements LoginTarget {
         }
         ModStatus.State before = s.mod.state;
         s.mod = ModStatus.compute(s.modDesired, slot.mod, slot.modResult, slot.buff, s.modMatched);
+        if (s.perfAwait) {
+            s.perfAwait = false;
+            acked.add(s.account.id);
+        }
         if (s.mod.state != before && s.mod.state != ModStatus.State.OK) {
             ManagerLog.warn(s.account, "mod " + s.mod.state.label.toLowerCase() + ": "
                 + String.join("; ", s.mod.details));
@@ -1233,7 +1252,24 @@ public final class SlotController implements LoginTarget {
         return links.computeIfAbsent(slotId, k -> new GameLink());
     }
 
+    /** Accounts whose apply was acknowledged since the last publish (probe 6/13), poll thread. */
+    private final List<String> acked = new ArrayList<>();
+    /** Snapshot build times already shown, by slot (M2 freshness). */
+    private final Map<Integer, Long> shownNanos = new HashMap<>();
+
     private void publish() {
+        List<String> ackedNow = acked.isEmpty() ? Collections.<String>emptyList() : new ArrayList<>(acked);
+        acked.clear();
+        Map<Integer, Long> fresh = new HashMap<>();
+        if (Perf.ON) {
+            for (SlotInfo i : current) {
+                Long seen = shownNanos.get(i.slotId);
+                if (i.nanos != 0L && (seen == null || seen != i.nanos)) {
+                    fresh.put(i.slotId, i.nanos);
+                    shownNanos.put(i.slotId, i.nanos);
+                }
+            }
+        }
         Map<String, AccountSession> m = new LinkedHashMap<>();
         for (Map.Entry<String, Session> e : sessions.entrySet()) {
             m.put(e.getKey(), e.getValue().view());
@@ -1245,6 +1281,9 @@ public final class SlotController implements LoginTarget {
             for (Listener l : listeners) {
                 l.onUpdate(slots, sess);
             }
+            for (String id : ackedNow) Perf.since("apply:" + id, "apply.e2e");
+            long now = System.nanoTime();
+            for (Long built : fresh.values()) Perf.record("ui.age", (now - built) / 1000L); // M2
         });
     }
 

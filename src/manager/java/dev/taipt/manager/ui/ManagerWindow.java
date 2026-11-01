@@ -872,6 +872,7 @@ public final class ManagerWindow extends JFrame {
     }
 
     private void refresh() {
+        long perfT0 = dev.taipt.manager.perf.Perf.start();
         if (groupsPanel != null) {
             groupsPanel.refreshMembers();
         }
@@ -906,6 +907,7 @@ public final class ManagerWindow extends JFrame {
             model.fireTableRowsUpdated(0, accounts.size() - 1);
         }
         slotModel.fireTableDataChanged();
+        dev.taipt.manager.perf.Perf.end("ui.refresh", perfT0); // probe 7
     }
 
     private void filter() {

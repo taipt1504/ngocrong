@@ -158,9 +158,9 @@ final class ModGroupsPanel extends JPanel {
         javax.swing.JTextField search = new javax.swing.JTextField(18);
         Theme.search(search, "Tìm tính năng…");
         search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { query = search.getText(); applyFilter(); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { typed(search.getText()); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { typed(search.getText()); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { typed(search.getText()); }
         });
         onlyManaged.setFocusable(false);
         onlyManaged.addActionListener(e -> applyFilter());
@@ -341,6 +341,7 @@ final class ModGroupsPanel extends JPanel {
 
     private void save(boolean apply) {
         if (current == null) return;
+        long perfT0 = dev.taipt.manager.perf.Perf.start();
         List<String> outside = new ArrayList<>();
         for (ModCatalog.Feature f : ModCatalog.all()) {
             String v = values.get(f.key);
@@ -391,9 +392,11 @@ final class ModGroupsPanel extends JPanel {
             host.applyMods(live);
         }
         reload(updated.id);
+        dev.taipt.manager.perf.Perf.end("ui.groups.save", perfT0); // probe 9
     }
 
     private void setDirty(boolean d) {
+        long perfT0 = dev.taipt.manager.perf.Perf.start();
         dirty = d;
         if (d && current != null) {
             host.saveDraft(new ManagerStore.Draft(current.id, new LinkedHashMap<>(values), new ArrayList<>(memberIds)));
@@ -403,6 +406,7 @@ final class ModGroupsPanel extends JPanel {
         dirtyLabel.setText(d ? "● Có thay đổi chưa lưu" : " ");
         dirtyLabel.setForeground(Theme.waitColor());
         updateButtons();
+        dev.taipt.manager.perf.Perf.end("ui.groups.dirty", perfT0); // probe 9
     }
 
     private void updateButtons() {
@@ -465,7 +469,20 @@ final class ModGroupsPanel extends JPanel {
         return l;
     }
 
+    /** When the search field last changed (System.nanoTime), for the M6 probe; 0 when no search is pending. */
+    private long typedAt;
+
+    private void typed(String text) {
+        if (typedAt == 0L) typedAt = System.nanoTime();
+        query = text;
+        applyFilter();
+    }
+
     private void applyFilter() {
         cards.filter(category, query, onlyManaged.isSelected());
+        if (typedAt != 0L) {
+            dev.taipt.manager.perf.Perf.record("ui.search", (System.nanoTime() - typedAt) / 1000L); // M6
+            typedAt = 0L;
+        }
     }
 }

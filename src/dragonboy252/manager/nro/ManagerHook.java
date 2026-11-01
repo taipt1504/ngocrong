@@ -167,6 +167,7 @@ public final class ManagerHook {
    }
 
    public static void tick() {
+      long perfT0 = nro.hook.core.Perf.start();
       if (cancelRequested) {
          synchronized (queue) {
             for (int i = 0; i < cancelDrop.size(); i++) {
@@ -286,11 +287,16 @@ public final class ManagerHook {
       if (now - lastSnapshotAt >= SNAPSHOT_MS) {
          lastSnapshotAt = now;
          try {
+            long t0 = nro.hook.core.Perf.start();
             snapshot = buildSnapshot();
+            nro.hook.core.Perf.end("snapshot", t0); // probe 1
          } catch (Throwable t) {
             error = "snapshot: " + t;
          }
       }
+
+      nro.hook.core.Perf.end("tick", perfT0); // probe 2
+      nro.hook.core.Perf.tick(now);
    }
 
    /**
@@ -564,6 +570,7 @@ public final class ManagerHook {
             return false;
          }
 
+         long perfT0 = nro.hook.core.Perf.start();
          StringBuffer sb = new StringBuffer();
          for (int i = 1; i + 1 < cmd.length; i += 2) {
             String r;
@@ -581,6 +588,7 @@ public final class ManagerHook {
          }
 
          modResult = sb.toString();
+         nro.hook.core.Perf.end("mod", perfT0); // probe 5
          return true;
       }
 
