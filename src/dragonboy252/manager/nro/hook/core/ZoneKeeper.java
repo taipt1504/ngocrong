@@ -8,15 +8,15 @@ import nro.screen.GameScr;
 
 /**
  * Zone changes the way a player makes them (docs/control-manager/features/movement.md 0.6): open the zone list,
- * pick, send one request, wait for the map to reload; at least 10 s between requests (servers refuse faster ones),
- * give up after 6 tries or 120 s. A given zone that refused us twice is given up at once and reported
- * (takeFailedZone): Đảo Balê, Vũ trụ 15, zone 0 took 38 requests over 4 minutes without one landing (s105), while the
- * farm stood still waiting for it. The 10 s count from any zone change request (FEATURES.md E14, X11): ours, the
+ * pick, send one request, wait for the map to reload; at least 5 s between requests (servers refuse faster ones; 5 s
+ * confirmed by the user on 2026-11-02), give up after 6 tries or 120 s. A given zone that refused us twice is given
+ * up at once and reported (takeFailedZone): Đảo Balê, Vũ trụ 15, zone 0 took 38 requests over 4 minutes without one landing (s105), while the
+ * farm stood still waiting for it. The 5 s count from any zone change request (FEATURES.md E14, X11): ours, the
  * stock auto-play's -1 when hit, a tap in the zone list; Service.requestChangeZone stamps each one (sent). Game
  * thread only, but for sent.
  */
 public final class ZoneKeeper {
-   private static final long GAP_MS = 10000L;
+   private static final long GAP_MS = 5000L;
    private static final long LIST_WAIT_MS = 3000L;
    private static final long MOVE_WAIT_MS = 8000L;
    private static final long GIVE_UP_MS = 120000L;
@@ -33,7 +33,7 @@ public final class ZoneKeeper {
    private static long startedAt;
    private static long listAskedAt;
    private static int[] listSeen;
-   /** When our own last request left (MOVE_WAIT_MS); the 10 s gap counts from lastZoneChangeAt. */
+   /** When our own last request left (MOVE_WAIT_MS); the 5 s gap counts from lastZoneChangeAt. */
    private static long lastRequestAt = -GAP_MS;
    /** When the last zone change request (cmd 21) of any code left; written from the network thread too. */
    private static volatile long lastZoneChangeAt = -GAP_MS;

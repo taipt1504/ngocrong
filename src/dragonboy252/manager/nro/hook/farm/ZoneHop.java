@@ -22,7 +22,7 @@ import nro.screen.GameScr;
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
  * - Leave at once for a boss, or after 45 s without a live mob.
  * - The zone list is read in the background, silently (no panel), at most every 15 s, from 10 s before a bucket ends.
- *   The move itself goes through ZoneKeeper (one request, ≥ 10 s apart, as a player). Game thread only.
+ *   The move itself goes through ZoneKeeper (one request, ≥ 5 s apart, as a player). Game thread only.
  */
 final class ZoneHop {
    static final long WINDOW_MS = 30000L;

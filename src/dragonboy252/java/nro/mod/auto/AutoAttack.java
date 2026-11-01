@@ -12,7 +12,7 @@ import nro.util.MyVector;
 /**
  * "Boss cần auto đánh" (akb), run from ModControl.tick (docs/control-manager/FEATURES.md X2, P0.3): attacks the
  * nearest listed boss that is alive. Without TDLT the stock sticky fire on charFocus (the double tap) walks into reach
- * and fires at the stock pace. With TDLT, as Tàn sát: one hop towards the boss (one charMove, FarmEngine.teleportToward)
+ * and fires at the stock pace. With TDLT, as Tàn sát: one jump onto the boss (one charMove, FarmEngine.teleportToward)
  * and the stock attack packet with one target, never sooner than Tàn sát's gate (FarmEngine.attackDue, E3). Stands back
  * while Tàn sát or Săn boss sự kiện runs: they pick their own targets.
  */
@@ -99,8 +99,9 @@ public class AutoAttack {
    }
 
    /**
-    * Under TDLT: out of reach, one hop towards the ground under the boss, only in a slot the attack may go out in (so
-    * at most one charMove per attack); in reach, the stock attack packet with the boss as its one target.
+    * Under TDLT: out of reach, one jump onto the ground under the boss, whatever the distance, only in a slot the
+    * attack may go out in (so at most one charMove per attack); then the stock attack packet with the boss as its one
+    * target.
     */
    private static void quickHit(Char me, Char c, long now) {
       Skill s = me.myskill;
@@ -125,8 +126,9 @@ public class AutoAttack {
             return;
          }
 
-         if (!FarmEngine.teleportToward(me, c.cx, gy, now) || !inReach(me, c, s)) {
-            return; // a far boss: the next hop in a later slot
+         FarmEngine.teleportToward(me, c.cx, gy, now);
+         if (!inReach(me, c, s)) {
+            return; // landed off its reach (teleportTo put us on a step top): the next slot
          }
       }
 

@@ -16,7 +16,7 @@ import nro.hook.farm.EventHunter;
 import nro.hook.farm.FarmEngine;
 import org.junit.Test;
 
-/** akb (FEATURES.md X2, P0.3): Tàn sát's gate, stands back, one hop, bosses by id. Gradle runs tests from src/dragonboy252. */
+/** akb (FEATURES.md X2, P0.3): Tàn sát's gate, stands back, one jump, bosses by id. Gradle runs tests from src/dragonboy252. */
 public class AutoAttackTest {
    @Test
    public void noAttackSoonerThanTheFarmGate() {
@@ -72,10 +72,10 @@ public class AutoAttackTest {
       assertFalse("TaiptMod.teleportTo (3 charMove)", Pattern.compile("teleportTo\\s*\\(").matcher(src).find());
       assertFalse("charMove of its own", src.contains("charMove()"));
       assertEquals("one attack packet send", 1, count(src, "sendPlayerAttack("));
-      assertEquals("one hop per slot", 1, count(src, "FarmEngine.teleportToward("));
+      assertEquals("one jump per slot", 1, count(src, "FarmEngine.teleportToward("));
       assertTrue(src.contains("FarmEngine.attackDue("));
       assertEquals("v.addElement(c): one char", 1, count(src, "addElement("));
-      // the hop: one charMove
+      // the jump: one charMove
       String farm = read("manager/nro/hook/farm/FarmEngine.java");
       int from = farm.indexOf("static void teleportTo(Char me");
       String body = farm.substring(from, farm.indexOf("\n   }\n", from));

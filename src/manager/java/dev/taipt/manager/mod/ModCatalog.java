@@ -206,7 +206,7 @@ public final class ModCatalog {
             "0|Tắt", "3|Trở lại map (khu do Tự đổi khu chọn)", "1|Trở lại bình thường (map và khu)",
             "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
         l.add(bool("evhunt", "Săn boss sự kiện", "Săn boss sự kiện", Tier.SAFE, false,
-            "Đi các map có boss đã chọn, dò từng khu (10 s một khu, như người chơi), đánh tới khi boss chết bằng đường đánh"
+            "Đi các map có boss đã chọn, dò từng khu (5 s một khu, như người chơi), đánh tới khi boss chết bằng đường đánh"
                 + " của game rồi nhặt đồ rơi của mình. Tắt Tàn sát, Tự đánh và Boss cần auto đánh trong lúc chạy"));
         l.add(on(bool("evzombie", "Săn boss sự kiện", "Zombie (nên săn: rơi cải trang, pet vĩnh viễn)", Tier.SAFE, false,
             "Khu 2 trở lên ở Nam Kamê, Thung lũng đen, Vách núi Aru; 10 triệu HP, mỗi đòn trừ một lượng cố định")));

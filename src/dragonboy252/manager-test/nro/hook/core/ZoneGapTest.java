@@ -12,26 +12,27 @@ import java.util.regex.Pattern;
 
 import org.junit.Test;
 
-/** Zone changes ≥ 10 s apart, escape included (FEATURES.md E14, X11, P0.5). Gradle runs tests from src/dragonboy252. */
+/** Zone changes ≥ 5 s apart (user confirmed 2026-11-02), escape included (FEATURES.md E14, X11, P0.5). Gradle runs tests from src/dragonboy252. */
 public class ZoneGapTest {
    @Test
-   public void anyTwoZoneChangesAreTenSecondsApart() {
+   public void anyTwoZoneChangesAreFiveSecondsApart() {
       long t = 5000000L;
       ZoneKeeper.sent(t); // any sender: a tap in the zone list, the stock -1, ours
-      assertEquals(10000L, ZoneKeeper.gapLeft(t));
-      assertEquals(1L, ZoneKeeper.gapLeft(t + 9999L));
+      assertEquals(5000L, ZoneKeeper.gapLeft(t));
+      assertEquals(1L, ZoneKeeper.gapLeft(t + 4999L));
+      assertEquals(0L, ZoneKeeper.gapLeft(t + 5000L));
       assertEquals(0L, ZoneKeeper.gapLeft(t + 10000L));
-      ZoneKeeper.sent(t + 12000L);
-      assertTrue(ZoneKeeper.gapLeft(t + 13000L) > 0L);
+      ZoneKeeper.sent(t + 6000L);
+      assertTrue(ZoneKeeper.gapLeft(t + 7000L) > 0L);
    }
 
    @Test
-   public void anEscapeBeforeTenSecondsWalksThenSendsOnce() {
+   public void anEscapeBeforeFiveSecondsWalksThenSendsOnce() {
       long t = 7000000L;
       ZoneKeeper.sent(t);
       assertEquals(ZoneKeeper.ESC_WALK, ZoneKeeper.escapeAction(false, false, false, ZoneKeeper.gapLeft(t + 3000L)));
-      assertEquals(ZoneKeeper.ESC_WALK, ZoneKeeper.escapeAction(false, false, false, ZoneKeeper.gapLeft(t + 9999L)));
-      assertEquals(ZoneKeeper.ESC_SEND, ZoneKeeper.escapeAction(false, false, false, ZoneKeeper.gapLeft(t + 10000L)));
+      assertEquals(ZoneKeeper.ESC_WALK, ZoneKeeper.escapeAction(false, false, false, ZoneKeeper.gapLeft(t + 4999L)));
+      assertEquals(ZoneKeeper.ESC_SEND, ZoneKeeper.escapeAction(false, false, false, ZoneKeeper.gapLeft(t + 5000L)));
       // sent: then the reply is waited for, not a second request
       assertEquals(ZoneKeeper.ESC_REPLY, ZoneKeeper.escapeAction(false, true, false, 0L));
       assertEquals(ZoneKeeper.ESC_DONE, ZoneKeeper.escapeAction(true, false, false, 9000L));

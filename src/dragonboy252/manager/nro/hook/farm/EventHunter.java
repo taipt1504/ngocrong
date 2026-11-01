@@ -20,10 +20,10 @@ import nro.screen.GameScr;
  *   disguise are never targets (positive id).
  * - Every hit takes a fixed amount of HP whatever the damage, so the skill is the fastest attack skill we can afford.
  * - Without TDLT: the stock sticky fire on charFocus (the double tap) and the stock walk, as a player, with Tàn sát's
- *   climb over a wall the walk stops at. With TDLT, as Tàn sát: always teleport onto it (in hops when far) and send
+ *   climb over a wall the walk stops at. With TDLT, as Tàn sát: always teleport onto it (one jump, any distance) and send
  *   the stock attack packet as soon as the skill is cooled down (no animation).
  * - A Zombie blows itself up when it dies: the zone is left at once (the stock "any zone" request).
- * - Zone changes through ZoneKeeper (one request, 10 s apart, as a player); trips through Travel under TripLock.
+ * - Zone changes through ZoneKeeper (one request, 5 s apart, as a player); trips through Travel under TripLock.
  * While on, the farm engine, auto attack and the stock TDLT loop stand back. Game thread only.
  */
 public final class EventHunter {
@@ -323,8 +323,8 @@ public final class EventHunter {
    }
 
    /**
-    * Under TDLT, as Tàn sát: always teleports, never walks. A far boss is reached in hops (the server resets a longer
-    * jump); a near one is landed on in the tick the attack can go out, with the stock attack packet: on the next tick
+    * Under TDLT, as Tàn sát: always teleports, never walks. The boss, near or far, is landed on in one jump in the
+    * tick the attack can go out, with the stock attack packet: on the next tick
     * a drifting boss is out of reach again (a teleport each tick while the skill cooled down was e7's storm, 70 in
     * 30 s). A boss off the map (it flies, y < 0) is waited for.
     */
@@ -364,13 +364,6 @@ public final class EventHunter {
          }
 
          if (now - FarmEngine.lastTeleport < FarmEngine.TELE_GAP_MS || now - resetAt < RESET_BACKOFF_MS) return;
-         if (Math.abs(c.cx - me.cx) > FarmEngine.HOP_PX || Math.abs(gy - me.cy) > FarmEngine.HOP_PX) {
-            if (TRACE) trace("HOP " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy + " st=" + me.statusMe);
-            FarmEngine.teleportToward(me, c.cx, gy, now);
-            state = "tele:" + c.cName;
-            return;
-         }
-
          if (!ready) return;
          if (TRACE) trace("TELE " + c.cName + " at=" + c.cx + "," + c.cy + " me=" + me.cx + "," + me.cy + " st=" + me.statusMe);
          FarmEngine.teleportTo(me, c.cx, gy, now);
@@ -389,7 +382,7 @@ public final class EventHunter {
    }
 
    /**
-    * Leaves the zone of a boss that blows itself up as it dies (at x): the stock "any zone" request as soon as 10 s
+    * Leaves the zone of a boss that blows itself up as it dies (at x): the stock "any zone" request as soon as 5 s
     * have passed since the last zone change, walking away from it until then. Its zone goes out of the hot list (no
     * boss there now).
     */

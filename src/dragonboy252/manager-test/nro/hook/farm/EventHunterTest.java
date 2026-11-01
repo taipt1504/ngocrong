@@ -1,7 +1,13 @@
 package nro.hook.farm;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -61,11 +67,49 @@ public class EventHunterTest {
       return b.toString();
    }
 
+   /** TileMap and Char do not load headless (J2ME classes): the jump is checked in the source. */
    @Test
-   public void aFarTeleportGoesInHopsTheServerKeeps() {
-      assertEquals(1098, FarmEngine.hop(1248, 50)); // 1 200 px away: one hop of 150
-      assertEquals(150, FarmEngine.hop(100, 150)); // close: straight onto it
-      assertEquals(360, FarmEngine.hop(360, 360));
-      assertEquals(-20 + 150, FarmEngine.hop(-20, 900));
+   public void underTdltAFarTeleportIsOneJumpOntoThePoint() throws IOException {
+      String farm = read("manager/nro/hook/farm/FarmEngine.java");
+      int from = farm.indexOf("public static void teleportToward(Char me, int x, int y, long now)");
+      assertTrue(from >= 0);
+      String body = farm.substring(farm.indexOf("{", from) + 1, farm.indexOf("\n   }\n", from)).trim();
+      assertEquals("straight onto the point, whatever the distance", "teleportTo(me, x, y, now);", body);
+      String hunter = read("manager/nro/hook/farm/EventHunter.java");
+      assertEquals("one teleport onto the boss, no hop branch", 1, count(hunter, "FarmEngine.teleportTo("));
+      assertEquals(0, count(hunter, "teleportToward("));
+      assertEquals(400L, FarmEngine.TELE_GAP_MS); // the gap between teleports stays
+      assertFalse(FarmEngine.teleportDue(FarmEngine.lastTeleport + 399L));
+      assertTrue(FarmEngine.teleportDue(FarmEngine.lastTeleport + 400L));
+   }
+
+   @Test
+   public void noHopChainLeftAndThePullBackStillBacksOff() throws IOException {
+      String farm = read("manager/nro/hook/farm/FarmEngine.java");
+      assertFalse(farm.contains("HOP_PX"));
+      assertFalse(farm.contains("static int hop("));
+      String hunter = read("manager/nro/hook/farm/EventHunter.java");
+      int from = hunter.indexOf("private static void quickHit(");
+      String body = hunter.substring(from, hunter.indexOf("\n   }\n", from));
+      int reset = body.indexOf("me.statusMe == FarmEngine.ST_RESET");
+      assertTrue("the pull-back is checked before any teleport", reset >= 0 && reset < body.indexOf("teleportTo("));
+      assertTrue(body.contains("now - resetAt < RESET_BACKOFF_MS"));
+      assertTrue(body.contains("resets >= RESET_GIVE_UP"));
+      String akb = read("java/nro/mod/auto/AutoAttack.java");
+      from = akb.indexOf("private static void quickHit(");
+      body = akb.substring(from, akb.indexOf("\n   }\n", from));
+      reset = body.indexOf("me.statusMe == FarmEngine.ST_RESET");
+      assertTrue(reset >= 0 && reset < body.indexOf("teleportToward("));
+      assertTrue(body.contains("now - resetAt < RESET_BACKOFF_MS"));
+   }
+
+   private static int count(String s, String what) {
+      int n = 0;
+      for (int i = s.indexOf(what); i >= 0; i = s.indexOf(what, i + 1)) n++;
+      return n;
+   }
+
+   private static String read(String path) throws IOException {
+      return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
    }
 }

@@ -40,8 +40,6 @@ public final class FarmEngine {
     * 400 ms paid as well as 200 ms (farm-strategy.md 14.11).
     */
    static final long TELE_GAP_MS = 400L;
-   /** The longest teleport the server keeps (teleportToward). */
-   static final int HOP_PX = 150;
    /** Char.statusMe while the client flies back to where the server reset us (Char.setResetPoint). */
    public static final int ST_RESET = 16;
    private static final int PICK_REACH_PX = 120;
@@ -1140,16 +1138,13 @@ public final class FarmEngine {
    }
 
    /**
-    * One teleport towards a point, at most HOP_PX on each axis: the server resets a longer jump (setResetPoint, the
-    * character flies back with statusMe 16). Vũ trụ 15, Zombie hunt: none of 44 teleports of 300 px or more landed,
-    * those under 200 px did. True when this one lands on the point itself.
+    * One teleport straight onto a point (the caller passes the ground under its target), whatever the distance: with
+    * TDLT the stock client jumps to its mob in one move, and the server keeps it (user confirmed 2026-11-02). The old
+    * 150 px hops came from Vũ trụ 15, Zombie hunt, where none of 44 teleports of 300 px or more landed; those were most
+    * likely spots nobody can stand on (unverified), so the pull-back (ST_RESET) back-off of the callers stays.
     */
-   public static boolean teleportToward(Char me, int x, int y, long now) {
-      int hx = hop(me.cx, x);
-      int hy = hop(me.cy, y);
-      int g = ground(hx, hy, HOP_PX); // a hop lands on the ground under its line, not inside a hill or in the sky
-      teleportTo(me, hx, g >= 0 ? g : hy, now);
-      return me.cx == x && me.cy == y;
+   public static void teleportToward(Char me, int x, int y, long now) {
+      teleportTo(me, x, y, now);
    }
 
    /**
@@ -1180,11 +1175,6 @@ public final class FarmEngine {
    /** TELE_GAP_MS has passed since the last teleport of any feature (lastTeleport). */
    public static boolean teleportDue(long now) {
       return now - lastTeleport >= TELE_GAP_MS;
-   }
-
-   /** The coordinate one hop from from towards to. */
-   static int hop(int from, int to) {
-      return from + Math.max(-HOP_PX, Math.min(HOP_PX, to - from));
    }
 
    static void teleportTo(Char me, int x, int y, long now) {
