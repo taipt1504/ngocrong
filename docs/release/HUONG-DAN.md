@@ -12,14 +12,15 @@ Mọi tính năng mod chỉ chỉnh trong Control Manager. Trong game không có
 ## 1. Yêu cầu
 
 - Windows 10/11, macOS 12 trở lên hoặc Linux có giao diện.
-- **Java 17 trở lên.** Bản này đã chạy thử trên Java 21. Nếu máy chưa có Java, tải bản "JDK 21 LTS" tại
+- **Java 21 trở lên** (bản này đã chạy thử trên Java 21). Nếu máy chưa có Java, tải bản "JDK 21 LTS" tại
   <https://adoptium.net> rồi cài như phần mềm bình thường.
 - RAM: mức `-Xmx2g` mặc định dùng được cho vài slot. Nhiều slot hơn xem mục 7.
 
 ## 2. Cài
 
 1. Giải nén file `nro-mod-1.0.0-beta.1.zip` vào một thư mục, ví dụ `Documents/nro-mod`.
-2. Giữ năm file trong cùng một thư mục: `manager.jar`, `emulator.jar`, `game.jar`, các file `start.*`.
+2. Giữ nguyên các file trong thư mục giải nén (`manager.jar`, `emulator.jar`, `game.jar`, các file `start.*`), không
+   tách riêng file nào.
 3. Chạy:
    - **Windows:** nhấp đúp `start.bat`;
    - **macOS:** nhấp đúp `start.command`. Lần đầu macOS có thể chặn file tải từ mạng: nhấp chuột phải vào file →
@@ -42,8 +43,9 @@ Tab **Tài khoản** → **Thêm**, rồi nhập:
 - slot ưu tiên, nếu muốn;
 - proxy, nếu có. Proxy khai trong menu `HERO → Proxy` của emulator.
 
-Nhấp đúp một dòng để sửa. Tích ô **Tự đăng nhập lại** nếu muốn manager tự vào lại game sau khi rớt mạng, server quá
-tải hoặc bảo trì. Sai mật khẩu hoặc tài khoản bị khoá thì manager dừng, không thử lại.
+Nhấp đúp một dòng để sửa. Ô **Tự đăng nhập lại** bật sẵn cho mọi tài khoản: manager tự vào lại game sau khi rớt
+mạng, server quá tải hoặc bảo trì. Bỏ tích nếu không muốn. Sai mật khẩu hoặc tài khoản bị khoá thì manager dừng,
+không thử lại.
 
 ### Đăng nhập
 
@@ -92,8 +94,8 @@ KI rồi mới đi tiếp.
 
 Sự kiện kéo dài tới 23:59 ngày 17/11/2026.
 
-1. Tạo một nhóm, bật thẻ **Săn boss sự kiện**. Chọn loại cần săn: **Zombie** được bật sẵn, vì nó rơi cải trang và
-   pet.
+1. Tạo một nhóm. Trong nhóm tính năng **Săn boss sự kiện**, bật thẻ **Săn boss Halloween**, rồi chọn loại cần săn
+   ở thẻ **Boss cần săn**. **Zombie** được bật sẵn, vì nó rơi cải trang và pet.
 2. Ma trơi và Dơi nhí chỉ rơi Ngọc Bí khi trong hành trang có **Túi Đựng Ngọc**. Không có túi thì mod bỏ qua hai loại
    này và báo trong log.
 3. Gán nhóm cho tài khoản rồi đăng nhập. Mod tự đi các map của loại đã chọn, đổi khu tìm boss, đánh, rồi nhặt đồ.
@@ -104,7 +106,7 @@ Cách mod săn:
   đáp xuống mặt đất dưới boss. Boss bay trên biển hoặc ở chỗ không đứng được thì mod chờ, không nhảy qua lại.
 - **Không TDLT:** đánh như client gốc, đi bộ; gặp tường hoặc bậc thì leo qua.
 - **Zombie tự nổ khi chết:** mod đổi khu ngay khi Zombie chết.
-- Khi bật Săn boss sự kiện, Tàn sát và Auto boss tạm đứng ngoài.
+- Khi bật Săn boss Halloween, Tàn sát và Auto boss tạm đứng ngoài.
 
 Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi, CT Lý Tiểu Nương Bikini, Rồng nhí 2 sao và vàng.
 
@@ -130,7 +132,8 @@ Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Nhấp đúp `start.*` không thấy gì, hoặc báo không tìm thấy Java | Cài Java 17 trở lên (mục 1), rồi chạy lại |
+| Nhấp đúp `start.*` không thấy gì, hoặc báo không tìm thấy Java | Cài Java 21 trở lên (mục 1), rồi chạy lại |
+| Cửa sổ Terminal hiện `error Cannot set SafeSecurityManager … UnsupportedOperationException` | Vô hại: Java mới không cho cài Security Manager. Control Manager vẫn mở bình thường |
 | macOS báo "cannot be opened" | Nhấp chuột phải → Open (mục 2) |
 | Log báo "Chưa có file game" | Đặt `game.jar` cùng thư mục với `start.*`, hoặc chọn file trong **Cài đặt** |
 | "Hệ thống đang quá tải" khi đăng nhập | Server đông. Bật **Tự đăng nhập lại** để manager tự thử lại |

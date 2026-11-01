@@ -1,8 +1,8 @@
 #!/bin/sh
 # Control Manager (macOS): nhấp đúp để chạy. Heap: sửa -Xmx nếu chạy nhiều slot (Cài đặt → Heap và JVM…).
 cd "$(dirname "$0")" || exit 1
-if ! /usr/libexec/java_home >/dev/null 2>&1; then # /usr/bin/java is a stub even without a JDK
-  echo "Không tìm thấy Java. Cài Java 17 trở lên (ví dụ Temurin: https://adoptium.net) rồi chạy lại."
+if ! java -version >/dev/null 2>&1; then # /usr/bin/java is a stub that fails without a JDK; java_home misses SDKMAN/Homebrew ones
+  echo "Không tìm thấy Java. Cài Java 21 trở lên (ví dụ Temurin: https://adoptium.net) rồi chạy lại."
   read -r _
   exit 1
 fi

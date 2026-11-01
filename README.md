@@ -22,6 +22,9 @@ Gradle projects: `:emulator` = `src/taipt-emulator`, `:game` = `src/dragonboy252
 
 ## Build, run, debug
 
+Release for players: `./gradlew releaseZip` -> `build/release/nro-mod-<version>.zip` (jars, launchers and the
+Vietnamese install and user guide `docs/release/HUONG-DAN.md`).
+
 Needs JDK 17+ (sources compile with `--release 8`, full debug info).
 
 ```bash
