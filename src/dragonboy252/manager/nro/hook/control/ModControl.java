@@ -61,14 +61,20 @@ public final class ModControl {
       return "err:unknown key";
    }
 
+   /** Set once neutral() has run: nothing in game turns those features back on (no menu, no chat command). */
+   private static boolean neutralDone;
+
    /** Per-frame work of the mod settings (game thread, in game). */
    public static void tick() {
-      neutral();
+      if (!neutralDone) {
+         neutral();
+         neutralDone = true;
+      }
    }
 
    /**
-    * Keeps the mod features the manager no longer offers (removed in docs/control-manager/enhance-plan.md) in their
-    * neutral state, whatever the mod read from RMS or a chat command set: tàn sát radius, avoid boss, one-account boss
+    * Puts the mod features the manager no longer offers (removed in docs/control-manager/enhance-plan.md) in their
+    * neutral state once, over whatever the mod read from RMS at start: tàn sát radius, avoid boss, one-account boss
     * zone scan, follow a char, pet call attack and position lock, anti-PK flag, the mod's own TTNL and Namek heal. Strategy that is now the mod's own:
     * Kaioken jumps in place, pick walks (or teleports, its own choice), TTNL and Namek heal when their cooldown ends,
     * bosses attacked by name.

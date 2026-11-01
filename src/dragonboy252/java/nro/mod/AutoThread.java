@@ -4,14 +4,7 @@ import nro.GameCanvas;
 import nro.map.TileMap;
 import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoChat;
-import nro.mod.auto.AutoFlag;
-import nro.mod.auto.AutoHealNamek;
-import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
-import nro.mod.auto.AvoidBoss;
-import nro.mod.auto.BossZoneScanner;
-import nro.mod.auto.LockPlayer;
-import nro.mod.auto.PetHelper;
 import nro.model.Char;
 import nro.model.Item;
 import nro.net.Service;
@@ -44,13 +37,6 @@ public class AutoThread implements Runnable {
             if (this.canRun()) {
                Char.myCharz().cspeed = TaiptMod.charSpeed;
                AutoChat.update();
-               PetHelper.updateAttackOnPetCall();
-               AutoFlag.update();
-               AvoidBoss.update();
-               BossZoneScanner.update();
-               PetHelper.updateLockPosition();
-               AutoSkillExecutor.updateAutoTtnl();
-               AutoHealNamek.update();
                AutoAttack.updateAttackBoss();
 
                if (TaiptMod.autoOpenMysteryCapsule && System.currentTimeMillis() - TaiptMod.lastOpenCapsuleTime >= 300L) {
@@ -65,7 +51,6 @@ public class AutoThread implements Runnable {
                }
 
             }
-            LockPlayer.update();
          } catch (Exception exception1) {
             GameScr.info1.addInfo("Lỗi Auto: " + exception1.getMessage(), 0);
             exception1.printStackTrace();

@@ -32,8 +32,6 @@ public class AutoUseBuffItems {
       if (isAutoNho) {
          updateAutoNho();
       }
-
-      updateItemConfigList();
    }
 
    public static void useItemAtIndex(int index) {
