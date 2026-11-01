@@ -187,6 +187,16 @@ public final class ManagerStore {
         if ("1".equals(v.remove("cskb"))) use.append(use.length() > 0 ? "," : "").append("380:0");
         if ("1".equals(v.remove("anho"))) use.append(use.length() > 0 ? "," : "").append("211:0,212:0");
         if (use.length() > 0) v.put("itemuse", use.toString());
+        // Auto chat's lowest gap (FEATURES.md 2.16, E25): 5 s for map chat, 30 s for the world channel
+        String delay = v.get("atcdelay");
+        if (delay != null) {
+            int floor = "1".equals(v.get("atcmode")) ? 30000 : 5000;
+            try {
+                if (Integer.parseInt(delay.trim()) < floor) v.put("atcdelay", String.valueOf(floor));
+            } catch (NumberFormatException ignored) {
+                // an unreadable value is dropped when applied, like any invalid value
+            }
+        }
         // the mod's TTNL and Namek heal are skills of "Skill được chọn" now (skills a planet does not have are skipped)
         boolean ttnl = "1".equals(v.remove("ttnl"));
         boolean heal = "1".equals(v.remove("ahsnm"));

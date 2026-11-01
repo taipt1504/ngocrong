@@ -133,7 +133,8 @@ public final class ModCatalog {
         l.add(choice("atcmode", "Auto chat", "Kênh", "0", "", "0|Chat trong map", "1|Chat thế giới (≥ 5 ngọc)"));
         l.add(new Feature("atctext", "Auto chat", "Nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "", Tier.SAFE,
             false, "", "Gửi lần lượt từng câu"));
-        l.add(num("atcdelay", "Auto chat", "Mỗi câu cách (ms)", 1000, 3600000, "6000", "", ""));
+        l.add(num("atcdelay", "Auto chat", "Mỗi câu cách (ms)", 5000, 3600000, "6000", "",
+            "Ít nhất 5 000 ms với chat trong map, 30 000 ms với chat thế giới (game kẹp lên nếu thấp hơn)"));
         l.add(new Feature("bgpath", "Cấu hình đồ hoạ", "Ảnh nền: đường dẫn file", Type.NAMES, 0, 0, "", Tier.SAFE, false,
             "", "Ảnh PNG trên máy"));
         l.add(num("bgcolor", "Cấu hình đồ hoạ", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
@@ -335,7 +336,8 @@ public final class ModCatalog {
         new Component("autohit", "Auto luyện tập", "Tự đánh", "ak",
             "Đánh mục tiêu đang chọn bằng skill đang chọn; không đánh hết quái trong map như Tàn sát.", "ak"),
         new Component("farmhop", "Auto luyện tập", "Tự động đổi khu khi hết quái", "farmhop",
-            "Hết quái sống 45 s thì sang khu ít người nhất; khu nào từ chối thì né 3 phút.", "farmhop"),
+            "Đổi khu khi hết quái sống 45 s, hoặc khi khu khác đánh được nhiều quái hơn; mỗi lần một yêu cầu như "
+                + "người chơi, cách nhau ít nhất 5 s.", "farmhop"),
         new Component("farmmobs", "Auto luyện tập", "Chỉ định quái để đánh", null, "", "farmmobs"),
         new Component("farmsuper", "Auto luyện tập", "Đánh siêu quái", "farmsuper", "", "farmsuper"),
         new Component("dbq", "Auto luyện tập", "Đóng băng quái", "dbq", "", "dbq"),

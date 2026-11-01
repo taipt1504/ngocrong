@@ -58,7 +58,7 @@ final class ModOptions {
          TaiptMod.autoChatContent = lines(value);
          AutoChat.chatIndex = 0;
       } else if (key.equals("atcdelay")) {
-         TaiptMod.autoChatDelay = Values.clamp(value, 1000, 3600000);
+         TaiptMod.autoChatDelay = Values.clamp(value, AutoChat.MAP_FLOOR_MS, 3600000); // world chat: 30 s at use
       } else if (key.equals("annguoi")) {
          HideObjects.hideChar = on;
       } else if (key.equals("tdhs")) {

@@ -202,6 +202,22 @@ public class ModCatalogTest {
     }
 
     @Test
+    public void autoChatGapsUnderTheFloorAreRaisedToIt() {
+        Map<String, String> v = new LinkedHashMap<>();
+        v.put("atcdelay", "1000");
+        assertEquals("5000", ManagerStore.migrate(v).get("atcdelay"));
+        v.put("atcmode", "1");
+        v.put("atcdelay", "6000");
+        assertEquals("30000", ManagerStore.migrate(v).get("atcdelay"));
+        v.put("atcdelay", "60000");
+        assertEquals("60000", ManagerStore.migrate(v).get("atcdelay"));
+        v.put("atcmode", "0");
+        v.put("atcdelay", "6000");
+        assertEquals("6000", ManagerStore.migrate(v).get("atcdelay"));
+        assertNotNull(ModCatalog.get("atcdelay").check("4999"));
+    }
+
+    @Test
     public void theOldCapsuleSettingMovesIntoTheGroupsOnce() throws Exception {
         Path dir = tmp.getRoot().toPath().resolve("c");
         ManagerStore s = new ManagerStore(dir);

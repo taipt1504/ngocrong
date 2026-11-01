@@ -6,6 +6,9 @@ import nro.net.Service;
 import nro.util.NinjaUtil;
 
 public class AutoChat {
+   /** Lowest gap between two lines (FEATURES.md E25): map chat 5 s, world chat 30 s. */
+   public static final int MAP_FLOOR_MS = 5000;
+   public static final int WORLD_FLOOR_MS = 30000;
    public static int chatIndex = 0;
    public static long lastChatTime;
    public static boolean isWaiting;
@@ -31,7 +34,7 @@ public class AutoChat {
          }
 
          if (TaiptMod.autoChatType == 1 && Char.myCharz().checkLuong() >= 5) {
-            Service.gI().chat(astring[chatIndex]);
+            Service.gI().chatGlobal(astring[chatIndex]); // the stock world channel (-71), as Panel sends it
          }
 
          chatIndex++;
@@ -39,9 +42,14 @@ public class AutoChat {
             chatIndex = 0;
          }
 
-         startDelay(now, TaiptMod.autoChatDelay);
+         startDelay(now, delay(TaiptMod.autoChatType, TaiptMod.autoChatDelay));
       } catch (Exception exception) {
       }
+   }
+
+   /** The gap after a line: the chosen one, never under the channel's floor (applied at use, whatever came first). */
+   public static int delay(int type, int chosenMs) {
+      return Math.max(chosenMs, type == 1 ? WORLD_FLOOR_MS : MAP_FLOOR_MS);
    }
 
    /** Whether the next line is due: on, and the delay since the last line has passed. */

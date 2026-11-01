@@ -43,7 +43,7 @@ public class BossNotify {
    public static String formatElapsed(long elapsedMs) {
       long l;
       long i = (l = elapsedMs / 1000L) / 3600L;
-      long j = l % 3660L / 60L;
+      long j = l % 3600L / 60L;
       long k = l % 3600L % 60L;
       String s = "";
       String s1 = "";
