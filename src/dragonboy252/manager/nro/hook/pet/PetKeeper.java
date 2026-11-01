@@ -254,25 +254,35 @@ public final class PetKeeper {
    }
 
    private static void modeStep(long now) {
-      Char pet = Char.myPetz();
       int mode = goalReached() ? goalMode : PetKeeper.mode;
-      if (mode < 0 || pet.petStatus == mode || mode > 3) {
+      if (modeDue(mode, Char.myPetz().petStatus, now)) {
+         Service.gI().petStatus((byte)mode); // petStatus is left to the next PET_INFO, which confirms or not
+         lastPetPoll = now - PET_INFO_MS + 2000L; // confirm with the next pet info, in 2 s
+      }
+   }
+
+   /**
+    * Whether PET_STATUS goes out now. petStatus moves only on the server's PET_INFO, so a request the server ignores
+    * counts as a try, 10 s apart, until 3 (X23); a confirmed status starts the tries over.
+    */
+   static boolean modeDue(int mode, int petStatus, long now) {
+      if (mode < 0 || petStatus == mode || mode > 3) {
          modeTries = 0;
-         return;
+         return false;
       }
 
       if (modeTries >= 3) {
          state = "need:server không đổi trạng thái đệ";
-         return;
+         return false;
       }
 
-      if (now - modeSentAt >= 10000L) {
-         Service.gI().petStatus((byte)mode);
-         pet.petStatus = (byte)mode; // the panel does the same; the next PET_INFO confirms
-         modeSentAt = now;
-         modeTries++;
-         lastPetPoll = now - PET_INFO_MS + 2000L; // confirm with the next pet info, in 2 s
+      if (now - modeSentAt < 10000L) {
+         return false;
       }
+
+      modeSentAt = now;
+      modeTries++;
+      return true;
    }
 
    private static void trackMasterAttack(Char me, long now) {
