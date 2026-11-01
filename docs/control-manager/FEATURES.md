@@ -101,8 +101,8 @@ thức server").
 | # | Luật | Bằng chứng | Nguồn |
 |---|---|---|---|
 | E8 | **Đi bộ thì để `Char` gốc gửi `-7`** (mỗi khi đi được ≥ 70 px, khi chạm đất, đổi hướng, trước waypoint). Mod chỉ đặt đích (`MovePoint`), không bao giờ gửi `charMove` theo đồng hồ riêng (vòng 150 ms, nhích 1 px, nảy lên xuống). Không sửa `tickMove`, không gọi, không chặn `-78`. | [CLIENT] `Char.java` nhịp 70 px; [CHÍNH THỨC] 7 gói `-7` khi đi bộ, chu kỳ trung vị 295 ms; [SUY LUẬN] `-78` báo số giây thực cho mỗi 100 gói di chuyển, dễ dùng để phát hiện | KB-S mục 3.1, 3.3, mục 8 điều 1 |
-| E9 | **Dịch chuyển chỉ khi TDLT đang hiệu lực** (`GameScr.canAutoPlay`) và **chỉ tới mục tiêu đánh** (quái, boss): một gói `charMove` tới chỗ đứng được (mặt đất dưới hoặc cạnh mục tiêu). Không dịch chuyển tới cổng, NPC, đồ rơi, chỗ đứng đã lưu hay điểm bất kỳ. Không dịch chuyển khi đang bị kéo về (`statusMe 16`) và 2 s sau đó; một mục tiêu làm server kéo về 3 lần thì bỏ 2 phút. Cách viết đúng về ngưỡng: "trong phiên đó, bước ≥ 300 px không lần nào giữ được, bước < 200 px đặt trên mặt đất thì giữ được"; không viết "server giới hạn 300 px". **Hai ngoại lệ tạm, có thời hạn:** (a) Tàn sát dịch chuyển tới đồ rơi của mình (trong 120 px) được giữ tới khi có kết quả benchmark B3; (b) dịch chuyển tới **boss/Char** (`akb`, `evhunt`, `bosshunt`) là mở rộng khuôn auto gốc (auto gốc chỉ nhảy tới quái trong `vMob`), bằng chứng chạy thật chỉ có ở `event-halloween.md` mục 5; ghi ở mục 6. | [CLIENT] auto gốc có TDLT đặt `cx, cy` bằng toạ độ quái rồi gửi **một** `charMove`, không nhặt đồ; [CHÍNH THỨC] 0/44 bước ≥ 300 px giữ được, kéo về bằng `46`; [NGƯỜI DÙNG] nguyên tắc 3; MODS.md mục 5 dòng `move` | KB-S mục 3.1, 3.2; KB-C mục 2.6; `research/tansat-tdlt-drops.md` mục 1 |
-| E10 | **Chuỗi bước nhảy là ngoài khuôn gốc** (client gốc không nối nhiều bước). Bản hiện tại (bước 150 px, cách 400 ms) được giữ tạm vì đã chạy thật, cho tới khi benchmark B2 và B4 (mục 5) so với "đi bộ tới trong 200 px rồi một bước nhảy" và với nhịp 0,8 s của auto gốc. Bước nhảy không bao giờ ≥ 200 px. | [CHÍNH THỨC] bước 150 px giữ được; [CLIENT] auto gốc chạy mỗi 20 tick (khoảng 0,8 s) | KB-S mục 3.1 "Hàm ý", mục 9 điều 9 |
+| E9 | **Dịch chuyển chỉ khi TDLT đang hiệu lực** (`GameScr.canAutoPlay`) và **chỉ tới mục tiêu đánh** (quái, boss): một gói `charMove` tới chỗ đứng được (mặt đất dưới hoặc cạnh mục tiêu). Không dịch chuyển tới cổng, NPC, đồ rơi, chỗ đứng đã lưu hay điểm bất kỳ. Không dịch chuyển khi đang bị kéo về (`statusMe 16`) và 2 s sau đó; một mục tiêu làm server kéo về 3 lần thì bỏ 2 phút. **Có TDLT thì khoảng cách dịch chuyển không giới hạn** (người dùng xác nhận 2026-11-02): client gốc có TDLT nhảy thẳng tới quái bằng một bước, mod cũng một bước tới chỗ đứng dưới mục tiêu. Các lần bị kéo về trước đây (0/44 bước ≥ 300 px giữ được trong một phiên) nhiều khả năng do chỗ đáp không đứng được, chưa kiểm chứng; vì vậy luật đáp lên mặt đất và lùi khi bị kéo về vẫn giữ. **Hai ngoại lệ tạm, có thời hạn:** (a) Tàn sát dịch chuyển tới đồ rơi của mình (trong 120 px) được giữ tới khi có kết quả benchmark B3; (b) dịch chuyển tới **boss/Char** (`akb`, `evhunt`, `bosshunt`) là mở rộng khuôn auto gốc (auto gốc chỉ nhảy tới quái trong `vMob`), bằng chứng chạy thật chỉ có ở `event-halloween.md` mục 5; ghi ở mục 6. | [CLIENT] auto gốc có TDLT đặt `cx, cy` bằng toạ độ quái rồi gửi **một** `charMove`, không nhặt đồ; [CHÍNH THỨC] 0/44 bước ≥ 300 px giữ được, kéo về bằng `46`; [NGƯỜI DÙNG] nguyên tắc 3; có TDLT thì không giới hạn khoảng cách (2026-11-02); MODS.md mục 5 dòng `move` | KB-S mục 3.1, 3.2; KB-C mục 2.6; `research/tansat-tdlt-drops.md` mục 1 |
+| E10 | **Một bước nhảy, không nối chuỗi bước** (người dùng xác nhận 2026-11-02): có TDLT thì dịch chuyển tới mục tiêu đánh bằng đúng một bước, bất kể khoảng cách, như client gốc; chuỗi bước 150 px cũ đã bỏ. Giữ khoảng cách 400 ms giữa hai lần dịch chuyển cho tới khi benchmark B4 (mục 5) so với nhịp 0,8 s của auto gốc. | [NGƯỜI DÙNG] 2026-11-02; [CLIENT] auto gốc nhảy một bước, chạy mỗi 20 tick (khoảng 0,8 s); [CHÍNH THỨC] trước đây bước 150 px giữ được | KB-S mục 3.1 "Hàm ý", mục 9 điều 9 |
 | E11 | **Qua waypoint:** đi bộ vào vùng waypoint để `Char` gốc gửi `charMove` cuối rồi mới `-23`/`-33`. Không gửi `-23` từ xa, không dịch chuyển tới cổng. | [CLIENT] `Waypoint.java`; [SRC-PRIV] đứng ngoài vùng waypoint bị kéo về | KB-S mục 4.1 |
 | E12 | **Tốc chạy:** mặc định dùng tốc server gửi (`ME_LOAD_POINT`). Chỉ ghi đè khi người chơi chọn, ghi một lần khi giá trị server đổi, có nhãn "ngoài cơ chế" khi lớn hơn tốc server. | [CLIENT] `cspeed = 4`, server đặt lại; [SUY LUẬN] tốc cao làm lệch `-78` | KB-S mục 3.1, 3.3; proposals 0.2 |
 | E13 | Sau khi vào map: không hành động trước khi map tải xong; không gửi thêm `charMove` ngoài gói client gốc tự gửi lúc vào map. | [CLIENT] `Controller.java:760-767` | KB-S mục 4.2; MODS.md mục 5.2 "Gói định kỳ ẩn" |
@@ -111,7 +111,7 @@ thức server").
 
 | # | Luật | Bằng chứng | Nguồn |
 |---|---|---|---|
-| E14 | **Đổi khu ≥ 10 s giữa hai gói `21` bất kỳ**, kể cả `requestChangeZone(-1)` khi thoát hiểm. Gặp "vui lòng đợi N giây" thì lùi đúng N s; "Khu vực đã đầy" hoặc khu im lặng từ chối hai lần thì tránh khu đó 3 phút. `-1` chỉ dùng trong đúng tình huống client gốc dùng: đang auto mà bị người chơi đánh, hoặc thoát hiểm (Zombie sắp nổ). | [SRC-PRIV] ba dòng 10 s, ND 5 s, `-1` vẫn tiêu một lượt chờ; [CHÍNH THỨC] 10 s chạy ổn, khu 0 từ chối 38 lần không báo; [CLIENT] `Controller.java:3407-3410` | KB-S mục 4.4; KB-C mục 8.3 |
+| E14 | **Đổi khu ≥ 5 s giữa hai gói `21` bất kỳ** (người dùng xác nhận 2026-11-02), kể cả `requestChangeZone(-1)` khi thoát hiểm. Gặp "vui lòng đợi N giây" thì lùi đúng N s; "Khu vực đã đầy" hoặc khu im lặng từ chối hai lần thì tránh khu đó 3 phút. `-1` chỉ dùng trong đúng tình huống client gốc dùng: đang auto mà bị người chơi đánh, hoặc thoát hiểm (Zombie sắp nổ). | [NGƯỜI DÙNG] 5 s trên server chính thức (2026-11-02); [SRC-PRIV] ba dòng 10 s, ND 5 s, `-1` vẫn tiêu một lượt chờ; [CHÍNH THỨC] 10 s chạy ổn, khu 0 từ chối 38 lần không báo; [CLIENT] `Controller.java:3407-3410` | KB-S mục 4.4; KB-C mục 8.3 |
 | E15 | **Danh sách khu `29`** chỉ gửi ngay trước khi chọn khu (như người mở bảng khu rồi bấm), một lần cho mỗi quyết định, không theo đồng hồ nền. | [CHÍNH THỨC] polling 0,87 s là chữ ký rõ nhất của phiên mod | KB-S mục 4.3 |
 | E16 | **Thông tin đệ `-107`** không hỏi định kỳ. Client gốc chỉ hỏi khi mở bảng đệ. Tính năng cần sức mạnh đệ hỏi tối đa 1 lần/5 phút và ngay sau khi chính mod đổi trạng thái đệ; đây là lệch có chủ đích, ghi ở mục 6. | [CLIENT] `Panel.java:1082`; [CHÍNH THỨC] polling 868 ms của mod cũ; [SRC-PRIV] `-107` huỷ giao dịch đang mở | KB-C mục 4.1 |
 | E17 | Gói kiểm tra (`-78`, `-120`, `-121`) không sửa, không chặn, không gọi thủ công. Captcha `-85`: dừng mọi auto của slot, báo người dùng, không bao giờ tự trả lời. | [CLIENT]; [SUY LUẬN] | KB-S mục 8 điều 9; proposals mục 4 |
@@ -249,7 +249,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 - **Hành vi:** mọi gói `21` và `29` đi qua ZoneCore (mục 4.5). Bỏ việc đọc danh sách khu ngầm "≤ 1 lần/15 s trong 10 s cuối
   bucket": `29` chỉ gửi khi đã quyết định rời khu, ngay trước khi chọn khu đích (E15). Quyết định "có rời không" chỉ dựa trên
   số đo của khu hiện tại và trí nhớ các khu đã qua. Mô tả thẻ đổi thành: "Đổi khu khi hết quái sống 45 s, hoặc khi khu khác đánh
-  được nhiều quái hơn; mỗi lần một yêu cầu như người chơi, cách nhau ít nhất 10 s".
+  được nhiều quái hơn; mỗi lần một yêu cầu như người chơi, cách nhau ít nhất 5 s".
 - **Gói:** `29`, `21`.
 - **Benchmark:** B5 (bỏ đọc danh sách ngầm không làm giảm TN/phút và trần khu trung bình quá mức nhiễu).
 
@@ -275,7 +275,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 - **Hành vi:** **một** cài đặt duy nhất trong hook, `GoBackTask`, dùng cho cả ba tình huống: chết rồi về nhà, bị đưa sang map
   khác, đăng nhập lại. Bỏ `J/mod/auto/GoBack.java` và XMap của mod; manager không còn `walkBack`/`zoneBack` riêng mà chỉ gửi
   map, khu, chỗ đứng đã lưu xuống hook sau khi đăng nhập (lệnh hiện có `goto` mang thêm khu và toạ độ). Đường đi qua `Travel`
-  (đi bộ tới cổng, capsule nếu được chọn, E11); về khu qua ZoneCore (≤ 3 lần, cách ≥ 10 s); về chỗ đứng (mode 2) bằng
+  (đi bộ tới cổng, capsule nếu được chọn, E11); về khu qua ZoneCore (≤ 3 lần, cách ≥ 5 s); về chỗ đứng (mode 2) bằng
   `MovePoint`, không dùng `AutoMove`. Khi chết: chờ server đặt trạng thái chết, gửi `-15` một lần, chờ vào map nhà; không lặp
   mỗi 5 s.
 - **Gói:** `-15` (khi chết), `-7` do `Char` gốc, `-23`, `21`, `29`, `-91` (capsule, sau khi server mở bảng chọn).
@@ -359,7 +359,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 #### Rà boss: `bossscan` (manager, 0/1, tắt) · an toàn · giữ
 
 - Các tài khoản cùng nhóm, cùng map đứng mỗi người một khu; ai thấy boss thì các tài khoản khác xin vào khu đó (lệnh
-  `act zone`, ≤ 1 lần/15 s mỗi tài khoản, qua ZoneCore nên luôn ≥ 10 s). Thay đổi nhỏ: khi `bossscan` bật, ZoneCore giao
+  `act zone`, ≤ 1 lần/15 s mỗi tài khoản, qua ZoneCore nên luôn ≥ 5 s). Thay đổi nhỏ: khi `bossscan` bật, ZoneCore giao
   quyền chọn khu cho Rà boss và `farmhop` tự đứng ngoài, nên bỏ dòng khuyên "nên tắt Tự động đổi khu" trong mô tả thẻ. Cần
   ≥ 2 tài khoản.
 
@@ -373,7 +373,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 - **Nguồn:** C6 (Hirudegarn, Napa, trứng Mabu…) gộp với proposals 2.3 (lịch boss). Thay cho việc phải canh giờ.
 - **Người chơi chọn:** bật hay tắt. Boss nào thì lấy từ `bossnames` (một danh sách, một ý).
 - **Mod tự làm:** khi nhận thông báo `93` "Boss X vừa xuất hiện tại <map>" với X trong danh sách, và nhân vật đủ điều kiện vào
-  map đó, mod đi tới map (Travel dưới TripLock "boss", capsule theo thẻ Phương tiện), dò khu qua ZoneCore (≤ 15 khu, 10 s mỗi
+  map đó, mod đi tới map (Travel dưới TripLock "boss", capsule theo thẻ Phương tiện), dò khu qua ZoneCore (≤ 15 khu, 5 s mỗi
   khu, khu từng gặp boss đó xem trước, như Săn boss sự kiện), gặp thì giao cho chủ "boss" của CombatCore đánh; hạ xong, hoặc
   có thông báo "X vừa bị tiêu diệt", hoặc dò hết khu mà không thấy, thì để Go back đưa về chỗ cũ. Một chuyến tối đa 10 phút.
   Không đi khi `evhunt` đang chạy. Nhặt đồ của mình bằng PickCore.
@@ -593,7 +593,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 - **Sửa:**
   - đánh qua CombatCore với chủ "event", di chuyển qua MoveCore, nhặt qua PickCore;
   - không còn đặt `AutoPick.isAutoPick = false` (`EventHunter:152`);
-  - thoát Zombie đi qua ZoneCore và **giữ 10 s** từ lần đổi khu trước (E14). Nếu chưa đủ 10 s thì đi bộ ra xa Zombie (ngược
+  - thoát Zombie đi qua ZoneCore và **giữ 5 s** từ lần đổi khu trước (E14). Nếu chưa đủ 5 s thì đi bộ ra xa Zombie (ngược
     hướng, ≥ 200 px) cho tới khi được đổi khu, không gửi `21` sớm;
   - nhặt đồ rơi của boss vẫn không theo `pickids` (đồ boss sự kiện là mục tiêu), chỉ trừ `nopickids`; mô tả thẻ ghi rõ;
   - chết 45 s mới về nhà: đổi thành chờ server đặt trạng thái chết rồi gửi `-15` một lần (E23), giữ khoảng chờ 45 s chỉ như
@@ -614,7 +614,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 | HomeHeal (ăn đùi gà ở nhà) | sửa | Giữ (`H/hook/supply/HomeHeal.java`, đã chạy thật). Bỏ dịch chuyển tới đùi gà khi có TDLT (E9: đùi gà không phải mục tiêu đánh); luôn đi bộ (`MovePoint`), nhặt trong 40 px qua PickCore (đồng hồ 1 s chung). Chờ 5 s khi tới đổi thành chờ thấy ItemMap template 74 trong `vItemMap`, tối đa 5 s. | `-7` do `Char` gốc, `-20` (id −1) |
 | Leo tường khi không TDLT (Tàn sát, săn boss) | giữ | Chạm một điểm phía trên rồi sang ngang (`MovePoint`), ≤ 4 lần, ≤ 12 ô. | `-7` do `Char` gốc |
 | Rời khu khi có boss lạ (Tàn sát) | sửa | Mở rộng (C7): áp cho mọi chủ đứng một chỗ lâu trong khu (Tàn sát, Up đệ Kaioken, Chống mất kết nối, Đánh quái khi đệ gọi), không áp khi `bossscan`, `bosshunt`, `evhunt` hay Go back mode 2 đang giữ khu. Qua ZoneCore (E14). Không key, vì người dùng đã bỏ `nb` dạng setting và chọn "Tàn sát tự rời khu". | `29`, `21` |
-| Phản ứng khi bị người chơi đánh (C21) | mới | Như auto gốc (`Controller.java:3407-3410`): khi đang có chủ đánh mà nhận `-60` có mình là mục tiêu từ một người chơi (`charID > 0`), đúng **một** đường gửi `requestChangeZone(-1)`: nếu auto gốc đang chạy (không chủ nào của mod giữ thân) thì để client gốc tự gửi như hiện có; nếu mod đang giữ thân (auto gốc bị tạm dừng, mục 4.2) thì ZoneCore gửi một gói, chỉ khi mốc đổi khu chung (mục 4.5) đã qua 10 s (E14). Báo manager tên người đánh. | `21` |
+| Phản ứng khi bị người chơi đánh (C21) | mới | Như auto gốc (`Controller.java:3407-3410`): khi đang có chủ đánh mà nhận `-60` có mình là mục tiêu từ một người chơi (`charID > 0`), đúng **một** đường gửi `requestChangeZone(-1)`: nếu auto gốc đang chạy (không chủ nào của mod giữ thân) thì để client gốc tự gửi như hiện có; nếu mod đang giữ thân (auto gốc bị tạm dừng, mục 4.2) thì ZoneCore gửi một gói, chỉ khi mốc đổi khu chung (mục 4.5) đã qua 5 s (E14). Báo manager tên người đánh. | `21` |
 | Về nhà hồi phục khi hết đậu (C1) | mới | Mô tả ở thẻ Đậu thần. | như Go back |
 | Bỏ cảnh tàu vũ trụ khi đổi hành tinh (C8) | mới | Chỉ bỏ phần vẽ (`Teleport`, `isTeleport`); trước khi làm, kiểm offline xem client gốc gửi gói nào khi cảnh kết thúc và giữ đúng gói đó, đúng thứ tự. | gói gốc, không thêm |
 | Giới hạn số lần thử nhặt (C12) | mới | Trong PickCore: 3 lần mỗi món, bỏ món sau 5 s. | bớt `-20` |
@@ -712,7 +712,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X27 | `tdlt` nằm trong thẻ "Item cho đệ" | 2.4.9 | Thẻ "TDLT" trong nhóm Auto item | — | P1 |
 | X28 | `xdh` che `bgcolor`; `bg` và `bgcolor` hai công tắc | 1.7, 2.4.12 | `xdh` dùng `bgcolor` nếu đã đặt. Giữ `bg` riêng vì ảnh nền và màu nền là hai lựa chọn khác nhau | — | P1 |
 | X29 | Bật `view5` thì reset `FarmStats` | 1.7 | Không reset khi bật; thêm thao tác "đặt lại số đo" trong manager nếu cần | — | P1 |
-| X30 | Nhịp nhảy 400 ms (`TELE_GAP_MS`) nhanh gấp đôi auto gốc (khoảng 0,8 s); chuỗi bước 150 px ngoài khuôn gốc | 3.2; KB-S 3.1 | Giữ tạm; quyết sau B2, B4 | E10 | P1 |
+| X30 | Nhịp nhảy 400 ms (`TELE_GAP_MS`) nhanh gấp đôi auto gốc (khoảng 0,8 s); chuỗi bước 150 px ngoài khuôn gốc | 3.2; KB-S 3.1 | Chuỗi bước đã bỏ: có TDLT thì một bước, không giới hạn khoảng cách (người dùng xác nhận 2026-11-02); nhịp 400 ms giữ tạm, quyết sau B4 | E10 | P1 |
 | X31 | `petunfuse` ngược với MODS.md mục 5.2 F33 ("giữ hợp thể") | 2.1 | Giữ `petunfuse` theo enhance-plan mục 4c; MODS.md mục 5.2 chỉ còn giá trị lịch sử | — | — |
 | X32 | DropQueue ẩn hộp thoại và tự xác nhận | 3.2 | Giữ: đúng E19, E20 (chỉ câu hỏi của ô mod vừa vứt, gói "Có" gốc, trễ người bấm) | E19, E20 | — |
 | X33 | `dbq` chỉ phía client | 1.1, 3.2 | Giữ, ghi rõ là tính năng hiển thị | — | — |
@@ -806,15 +806,15 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
 - **MoveCore** (`nro.hook.core.MoveCore`):
   - `walkTo(x, y)`: đặt `MovePoint`; `Char` gốc tự gửi `-7` (E8). Có leo tường như `FarmEngine.climbWall`.
   - `jumpTo(target)`: chỉ khi `canAutoPlay` và target là mục tiêu đánh (E9). Tính chỗ đứng: mặt đất gần nhất dưới hoặc cạnh
-    target trong tầm skill (`FarmEngine.ground`). Một `charMove`. Khoảng cách < 200 px; xa hơn thì (bản tạm) chuỗi bước 150 px
-    hoặc (bản sau B2) đi bộ tới khi còn < 200 px rồi một bước. Không nhảy khi `statusMe 16` và 2 s sau; 3 lần bị kéo về thì báo
+    target trong tầm skill (`FarmEngine.ground`). Một `charMove`, một bước bất kể khoảng cách (E10, người dùng xác nhận
+    2026-11-02). Không nhảy khi `statusMe 16` và 2 s sau; 3 lần bị kéo về thì báo
     chủ bỏ target 2 phút.
   - Là nơi duy nhất trong hook gọi `Service.charMove()`.
 - **ZoneCore** (thay `ZoneKeeper`, giữ tên lớp để giảm diff nếu tiện):
   - nơi duy nhất **trong hook** gửi `21` và `29`. Mốc `lastZoneRequest` đặt ở chính `Service.requestChangeZone` (sửa client
     hoặc chèn qua `apply_hooks.py`), nên nó tính cả gói client gốc tự gửi (`requestChangeZone(-1)` khi bị người chơi đánh lúc auto,
     `Controller.java:3407-3410`) và lần người chơi chọn khu bằng tay; ZoneCore chỉ đọc mốc này, kể cả khi thoát hiểm (E14);
-  - `request(zone, reason)`: nếu chưa đủ 10 s thì xếp hàng, không gửi; đọc `SERVER_TEXT` để lùi N s hoặc đánh dấu khu đầy 3 phút;
+  - `request(zone, reason)`: nếu chưa đủ 5 s thì xếp hàng, không gửi; đọc `SERVER_TEXT` để lùi N s hoặc đánh dấu khu đầy 3 phút;
     khu im lặng từ chối 2 lần thì tránh 3 phút; tối đa 6 lần hoặc 120 s mỗi yêu cầu như hiện tại;
   - `list(Task onList)`: gửi `29` một lần ngay trước khi chọn (E15), chờ sự kiện `ZONE_LIST` tối đa 3 s;
   - quyền chọn khu: một tính năng giữ (`bossscan` > `bosshunt`/`evhunt` > `farmhop`); tính năng không giữ quyền thì không xin đổi
@@ -947,7 +947,7 @@ dòng), ghi trace; so trong một lần đăng nhập khi có thể. Kết luậ
 | # | So sánh | Chỉ số chính | Chỉ số phụ | Điều kiện chốt |
 |---|---|---|---|---|
 | B1 | Tàn sát qua CombatCore với Tàn sát hiện tại | TN/phút | trúng/phút, đòn phí/phút, gói `54`/phút | không kém; đòn phí không tăng |
-| B2 | Một bước nhảy (< 200 px, xa hơn thì đi bộ trước) với chuỗi bước 150 px | TN/phút | số `46`/giờ, gói `-7`/phút | chọn bản một bước nếu TN/phút không kém; nếu kém thì giữ chuỗi và ghi ở mục 6 |
+| B2 | Một bước nhảy (< 200 px, xa hơn thì đi bộ trước) với chuỗi bước 150 px | TN/phút | số `46`/giờ, gói `-7`/phút | chọn bản một bước nếu TN/phút không kém; nếu kém thì giữ chuỗi và ghi ở mục 6 (không cần nữa: có TDLT thì một bước, không giới hạn khoảng cách, người dùng xác nhận 2026-11-02) |
 | B3 | Tàn sát nhặt đi bộ với dịch chuyển tới đồ | đồ của mình nhặt được/giờ | TN/phút | chọn đi bộ nếu cả hai không kém |
 | B4 | Nhịp nhảy 400 ms với 800 ms | TN/phút | gói `-7`/phút | chọn 800 ms nếu không kém |
 | B5 | `farmhop` không đọc danh sách khu ngầm (và có nhớ trần) với bản hiện tại | TN/phút | trần khu trung bình, số `29`/giờ, số `21`/giờ | không kém |
@@ -975,7 +975,8 @@ dò server.
 5. **`-107` 1 lần/5 phút (E16):** là lệch có chủ đích để `petgoal` biết sức mạnh đệ. Chưa biết server chính thức có để ý nhịp
    `-107` không (KB-C mục 11 điều 8). Cách khác không cần `-107`: người chơi tự mở bảng đệ; hoặc bỏ `petgoal`. Cần người dùng
    chọn nếu muốn chặt hơn.
-6. **Cooldown đổi khu chính thức và ý nghĩa `-1`:** giữ 10 s; không có dữ liệu cho mức thấp hơn (KB-S mục 9 điều 2).
+6. **Cooldown đổi khu chính thức và ý nghĩa `-1`:** 5 s (người dùng xác nhận 2026-11-02; trước đó giữ 10 s vì không có dữ liệu
+   cho mức thấp hơn, KB-S mục 9 điều 2). Ý nghĩa `-1` vẫn chưa rõ.
 7. **Nhịp nhặt chính thức, thời gian chủ đồ:** giữ 1 s và chỉ đồ của mình (KB-C mục 11 điều 3).
 8. **`requestPean -114`** server chính thức làm gì; thiết kế chỉ gửi đúng điều kiện auto gốc.
 9. **Treo không có gói nào:** chưa kiểm phiên tắt mọi polling có bị đóng không (KB-S mục 9 điều 7). P0 bỏ gần hết gói nền; nếu

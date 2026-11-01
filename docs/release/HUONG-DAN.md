@@ -102,7 +102,7 @@ Sự kiện kéo dài tới 23:59 ngày 17/11/2026.
 4. Theo dõi trong tab **Tài khoản → Xem nhanh → Săn boss**: số boss đã hạ, số con mỗi giờ, đồ nhặt theo từng boss.
 
 Cách mod săn:
-- **Có TDLT:** luôn dịch chuyển tới boss, mỗi bước tối đa 150 px, vì server kéo nhân vật về khi nhảy xa hơn. Nhân vật
+- **Có TDLT:** luôn dịch chuyển tới boss bằng một bước, xa bao nhiêu cũng vậy, như client gốc có TDLT. Nhân vật
   đáp xuống mặt đất dưới boss. Boss bay trên biển hoặc ở chỗ không đứng được thì mod chờ, không nhảy qua lại.
 - **Không TDLT:** đánh như client gốc, đi bộ; gặp tường hoặc bậc thì leo qua.
 - **Zombie tự nổ khi chết:** mod đổi khu ngay khi Zombie chết.

@@ -61,12 +61,12 @@ Hai tài liệu `server-*.md` tổ chức theo từng gói client gửi: hàm gh
 Những luật quan trọng nhất:
 
 1. **Dòng gần client 2.5.2 nhất là `NDLong1601/nro-server` (`nro.models`).** So thứ tự đọc 22 gói client→server: 18 khớp, 2 chấp nhận được, 2 lệch. Không dòng nào hiểu đúng 2.5.2 (cả bốn đọc `-29/0` và `11` theo bản cũ), nên số liệu của chúng chỉ là mô hình.
-2. **Bước nhảy dài bị kéo về trên server chính thức** [live]: server gửi `RESET_POINT 46`, client trượt về (`statusMe 16`). Bước ≥ 300 px chưa lần nào giữ được, bước < 200 px trên mặt đất thì giữ. Không server lậu nào có kiểm tra này, nên chúng không dùng được để đo an toàn di chuyển.
+2. **Bước nhảy dài bị kéo về trên server chính thức** [live]: server gửi `RESET_POINT 46`, client trượt về (`statusMe 16`). Bước ≥ 300 px chưa lần nào giữ được, bước < 200 px trên mặt đất thì giữ. Không server lậu nào có kiểm tra này, nên chúng không dùng được để đo an toàn di chuyển. **Người dùng xác nhận 2026-11-02:** có TDLT thì khoảng cách dịch chuyển không giới hạn, client gốc nhảy thẳng tới quái bằng một bước. Các lần kéo về ở trên nhiều khả năng do chỗ đáp không đứng được (chưa kiểm chứng), nên mod nhảy một bước nhưng vẫn đáp lên mặt đất và lùi khi bị kéo về.
 3. **Một gói đánh, một mục tiêu.** Gói đánh trước hồi chiêu hoặc vào quái đã chết bị bỏ im lặng, không mất KI hay hồi chiêu. Đánh cận chiến ngoài tầm (50–100 px tuỳ dòng) là trượt nhưng vẫn mất hồi chiêu, KI, thể lực. `-94` là gói đồng bộ hồi chiêu định kỳ, không phải tín hiệu bị từ chối; tín hiệu đánh trúng là `-3` cộng exp và HP giảm trong `-9`.
 4. **Đòn cuối giữ đồ rơi**; đệ tử giết thì đồ thuộc chủ. Thời gian chỉ chủ nhặt 15–45 s tuỳ dòng; client không được báo lúc đồ thành của chung.
 5. **Nhặt đồ: 1 lần/giây/người** ở mọi dòng lậu, gói dư bị bỏ im lặng. Client gốc chỉ nhặt trong ô 40 × 40 px.
-6. **Đổi khu: 10 s/lần** ở ba trong bốn dòng (dòng ND 5 s); khu đầy báo "Khu vực đã đầy".
+6. **Đổi khu: 10 s/lần** ở ba trong bốn dòng (dòng ND 5 s); khu đầy báo "Khu vực đã đầy". **Người dùng xác nhận 2026-11-02:** server chính thức là 5 s, mod chờ 5 s giữa hai lần đổi khu.
 7. **Đăng nhập:** sai mật khẩu 5 lần khoá IP 15 phút (lậu), đăng nhập trùng đá phiên cũ, 2–5 kết nối/IP.
 8. **Hồi quái chính thức** có trung vị 5,6 s ± 0,4 (live), khác 2 s của server lậu.
 
-Chưa xác định trên server chính thức: ngưỡng kéo về thật (khoảng cách hay chỗ đứng), hồi chiêu dung sai và tầm cận chiến, thời gian chủ đồ, tần suất nhặt có giới hạn không, cách dùng `-78`/`-120`/`-121`, timeout rảnh, giới hạn IP. Các mục này chỉ được lấp bằng quan sát thụ động khi chơi bình thường, không dò server.
+Chưa xác định trên server chính thức: ngưỡng kéo về thật (người dùng xác nhận khoảng cách không giới hạn khi có TDLT; chỗ đứng chưa kiểm chứng), hồi chiêu dung sai và tầm cận chiến, thời gian chủ đồ, tần suất nhặt có giới hạn không, cách dùng `-78`/`-120`/`-121`, timeout rảnh, giới hạn IP. Các mục này chỉ được lấp bằng quan sát thụ động khi chơi bình thường, không dò server.

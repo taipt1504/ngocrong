@@ -148,6 +148,9 @@ Săn boss.
     thì được. Server kéo về bằng `Char.setResetPoint`: `statusMe = 16`, client trượt về chỗ cũ (`updateResetPoint`);
   - boss xa thì đi từng bước 150 px (`FarmEngine.HOP_PX`), mỗi bước đặt lên mặt đất dưới đường đi
     (`FarmEngine.ground`: ô có `cy % 24 == 0` và `TileMap.tileTypeAt(x, y, 2)`);
+    *Ghi chú 2026-11-02:* người dùng xác nhận có TDLT thì khoảng cách dịch chuyển không giới hạn; mod bỏ bước 150 px,
+    nhảy một bước tới mặt đất dưới boss. Các lần kéo về ở lượt 1 nhiều khả năng do chỗ đáp không đứng được (chưa
+    kiểm chứng), nên chặn `statusMe 16` vẫn giữ;
   - đích là mặt đất gần nhất dưới boss trong tầm skill (`max(24, dy của skill)`). Boss bay trên biển hoặc quá cao,
     không có đất bên dưới, thì không dịch chuyển tới; trace ghi "ở chỗ không đứng được";
   - không dịch chuyển khi đang bị kéo về (`statusMe 16`) và 2 s sau đó; một boss làm server kéo về 3 lần thì bỏ 2
