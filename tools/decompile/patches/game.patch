@@ -1,5 +1,5 @@
 diff --git b/src/dragonboy252/java/nro/GameCanvas.java a/src/dragonboy252/java/nro/GameCanvas.java
-index 2f9e5b6..bb2f30e 100644
+index 0e1fa32..2cf382d 100644
 --- b/src/dragonboy252/java/nro/GameCanvas.java
 +++ a/src/dragonboy252/java/nro/GameCanvas.java
 @@ -16,7 +16,6 @@ import nro.gfx.mGraphics;
@@ -9876,7 +9876,7 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index c838b95..aa3fdd3 100644
+index 8c58aa7..7048cc4 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
 @@ -37,8 +37,6 @@ import nro.map.Teleport;
@@ -10420,7 +10420,7 @@ index 29d68cc..4f0d7be 100644
           if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
              if (this.info.infoWaitToShow.size() > 10) {
 diff --git b/src/dragonboy252/java/nro/ui/Panel.java a/src/dragonboy252/java/nro/ui/Panel.java
-index 3a5916c..4381584 100644
+index 975cc11..201937a 100644
 --- b/src/dragonboy252/java/nro/ui/Panel.java
 +++ a/src/dragonboy252/java/nro/ui/Panel.java
 @@ -14,11 +14,7 @@ import nro.gfx.SoundMn;
@@ -10937,7 +10937,7 @@ index 3a5916c..4381584 100644
                                   } else {
                                      skill1 = skilltemplate.skills[0];
                                      myvector9.addElement(new Command(mResources.learn, this, 9004, skill1));
-@@ -4790,11 +4887,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4791,11 +4888,7 @@ public final class Panel implements IActionListener, IChatable {
        (itemobject = new ItemObject()).type = itemAction;
        itemobject.id = index;
        itemobject.where = where;
@@ -10950,7 +10950,7 @@ index 3a5916c..4381584 100644
     }
  
     public final void openTabClanIcon() {
-@@ -4869,12 +4962,6 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4870,12 +4963,6 @@ public final class Panel implements IActionListener, IChatable {
                 mFont.tahoma_7_grey.drawString(g, GameScr.gI().rankName2[i] + "(Top " + GameScr.gI().rank2[i] + ")", j + l - 2, k + 11, 1);
              }
  
@@ -10963,7 +10963,7 @@ index 3a5916c..4381584 100644
           }
        }
  
-@@ -5213,9 +5300,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5214,9 +5301,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabInventory(boolean resetSelect) {
@@ -10976,7 +10976,7 @@ index 3a5916c..4381584 100644
        int i = this.cmyLast[this.currentTabIndex];
        this.cmtoY = i;
        this.cmy = i;
-@@ -5241,35 +5329,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5242,35 +5330,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void perform(int idAction, Object p) {

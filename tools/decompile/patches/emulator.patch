@@ -173,6 +173,64 @@ index 198c395..e394b6b 100644
        } else if (className.startsWith("javax.microedition.")) {
           return true;
        } else if (className.startsWith("javax.")) {
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmuPerf.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmuPerf.java
+new file mode 100644
+index 0000000..79fcea8
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmuPerf.java
+@@ -0,0 +1,52 @@
++package org.microemu.app.ui.swing;
++
++import java.lang.reflect.Method;
++
++/**
++ * Timing probes of the emulator (docs/design/client-ui.md 5, phase 0). The emulator cannot see the Control Manager,
++ * so the samples go to its perf.Perf by reflection, found once, which prints "[perf] name n avg p95 max" every 10 s
++ * with its other probes. Off unless the JVM runs with -Dnro.perf=true and the manager is on the class path: a probe
++ * then costs one null check.
++ */
++public final class EmuPerf {
++   private static final Method RECORD = find();
++
++   private EmuPerf() {
++   }
++
++   private static Method find() {
++      if (!Boolean.getBoolean("nro.perf")) {
++         return null;
++      }
++
++      ClassLoader[] loaders = {EmuPerf.class.getClassLoader(), Thread.currentThread().getContextClassLoader()};
++      for (ClassLoader l : loaders) {
++         try {
++            return Class.forName("dev.taipt.manager.perf.Perf", true, l).getMethod("record", String.class, long.class);
++         } catch (Throwable t) {
++         }
++      }
++
++      return null;
++   }
++
++   /** @return a start time for end(), 0 when off */
++   public static long start() {
++      return RECORD != null ? System.nanoTime() : 0L;
++   }
++
++   public static void end(String name, long t0) {
++      if (t0 != 0L) {
++         record(name, (System.nanoTime() - t0) / 1000L);
++      }
++   }
++
++   public static void record(String name, long us) {
++      if (RECORD != null) {
++         try {
++            RECORD.invoke(null, name, us);
++         } catch (Throwable t) {
++         }
++      }
++   }
++}
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
 index 6d1f6c5..59cc4e3 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
@@ -339,6 +397,282 @@ index 26e49aa..4bc859f 100644
 +      this.add(new JLabel("Copyright (C) 2026 TaiPT.DEV"), gridbagconstraints);
     }
  }
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
+index 004240d..8dc3548 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
+@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
+ import java.awt.Point;
+ import java.awt.Rectangle;
+ import java.awt.RenderingHints;
++import java.awt.geom.AffineTransform;
+ import java.awt.event.MouseAdapter;
+ import java.awt.event.MouseMotionListener;
+ import java.awt.event.MouseWheelListener;
+@@ -38,7 +39,23 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+    public MouseWheelListener mouseWheelListener;
+    public MouseMotionListener mouseMotionListener;
+    public MouseAdapter mouseListener;
++   /** the front image: the last whole frame, what the Swing thread draws (client-ui.md 4.5) */
+    public J2SEMutableImage displayImage = null;
++   /** the back image the game thread paints into, then swaps with the front under swapLock */
++   public J2SEMutableImage backImage;
++   public Graphics frontGraphics;
++   /** render scale of the front and the back image: real pixels per logical pixel */
++   public int frontScale = 1;
++   public int backScale = 1;
++   /** the game's logical screen, fixed when the first frame is painted (GameCanvas.w/h never change in a session) */
++   public int logicalWidth;
++   public int logicalHeight;
++   /** the image being painted, for getDisplayImage() during the paint (J2SEDisplayGraphics.drawRGB writes to it) */
++   public volatile J2SEMutableImage paintTarget;
++   /** held only to swap the images and while the Swing thread draws the front, never for a whole game paint */
++   public final Object swapLock = new Object();
++   /** the largest render scale (client-ui.md 3.1.5) */
++   public static final int MAX_SCALE = 3;
+    public DisplayRepaintListener displayRepaintListener;
+    public Point pressedPoint;
+ 
+@@ -48,24 +65,70 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+ 
+    @Override
+    public void paintComponent(Graphics g) {
++      long perfT0 = EmuPerf.start();
+       int i = this.getWidth();
+       int j = this.getHeight();
+       if (i > 0 && j > 0) {
+          g.setColor(new Color(18, 20, 26));
+          g.fillRect(0, 0, i, j);
+-         if (this.displayImage != null) {
+-            synchronized (this.displayImage) {
+-               int k = this.displayImage.getWidth();
+-               int l = this.displayImage.getHeight();
++         long perfW0 = EmuPerf.start();
++         synchronized (this.swapLock) {
++            EmuPerf.end("emu.paint.wait", perfW0);
++            J2SEMutableImage front = this.displayImage;
++            if (front != null) {
++               int k = front.getWidth();
++               int l = front.getHeight();
+                if (k > 0 && l > 0) {
+-                  Rectangle rectangle = getDrawBounds(i, j, k, l);
++                  Rectangle rectangle = imageBounds(i, j, k, l);
+                   Graphics2D graphics2d = (Graphics2D)g;
+-                  graphics2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+-                  graphics2d.drawImage(this.displayImage.getImage(), rectangle.x, rectangle.y, rectangle.width, rectangle.height, (ImageObserver)null);
++                  // whole multiples stay sharp; a slot shown smaller than its image (a small grid tile) is shrunk
++                  // with bilinear, which keeps text readable where nearest-neighbor drops pixels
++                  graphics2d.setRenderingHint(
++                     RenderingHints.KEY_INTERPOLATION,
++                     rectangle.width < k ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
++                  );
++                  graphics2d.drawImage(front.getImage(), rectangle.x, rectangle.y, rectangle.width, rectangle.height, (ImageObserver)null);
+                }
+             }
+          }
+       }
++
++      EmuPerf.end("emu.paint", perfT0);
++   }
++
++   /**
++    * Render scale for a slot of logical size lw x lh shown in an area aw x ah: the largest whole number that fits,
++    * 1 to MAX_SCALE (client-ui.md 3.1.1). The rest of the area is letterbox.
++    */
++   public static int renderScale(int aw, int ah, int lw, int lh) {
++      if (lw <= 0 || lh <= 0) {
++         return 1;
++      }
++
++      return Math.max(1, Math.min(MAX_SCALE, Math.min(aw / lw, ah / lh)));
++   }
++
++   /**
++    * Where an image of iw x ih goes in an area aw x ah: a whole multiple, centred, when it fits (letterbox in the
++    * area's colour); shrunk to fit, keeping its ratio, when it does not.
++    */
++   public static Rectangle imageBounds(int aw, int ah, int iw, int ih) {
++      if (iw <= 0 || ih <= 0 || aw <= 0 || ah <= 0) {
++         return new Rectangle(0, 0, Math.max(1, aw), Math.max(1, ah));
++      }
++
++      if (iw <= aw && ih <= ah) {
++         int k = Math.min(aw / iw, ah / ih);
++         return new Rectangle((aw - iw * k) / 2, (ah - ih * k) / 2, iw * k, ih * k);
++      }
++
++      return getDrawBounds(aw, ah, iw, ih);
++   }
++
++   /** A point of the area to a logical coordinate: drawn from `from` over `span` real pixels for `logical` units. */
++   public static int toLogical(int p, int from, int span, int logical) {
++      int v = span > 0 ? (int)Math.floor((double)(p - from) * logical / span) : p - from;
++      return Math.max(0, Math.min(logical - 1, v));
+    }
+ 
+    public DisplayAccess getSlotDisplayAccess() {
+@@ -173,12 +236,19 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+ 
+    @Override
+    public MutableImage getDisplayImage() {
+-      return this.displayImage;
++      J2SEMutableImage target = this.paintTarget;
++      return target != null ? target : this.displayImage;
+    }
+ 
+    public void init() {
+       synchronized (this) {
+-         this.displayImage = null;
++         synchronized (this.swapLock) {
++            this.displayImage = null;
++         }
++
++         this.backImage = null;
++         this.logicalWidth = 0;
++         this.logicalHeight = 0;
+          this.initialPressedSoftButton = null;
+       }
+    }
+@@ -186,31 +256,18 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+    public Point translateToGameCoords(int screenX, int screenY) {
+       int i = this.getWidth();
+       int j = this.getHeight();
+-      int k = this.displayImage != null ? this.displayImage.getWidth() : i;
+-      int l = this.displayImage != null ? this.displayImage.getHeight() : j;
+-      if (i > 0 && j > 0 && k > 0 && l > 0) {
+-         Rectangle rectangle = getDrawBounds(i, j, k, l);
+-         int i1 = screenX - rectangle.x;
+-         int j1 = screenY - rectangle.y;
+-         int k1 = rectangle.width > 0 && k > 0 ? (int)Math.round((double)i1 * k / rectangle.width) : i1;
+-         int l1 = rectangle.height > 0 && l > 0 ? (int)Math.round((double)j1 * l / rectangle.height) : j1;
+-         if (k1 < 0) {
+-            k1 = 0;
+-         }
+-
+-         if (k1 >= k) {
+-            k1 = k - 1;
+-         }
+-
+-         if (l1 < 0) {
+-            l1 = 0;
+-         }
+-
+-         if (l1 >= l) {
+-            l1 = l - 1;
+-         }
++      J2SEMutableImage front;
++      int scale;
++      synchronized (this.swapLock) {
++         front = this.displayImage;
++         scale = this.frontScale;
++      }
+ 
+-         return new Point(k1, l1);
++      if (front != null && i > 0 && j > 0 && front.getWidth() > 0 && front.getHeight() > 0) {
++         int k = front.getWidth();
++         int l = front.getHeight();
++         Rectangle rectangle = imageBounds(i, j, k, l);
++         return new Point(toLogical(screenX, rectangle.x, rectangle.width, k / scale), toLogical(screenY, rectangle.y, rectangle.height, l / scale));
+       } else {
+          return new Point(screenX, screenY);
+       }
+@@ -252,33 +309,74 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+          if (device1 != null) {
+             J2SEDeviceDisplay j2sedevicedisplay = (J2SEDeviceDisplay)device1.getDeviceDisplay();
+             synchronized (this) {
+-               if (this.displayImage == null) {
+-                  this.displayImage = new J2SEMutableImage(device1.getDeviceDisplay().getFullWidth(), device1.getDeviceDisplay().getFullHeight());
+-                  this.displayGraphics = this.displayImage.getImage().getGraphics();
++               if (this.logicalWidth <= 0 || this.logicalHeight <= 0) {
++                  this.logicalWidth = device1.getDeviceDisplay().getFullWidth();
++                  this.logicalHeight = device1.getDeviceDisplay().getFullHeight();
++               }
++
++               int lw = this.logicalWidth;
++               int lh = this.logicalHeight;
++               int s = renderScale(this.getWidth(), this.getHeight(), lw, lh);
++               boolean whole = x <= 0 && y <= 0 && x + width >= lw && y + height >= lh;
++               if (this.backImage == null || this.backScale != s || this.backImage.getWidth() != lw * s || this.backImage.getHeight() != lh * s) {
++                  this.backImage = new J2SEMutableImage(lw * s, lh * s);
++                  this.displayGraphics = this.backImage.getImage().getGraphics();
++                  this.backScale = s;
++                  whole = false;
++               }
++
++               Graphics2D back = (Graphics2D)this.displayGraphics;
++               back.setTransform(new AffineTransform());
++               back.setClip(null);
++               if (!whole) {
++                  J2SEMutableImage front = this.displayImage;
++                  if (front != null && this.frontScale == s && front.getWidth() == lw * s && front.getHeight() == lh * s) {
++                     // a part of the screen: the back image holds an older frame, so start from the last one
++                     back.drawImage(front.getImage(), 0, 0, (ImageObserver)null);
++                  } else {
++                     x = 0;
++                     y = 0;
++                     width = lw;
++                     height = lh;
++                  }
+                }
+ 
+-               synchronized (this.displayImage) {
+-                  Device device = DeviceFactory.getDevice();
+-
+-                  try {
+-                     DeviceFactory.setThreadDevice(device1);
+-                     j2sedevicedisplay.paintDisplayable(this.displayGraphics, x, y, width, height);
+-                     boolean flag = false;
+-                     if (this.slotDisplayAccess != null) {
+-                        flag = this.slotDisplayAccess.isFullScreenMode();
+-                     } else {
+-                        flag = j2sedevicedisplay.isFullScreenMode();
+-                     }
+-
+-                     if (!flag) {
+-                        j2sedevicedisplay.paintControls(this.displayGraphics);
+-                     }
+-                  } finally {
+-                     DeviceFactory.setThreadDevice(device);
++               back.scale(s, s);
++               back.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
++               Device device = DeviceFactory.getDevice();
++               this.paintTarget = this.backImage;
++
++               try {
++                  DeviceFactory.setThreadDevice(device1);
++                  j2sedevicedisplay.paintDisplayable(this.displayGraphics, x, y, width, height);
++                  boolean flag = false;
++                  if (this.slotDisplayAccess != null) {
++                     flag = this.slotDisplayAccess.isFullScreenMode();
++                  } else {
++                     flag = j2sedevicedisplay.isFullScreenMode();
+                   }
++
++                  if (!flag) {
++                     j2sedevicedisplay.paintControls(this.displayGraphics);
++                  }
++               } finally {
++                  this.paintTarget = null;
++                  DeviceFactory.setThreadDevice(device);
++               }
++
++               J2SEMutableImage j2semutableimage;
++               synchronized (this.swapLock) {
++                  j2semutableimage = this.backImage;
++                  this.backImage = this.displayImage;
++                  this.displayImage = j2semutableimage;
++                  Graphics graphics = this.frontGraphics;
++                  this.frontGraphics = this.displayGraphics;
++                  this.displayGraphics = graphics;
++                  int k = this.frontScale;
++                  this.frontScale = this.backScale;
++                  this.backScale = k;
+                }
+ 
+-               J2SEMutableImage j2semutableimage = this.displayImage;
+                if (this.displayRepaintListener != null) {
+                   this.displayRepaintListener.repaintInvoked(j2semutableimage);
+                }
 diff --git b/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java a/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java
 new file mode 100644
 index 0000000..112b445
@@ -565,3 +899,98 @@ index 71ce9b4..b49b3ca 100644
              return;
           case 1:
              if (value < 0) {
+diff --git b/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java a/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java
+index ce7f17c..f564abe 100644
+--- b/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java
++++ a/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java
+@@ -1,6 +1,9 @@
+ package org.microemu.device.j2se;
+ 
++import java.awt.AlphaComposite;
+ import java.awt.Color;
++import java.awt.Composite;
++import java.awt.Shape;
+ import java.awt.Graphics2D;
+ import java.awt.Rectangle;
+ import java.awt.RenderingHints;
+@@ -74,6 +77,11 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
+             throw new ArrayIndexOutOfBoundsException();
+          }
+ 
++         if (this.isScaled()) {
++            this.drawRGBScaled(rgbData, offset, scanlength, x, y, width, height, processAlpha);
++            return;
++         }
++
+          BufferedImage bufferedimage = (BufferedImage)((J2SEMutableImage)this.image).getImage();
+          if (processAlpha) {
+             bufferedimage.setRGB(x, y, width, height, rgbData, offset, scanlength);
+@@ -93,6 +101,42 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
+       }
+    }
+ 
++   /** Drawn under the emulator's render scale (client-ui.md 4.5): pixel paths then work in logical units. */
++   public boolean isScaled() {
++      AffineTransform affinetransform = this.g.getTransform();
++      return affinetransform.getScaleX() != 1.0 || affinetransform.getScaleY() != 1.0;
++   }
++
++   /**
++    * drawRGB under a render scale: the same pixels as setRGB at (x, y) of the logical screen (no translation, no clip,
++    * replacing, as the unscaled path does), each one covering a block of scale x scale real pixels.
++    */
++   public void drawRGBScaled(int[] rgbData, int offset, int scanlength, int x, int y, int width, int height, boolean processAlpha) {
++      BufferedImage bufferedimage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
++      int[] aint = new int[width * height];
++
++      for (int j = 0; j < height; j++) {
++         for (int k = 0; k < width; k++) {
++            int i = rgbData[offset + k];
++            aint[j * width + k] = processAlpha ? i : i | 0xFF000000;
++         }
++
++         offset += scanlength;
++      }
++
++      bufferedimage.setRGB(0, 0, width, height, aint, 0, width);
++      AffineTransform affinetransform = this.g.getTransform();
++      Shape shape = this.g.getClip();
++      Composite composite = this.g.getComposite();
++      this.g.setTransform(AffineTransform.getScaleInstance(affinetransform.getScaleX(), affinetransform.getScaleY()));
++      this.g.setClip(null);
++      this.g.setComposite(AlphaComposite.Src);
++      this.g.drawImage(bufferedimage, x, y, (ImageObserver)null);
++      this.g.setComposite(composite);
++      this.g.setTransform(affinetransform);
++      this.g.setClip(shape);
++   }
++
+    @Override
+    public int getClipY() {
+       return this.clip.y;
+@@ -240,6 +284,25 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
+             throw new IllegalArgumentException("Bad Anchor");
+          }
+ 
++         if (this.isScaled()) {
++            // in real pixels with no transform: the clip stays where it is on the device
++            AffineTransform affinetransform = this.g.getTransform();
++            double d0 = affinetransform.getScaleX();
++            double d1 = affinetransform.getScaleY();
++            Graphics2D graphics2d = (Graphics2D)this.g.create();
++            graphics2d.setTransform(new AffineTransform());
++            graphics2d.copyArea(
++               (int)Math.round(affinetransform.getTranslateX() + x_src * d0),
++               (int)Math.round(affinetransform.getTranslateY() + y_src * d1),
++               (int)Math.round(width * d0),
++               (int)Math.round(height * d1),
++               (int)Math.round((x_dest - x_src) * d0),
++               (int)Math.round((y_dest - y_src) * d1)
++            );
++            graphics2d.dispose();
++            return;
++         }
++
+          this.g.copyArea(x_src, y_src, width, height, x_dest - x_src, y_dest - y_src);
+       }
+    }
