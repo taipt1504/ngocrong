@@ -2,7 +2,6 @@ package nro.mod.auto;
 
 import nro.map.MovePoint;
 import nro.mod.TaiptMod;
-import nro.mod.xmap.AutoMove;
 import nro.model.Char;
 import nro.model.Mob;
 import nro.net.Service;
@@ -29,29 +28,20 @@ public class AutoKaioken {
          }
 
          if (TaiptMod.kaiokenMode == 0) {
-            if (System.currentTimeMillis() - lastJumpTime >= 1000L) {
-               if (Math.abs(Char.myCharz().cy - Char.myCharz().ySd) > 20) {
-                  Char c0 = Char.myCharz();
-                  c0.cy += 40;
-                  Service.gI().charMove();
-                  lastJumpTime = System.currentTimeMillis();
-               } else {
-                  Char c1 = Char.myCharz();
-                  c1.cy -= 40;
-                  Service.gI().charMove();
-                  lastJumpTime = System.currentTimeMillis();
-               }
+            // the bounce is the stock jump (GameScr: up held while standing), not a charMove of ours: the stock
+            // flight sends the move packets as it rises and lands
+            Char c0 = Char.myCharz();
+            if (System.currentTimeMillis() - lastJumpTime >= 1000L && c0.statusMe == 1 && !c0.isLockMove) {
+               c0.cvy = -10;
+               c0.cvx = 0;
+               c0.statusMe = 3;
+               c0.cp1 = 0;
+               lastJumpTime = System.currentTimeMillis();
             }
          } else {
             Mob mob = findNearestMob();
             if (mob != null && mob.x > 50 && mob.y > 50) {
-               if (TaiptMod.kaiokenMoveType == 0) {
-                  Char.myCharz().currentMovePoint = new MovePoint(mob.x + Res.random(-5, 5), mob.y);
-               } else if (TaiptMod.kaiokenMoveType == 1) {
-                  TaiptMod.teleportTo(mob.x, mob.y);
-               } else if (TaiptMod.kaiokenMoveType == 2) {
-                  AutoMove.moveToMob(mob);
-               }
+               Char.myCharz().currentMovePoint = new MovePoint(mob.x + Res.random(-5, 5), mob.y); // the stock walk
             }
          }
       }

@@ -97,7 +97,7 @@ public final class StashTrip {
             return;
          }
 
-         if (Math.abs(me.cx - chest.cx) >= 40) {
+         if (Math.abs(me.cx - chest.cx) >= 40 || me.currentMovePoint != null) { // the walk's end sends our place
             if (me.currentMovePoint == null) {
                me.currentMovePoint = new MovePoint(chest.cx + (me.cx < chest.cx ? -25 : 25), chest.cy);
             }
@@ -107,7 +107,6 @@ public final class StashTrip {
          }
 
          me.npcFocus = chest;
-         Service.gI().charMove();
          Service.gI().openMenu(CHEST);
          go("OPEN");
          return;

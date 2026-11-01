@@ -26,7 +26,6 @@ import nro.map.BgItem;
 import nro.map.Teleport;
 import nro.map.TileMap;
 import nro.map.Waypoint;
-import nro.mod.auto.PetHelper;
 import nro.mod.xmap.XMap;
 import nro.model.Archivement;
 import nro.model.BachTuoc;
@@ -1305,7 +1304,6 @@ public final class Controller implements IMessageHandler {
 
       GameCanvas.isLoading = false;
       Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
-      PetHelper.nudgeCharMove();
    }
 
    public final void onDisconnected(boolean isMain1) {

@@ -5,6 +5,7 @@ import java.util.Hashtable;
 import java.util.Vector;
 
 import nro.GameCanvas;
+import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.xmap.XMap;
@@ -18,7 +19,7 @@ import nro.screen.GameScr;
 
 /**
  * Map travel (auto map, sell and TDLT trips, walk back): the shortest route over the mod's Xmap links (MapRoute), one
- * step at a time through the mod's step executor (teleport to the exit, NPC menus), with flying
+ * step at a time through the mod's step executor (the stock walk to the exit, NPC menus), with flying
  * capsules (docs/control-manager/features/auto-map.md):
  * - each kind only when the player allows it ("Phương tiện" of Auto map); special before normal before walking:
  *   capsule 194 (special, unlimited) when there is one, else capsule 193 (normal, used up), each a hop of cost 1, so a
@@ -38,8 +39,6 @@ public final class Travel {
    private static final int LEARN_HOPS = 4;
    private static final int SPECIAL = 194;
    private static final int NORMAL = 193;
-   /** Still in the same map after this long: walk to the exit with the mod's path finder instead of its popup click. */
-   private static final long STUCK_MS = 12000L;
    /** The gate NPC is looked for this long after entering 27/28/29 before trying the next of those maps. */
    private static final long NPC_WAIT_MS = 2500L;
    /**
@@ -59,8 +58,6 @@ public final class Travel {
    private static boolean capsuleBlocked;
    private static long capsuleOpenedAt;
    private static int[] lastRoute = new int[0];
-   private static int stepMap = -1;
-   private static long stepMapSince;
    private static boolean lastRouteCapsule;
    /** The game's own TDLT auto-play (GameScr.isAutoPlay) as it was before the trip; held off while travelling. */
    private static boolean autoPlayWas;
@@ -269,8 +266,13 @@ public final class Travel {
          return;
       }
 
-      if (Math.abs(Char.myCharz().cx - gate.cx) > 40) {
-         TaiptMod.teleportTo(gate.cx, gate.cy);
+      Char me = Char.myCharz();
+      if (Math.abs(me.cx - gate.cx) > 40 || me.currentMovePoint != null) { // the walk's end sends our place
+         if (me.currentMovePoint == null) { // walk up to him, as a player (no teleport)
+            me.currentMovePoint = new MovePoint(gate.cx + (me.cx < gate.cx ? -25 : 25), gate.cy);
+         }
+
+         return;
       }
 
       Char.myCharz().npcFocus = gate; // the server's menu is shown for the focused NPC
@@ -383,18 +385,10 @@ public final class Travel {
    }
 
    /**
-    * One step toward the next map: first the mod's teleport to the exit and change map (move type 1, what its J/K/L
-    * keys do); if that leaves us in the same map for STUCK_MS (no exit found, or the server pulls us back), the mod's
-    * path walk to the exit (move type 2). NPC steps open the menu either way.
+    * One step toward the next map: the stock walk to the exit, as a tap on its name, and the stock map change on
+    * arrival; NPC steps open the menu.
     */
    private static void go(int next) {
-      long now = System.currentTimeMillis();
-      if (stepMap != TileMap.mapID) {
-         stepMap = TileMap.mapID;
-         stepMapSince = now;
-      }
-
-      TaiptMod.xmapMoveType = (byte)(now - stepMapSince < STUCK_MS ? 1 : 2);
       XMap.goToNextMap(next);
    }
 

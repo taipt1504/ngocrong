@@ -18,7 +18,6 @@ import nro.mod.auto.KeepTarget;
 import nro.mod.auto.LockPlayer;
 import nro.mod.auto.PetHelper;
 import nro.mod.auto.ReduceGraphics;
-import nro.mod.xmap.AutoMove;
 import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.model.Item;
@@ -42,7 +41,6 @@ public class TaiptMod {
    public static long xmapDelay = 1000L;
    public static int autoPickDistance = 150;
    public static int namekReviveHpMpPercent = 50;
-   public static byte kaiokenMoveType;
    public static boolean autoRevive;
    public static String autoChatContent = "";
    public static String backgroundImagePath = "";
@@ -52,7 +50,6 @@ public class TaiptMod {
    public static int tanSatCenterY;
    public static byte autoChatType;
    public static byte bossZoneOrder;
-   public static byte xmapMoveType;
    public static int tanSatCenterX;
    public static byte autoPickMode;
    public static byte attackBossMode;
@@ -67,25 +64,6 @@ public class TaiptMod {
    public static byte kaiokenMode;
    public static byte filterBossNoticeMode = 1;
    public static int ttnlHpMpPercent = 50;
-
-   public static int findGroundY(int x) {
-      int i = 50;
-
-      for (int j = 0; j < 30; j++) {
-         i += 24;
-         boolean flag = TileMap.tileTypeAt(x, i, 2);
-         if (flag) {
-            boolean flag1 = i % 24 != 0;
-            if (flag1) {
-               i -= i % 24;
-            }
-
-            return i;
-         }
-      }
-
-      return -1;
-   }
 
    public static TaiptMod getInstance() {
       if (instance == null) {
@@ -131,36 +109,11 @@ public class TaiptMod {
       return Rms.loadRMSInt(key) == 1;
    }
 
-   public static void teleportToX(int x) {
-      teleportTo(x, findGroundY(x));
-   }
-
    public void update() {
-      AutoMove.update();
       XMap.update();
       KeepTarget.update();
       AutoUseBuffItems.update();
-      if (!AutoMove.isMoving
-         && (XMap.isRunning || AutoKaioken.autoKaioken)
-         && (Char.myCharz().statusMe == 2 || Char.myCharz().statusMe == 4 || Char.myCharz().statusMe == 10)) {
-         int i = Char.myCharz().cx + Char.myCharz().cdir * 24;
-         if (TileMap.tileTypeAtPixel(Char.myCharz().cx, Char.myCharz().cy - 24) == 0
-            && TileMap.tileTypeAtPixel(i, Char.myCharz().cy - 24) > 0
-            && TileMap.tileTypeAtPixel(i, Char.myCharz().cy - 24) < 14) {
-            int j = 0;
-
-            for (int k = 6; k < TileMap.tmh; k++) {
-               if (TileMap.tileTypeAt(i / TileMap.size, k) != 0) {
-                  j = k;
-                  break;
-               }
-            }
-
-            Char.myCharz().cx = i;
-            Char.myCharz().cy = j * TileMap.size;
-            Service.gI().charMove();
-         }
-      }
+      // no wall climb of ours (it teleported over walls with charMove): the stock walk to a move point jumps them
 
       if (!XMap.isRunning && !GoBack.isGoingBack) {
          if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
@@ -186,17 +139,5 @@ public class TaiptMod {
          Service.gI().wakeUpFromDead();
       }
 
-   }
-
-   public static void teleportTo(int x, int y) {
-      Char.myCharz().cx = x;
-      Char.myCharz().cy = y;
-      Service.gI().charMove();
-      Char.myCharz().cx = x;
-      Char.myCharz().cy = y + 1;
-      Service.gI().charMove();
-      Char.myCharz().cx = x;
-      Char.myCharz().cy = y;
-      Service.gI().charMove();
    }
 }

@@ -1,8 +1,6 @@
 package nro.mod.auto;
 
 import nro.GameCanvas;
-import nro.map.TileMap;
-import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Mob;
 import nro.net.Service;
@@ -15,12 +13,8 @@ import nro.util.mResources;
 public class PetHelper {
    public static boolean isPetCalled;
    public static int petCallAttackMode;
-   public static int lockX;
    public static boolean isAttackOnPetCall;
-   public static int lockY;
-   public static long lastLockMoveTime;
    public static boolean isLockPosition;
-   public static int lockMapId;
 
    public static Mob findNearestMob() {
       Mob mob = null;
@@ -38,14 +32,6 @@ public class PetHelper {
       }
 
       return mob;
-   }
-
-   public static void nudgeCharMove() {
-      Char c0 = Char.myCharz();
-      c0.cy--;
-      Service.gI().charMove();
-      Char c1 = Char.myCharz();
-      c1.cy++;
    }
 
    public static void updateAttackOnPetCall() {
@@ -97,21 +83,5 @@ public class PetHelper {
       MyVector myvector = new MyVector("");
       myvector.addElement(Char.myCharz());
       return myvector;
-   }
-
-   public static void updateLockPosition() {
-      try {
-         if (!isLockPosition || AutoPick.isPicking || TileMap.mapID != lockMapId || TaiptMod.isMeDead()) {
-            return;
-         }
-
-         if (System.currentTimeMillis() - lastLockMoveTime >= 600L) {
-            lastLockMoveTime = System.currentTimeMillis();
-            Char.myCharz().cx = lockX;
-            Char.myCharz().cy = lockY;
-            Service.gI().charMove();
-         }
-      } catch (Exception exception) {
-      }
    }
 }

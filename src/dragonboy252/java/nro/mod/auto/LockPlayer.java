@@ -1,5 +1,6 @@
 package nro.mod.auto;
 
+import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -69,7 +70,7 @@ public class LockPlayer {
                Mob mob1 = findMobById(targetMobId);
                if (mob1 != null && mob1.status != 0 && mob1.status != 1 && mob1.hp > 0L) {
                   if (Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy) > 60) {
-                     TaiptMod.teleportTo(mob1.x, mob1.y);
+                     Char.myCharz().currentMovePoint = new MovePoint(mob1.x, mob1.y); // the stock walk
                      delay(2000);
                   } else {
                      delay(500);

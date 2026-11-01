@@ -30,8 +30,9 @@ public final class Actions {
             return false;
          }
 
-         nro.mod.xmap.AutoMove.moveTo(Values.clamp(arg.substring(0, sp).trim(), 0, 100000),
-            Values.clamp(arg.substring(sp + 1).trim(), 0, 100000)); // walks the path, as the mod's "mv x y"
+         // the stock walk there, as a tap on that point (no charMove of ours)
+         nro.model.Char.myCharz().currentMovePoint = new nro.map.MovePoint(Values.clamp(arg.substring(0, sp).trim(), 0,
+            100000), Values.clamp(arg.substring(sp + 1).trim(), 0, 100000));
       } else if (name.equals("iconprobe")) {
          nro.hook.item.ItemCatalog.startProbe(arg);
       } else if (name.equals("bag")) {
@@ -56,15 +57,18 @@ public final class Actions {
       return true;
    }
 
-   /** The mod's "g": stand on what the player selected in the game window (npc, char, mob). */
+   /**
+    * The mod's "g": go to what the player selected in the game window (npc, char, mob), with the stock walk (a tap
+    * there); it teleported with charMove before (FEATURES.md E9: no teleport but the hop to an attack target).
+    */
    private static void goToFocus() {
       nro.model.Char me = nro.model.Char.myCharz();
       if (me.charFocus != null) {
-         nro.mod.TaiptMod.teleportTo(me.charFocus.cx, me.charFocus.cy);
+         me.currentMovePoint = new nro.map.MovePoint(me.charFocus.cx, me.charFocus.cy);
       } else if (me.mobFocus != null) {
-         nro.mod.TaiptMod.teleportTo(me.mobFocus.x, me.mobFocus.y);
+         me.currentMovePoint = new nro.map.MovePoint(me.mobFocus.x, me.mobFocus.y);
       } else if (me.npcFocus != null) {
-         nro.mod.TaiptMod.teleportTo(me.npcFocus.cx, me.cy);
+         me.currentMovePoint = new nro.map.MovePoint(me.npcFocus.cx, me.cy);
       } else {
          GameScr.info1.addInfo("Hãy trỏ vào mục tiêu", 0);
       }

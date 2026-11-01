@@ -46,7 +46,7 @@ public final class ShopVisit {
             return "need:không thấy NPC " + npcId;
          }
 
-         if (Math.abs(me.cx - npc.cx) >= 40) {
+         if (Math.abs(me.cx - npc.cx) >= 40 || me.currentMovePoint != null) { // the walk's end sends our place
             if (me.currentMovePoint == null) {
                me.currentMovePoint = new MovePoint(npc.cx + (me.cx < npc.cx ? -25 : 25), npc.cy);
             }
@@ -55,7 +55,6 @@ public final class ShopVisit {
          }
 
          me.npcFocus = npc;
-         Service.gI().charMove();
          Service.gI().openMenu(npcId);
          go("MENU", now);
          return "go";

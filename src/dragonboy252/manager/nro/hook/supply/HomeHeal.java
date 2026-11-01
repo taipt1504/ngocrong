@@ -1,7 +1,6 @@
 package nro.hook.supply;
 
 import java.util.Hashtable;
-import nro.hook.farm.FarmEngine;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
@@ -15,7 +14,7 @@ import nro.screen.GameScr;
  * At home (map cgender + 21) without full HP or KI, picks the Đùi gà nướng lying on the floor first (the game's tip:
  * it heals 100 % HP and KI; e4 trace, Nhà Moori: template 74, no owner). Back home after "Về nhà" a character would
  * otherwise set off again at 1 HP. While it does, every trip (Travel), the event hunter and Go back wait (busy).
- * Teleports with TDLT, else walks as a player. Game thread only.
+ * Walks as a player, TDLT or not: a teleport is only the hop to an attack target (FEATURES.md E9). Game thread only.
  */
 public final class HomeHeal {
    static final int CHICKEN = 74;
@@ -27,13 +26,12 @@ public final class HomeHeal {
    /** One chicken not picked in this long is left for this visit. */
    private static final long GIVE_UP_MS = 10000L;
    private static final int PICK_REACH_PX = 40;
-   private static final long TELE_GAP_MS = 400L;
 
    private static boolean busy;
    private static long arrivedAt;
    private static int itemId = -1;
    private static boolean tracking;
-   private static long itemSince, pickAt, teleAt;
+   private static long itemSince, pickAt;
    private static final Hashtable given = new Hashtable();
 
    private HomeHeal() {
@@ -103,12 +101,6 @@ public final class HomeHeal {
          if (now - pickAt >= PICK_RETRY_MS) {
             Service.gI().pickItem(it.itemMapID);
             pickAt = now;
-         }
-      } else if (FarmEngine.teleporting()) {
-         me.currentMovePoint = null;
-         if (now - teleAt >= TELE_GAP_MS && me.statusMe != FarmEngine.ST_RESET) {
-            FarmEngine.teleportToward(me, it.x, it.y, now);
-            teleAt = now;
          }
       } else if (me.currentMovePoint == null || me.currentMovePoint.xEnd != it.x) {
          me.currentMovePoint = new MovePoint(it.x, it.y); // a tap on it

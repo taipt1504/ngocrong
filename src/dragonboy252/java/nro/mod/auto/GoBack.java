@@ -1,8 +1,8 @@
 package nro.mod.auto;
 
+import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.xmap.AutoMove;
 import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.net.Service;
@@ -25,6 +25,8 @@ public class GoBack {
    public static boolean mapOnly;
    public static int savedX = -1;
    public static int savedY = -1;
+   /** Our walk back to the saved point (a stock move point), while the character still follows it. */
+   private static MovePoint walkBack;
 
    public static void update() {
       if (TaiptMod.isMeDead()) {
@@ -88,17 +90,18 @@ public class GoBack {
    }
 
    private static void savePosition() {
-      if (!AutoMove.isMoving) { // not halfway along our own walk back
+      if (walkBack == null || Char.myCharz().currentMovePoint != walkBack) { // not halfway along our own walk back
          savedX = Char.myCharz().cx;
          savedY = Char.myCharz().cy;
       }
    }
 
-   /** Back in the saved map and zone: walk the path to the saved point, like the mod's "mv x y". */
+   /** Back in the saved map and zone: walk to the saved point with the stock walk (a tap there), no charMove of ours. */
    public static void walkToSavedPosition() {
       Char me = Char.myCharz();
       if (exactPosition && savedX >= 0 && (Math.abs(me.cx - savedX) > 24 || Math.abs(me.cy - savedY) > 24)) {
-         AutoMove.moveTo(savedX, savedY);
+         walkBack = new MovePoint(savedX, savedY);
+         me.currentMovePoint = walkBack;
       }
    }
 }

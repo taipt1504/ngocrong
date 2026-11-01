@@ -4,6 +4,7 @@ import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Vector;
 import nro.GameCanvas;
+import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -141,10 +142,12 @@ public class XMap {
 
          int l = TileMap.mapID;
          int j1 = aint[1];
-         if (l == 45 && j1 == 46) {
-            XmapStep.teleportTo(35, 500);
-         } else if (l == 46 && j1 == 47) {
-            XmapStep.teleportTo(35, 500);
+         if (l == 45 && j1 == 46 || l == 46 && j1 == 47) {
+            // down to the bottom of the air map, where the stock map change starts (Char.isInWaypoint): the stock
+            // walk there, not a teleport
+            if (Char.myCharz().currentMovePoint == null) {
+               Char.myCharz().currentMovePoint = new MovePoint(35, 500);
+            }
          } else {
             if (l == aint[0] && !Char.ischangingMap && !Controller.isStopReadMessage) {
                goToNextMap(j1);
@@ -459,7 +462,6 @@ public class XMap {
       isRunning = false;
       usedCapsule = false;
       capsuleMapSelected = false;
-      AutoMove.clearPath();
       Char.myCharz().currentMovePoint = null;
    }
 
