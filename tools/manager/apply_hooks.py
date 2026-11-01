@@ -2,13 +2,38 @@
 """Re-insert the Control Manager hook calls into regenerated game source.
 
 Run after tools/decompile/regen_dragonboy.sh. ManagerHook.java itself lives in src/dragonboy252/manager/ (not touched
-by regen); only these edits to generated files have to be put back. Safe to run twice.
+by regen); only these edits to generated files have to be put back. Safe to run twice. An optional argument names
+another root holding src/dragonboy252/java (the idempotency test runs on a copy).
 """
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+ROOT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[2]
 NRO = ROOT / 'src/dragonboy252/java/nro'
+
+# The network thread hands server messages to the game thread (nro.hook.core.EventBus, FEATURES.md 4.1, E24): each
+# post goes where the stock code has read what it needs and updated its own state, uses only its locals, and never
+# reads the message itself.
+BUS = 'nro.hook.core.EventBus'
+NOTE = ' // Control Manager: event for the game thread'
+
+
+def post(indent, args):
+    return ' ' * indent + BUS + '.post(' + args + ');' + NOTE + '\n'
+
+
+def after(name, anchor, indent, args):
+    """Insert a post right after anchor."""
+    return (name, anchor, anchor + post(indent, args))
+
+
+def before(name, anchor, indent, args):
+    """Insert a post right before anchor."""
+    return (name, anchor, post(indent, args) + anchor)
+
+
+C = 'net/Controller.java'
+C2 = 'net/Controller2.java'
 
 PATCHES = [
     # the hook's tick, top of GameCanvas.update
@@ -38,6 +63,65 @@ PATCHES = [
       }
 ''',
      '      nro.ManagerHook.periodicRequests();\n'),
+
+    # --- EventBus posts (Controller: the network thread) ---
+    # MOB_HP -9: the new HP is set
+    after(C, '               mob10.hp = msg.reader().readLong();\n               mob10.updateHp_bar();\n',
+          15, 'Cmd.MOB_HP, 0, 0, mob10'),
+    # NPC_DIE -12: the mob is dying (its drops follow in the same message)
+    after(C, '               mob6.startDie();\n', 15, 'Cmd.NPC_DIE, 0, 0, mob6'),
+    # NPC_LIVE -13: back with full HP
+    after(C, '               mob7.updateHp_bar();\n', 15, 'Cmd.NPC_LIVE, 0, 0, mob7'),
+    # ME_DIE -17, ME_LIVE -16
+    before(C, '               Char.myCharz();\n               return;\n            case Cmd.ME_LIVE:\n', 15, 'Cmd.ME_DIE, 0, 0, null'),
+    before(C, '               return;\n            case Cmd.NPC_LIVE:\n', 15, 'Cmd.ME_LIVE, 0, 0, null'),
+    # ME_LOAD_POINT -42: base points, speed (a = cspeed)
+    before(C, '               InfoDlg.hide();\n               break;\n            case Cmd.UPDATE_CAPTION:\n',
+           15, 'Cmd.ME_LOAD_POINT, Char.myCharz().cspeed, 0, null'),
+    # RESET_POINT 46: the server put us back at a position
+    after(C, '               Char.myCharz().setResetPoint(msg.reader().readShort(), msg.reader().readShort());\n',
+          15, 'Cmd.RESET_POINT, Char.myCharz().cx, Char.myCharz().cy, null'),
+    # PET_INFO -107: a = 0 no pet, 1 has a pet, 2 the pet's figures were read
+    after(C, '               if (b1 != 2) {\n', 18, 'Cmd.PET_INFO, b1, 0, null'),
+    before(C, '               break;\n            case Cmd.ENEMY_LIST:\n', 15, 'Cmd.PET_INFO, 2, 0, null'),
+    # BAG -36 (a = its action), MAGIC_TREE -34
+    before(C, '               break;\n            case Cmd.BOX:\n', 15, 'Cmd.BAG, b33, 0, null'),
+    before(C, '               break;\n            case Cmd.BACKGROUND_TEMPLATE:\n', 15, 'Cmd.MAGIC_TREE, b35, 0, null'),
+    # ITEMMAP_ADD 68: a = item map id, b = owner, obj = the ItemMap
+    before(C, '               break;\n            case Cmd.DEL_ACC:\n', 15, 'Cmd.ITEMMAP_ADD, itemmap.itemMapID, j6, itemmap'),
+    # ITEMMAP_REMOVE -21 (a = item map id), ITEMMAP_PLAYERPICK -19 (a = item map id, obj = the char or null)
+    after(C, '            case Cmd.ITEMMAP_REMOVE:\n               short short10 = msg.reader().readShort();\n',
+          15, 'Cmd.ITEMMAP_REMOVE, short10, 0, null'),
+    after(C, '               Char c3 = GameScr.findCharInMap(msg.reader().readInt());\n',
+          15, 'Cmd.ITEMMAP_PLAYERPICK, short12, 0, c3'),
+    # OPEN_UI_ZONE 29: the zone list was read
+    after(C, '               GameScr.gI().openUIZone(msg);\n', 15, 'Cmd.OPEN_UI_ZONE, 0, 0, null'),
+    # PLAYER_UP_EXP -3: a = kind (0 power, 1 potential, 2 both), b = amount
+    before(C, '               Char.myCharz().applyCharLevelPercent();\n               if (Char.myCharz().cTypePk == 3) {\n',
+           15, 'Cmd.PLAYER_UP_EXP, b59, i21, null'),
+    # MAP_READY: a map (or zone) finished loading
+    after(C, '      Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");\n', 6, BUS + '.MAP_READY, 0, 0, null'),
+    # server notices in the info line: the text read into a local first, then shown as before
+    (C,
+     '            case Cmd.SERVER_MESSAGE:\n               GameScr.info1.addInfo(msg.reader().readUTF(), 0);\n',
+     '            case Cmd.SERVER_MESSAGE:\n               String hookServerText = msg.reader().readUTF();\n'
+     '               GameScr.info1.addInfo(hookServerText, 0);\n'
+     + post(15, BUS + '.SERVER_TEXT, Cmd.SERVER_MESSAGE, 0, hookServerText')),
+    (C,
+     '            case Cmd.SERVER_ALERT:\n               GameScr.info1.addInfo(msg.reader().readUTF(), 0);\n',
+     '            case Cmd.SERVER_ALERT:\n               String hookAlertText = msg.reader().readUTF();\n'
+     '               GameScr.info1.addInfo(hookAlertText, 0);\n'
+     + post(15, BUS + '.SERVER_TEXT, Cmd.SERVER_ALERT, 0, hookAlertText')),
+
+    # --- EventBus posts (Controller2: the network thread) ---
+    # AUTOPLAY -116: a = 1 when the stock auto-play (TDLT) may run
+    after(C2, '               GameScr.canAutoPlay = msg.reader().readByte() == 1;\n',
+          15, 'Cmd.AUTOPLAY, GameScr.canAutoPlay ? 1 : 0, 0, null'),
+    # ITEM_TIME -106: a = icon, b = seconds left
+    after(C2, '                  ItemTime.getItemById(short2).initTime(short3, false);\n', 18, 'Cmd.ITEM_TIME, short2, short3, null'),
+    after(C2, '               Char.vItemTime.addElement(itemtime);\n', 15, 'Cmd.ITEM_TIME, short2, short3, null'),
+    # CHAT_VIP 93: obj = the text
+    after(C2, '               GameScr.gI().chatVip(s2);\n', 15, 'Cmd.CHAT_VIP, 0, 0, s2'),
 ]
 
 for name, old, new in PATCHES:

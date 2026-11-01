@@ -440,6 +440,7 @@ public class Controller2 {
                break;
             case Cmd.AUTOPLAY:
                GameScr.canAutoPlay = msg.reader().readByte() == 1;
+               nro.hook.core.EventBus.post(Cmd.AUTOPLAY, GameScr.canAutoPlay ? 1 : 0, 0, null); // Control Manager: event for the game thread
                return;
             case Cmd.POWER_INFO:
                Char.myCharz().setPowerInfo(msg.reader().readUTF(), msg.reader().readShort(), msg.reader().readShort(), msg.reader().readShort());
@@ -494,11 +495,13 @@ public class Controller2 {
                short short3 = msg.reader().readShort();
                if (ItemTime.isExistItem(short2)) {
                   ItemTime.getItemById(short2).initTime(short3, false);
+                  nro.hook.core.EventBus.post(Cmd.ITEM_TIME, short2, short3, null); // Control Manager: event for the game thread
                   return;
                }
 
                ItemTime itemtime = new ItemTime(short2, short3);
                Char.vItemTime.addElement(itemtime);
+               nro.hook.core.EventBus.post(Cmd.ITEM_TIME, short2, short3, null); // Control Manager: event for the game thread
                return;
             case Cmd.TRANSPORT:
                TransportScr.gI().time = 0;
@@ -812,6 +815,7 @@ public class Controller2 {
             case Cmd.CHAT_VIP:
                String s2 = Res.changeString(msg.reader().readUTF());
                GameScr.gI().chatVip(s2);
+               nro.hook.core.EventBus.post(Cmd.CHAT_VIP, 0, 0, s2); // Control Manager: event for the game thread
                return;
             case Cmd.REFRESH_ITEM:
                byte b13 = msg.reader().readByte();

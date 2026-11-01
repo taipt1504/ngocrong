@@ -1305,6 +1305,7 @@ public final class Controller implements IMessageHandler {
 
       GameCanvas.isLoading = false;
       Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
+      nro.hook.core.EventBus.post(nro.hook.core.EventBus.MAP_READY, 0, 0, null); // Control Manager: event for the game thread
    }
 
    public final void onDisconnected(boolean isMain1) {
@@ -2221,6 +2222,7 @@ public final class Controller implements IMessageHandler {
                }
 
                if (b1 != 2) {
+                  nro.hook.core.EventBus.post(Cmd.PET_INFO, b1, 0, null); // Control Manager: event for the game thread
                   break;
                }
 
@@ -2296,6 +2298,7 @@ public final class Controller implements IMessageHandler {
 
                Char.myPetz().cDamReduce = msg.reader().readByte();
                Char.myPetz().cCritDamage = msg.reader().readShort();
+               nro.hook.core.EventBus.post(Cmd.PET_INFO, 2, 0, null); // Control Manager: event for the game thread
                break;
             case Cmd.ENEMY_LIST:
                InfoDlg.hide();
@@ -4109,6 +4112,7 @@ public final class Controller implements IMessageHandler {
                Char.myCharz().cCriticalGoc = msg.reader().readByte();
                Char.myCharz().cDamReduce = msg.reader().readByte();
                Char.myCharz().cCritDamage = msg.reader().readShort();
+               nro.hook.core.EventBus.post(Cmd.ME_LOAD_POINT, Char.myCharz().cspeed, 0, null); // Control Manager: event for the game thread
                InfoDlg.hide();
                break;
             case Cmd.UPDATE_CAPTION:
@@ -4234,6 +4238,7 @@ public final class Controller implements IMessageHandler {
                      GameScr.hasCapsuleNormal = i36 > 0;
                   }
                }
+               nro.hook.core.EventBus.post(Cmd.BAG, b33, 0, null); // Control Manager: event for the game thread
                break;
             case Cmd.BOX:
                byte b34 = msg.reader().readByte();
@@ -4347,6 +4352,7 @@ public final class Controller implements IMessageHandler {
                   GameScr.gI().magicTree.isUpdateTree = true;
                   GameScr.gI().magicTree.isPeasEffect = true;
                }
+               nro.hook.core.EventBus.post(Cmd.MAGIC_TREE, b35, 0, null); // Control Manager: event for the game thread
                break;
             case Cmd.BACKGROUND_TEMPLATE:
                short short8 = msg.reader().readShort();
@@ -4413,7 +4419,9 @@ public final class Controller implements IMessageHandler {
                }
                break;
             case Cmd.SERVER_MESSAGE:
-               GameScr.info1.addInfo(msg.reader().readUTF(), 0);
+               String hookServerText = msg.reader().readUTF();
+               GameScr.info1.addInfo(hookServerText, 0);
+               nro.hook.core.EventBus.post(nro.hook.core.EventBus.SERVER_TEXT, Cmd.SERVER_MESSAGE, 0, hookServerText); // Control Manager: event for the game thread
                break;
             case Cmd.MAP_INFO:
                Res.outz("***************MAP_INFO**************");
@@ -4478,6 +4486,7 @@ public final class Controller implements IMessageHandler {
                break;
             case Cmd.ITEMMAP_REMOVE:
                short short10 = msg.reader().readShort();
+               nro.hook.core.EventBus.post(Cmd.ITEMMAP_REMOVE, short10, 0, null); // Control Manager: event for the game thread
 
                for (int j39 = 0; j39 < GameScr.vItemMap.size(); j39++) {
                   if (((ItemMap)GameScr.vItemMap.elementAt(j39)).itemMapID == short10) {
@@ -4551,6 +4560,7 @@ public final class Controller implements IMessageHandler {
             case Cmd.ITEMMAP_PLAYERPICK:
                short short12 = msg.reader().readShort();
                Char c3 = GameScr.findCharInMap(msg.reader().readInt());
+               nro.hook.core.EventBus.post(Cmd.ITEMMAP_PLAYERPICK, short12, 0, c3); // Control Manager: event for the game thread
 
                for (int i40 = 0; i40 < GameScr.vItemMap.size(); i40++) {
                   ItemMap itemmap4;
@@ -4771,6 +4781,7 @@ public final class Controller implements IMessageHandler {
                break;
             case Cmd.OPEN_UI_ZONE:
                GameScr.gI().openUIZone(msg);
+               nro.hook.core.EventBus.post(Cmd.OPEN_UI_ZONE, 0, 0, null); // Control Manager: event for the game thread
                break;
             case Cmd.OPEN_UI_CONFIRM:
                short short15 = msg.reader().readShort();
@@ -4942,6 +4953,7 @@ public final class Controller implements IMessageHandler {
             case Cmd.RESET_POINT:
                Char.isLockKey = false;
                Char.myCharz().setResetPoint(msg.reader().readShort(), msg.reader().readShort());
+               nro.hook.core.EventBus.post(Cmd.RESET_POINT, Char.myCharz().cx, Char.myCharz().cy, null); // Control Manager: event for the game thread
                break;
             case Cmd.ALERT_MESSAGE:
                GameScr.gI().resetButton();
@@ -5185,6 +5197,7 @@ public final class Controller implements IMessageHandler {
                if (!flag2) {
                   GameScr.vItemMap.addElement(itemmap);
                }
+               nro.hook.core.EventBus.post(Cmd.ITEMMAP_ADD, itemmap.itemMapID, j6, itemmap); // Control Manager: event for the game thread
                break;
             case Cmd.DEL_ACC:
                SoundMn.isShowDeleteAccount = msg.reader().readByte() != 0;
@@ -5285,7 +5298,9 @@ public final class Controller implements IMessageHandler {
                }
                break;
             case Cmd.SERVER_ALERT:
-               GameScr.info1.addInfo(msg.reader().readUTF(), 0);
+               String hookAlertText = msg.reader().readUTF();
+               GameScr.info1.addInfo(hookAlertText, 0);
+               nro.hook.core.EventBus.post(nro.hook.core.EventBus.SERVER_TEXT, Cmd.SERVER_ALERT, 0, hookAlertText); // Control Manager: event for the game thread
                break;
             case Cmd.SPEACIAL_SKILL:
                byte b45;
@@ -5374,6 +5389,7 @@ public final class Controller implements IMessageHandler {
                } catch (Exception exception9) {
                }
 
+               nro.hook.core.EventBus.post(Cmd.ME_DIE, 0, 0, null); // Control Manager: event for the game thread
                Char.myCharz();
                return;
             case Cmd.ME_LIVE:
@@ -5386,6 +5402,7 @@ public final class Controller implements IMessageHandler {
                Char.myCharz().liveFromDead();
                Char.myCharz().isLockMove = false;
                Char.myCharz().meDead = false;
+               nro.hook.core.EventBus.post(Cmd.ME_LIVE, 0, 0, null); // Control Manager: event for the game thread
                return;
             case Cmd.NPC_LIVE:
                int j7;
@@ -5408,6 +5425,7 @@ public final class Controller implements IMessageHandler {
                mob7.hp = msg.reader().readLong();
                mob7.maxHp = mob7.hp;
                mob7.updateHp_bar();
+               nro.hook.core.EventBus.post(Cmd.NPC_LIVE, 0, 0, mob7); // Control Manager: event for the game thread
                ServerEffect.addServerEffect(60, mob7.x, mob7.y, 1);
                return;
             case Cmd.NPC_DIE:
@@ -5424,6 +5442,7 @@ public final class Controller implements IMessageHandler {
                }
 
                mob6.startDie();
+               nro.hook.core.EventBus.post(Cmd.NPC_DIE, 0, 0, mob6); // Control Manager: event for the game thread
 
                try {
                   long l8 = msg.reader().readLong();
@@ -5531,6 +5550,7 @@ public final class Controller implements IMessageHandler {
 
                mob10.hp = msg.reader().readLong();
                mob10.updateHp_bar();
+               nro.hook.core.EventBus.post(Cmd.MOB_HP, 0, 0, mob10); // Control Manager: event for the game thread
                long i13;
                if ((i13 = msg.reader().readLong()) == 1L) {
                   return;
@@ -5712,6 +5732,7 @@ public final class Controller implements IMessageHandler {
                   c30.cTiemNang += i21;
                }
 
+               nro.hook.core.EventBus.post(Cmd.PLAYER_UP_EXP, b59, i21, null); // Control Manager: event for the game thread
                Char.myCharz().applyCharLevelPercent();
                if (Char.myCharz().cTypePk == 3) {
                   return;

@@ -1,0 +1,130 @@
+package nro.hook.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.Test;
+
+/**
+ * tools/manager/apply_hooks.py puts the hook calls and the EventBus posts back after a regen and is safe to run twice
+ * (FEATURES.md P1.1). It runs on a copy in a temp dir only, never on the tree: the committed files with every hook
+ * edit taken out stand for a fresh regen. Gradle runs tests from src/dragonboy252.
+ */
+public class ApplyHooksTest {
+   private static final String SCRIPT = "../../tools/manager/apply_hooks.py";
+   private static final String[] FILES = {"GameCanvas.java", "model/Char.java", "mod/TaiptMod.java", "net/Controller.java", "net/Controller2.java"};
+   private static final String NOTE = " // Control Manager: event for the game thread";
+
+   @Test
+   public void putsEveryHookBackOnAPlainTreeAndASecondRunChangesNothing() throws Exception {
+      File root = Files.createTempDirectory("apply-hooks").toFile();
+      try {
+         File nro = new File(root, "src/dragonboy252/java/nro");
+         for (String f : FILES) {
+            String live = read(new File("java/nro/" + f));
+            String plain = plain(f, live);
+            assertNotEquals(f + " has hook edits to take out", live, plain);
+            File to = new File(nro, f);
+            to.getParentFile().mkdirs();
+            Files.write(to.toPath(), plain.getBytes(StandardCharsets.UTF_8));
+         }
+
+         String first = run(root);
+         assertTrue(first, first.contains("net/Controller.java: patched"));
+         assertTrue(first, first.contains("net/Controller2.java: patched"));
+         for (String f : FILES) {
+            assertEquals(f + ": the script gives back the committed file", read(new File("java/nro/" + f)), read(new File(nro, f)));
+         }
+
+         String second = run(root);
+         assertFalse(second, second.contains(": patched"));
+         for (String f : FILES) {
+            assertEquals(f + ": unchanged by a second run", read(new File("java/nro/" + f)), read(new File(nro, f)));
+         }
+      } finally {
+         delete(root);
+      }
+   }
+
+   @Test
+   public void theNetworkThreadOnlyPostsInTheInsertedLines() throws IOException {
+      int posts = 0;
+      for (String f : new String[] {"net/Controller.java", "net/Controller2.java"}) {
+         for (String line : read(new File("java/nro/" + f)).split("\n")) {
+            if (line.endsWith(NOTE)) {
+               posts++;
+               assertTrue(line, line.trim().startsWith("nro.hook.core.EventBus.post("));
+               assertFalse("never reads the message itself: " + line, line.contains("msg."));
+            }
+         }
+      }
+
+      assertTrue("posts found: " + posts, posts >= 20);
+   }
+
+   /** The committed source with every edit of apply_hooks.py taken out: what a regen gives before the script. */
+   private static String plain(String f, String s) {
+      List<String> keep = new ArrayList<String>();
+      for (String line : s.split("\n", -1)) {
+         if (!line.endsWith(NOTE)) {
+            keep.add(line);
+         }
+      }
+
+      s = String.join("\n", keep);
+      s = s.replace("   public final void update() {\n      ManagerHook.tick();\n", "   public final void update() {\n");
+      s = s.replace("   public final void paint(Graphics gx) {\n      if (!ManagerHook.shouldPaint()) {\n         return;\n      }\n\n",
+         "   public final void paint(Graphics gx) {\n");
+      s = s.replace("   public final void addInfo(String info) {\n      nro.ManagerHook.onChat(this, info);\n", "   public final void addInfo(String info) {\n");
+      s = s.replace("      nro.ManagerHook.periodicRequests();\n",
+         "      if (GameCanvas.gameTick % 20 == 0) {\n         Service.gI().openUIZone();\n      }\n\n"
+            + "      if (TileMap.mapID == Char.myCharz().cgender + 21 && GameCanvas.gameTick % 10 == 0) {\n         Service.gI().pickItem(-1);\n      }\n\n"
+            + "      if (Char.myCharz().havePet && GameCanvas.gameTick % 20 == 0) {\n         Service.gI().petInfo();\n      }\n");
+      s = s.replace("               String hookServerText = msg.reader().readUTF();\n               GameScr.info1.addInfo(hookServerText, 0);\n",
+         "               GameScr.info1.addInfo(msg.reader().readUTF(), 0);\n");
+      s = s.replace("               String hookAlertText = msg.reader().readUTF();\n               GameScr.info1.addInfo(hookAlertText, 0);\n",
+         "               GameScr.info1.addInfo(msg.reader().readUTF(), 0);\n");
+      return s;
+   }
+
+   private static String run(File root) throws Exception {
+      Process p = new ProcessBuilder("python3", new File(SCRIPT).getCanonicalPath(), root.getCanonicalPath()).redirectErrorStream(true).start();
+      String out = new String(readAll(p.getInputStream()), StandardCharsets.UTF_8);
+      assertEquals(out, 0, p.waitFor());
+      return out;
+   }
+
+   private static byte[] readAll(InputStream in) throws IOException {
+      ByteArrayOutputStream b = new ByteArrayOutputStream();
+      byte[] buf = new byte[8192];
+      for (int n; (n = in.read(buf)) > 0; ) {
+         b.write(buf, 0, n);
+      }
+
+      return b.toByteArray();
+   }
+
+   private static String read(File f) throws IOException {
+      return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+   }
+
+   private static void delete(File f) {
+      File[] list = f.listFiles();
+      for (int i = 0; list != null && i < list.length; i++) {
+         delete(list[i]);
+      }
+
+      f.delete();
+   }
+}
