@@ -115,48 +115,81 @@ index c221af9..6ed7d9f 100644
        new SmallImage();
     }
 diff --git b/src/dragonboy252/java/nro/mod/AutoThread.java a/src/dragonboy252/java/nro/mod/AutoThread.java
-index 411a252..138a911 100644
+deleted file mode 100644
+index 411a252..0000000
 --- b/src/dragonboy252/java/nro/mod/AutoThread.java
-+++ a/src/dragonboy252/java/nro/mod/AutoThread.java
-@@ -4,16 +4,9 @@ import nro.GameCanvas;
- import nro.map.TileMap;
- import nro.mod.auto.AutoAttack;
- import nro.mod.auto.AutoChat;
++++ /dev/null
+@@ -1,135 +0,0 @@
+-package nro.mod;
+-
+-import nro.GameCanvas;
+-import nro.map.TileMap;
+-import nro.mod.auto.AutoAttack;
+-import nro.mod.auto.AutoChat;
 -import nro.mod.auto.AutoDropFilteredItems;
 -import nro.mod.auto.AutoExitOnPetPower;
- import nro.mod.auto.AutoFlag;
- import nro.mod.auto.AutoHealNamek;
+-import nro.mod.auto.AutoFlag;
+-import nro.mod.auto.AutoHealNamek;
 -import nro.mod.auto.AutoMasterBean;
 -import nro.mod.auto.AutoOnOff;
 -import nro.mod.auto.AutoPetBean;
 -import nro.mod.auto.AutoReconnect;
- import nro.mod.auto.AutoSkillExecutor;
+-import nro.mod.auto.AutoSkillExecutor;
 -import nro.mod.auto.AutoSwitchTarget;
- import nro.mod.auto.AutoUseBuffItems;
- import nro.mod.auto.AvoidBoss;
- import nro.mod.auto.BossZoneScanner;
-@@ -50,40 +43,16 @@ public class AutoThread implements Runnable {
-          try {
-             if (this.canRun()) {
-                Char.myCharz().cspeed = TaiptMod.charSpeed;
+-import nro.mod.auto.AutoUseBuffItems;
+-import nro.mod.auto.AvoidBoss;
+-import nro.mod.auto.BossZoneScanner;
+-import nro.mod.auto.LockPlayer;
+-import nro.mod.auto.PetHelper;
+-import nro.model.Char;
+-import nro.model.Item;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-
+-public class AutoThread implements Runnable {
+-   public static volatile boolean running;
+-   public static AutoThread instance;
+-   public Thread thread;
+-
+-   public boolean canRun() {
+-      return GameCanvas.currentScreen != GameCanvas.serverScr
+-         && GameCanvas.currentScreen != GameCanvas.serverScreen
+-         && GameCanvas.currentScreen != GameCanvas.loginScr
+-         && !TaiptMod.isMeDead();
+-   }
+-
+-   public void start() {
+-      if (this.thread == null || !this.thread.isAlive()) {
+-         running = true;
+-         (this.thread = new Thread(this)).start();
+-      }
+-   }
+-
+-   public void run() {
+-      while (running) {
+-         long i = System.currentTimeMillis();
+-
+-         try {
+-            if (this.canRun()) {
+-               Char.myCharz().cspeed = TaiptMod.charSpeed;
 -               FirebaseRemoteControl.startIfDue();
 -               AutoOnOff.updateAutoOff();
-                AutoChat.update();
-                PetHelper.updateAttackOnPetCall();
-                AutoFlag.update();
+-               AutoChat.update();
+-               PetHelper.updateAttackOnPetCall();
+-               AutoFlag.update();
 -               AutoExitOnPetPower.update();
-                AvoidBoss.update();
-                BossZoneScanner.update();
-                PetHelper.updateLockPosition();
+-               AvoidBoss.update();
+-               BossZoneScanner.update();
+-               PetHelper.updateLockPosition();
 -               AutoMasterBean.update();
 -               AutoPetBean.update();
-                AutoSkillExecutor.updateAutoTtnl();
+-               AutoSkillExecutor.updateAutoTtnl();
 -               AutoSkillExecutor.updateAutoSkill();
 -               AutoAttack.updateAutoAttack();
 -               AutoSwitchTarget.update();
-                AutoHealNamek.update();
-                AutoAttack.updateAttackBoss();
- 
+-               AutoHealNamek.update();
+-               AutoAttack.updateAttackBoss();
+-
 -               try {
 -                  if (ModNotice.fetchStarted && !ModNotice.noticeLines.isEmpty() && System.currentTimeMillis() - TaiptMod.lastAutoChatTime >= 180000L) {
 -                     if (ModNotice.noticeLines.size() > 2) {
@@ -173,13 +206,17 @@ index 411a252..138a911 100644
 -                  Service.gI().requestChangeZone(AutoReconnect.lastZoneId);
 -               }
 -
-                if (TaiptMod.autoOpenMysteryCapsule && System.currentTimeMillis() - TaiptMod.lastOpenCapsuleTime >= 300L) {
-                   int k = Item.findBagIndexByTemplateId((short)380);
-                   if (k != -1) {
-@@ -95,16 +64,7 @@ public class AutoThread implements Runnable {
-                   }
-                }
- 
+-               if (TaiptMod.autoOpenMysteryCapsule && System.currentTimeMillis() - TaiptMod.lastOpenCapsuleTime >= 300L) {
+-                  int k = Item.findBagIndexByTemplateId((short)380);
+-                  if (k != -1) {
+-                     AutoUseBuffItems.useItemAtIndex(k);
+-                     TaiptMod.lastOpenCapsuleTime = System.currentTimeMillis();
+-                  } else {
+-                     TaiptMod.autoOpenMysteryCapsule = false;
+-                     GameScr.info1.addInfo("Hết capsule kì bí rồi", 0);
+-                  }
+-               }
+-
 -               if (LagChecker.enabled) {
 -                  LagChecker.update();
 -               }
@@ -187,12 +224,37 @@ index 411a252..138a911 100644
 -               if (TaiptMod.filterItemEnabled && TaiptMod.filterItemAction == 1) {
 -                  AutoDropFilteredItems.useListedBagItems();
 -               }
-             }
+-            }
 -
 -            ModNotice.fetchIfDue();
-             LockPlayer.update();
-          } catch (Exception exception1) {
-             GameScr.info1.addInfo("Lỗi Auto: " + exception1.getMessage(), 0);
+-            LockPlayer.update();
+-         } catch (Exception exception1) {
+-            GameScr.info1.addInfo("Lỗi Auto: " + exception1.getMessage(), 0);
+-            exception1.printStackTrace();
+-         }
+-
+-         long l = System.currentTimeMillis() - i;
+-         long j = 100L - l;
+-
+-         try {
+-            Thread.sleep(j > 0L ? j : 10L);
+-         } catch (InterruptedException interruptedexception) {
+-         }
+-      }
+-   }
+-
+-   public static AutoThread gI() {
+-      if (instance == null) {
+-         instance = new AutoThread();
+-      }
+-
+-      return instance;
+-   }
+-
+-   public void stop() {
+-      running = false;
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/BlackScreenCanvas.java a/src/dragonboy252/java/nro/mod/BlackScreenCanvas.java
 deleted file mode 100644
 index 469de7b..0000000
@@ -2361,7 +2423,7 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..14ac6e9 100644
+index 739809e..3f954e3 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
 @@ -4,19 +4,11 @@ import nro.GameCanvas;
@@ -2408,7 +2470,7 @@ index 739809e..14ac6e9 100644
  import nro.mod.xmap.AutoMove;
  import nro.mod.xmap.XMap;
  import nro.model.Char;
-@@ -54,634 +29,47 @@ import nro.util.NinjaUtil;
+@@ -54,634 +29,45 @@ import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
@@ -2471,7 +2533,7 @@ index 739809e..14ac6e9 100644
 -   public static String proxyUser;
     public static TaiptMod instance;
     public static int tanSatCenterY;
-    public static boolean autoOpenMysteryCapsule;
+-   public static boolean autoOpenMysteryCapsule;
     public static byte autoChatType;
     public static byte bossZoneOrder;
 -   public static byte filterItemAction;
@@ -2493,14 +2555,14 @@ index 739809e..14ac6e9 100644
 -   public static String ignoreItemIds;
 -   public static int onHour;
 -   public static int petBeanKi;
-+   public static int autoChatDelay = 6000;
-+   public static String ignoreItemIds = "342;343;344;345";
-    public static long lastOpenCapsuleTime;
+-   public static long lastOpenCapsuleTime;
 -   public static int petStatusAfterFusion;
 -   public static byte petBeanMode;
 -   public static byte autoOnOffMode;
 -   public static byte tanSatMoveType;
 -   public static String bossNames;
++   public static int autoChatDelay = 6000;
++   public static String ignoreItemIds = "342;343;344;345";
 +   public static String bossNames = "";
     public static byte ttnlMode;
 -   public static long lastAutoChatTime;
@@ -3061,7 +3123,7 @@ index 739809e..14ac6e9 100644
  
     public static int findGroundY(int x) {
        int i = 50;
-@@ -702,149 +90,9 @@ public class TaiptMod {
+@@ -702,151 +88,10 @@ public class TaiptMod {
        return -1;
     }
  
@@ -3209,9 +3271,11 @@ index 739809e..14ac6e9 100644
           instance = new TaiptMod();
 -         TaiptMenu.gI().initButtons();
           loadSettings();
-          new AutoThread().start();
+-         new AutoThread().start();
        }
-@@ -858,8 +106,6 @@ public class TaiptMod {
+ 
+       return instance;
+@@ -858,8 +103,6 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3220,7 +3284,7 @@ index 739809e..14ac6e9 100644
           String s1 = Rms.loadRMSString("RangeTanSat");
           if (s1 != null) {
              tanSatRange = Integer.parseInt(s1);
-@@ -877,27 +123,6 @@ public class TaiptMod {
+@@ -877,27 +120,6 @@ public class TaiptMod {
              gameSpeedDelay = Long.parseLong(Rms.loadRMSString("SpeedGame"));
           }
  
@@ -3248,7 +3312,7 @@ index 739809e..14ac6e9 100644
        } catch (Exception exception) {
        }
     }
-@@ -916,13 +141,11 @@ public class TaiptMod {
+@@ -916,13 +138,11 @@ public class TaiptMod {
  
     public void update() {
        AutoMove.update();
@@ -3263,7 +3327,7 @@ index 739809e..14ac6e9 100644
           && (Char.myCharz().statusMe == 2 || Char.myCharz().statusMe == 4 || Char.myCharz().statusMe == 10)) {
           int i = Char.myCharz().cx + Char.myCharz().cdir * 24;
           if (TileMap.tileTypeAtPixel(Char.myCharz().cx, Char.myCharz().cy - 24) == 0
-@@ -943,11 +166,7 @@ public class TaiptMod {
+@@ -943,11 +163,7 @@ public class TaiptMod {
           }
        }
  
@@ -3276,7 +3340,7 @@ index 739809e..14ac6e9 100644
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
-@@ -961,59 +180,16 @@ public class TaiptMod {
+@@ -961,59 +177,16 @@ public class TaiptMod {
           GoBack.update();
        }
  
@@ -3390,6 +3454,58 @@ index 14337d4..e5474ce 100644
              return;
           }
  
+diff --git b/src/dragonboy252/java/nro/mod/auto/AutoChat.java a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
+index 8045f78..06d5bc4 100644
+--- b/src/dragonboy252/java/nro/mod/auto/AutoChat.java
++++ a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
+@@ -12,19 +12,20 @@ public class AutoChat {
+    public static int chatDelay;
+    public static boolean isEnabled;
+ 
+-   public static void startDelay(int ms) {
++   public static void startDelay(long now, int ms) {
+       isWaiting = true;
+-      lastChatTime = System.currentTimeMillis();
++      lastChatTime = now;
+       chatDelay = ms;
+    }
+ 
+-   public static void update() {
++   /** Game thread (ModControl.tick, every 100 ms as AutoThread did); now is the wall clock. */
++   public static void update(long now) {
+       try {
+-         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
+-         if (!isEnabled || isDelayRunning()) {
++         if (!isDue(now)) {
+             return;
+          }
+ 
++         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
+          if (TaiptMod.autoChatType == 0) {
+             Service.gI().chat(astring[chatIndex]);
+          }
+@@ -38,13 +39,18 @@ public class AutoChat {
+             chatIndex = 0;
+          }
+ 
+-         startDelay(TaiptMod.autoChatDelay);
++         startDelay(now, TaiptMod.autoChatDelay);
+       } catch (Exception exception) {
+       }
+    }
+ 
+-   public static boolean isDelayRunning() {
+-      boolean flag = isWaiting && System.currentTimeMillis() - lastChatTime >= chatDelay;
++   /** Whether the next line is due: on, and the delay since the last line has passed. */
++   public static boolean isDue(long now) {
++      return isEnabled && !isDelayRunning(now);
++   }
++
++   public static boolean isDelayRunning(long now) {
++      boolean flag = isWaiting && now - lastChatTime >= chatDelay;
+       if (flag) {
+          isWaiting = false;
+       }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoCrackBallTask.java a/src/dragonboy252/java/nro/mod/auto/AutoCrackBallTask.java
 deleted file mode 100644
 index 4df5bdc..0000000
@@ -5087,8 +5203,236 @@ index 7c8d658..0000000
 -      skill.lastTimeUseThisSkill = System.currentTimeMillis();
 -   }
 -}
+diff --git b/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java a/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java
+index c6d5e44..6a2a3e5 100644
+--- b/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java
++++ a/src/dragonboy252/java/nro/mod/auto/AutoUpPotential.java
+@@ -4,10 +4,34 @@ import nro.model.Char;
+ import nro.net.Service;
+ import nro.screen.GameScr;
+ 
+-public class AutoUpPotential extends Thread {
++/**
++ * "act uppoint": adds potential points to one stat until there is not enough. Runs on the game thread from
++ * ManagerHook.tick (it was a thread of its own that added every 500 ms): one add, then the next once the server has
++ * sent the new points (ME_LOAD_POINT, -42) and STEP_MS has passed.
++ */
++public class AutoUpPotential {
++   /** The old thread's pause between two adds. */
++   public static final long STEP_MS = 500L;
++   /** No new points this long after an add: the run stops rather than add blind. */
++   public static final long REPLY_MS = 5000L;
+    public static boolean isRunning;
+    public static int statType;
+-   public int upCount;
++   public static int upCount;
++   /** Started and not yet finished ("Xong" shown), whatever stopped isRunning. */
++   private static boolean active;
++   private static boolean sentOnce;
++   private static boolean waiting;
++   private static long sentAt;
++   private static int repliesAtSend;
++
++   public static void start(int stat) {
++      statType = stat;
++      upCount = 0;
++      sentOnce = false;
++      waiting = false;
++      active = true;
++      isRunning = true;
++   }
+ 
+    public static void checkStopMessage(String text) {
+       if (isRunning
+@@ -21,80 +45,123 @@ public class AutoUpPotential extends Thread {
+       }
+    }
+ 
+-   public void run() {
+-      while (isRunning) {
++   /**
++    * Game thread, in game. replies: ME_LOAD_POINT messages the client has received so far (Controller.cmdCount).
++    */
++   public static void tick(long now, int replies) {
++      if (!active) {
++         return;
++      }
++
++      if (isDue(now, replies)) {
+          try {
+-            long i = 0L;
+-            switch (statType) {
+-               case 0:
+-                  i = Char.myCharz().cHPGoc;
+-                  break;
+-               case 1:
+-                  i = Char.myCharz().cMPGoc;
+-                  break;
+-               case 2:
+-                  i = Char.myCharz().cDamGoc;
+-                  break;
+-               case 3:
+-                  i = Char.myCharz().cDefGoc;
++            add();
++         } catch (Exception exception) {
++         }
++
++         sent(now, replies);
++      }
++
++      if (!isRunning) {
++         active = false;
++         statType = -1;
++         upCount = -1;
++         GameScr.info1.addInfo("Xong", 0);
++      }
++   }
++
++   /** Whether to add now: running, the last add answered by new points (or none yet) and STEP_MS past it. */
++   public static boolean isDue(long now, int replies) {
++      if (!isRunning) {
++         return false;
++      }
++
++      if (waiting) {
++         if (replies == repliesAtSend) {
++            if (now - sentAt >= REPLY_MS) {
++               isRunning = false;
+             }
+ 
+-            long j = statType != 0 && statType != 1 ? Char.myCharz().expForOneAdd : 1000L;
+-            long k = Char.myCharz().cTiemNang;
+-            long l = 0L;
+-            if (statType == 3) {
+-               l = i * 1000L + 50000L;
+-            } else if (statType == 2) {
+-               l = i * j;
+-            } else if (statType == 1 || statType == 0) {
+-               l = i + j;
++            return false;
++         }
++
++         waiting = false;
++      }
++
++      return !sentOnce || now - sentAt >= STEP_MS;
++   }
++
++   /** An add was sent (or tried) at now: wait for the points it brings. */
++   public static void sent(long now, int replies) {
++      sentOnce = true;
++      waiting = true;
++      sentAt = now;
++      repliesAtSend = replies;
++   }
++
++   private static void add() {
++      long i = 0L;
++      switch (statType) {
++         case 0:
++            i = Char.myCharz().cHPGoc;
++            break;
++         case 1:
++            i = Char.myCharz().cMPGoc;
++            break;
++         case 2:
++            i = Char.myCharz().cDamGoc;
++            break;
++         case 3:
++            i = Char.myCharz().cDefGoc;
++      }
++
++      long j = statType != 0 && statType != 1 ? Char.myCharz().expForOneAdd : 1000L;
++      long k = Char.myCharz().cTiemNang;
++      long l = 0L;
++      if (statType == 3) {
++         l = i * 1000L + 50000L;
++      } else if (statType == 2) {
++         l = i * j;
++      } else if (statType == 1 || statType == 0) {
++         l = i + j;
++      }
++
++      if (k < l) {
++         isRunning = false;
++         GameScr.info1.addInfo("Không đủ tiềm năng", 0);
++         return;
++      }
++
++      if (statType != 0 && statType != 1) {
++         if (statType == 2) {
++            if (k > i && k < 10L * (2L * i + 9L) / 2L * j) {
++               upCount = 1;
+             }
+ 
+-            if (k < l) {
+-               isRunning = false;
+-               GameScr.info1.addInfo("Không đủ tiềm năng", 0);
+-               break;
++            if (k > 10L * (2L * i + 9L) / 2L * j && k < 100L * (2L * i + 99L) / 2L * j) {
++               upCount = 10;
+             }
+ 
+-            if (statType != 0 && statType != 1) {
+-               if (statType == 2) {
+-                  if (k > i && k < 10L * (2L * i + 9L) / 2L * j) {
+-                     this.upCount = 1;
+-                  }
+-
+-                  if (k > 10L * (2L * i + 9L) / 2L * j && k < 100L * (2L * i + 99L) / 2L * j) {
+-                     this.upCount = 10;
+-                  }
+-
+-                  if (k > 100L * (2L * i + 99L) / 2L * j) {
+-                     this.upCount = 100;
+-                  }
+-               } else if (statType == 3) {
+-                  this.upCount = 1;
+-               }
+-            } else {
+-               if (k > i && k < 10L * (2L * (i + j) + 180L) / 2L) {
+-                  this.upCount = 1;
+-               }
+-
+-               if (k > 10L * (2L * (i + j) + 180L) / 2L && k < 100L * (2L * (i + j) + 1980L) / 2L) {
+-                  this.upCount = 10;
+-               }
+-
+-               if (k > 100L * (2L * (i + j) + 1980L) / 2L) {
+-                  this.upCount = 100;
+-               }
++            if (k > 100L * (2L * i + 99L) / 2L * j) {
++               upCount = 100;
+             }
++         } else if (statType == 3) {
++            upCount = 1;
++         }
++      } else {
++         if (k > i && k < 10L * (2L * (i + j) + 180L) / 2L) {
++            upCount = 1;
++         }
+ 
+-            Service.gI().upPotential(statType, this.upCount);
+-            Thread.sleep(500L);
+-         } catch (Exception exception) {
++         if (k > 10L * (2L * (i + j) + 180L) / 2L && k < 100L * (2L * (i + j) + 1980L) / 2L) {
++            upCount = 10;
++         }
++
++         if (k > 100L * (2L * (i + j) + 1980L) / 2L) {
++            upCount = 100;
+          }
+       }
+ 
+-      isRunning = false;
+-      statType = -1;
+-      this.upCount = -1;
+-      GameScr.info1.addInfo("Xong", 0);
++      Service.gI().upPotential(statType, upCount);
+    }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java a/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java
-index b91677b..70f4844 100644
+index b91677b..bd4a590 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java
 @@ -10,18 +10,9 @@ import nro.util.NinjaUtil;
@@ -5110,10 +5454,11 @@ index b91677b..70f4844 100644
     public static boolean isAutoNho;
  
     public static boolean hasItemTime(int itemId) {
-@@ -42,59 +33,6 @@ public class AutoUseBuffItems {
+@@ -41,61 +32,6 @@ public class AutoUseBuffItems {
+       if (isAutoNho) {
           updateAutoNho();
        }
- 
+-
 -      if (isAutoPorata) {
 -         updateAutoPorata();
 -      }
@@ -5167,10 +5512,11 @@ index b91677b..70f4844 100644
 -         }
 -      }
 -
-       updateItemConfigList();
+-      updateItemConfigList();
     }
  
-@@ -146,33 +84,4 @@ public class AutoUseBuffItems {
+    public static void useItemAtIndex(int index) {
+@@ -146,33 +82,4 @@ public class AutoUseBuffItems {
        }
     }
  
