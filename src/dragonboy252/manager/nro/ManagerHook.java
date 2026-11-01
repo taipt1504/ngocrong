@@ -9,6 +9,7 @@ import nro.hook.control.ModApplier;
 import nro.hook.control.ModControl;
 import nro.hook.control.StopSwitch;
 import nro.hook.core.Bench;
+import nro.hook.core.Body;
 import nro.hook.core.EventBus;
 import nro.hook.core.Perf;
 import nro.hook.core.Scheduler;
@@ -242,6 +243,7 @@ public final class ManagerHook {
 
       EventBus.drain();
       Scheduler.runDue();
+      Body.tick();
       if (stopId != stoppedId) {
          stopNow();
       }
