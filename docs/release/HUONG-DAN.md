@@ -1,6 +1,6 @@
 # nro-mod: hướng dẫn cài và sử dụng
 
-Bản **1.0.0-beta.2** (01/11/2026). Đây là bản thử: có thể còn lỗi. Hãy dùng thử với tài khoản phụ trước.
+Bản **1.0.0-beta.3** (01/11/2026). Đây là bản thử: có thể còn lỗi. Hãy dùng thử với tài khoản phụ trước.
 
 nro-mod gồm ba file:
 - **Control Manager** (`manager.jar`): quản lý nhiều tài khoản Ngọc Rồng Online, đăng nhập, bật tắt mod;
@@ -18,7 +18,7 @@ Mọi tính năng mod chỉ chỉnh trong Control Manager. Trong game không có
 
 ## 2. Cài
 
-1. Giải nén file `nro-mod-1.0.0-beta.2.zip` vào một thư mục, ví dụ `Documents/nro-mod`.
+1. Giải nén file `nro-mod-1.0.0-beta.3.zip` vào một thư mục, ví dụ `Documents/nro-mod`.
 2. Giữ nguyên các file trong thư mục giải nén (`manager.jar`, `emulator.jar`, `game.jar`, các file `start.*`), không
    tách riêng file nào.
 3. Chạy:
