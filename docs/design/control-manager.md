@@ -69,7 +69,8 @@ baseline. Mỗi ngân sách được tách làm hai phần:
 Không bao giờ báo số offline như thể đó là số "Lưu → đã áp" thật.
 
 Sau giai đoạn 0–1 (mục 7.3): phần offline của M1, M2, M3, M5, M6, M8, M10 đạt ngân sách với game giả ở 1, 4 và 10
-slot, nên các con số dưới đây được giữ. Riêng M8 và M10 được tách ra: luồng `manager-*` (đạt) và EDT (dùng chung với
+slot, nên các con số dưới đây được giữ. M3 đạt **sau khi cửa sổ đã mở**: dựng cửa sổ và lần vẽ đầu vẫn chặn EDT 0,4–0,8 s
+(có từ trước, thuộc giai đoạn 2). Riêng M8 và M10 được tách ra: luồng `manager-*` (đạt) và EDT (dùng chung với
 emulator, đo riêng). Phần trong game của M1, M2, M4, M5, M9, M10 vẫn là ngân sách chưa đo.
 
 | # | Chỉ số | Mục tiêu (tạm) | Hiện tại | Phần offline | Phần trong game |
@@ -1035,7 +1036,11 @@ Liên hệ với các lộ trình khác:
 - `StoreWriter` chưa có băng lỗi "Thử lại" (lỗi ghi hiện hộp thoại và dòng nhật ký); lịch sử 10 bản mỗi nhóm thuộc giai
   đoạn 3. `ModGroupsPanel.reload()` khi có thay đổi chưa lưu vẫn bỏ qua như cũ (băng "Dữ liệu nhóm vừa đổi" chưa làm).
 - `QuickViewDialog` vẫn đọc `picks.csv` trên EDT mỗi 5 s; `sendTravel` vẫn đọc file capsule nhỏ trên luồng lõi.
-- M4 (khoá ảnh màn hình emulator) chờ `client-ui.md` giai đoạn 1; điểm đo 10 và 11 (trong emulator) chưa thêm.
+- M4 (khoá ảnh màn hình emulator) chờ `client-ui.md` giai đoạn 1; điểm đo 10 và 11 (trong emulator) chưa thêm; điểm
+  18 chưa ghi độ dài hàng ghi (chỉ thời gian ghi và số lần gộp).
+- Liên kết hỏng chỉ hiện ở dòng nhật ký và "liên kết hỏng" trong kết quả áp; chưa có chip trên hàng (phiên chỉ hết hạn
+  khi nạp). Chip Mod của tài khoản đang dừng hiện trạng thái của lần ghi dừng (thường "Khớp"), chưa phải "Đang dừng".
+  Với game API 1, "Dừng tất cả" được tính là đã dừng ngay khi gửi lệnh.
 
 ### 7.3. Số đo trước / sau
 
@@ -1047,9 +1052,11 @@ Bảng đầy đủ ở [`control-manager-bench.md`](control-manager-bench.md). 
 | M2 tuổi dữ liệu trên bảng | 420 ms | 43 ms | ≤ 500 ms |
 | M3 sự kiện EDT > 50 ms sau khi mở cửa sổ | 16 | 0 | 0 |
 | M5 dừng tất cả → mọi slot báo đã dừng | chưa có | 47 ms | < 150 ms |
-| M6 gõ ô tìm → lọc xong | 18 ms mỗi phím (dựng lại thẻ) | 131 ms từ phím cuối (giãn 120 + lọc 1,2) | ≤ 150 ms |
-| M8 CPU `manager-*` mỗi slot đứng yên | 0,24 % (gộp EDT, game giả vẫn chạy) | 0,010 % | ≤ 0,2 % |
-| M10 rác `manager-*` mỗi slot đứng yên | 116 KB/s (gộp EDT, game giả vẫn chạy) | 2,7 KB/s | ≤ 20 KB/s |
+| M6 gõ ô tìm → lọc xong | 18 ms sau mỗi phím (dựng lại thẻ mỗi phím) | 131 ms sau phím cuối (giãn 120 theo thiết kế + lọc 1,2) | ≤ 150 ms |
+| M8 CPU `manager-*` mỗi slot đứng yên thật | — (baseline không có pha này) | 0,010 % | ≤ 0,2 % |
+| M10 rác `manager-*` mỗi slot đứng yên thật | — | 2,7 KB/s | ≤ 20 KB/s |
+| CPU `manager-*` + EDT mỗi slot, game giả đang chạy | 0,24 % | 0,17 % | — |
+| Rác `manager-*` + EDT mỗi slot, game giả đang chạy | 116 KB/s | 150 KB/s (tăng: đọc 2–4 lần/s thay vì 1, dữ liệu tươi hơn 10 lần) | — |
 | EDT bị chặn khi nhập 2 000 icon | 673 ms | 2 ms | — |
 
 `grep invokeAndWait src/manager` chỉ còn một chú thích; `PerfRun` (luồng của bộ đo) dùng `invokeLater` với
