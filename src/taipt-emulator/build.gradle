@@ -13,6 +13,7 @@ dependencies {
 // Unit tests of the emulator's own code (render scale, back buffer): test/
 sourceSets.test.java.srcDirs = ['test']
 repositories { mavenCentral() }
+tasks.named('test', Test) { systemProperty 'java.awt.headless', 'true' }
 
 application {
     mainClass = 'org.microemu.app.Main'

@@ -322,23 +322,24 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
                   this.backImage = new J2SEMutableImage(lw * s, lh * s);
                   this.displayGraphics = this.backImage.getImage().getGraphics();
                   this.backScale = s;
-                  whole = false;
                }
 
                Graphics2D back = (Graphics2D)this.displayGraphics;
                back.setTransform(new AffineTransform());
                back.setClip(null);
-               if (!whole) {
-                  J2SEMutableImage front = this.displayImage;
-                  if (front != null && this.frontScale == s && front.getWidth() == lw * s && front.getHeight() == lh * s) {
-                     // a part of the screen: the back image holds an older frame, so start from the last one
-                     back.drawImage(front.getImage(), 0, 0, (ImageObserver)null);
-                  } else {
-                     x = 0;
-                     y = 0;
-                     width = lw;
-                     height = lh;
-                  }
+               J2SEMutableImage front = this.displayImage;
+               if (front != null && this.frontScale == s && front.getWidth() == lw * s && front.getHeight() == lh * s) {
+                  // the back image holds the frame before last: start from the last one, so a paint that draws
+                  // nothing (a hidden slot between its paints, ManagerHook.shouldPaint) or only a part shows the
+                  // last frame, as the single image did. The Swing thread only reads the front, so no lock here.
+                  long perfC0 = EmuPerf.start();
+                  back.drawImage(front.getImage(), 0, 0, (ImageObserver)null);
+                  EmuPerf.end("emu.frame.copy", perfC0);
+               } else if (!whole) {
+                  x = 0;
+                  y = 0;
+                  width = lw;
+                  height = lh;
                }
 
                back.scale(s, s);
