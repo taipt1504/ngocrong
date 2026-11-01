@@ -30,11 +30,8 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.JSplitPane;
-import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -62,6 +59,13 @@ import dev.taipt.manager.slot.SlotController;
 import dev.taipt.manager.slot.SlotInfo;
 import dev.taipt.manager.store.Backup;
 import dev.taipt.manager.store.ManagerStore;
+import dev.taipt.manager.ui.shell.AppShell;
+import dev.taipt.manager.ui.shell.Command;
+import dev.taipt.manager.ui.shell.CommandPalette;
+import dev.taipt.manager.ui.shell.CommandRegistry;
+import dev.taipt.manager.ui.shell.KeyHelp;
+import dev.taipt.manager.ui.shell.NavState;
+import dev.taipt.manager.ui.shell.Shortcuts;
 
 /** The Control Manager window: account table, slot list, log. Swing thread only. */
 public final class ManagerWindow extends JFrame {
@@ -74,7 +78,6 @@ public final class ManagerWindow extends JFrame {
     private volatile List<Account> accounts = new ArrayList<>();
     private volatile List<ModProfile> profiles = new ArrayList<>();
     private ModGroupsPanel groupsPanel;
-    private JTabbedPane tabs;
     private Settings settings = Settings.DEFAULT;
     private final Set<String> checked = new LinkedHashSet<>();
     private Map<String, AccountSession> sessions = Collections.emptyMap();
@@ -89,15 +92,15 @@ public final class ManagerWindow extends JFrame {
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
     private final JButton logoutChecked = new JButton("Thoát đã chọn");
-    /** "Dừng tất cả" (red), then "Tiếp tục" while accounts are stopped. */
-    private final JButton stopAllButton = new JButton("Dừng tất cả");
     /** Last rendered row per table, to fire updates for changed rows only (selection and edits stay). */
     private final List<String> accountRows = new ArrayList<>();
     private final List<String> slotRows = new ArrayList<>();
-    private final JPanel progressPanel = new JPanel(new BorderLayout(10, 0));
-    private final JLabel progressText = new JLabel();
-    private final JProgressBar progress = new JProgressBar();
-    private final JLabel header = new JLabel();
+    private final NavState nav = new NavState(Theme.recall("page", "groups".equals(Theme.recall("tab", "")) ? NavState.GROUPS
+        : NavState.ACCOUNTS));
+    private final AppShell shell = new AppShell(nav);
+    private final CommandRegistry commands = new CommandRegistry();
+    private final CommandPalette palette = new CommandPalette(getRootPane(), commands);
+    private final KeyHelp keyHelp = new KeyHelp(getRootPane(), commands);
 
     public ManagerWindow(ManagerStore store, Path storeDir, SlotController slots, LoginOrchestrator loginAll) {
         super("TaiPT.DEV Control Manager");
@@ -149,8 +152,6 @@ public final class ManagerWindow extends JFrame {
         JButton delete = Theme.tool(new JButton("Xoá", Icons.icon(Icons.DELETE, 16)));
         JButton login = Theme.tool(new JButton("Đăng nhập", Icons.icon(Icons.LOGIN, 16)));
         JButton logout = Theme.tool(new JButton("Thoát", Icons.icon(Icons.LOGOUT, 16)));
-        JButton settingsButton = Theme.tool(new JButton(Icons.icon(Icons.SETTINGS, 16)));
-        settingsButton.setToolTipText("Cài đặt");
         JButton quick = Theme.tool(new JButton("Xem nhanh", Icons.icon(Icons.EYE, 16)));
         quick.setToolTipText("Sư phụ, đệ tử, hành trang và lịch sử nhặt của tài khoản đang chọn");
         quick.addActionListener(e -> withSelected(this::quickView));
@@ -164,17 +165,8 @@ public final class ManagerWindow extends JFrame {
         logout.addActionListener(e -> withSelected(a -> logoutOne(a, true)));
         loginAllButton.addActionListener(e -> confirmLoginAll());
         stopButton.addActionListener(e -> loginAll.stop());
-        stopAllButton.addActionListener(e -> stopOrResume());
-        stopAllButton.setIcon(Icons.icon(Icons.STOP, 16, Theme.onDanger()));
-        Theme.danger(stopAllButton, false);
-        stopAllButton.setToolTipText("Tắt ngay mọi mod đang chạy ở mọi slot (không đóng game); bấm lại để Tiếp tục ("
-            + shortcutName("shift .") + ")");
-        getRootPane().registerKeyboardAction(e -> stopOrResume(), javax.swing.KeyStroke.getKeyStroke(
-            java.awt.event.KeyEvent.VK_PERIOD, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()
-                | java.awt.event.InputEvent.SHIFT_MASK), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
         logoutChecked.addActionListener(e -> logoutCheckedAccounts());
-        settingsButton.addActionListener(e -> editSettings());
-        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16, java.awt.Color.WHITE));
+        loginAllButton.setIcon(Icons.icon(Icons.PLAY_ALL, 16, Theme.onAccent()));
         Theme.primary(loginAllButton);
         stopButton.setIcon(Icons.icon(Icons.STOP, 16));
         logoutChecked.setIcon(Icons.icon(Icons.LOGOUT, 16));
@@ -188,32 +180,9 @@ public final class ManagerWindow extends JFrame {
         gotoMap.addActionListener(e -> gotoMapChosen());
         JButton actions = Theme.tool(new JButton("Thao tác ▾"));
         actions.addActionListener(e -> actionsMenu(actions));
-        JButton data = Theme.tool(new JButton(Icons.icon(Icons.EXPORT, 16)));
-        data.setToolTipText("Xuất / nhập cấu hình");
-        data.addActionListener(e -> {
-            JPopupMenu m = new JPopupMenu();
-            JMenuItem export = new JMenuItem("Xuất cấu hình…", Icons.icon(Icons.EXPORT, 16));
-            JMenuItem imp = new JMenuItem("Nhập cấu hình…", Icons.icon(Icons.IMPORT, 16));
-            export.addActionListener(ev -> exportConfig());
-            imp.addActionListener(ev -> importConfig());
-            m.add(export);
-            m.add(imp);
-            m.show(data, 0, data.getHeight());
-        });
-        javax.swing.JToggleButton darkButton = Theme.tool(new javax.swing.JToggleButton(
-            Icons.icon(Theme.dark() ? Icons.SUN : Icons.MOON, 16), Theme.dark()));
-        darkButton.setToolTipText("Đổi giao diện sáng / tối");
-        darkButton.getAccessibleContext().setAccessibleName("Đổi giao diện sáng / tối");
-        darkButton.addActionListener(e -> {
-            Theme.setDark(darkButton.isSelected());
-            darkButton.setIcon(Icons.icon(darkButton.isSelected() ? Icons.SUN : Icons.MOON, 16));
-            if (groupsPanel != null) groupsPanel.restyle();
-        });
 
-        // one row of tools, grouped: account | session | queue | mods and travel | data, settings, theme
+        // one row of tools, grouped: account | session | queue | mods and travel
         JPanel bar = new JPanel(new WrapLayout(FlowLayout.LEFT, 2, Theme.S1));
-        bar.add(stopAllButton);
-        bar.add(separator());
         bar.add(add);
         bar.add(edit);
         bar.add(delete);
@@ -230,10 +199,6 @@ public final class ManagerWindow extends JFrame {
         bar.add(applyMods);
         bar.add(gotoMap);
         bar.add(actions);
-        bar.add(separator());
-        bar.add(data);
-        bar.add(settingsButton);
-        bar.add(darkButton);
         JPanel tools = bar; // one wrapping row: WrapLayout grows it to a second line when the window is narrow
         tools.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S2, 0, Theme.S2));
 
@@ -243,9 +208,6 @@ public final class ManagerWindow extends JFrame {
             public void removeUpdate(DocumentEvent e) { filter(); }
             public void changedUpdate(DocumentEvent e) { filter(); }
         });
-        progressPanel.setBorder(BorderFactory.createEmptyBorder(Theme.S1, Theme.S3, Theme.S1, Theme.S3));
-        progressPanel.add(progressText, BorderLayout.WEST);
-        progressPanel.add(progress, BorderLayout.CENTER);
 
         JPanel north = new JPanel();
         north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
@@ -261,7 +223,7 @@ public final class ManagerWindow extends JFrame {
             }
         });
         JComponent rule = new javax.swing.JSeparator();
-        for (JComponent c : new JComponent[] {tools, rule, progressPanel}) {
+        for (JComponent c : new JComponent[] {tools, rule}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             north.add(c);
         }
@@ -296,9 +258,6 @@ public final class ManagerWindow extends JFrame {
         key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_ENTER, 0, () -> withSelected(this::editAccount));
         key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_DELETE, 0, () -> withSelected(this::deleteAccount));
         key(table, javax.swing.JComponent.WHEN_FOCUSED, KeyEvent.VK_BACK_SPACE, 0, () -> withSelected(this::deleteAccount));
-        int menu = java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
-        key(getRootPane(), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_F, menu, search::requestFocusInWindow);
-        key(getRootPane(), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_N, menu, this::addAccount);
 
         JPanel tableHead = new JPanel(new BorderLayout(Theme.S2, 0));
         tableHead.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S3, Theme.S1, Theme.S2));
@@ -307,9 +266,12 @@ public final class ManagerWindow extends JFrame {
         tableHead.add(search, BorderLayout.EAST);
         JScrollPane tableScroll = new JScrollPane(table);
         tableScroll.setBorder(Theme.lines(1, 0, 0, 0));
-        JPanel left = new JPanel(new BorderLayout());
-        left.add(tableHead, BorderLayout.NORTH);
-        left.add(tableScroll, BorderLayout.CENTER);
+        JPanel accountsTab = new JPanel(new BorderLayout());
+        JPanel head = new JPanel(new BorderLayout());
+        head.add(tableHead, BorderLayout.NORTH);
+        head.add(north, BorderLayout.CENTER);
+        accountsTab.add(head, BorderLayout.NORTH);
+        accountsTab.add(tableScroll, BorderLayout.CENTER);
 
         JTable slotTable = new EmptyTable(slotModel, "Chưa có slot nào");
         slotTable.setRowHeight(26);
@@ -320,31 +282,176 @@ public final class ManagerWindow extends JFrame {
                 log.showAccount(accounts.get(table.convertRowIndexToModel(table.getSelectedRow())).id);
             }
         });
-        JSplitPane right = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-            titled("Slot emulator", Icons.SLOT, new JScrollPane(slotTable)),
-            titled("Nhật ký", Icons.LOG, log));
-        right.setResizeWeight(0.4);
-        right.setBorder(null);
-
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
-        split.setResizeWeight(1);
-        split.setBorder(null);
-        JPanel accountsTab = new JPanel(new BorderLayout());
-        accountsTab.add(north, BorderLayout.NORTH);
-        accountsTab.add(split, BorderLayout.CENTER);
         groupsPanel = new ModGroupsPanel(new GroupsHost());
-        tabs = new JTabbedPane();
-        tabs.putClientProperty("JTabbedPane.tabType", "underlined");
-        tabs.putClientProperty("JTabbedPane.tabAreaAlignment", "leading");
-        tabs.addTab("Tài khoản", Icons.icon(Icons.USER, 16), accountsTab);
-        tabs.addTab("Nhóm mod", Icons.icon(Icons.GROUP, 16), groupsPanel);
-        tabs.setSelectedIndex("groups".equals(Theme.recall("tab", "")) ? 1 : 0);
-        tabs.addChangeListener(e -> Theme.remember("tab", tabs.getSelectedIndex() == 1 ? "groups" : "accounts"));
-        getContentPane().add(new Banner(header), BorderLayout.NORTH);
-        getContentPane().add(tabs, BorderLayout.CENTER);
-        setSize(1320, 780);
-        split.setDividerLocation(900);
-        right.setDividerLocation(260);
+
+        shell.addPage(NavState.OVERVIEW, titled("Slot emulator", Icons.SLOT, new JScrollPane(slotTable)));
+        shell.addPage(NavState.ACCOUNTS, accountsTab);
+        shell.addPage(NavState.GROUPS, groupsPanel);
+        shell.addPage(NavState.EVENTS, titled("Nhật ký", Icons.LOG, log));
+        JPanel settingsPage = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S3, Theme.S3));
+        JButton openSettings = new JButton("Mở cài đặt…", Icons.icon(Icons.SETTINGS, 16));
+        openSettings.addActionListener(e -> editSettings());
+        JButton exportButton = new JButton("Xuất cấu hình…", Icons.icon(Icons.EXPORT, 16));
+        exportButton.addActionListener(e -> exportConfig());
+        JButton importButton = new JButton("Nhập cấu hình…", Icons.icon(Icons.IMPORT, 16));
+        importButton.addActionListener(e -> importConfig());
+        settingsPage.add(openSettings);
+        settingsPage.add(exportButton);
+        settingsPage.add(importButton);
+        shell.addPage(NavState.SETTINGS, settingsPage);
+        nav.addListener(() -> Theme.remember("page", nav.page()));
+
+        shell.top.palette.addActionListener(e -> palette.open(""));
+        shell.top.stop.addActionListener(e -> stopOrResume());
+        shell.top.theme.addActionListener(e -> toggleTheme());
+        shell.top.keys.addActionListener(e -> keyHelp.display());
+        shell.status.queueStop.addActionListener(e -> loginAll.stop());
+        buildCommands();
+        Shortcuts.bind(getRootPane(), commands);
+        getContentPane().add(shell, BorderLayout.CENTER);
+        setSize(1320, 800);
+        setMinimumSize(new Dimension(960, 600));
+        new javax.swing.Timer(5000, e -> heap()).start(); // heap only: everything else follows the data
+        heap();
+    }
+
+    private void toggleTheme() {
+        Theme.setDark(!Theme.dark());
+        shell.top.syncTheme();
+        if (groupsPanel != null) groupsPanel.restyle();
+        refresh();
+    }
+
+    /** Heap in use / max on the status bar (no GC is forced: it would stop every slot). */
+    private void heap() {
+        Runtime rt = Runtime.getRuntime();
+        long mb = 1024L * 1024L;
+        shell.status.heap.setText("Heap " + (rt.totalMemory() - rt.freeMemory()) / mb + " MB / "
+            + String.format(java.util.Locale.ROOT, "%.1f GB", rt.maxMemory() / (1024.0 * mb)).replace('.', ','));
+    }
+
+    // ---- commands (palette, shortcuts, buttons) --------------------------------------------------------------------
+
+    private void buildCommands() {
+        String go = "Đi tới";
+        String cmd = "Lệnh";
+        for (int i = 0; i < NavState.PAGES.size(); i++) {
+            String page = NavState.PAGES.get(i);
+            commands.add(new Command("nav." + page, NavState.TITLES.get(i), go, "mục trang", Shortcuts.menu(KeyEvent.VK_1 + i),
+                () -> nav.select(page), null));
+        }
+        commands.add(new Command("palette", "Bảng lệnh", cmd, "tìm lệnh", Shortcuts.menu(KeyEvent.VK_K),
+            () -> palette.open(""), () -> !palette.showing()));
+        commands.add(new Command("keys", "Bảng phím tắt", cmd, "phím tắt", Shortcuts.menu(KeyEvent.VK_SLASH),
+            keyHelp::display, null));
+        commands.add(new Command("stop", "Dừng tất cả / Tiếp tục", cmd, "khẩn cấp dừng mod tiếp tục",
+            Shortcuts.menuShift(KeyEvent.VK_PERIOD), this::stopOrResume, null));
+        commands.add(new Command("find", "Tìm trong mục đang mở", cmd, "tìm kiếm lọc", Shortcuts.menu(KeyEvent.VK_F),
+            this::findInPage, null));
+        commands.add(new Command("new", "Thêm tài khoản / thêm nhóm", cmd, "tạo mới", Shortcuts.menu(KeyEvent.VK_N),
+            () -> {
+                if (NavState.GROUPS.equals(nav.page())) groupsPanel.addGroupFromCommand();
+                else addAccount();
+            }, null));
+        commands.add(new Command("account.add", "Thêm tài khoản", cmd, "tạo", null, this::addAccount, null));
+        commands.add(new Command("login.all", "Đăng nhập tất cả (hoặc đã chọn)", cmd, "dang nhap", null,
+            this::confirmLoginAll, () -> !loginAll.running()));
+        commands.add(new Command("login.chosen", "Đăng nhập tài khoản đang chọn", cmd, "", Shortcuts.menu(KeyEvent.VK_L),
+            this::loginChosen, null));
+        commands.add(new Command("queue.stop", "Dừng hàng đợi đăng nhập", cmd, "huy", null, loginAll::stop, loginAll::running));
+        commands.add(new Command("logout.chosen", "Thoát tài khoản đã chọn", cmd, "dong slot", null,
+            this::logoutCheckedAccounts, () -> !checked.isEmpty()));
+        commands.add(new Command("assign", "Gán nhóm mod cho tài khoản đã chọn…", cmd, "", null, this::assignGroup, null));
+        commands.add(new Command("apply.chosen", "Áp mod cho tài khoản đã chọn", cmd, "ap dung", null,
+            this::applyModsToChosen, null));
+        commands.add(new Command("goto.chosen", "Đi tới map… (tài khoản đã chọn)", cmd, "di chuyen", null,
+            this::gotoMapChosen, null));
+        commands.add(new Command("act.capsule", "Dùng capsule", cmd, "bay", null,
+            () -> actChosen("capsule", "", "dùng capsule"), null));
+        commands.add(new Command("act.earring", "Dùng bông tai Porata", cmd, "hop the", null,
+            () -> actChosen("earring", "", "dùng bông tai"), null));
+        commands.add(new Command("act.zone", "Đổi khu…", cmd, "khu", null, this::zoneChosen, null));
+        commands.add(new Command("act.uppoint", "Cộng tiềm năng…", cmd, "tiem nang", null, this::upPointChosen, null));
+        commands.add(new Command("act.uppoint.stop", "Dừng cộng tiềm năng", cmd, "", null,
+            () -> actChosen("uppoint", "-1", "dừng cộng tiềm năng"), null));
+        commands.add(new Command("act.move", "Đi bộ tới toạ độ…", cmd, "toa do", null, this::moveChosen, null));
+        commands.add(new Command("act.focus", "Tới mục tiêu đang chọn trong game", cmd, "", null,
+            () -> actChosen("focus", "", "tới mục tiêu đang chọn"), null));
+        commands.add(new Command("act.position", "Xem toạ độ", cmd, "vi tri", null, this::showPositions, null));
+        commands.add(new Command("export", "Xuất cấu hình…", cmd, "sao luu backup", null, this::exportConfig, null));
+        commands.add(new Command("import", "Nhập cấu hình…", cmd, "khoi phuc restore", null, this::importConfig, null));
+        commands.add(new Command("theme", "Đổi giao diện sáng / tối", cmd, "dark light theme", null, this::toggleTheme, null));
+        commands.add(new Command("groups.save", "Lưu nhóm mod", cmd, "", Shortcuts.menu(KeyEvent.VK_S),
+            () -> groupsPanel.saveFromCommand(false), () -> NavState.GROUPS.equals(nav.page())));
+        commands.add(new Command("groups.apply", "Lưu và áp dụng nhóm mod", cmd, "", Shortcuts.menu(KeyEvent.VK_ENTER),
+            () -> groupsPanel.saveFromCommand(true), () -> NavState.GROUPS.equals(nav.page())));
+        commands.addProvider(this::dynamicCommands);
+    }
+
+    /** Accounts, groups and feature cards as they are now: asked on each palette search. */
+    private List<Command> dynamicCommands() {
+        List<Command> out = new ArrayList<>();
+        for (Account a : accounts) {
+            out.add(new Command("acc.login." + a.id, "Đăng nhập " + a.label, "Tài khoản", a.server, null,
+                () -> loginOne(a), () -> session(a).state == AccountSession.State.IDLE
+                || session(a).state == AccountSession.State.FAILED));
+            out.add(new Command("acc.logout." + a.id, "Thoát " + a.label, "Tài khoản", a.server, null,
+                () -> logoutOne(a, true), () -> session(a).state != AccountSession.State.IDLE));
+            out.add(new Command("acc.view." + a.id, "Xem nhanh " + a.label, "Tài khoản", "chi tiet su phu de hanh trang",
+                null, () -> quickView(a), null));
+            out.add(new Command("acc.edit." + a.id, "Sửa " + a.label, "Tài khoản", a.server, null, () -> editAccount(a), null));
+        }
+        for (ModProfile p : profiles) {
+            out.add(new Command("grp.open." + p.id, "Mở nhóm " + p.name, "Nhóm mod", "", null, () -> {
+                nav.select(NavState.GROUPS);
+                groupsPanel.reload(p.id);
+            }, null));
+            out.add(new Command("grp.apply." + p.id, "Áp mod cho nhóm " + p.name, "Nhóm mod", "ap dung", null,
+                () -> applyGroup(p), null));
+        }
+        for (dev.taipt.manager.mod.ModCatalog.Component c : dev.taipt.manager.mod.ModCatalog.components()) {
+            out.add(new Command("feat." + c.id, c.title, "Tính năng", c.category + " " + c.description, null, () -> {
+                nav.select(NavState.GROUPS);
+                groupsPanel.showFeature(c.title);
+            }, null));
+        }
+        return out;
+    }
+
+    private void findInPage() {
+        switch (nav.page()) {
+            case NavState.ACCOUNTS:
+                search.requestFocusInWindow();
+                search.selectAll();
+                break;
+            case NavState.GROUPS:
+                groupsPanel.focusSearch();
+                break;
+            default:
+                palette.open("");
+        }
+    }
+
+    private void loginChosen() {
+        List<Account> chosen = chosenAccounts();
+        if (chosen.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Chọn tài khoản trước.");
+            return;
+        }
+        for (Account a : chosen) loginOne(a);
+    }
+
+    /** "Áp mod cho nhóm X" of the palette: the group's members in game get the saved group now. */
+    private void applyGroup(ModProfile p) {
+        List<String> ids = new ArrayList<>();
+        for (Account a : accounts) {
+            if (a.profileId.equals(p.id) && session(a).state == AccountSession.State.IN_GAME) ids.add(a.id);
+        }
+        if (ids.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nhóm " + p.name + " không có tài khoản nào đang trong game.");
+            return;
+        }
+        slots.applyMods(ids);
     }
 
     /** A list or table under a section title, in place of a titled border. */
@@ -758,41 +865,49 @@ public final class ManagerWindow extends JFrame {
     /** One-shot player actions (what the mod's in-game buttons did) for the chosen accounts that are in game. */
     private void actionsMenu(JButton anchor) {
         JPopupMenu m = new JPopupMenu();
-        add(m, "Dùng capsule (mở danh sách map trong game)", () -> actChosen("capsule", "", "dùng capsule"));
-        add(m, "Dùng bông tai Porata", () -> actChosen("earring", "", "dùng bông tai"));
-        add(m, "Đổi khu…", () -> {
-            String z = JOptionPane.showInputDialog(this, "Đổi sang khu số:", "Đổi khu", JOptionPane.PLAIN_MESSAGE);
-            if (z != null && z.trim().matches("\\d{1,2}")) actChosen("zone", z.trim(), "đổi sang khu " + z.trim());
-        });
-        add(m, "Cộng tiềm năng…", () -> {
-            String[] stats = {"HP", "KI", "Sức đánh", "Giáp"};
-            Object pick = JOptionPane.showInputDialog(this, "Cộng toàn bộ tiềm năng vào (không hoàn lại được):",
-                "Cộng tiềm năng", JOptionPane.WARNING_MESSAGE, null, stats, stats[0]);
-            for (int i = 0; i < stats.length; i++) {
-                if (stats[i].equals(pick)) actChosen("uppoint", String.valueOf(i), "cộng tiềm năng vào " + stats[i]);
+        for (String id : new String[] {"act.capsule", "act.earring", "act.zone", "act.uppoint", "act.uppoint.stop", "",
+            "act.move", "act.focus", "act.position"}) {
+            if (id.isEmpty()) {
+                m.addSeparator();
+                continue;
             }
-        });
-        add(m, "Dừng cộng tiềm năng", () -> actChosen("uppoint", "-1", "dừng cộng tiềm năng"));
-        m.addSeparator();
-        add(m, "Đi bộ tới toạ độ…", () -> {
-            String xy = JOptionPane.showInputDialog(this, "Toạ độ x y (xem bằng \"Xem toạ độ\"):", "Đi tới toạ độ",
-                JOptionPane.PLAIN_MESSAGE);
-            if (xy != null && xy.trim().matches("\\d+[ ,]+\\d+")) {
-                String[] p = xy.trim().split("[ ,]+");
-                actChosen("move", p[0] + "," + p[1], "đi bộ tới " + p[0] + ", " + p[1]);
-            }
-        });
-        add(m, "Tới mục tiêu đang chọn trong game", () -> actChosen("focus", "", "tới mục tiêu đang chọn"));
-        add(m, "Xem toạ độ", () -> {
-            StringBuilder b = new StringBuilder();
-            for (Account a : chosenAccounts()) {
-                String p = slots.position(a.id);
-                b.append(a.label).append(": ").append(p.isEmpty() ? "không trong game" : p).append('\n');
-            }
-            JOptionPane.showMessageDialog(this, b.length() == 0 ? "Chọn tài khoản trước." : b.toString(), "Toạ độ",
-                JOptionPane.INFORMATION_MESSAGE);
-        });
+            Command c = commands.get(id);
+            add(m, c.title, c::run);
+        }
         m.show(anchor, 0, anchor.getHeight());
+    }
+
+    private void zoneChosen() {
+        String z = JOptionPane.showInputDialog(this, "Đổi sang khu số:", "Đổi khu", JOptionPane.PLAIN_MESSAGE);
+        if (z != null && z.trim().matches("\\d{1,2}")) actChosen("zone", z.trim(), "đổi sang khu " + z.trim());
+    }
+
+    private void upPointChosen() {
+        String[] stats = {"HP", "KI", "Sức đánh", "Giáp"};
+        Object pick = JOptionPane.showInputDialog(this, "Cộng toàn bộ tiềm năng vào (không hoàn lại được):",
+            "Cộng tiềm năng", JOptionPane.WARNING_MESSAGE, null, stats, stats[0]);
+        for (int i = 0; i < stats.length; i++) {
+            if (stats[i].equals(pick)) actChosen("uppoint", String.valueOf(i), "cộng tiềm năng vào " + stats[i]);
+        }
+    }
+
+    private void moveChosen() {
+        String xy = JOptionPane.showInputDialog(this, "Toạ độ x y (xem bằng \"Xem toạ độ\"):", "Đi tới toạ độ",
+            JOptionPane.PLAIN_MESSAGE);
+        if (xy != null && xy.trim().matches("\\d+[ ,]+\\d+")) {
+            String[] p = xy.trim().split("[ ,]+");
+            actChosen("move", p[0] + "," + p[1], "đi bộ tới " + p[0] + ", " + p[1]);
+        }
+    }
+
+    private void showPositions() {
+        StringBuilder b = new StringBuilder();
+        for (Account a : chosenAccounts()) {
+            String p = slots.position(a.id);
+            b.append(a.label).append(": ").append(p.isEmpty() ? "không trong game" : p).append('\n');
+        }
+        JOptionPane.showMessageDialog(this, b.length() == 0 ? "Chọn tài khoản trước." : b.toString(), "Toạ độ",
+            JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void actChosen(String action, String arg, String logText) {
@@ -913,10 +1028,25 @@ public final class ManagerWindow extends JFrame {
         }
         String applied = slots.applySummary();
         String stopped = slots.stopSummary();
-        header.setText(inGame + "/" + accounts.size() + " tài khoản trong game · " + used + "/" + slotInfos.size()
-            + " slot đang dùng (tối đa " + settings.maxSlots + ")" + (applied.isEmpty() ? "" : " · " + applied)
-            + (stopped.isEmpty() ? "" : " · " + stopped));
+        int busy = 0;
+        int failed = 0;
+        for (Account a : accounts) {
+            AccountSession.State st = session(a).state;
+            if (st.busy() || st == AccountSession.State.WAITING) busy++;
+            if (st == AccountSession.State.FAILED || st == AccountSession.State.DISCONNECTED) failed++;
+        }
+        shell.status.counts.setText(inGame + "/" + accounts.size() + " trong game · " + busy + " đang đăng nhập · "
+            + failed + " lỗi · " + used + "/" + slotInfos.size() + " slot (tối đa " + settings.maxSlots + ")");
+        shell.status.counts.setForeground(failed > 0 ? Theme.err() : Theme.text());
+        shell.status.result.setText(applied.isEmpty() ? stopped : applied + (stopped.isEmpty() ? "" : " · " + stopped));
+        shell.top.applied.setText(applied);
+        shell.top.applied.setForeground(applied.contains("lỗi") || applied.contains("hỏng") ? Theme.err()
+            : applied.contains("thiếu") || applied.contains("chờ") || applied.contains("chưa") ? Theme.waitColor() : Theme.ok());
+        shell.top.applied.setIcon(applied.isEmpty() ? null : Icons.icon(applied.contains("lỗi") ? Icons.CLOSE
+            : applied.contains("thiếu") || applied.contains("chưa") ? Icons.WARN : Icons.CHECK, 14,
+            shell.top.applied.getForeground()));
         boolean anyStopped = slots.anyStopped();
+        JButton stopAllButton = shell.top.stop;
         stopAllButton.setText(anyStopped ? "Tiếp tục" + (stopped.isEmpty() ? "" : " (" + stopped + ")") : "Dừng tất cả");
         Theme.danger(stopAllButton, anyStopped);
         stopAllButton.setIcon(Icons.icon(anyStopped ? Icons.LOGIN : Icons.STOP, 16, anyStopped ? Theme.onOk() : Theme.onDanger()));
@@ -925,12 +1055,12 @@ public final class ManagerWindow extends JFrame {
         loginAllButton.setEnabled(!running);
         stopButton.setEnabled(running);
         logoutChecked.setEnabled(!checked.isEmpty());
-        progressPanel.setVisible(running);
+        shell.status.queue.setVisible(running);
         if (running) {
-            progress.setMaximum(Math.max(1, loginAll.total()));
-            progress.setValue(loginAll.done());
+            shell.status.queueBar.setMaximum(Math.max(1, loginAll.total()));
+            shell.status.queueBar.setValue(loginAll.done());
             String next = loginAll.waitingFor();
-            progressText.setText("Đăng nhập tất cả: " + loginAll.done() + "/" + loginAll.total() + " xong"
+            shell.status.queueText.setText("Đăng nhập tất cả: " + loginAll.done() + "/" + loginAll.total() + " xong"
                 + (next.isEmpty() ? "" : " · tiếp theo: " + next + " sau " + settings.loginGapSec + " s"));
         }
         int rows = fireChangedRows(model, accountRows) + fireChangedRows(slotModel, slotRows);
@@ -1287,7 +1417,7 @@ public final class ManagerWindow extends JFrame {
     /** Swing thread. */
     public void perfSearch(String text) {
         perfOnly();
-        tabs.setSelectedIndex(1);
+        nav.select(NavState.GROUPS);
         groupsPanel.perfSearch(text);
     }
 
@@ -1304,6 +1434,36 @@ public final class ManagerWindow extends JFrame {
 
     public boolean perfImportBusy() {
         return importBusy;
+    }
+
+    /** Swing thread: light or dark for the screenshots of perf.PerfShots. */
+    public void perfTheme(boolean dark) {
+        perfOnly();
+        if (Theme.dark() != dark) toggleTheme();
+    }
+
+    /** Swing thread: puts the window in one of PerfShots.SCENES. */
+    public void perfScene(String scene) {
+        perfOnly();
+        palette.dismiss();
+        keyHelp.hideHelp();
+        checked.clear();
+        switch (scene) {
+            case "palette":
+                nav.select(NavState.OVERVIEW);
+                palette.open("dang nhap");
+                break;
+            case "keys":
+                keyHelp.display();
+                break;
+            case "accounts-bulk":
+                nav.select(NavState.ACCOUNTS);
+                for (int i = 0; i < Math.min(2, accounts.size()); i++) checked.add(accounts.get(i).id);
+                break;
+            default:
+                nav.select(scene.startsWith("overview") || scene.equals("drawer") ? NavState.OVERVIEW : scene);
+        }
+        refresh();
     }
 
     /** The perf* entry points run the bench only (they skip the spend question): never in a normal run. */

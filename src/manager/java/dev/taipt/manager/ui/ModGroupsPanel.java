@@ -509,6 +509,30 @@ final class ModGroupsPanel extends JPanel {
         }
     }
 
+    // ---- commands (palette, window shortcuts) ---------------------------------------------------------------------
+
+    /** ⌘/Ctrl+N on this page. */
+    void addGroupFromCommand() {
+        addGroup(null);
+    }
+
+    /** ⌘/Ctrl+S, ⌘/Ctrl+Enter. */
+    void saveFromCommand(boolean apply) {
+        save(apply);
+    }
+
+    /** ⌘/Ctrl+F on this page. */
+    void focusSearch() {
+        search.requestFocusInWindow();
+        search.selectAll();
+    }
+
+    /** A feature card chosen in the palette: every category, the card's title in the search field. */
+    void showFeature(String title) {
+        search.setText(title);
+        applyFilter();
+    }
+
     // ---- bench (perf.PerfRun, only with -Dnro.perf=true) -------------------------------------------------------
 
     /** "Lưu và áp dụng" of the selected group after editing these values, as the cards and the button do. */

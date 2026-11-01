@@ -53,8 +53,8 @@ public class ThemeContrastTest {
         need(fails, p, "onAccent", "accent", 4.5);
         need(fails, p, "onAccent", "accentHover", 4.5);
         need(fails, p, "onAccent", "accentPressed", 4.5);
-        need(fails, p, "onDanger", "danger", 4.5);
-        need(fails, p, "onDanger", "dangerHover", 4.5);
+        need(fails, p, "onDanger", "dangerFill", 4.5);
+        need(fails, p, "onDanger", "dangerFillHover", 4.5);
         need(fails, p, "onOk", "ok", 4.5);
         need(fails, p, "selectedBorder", "surface", 3);
         need(fails, p, "selectedBorder", "bg", 3);

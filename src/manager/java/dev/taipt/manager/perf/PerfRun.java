@@ -83,7 +83,8 @@ public final class PerfRun {
     public static void start(ManagerWindow window, SlotController slots, Path managerDir) {
         Thread t = new Thread(() -> {
             try {
-                new Scenario(window, slots, managerDir).run();
+                if (PerfShots.wanted()) PerfShots.run(window, slots);
+                else new Scenario(window, slots, managerDir).run();
             } catch (Throwable e) {
                 e.printStackTrace();
             } finally {

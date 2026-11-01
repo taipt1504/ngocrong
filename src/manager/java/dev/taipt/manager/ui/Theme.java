@@ -146,7 +146,7 @@ public final class Theme {
 
     public static Color onAccent() { return token("onAccent", 0xFFFFFF, 0x0F172A); }
 
-    public static Color onDanger() { return token("onDanger", 0xFFFFFF, 0x0F172A); }
+    public static Color onDanger() { return token("onDanger", 0xFFFFFF, 0xFFFFFF); }
 
     public static Color onOk() { return token("onOk", 0xFFFFFF, 0x0F172A); }
 
@@ -236,8 +236,8 @@ public final class Theme {
     public static void danger(JButton b, boolean ok) {
         b.putClientProperty("FlatLaf.style", ok
             ? "background: $Nro.ok; foreground: $Nro.onOk; borderColor: $Nro.ok; font: bold"
-            : "background: $Nro.danger; foreground: $Nro.onDanger; borderColor: $Nro.danger;"
-                + " hoverBackground: $Nro.dangerHover; font: bold");
+            : "background: $Nro.dangerFill; foreground: $Nro.onDanger; borderColor: $Nro.dangerFill;"
+                + " hoverBackground: $Nro.dangerFillHover; font: bold");
     }
 
     /** Toolbar style for a button that sits in a row of tools. */
