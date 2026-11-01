@@ -21,6 +21,15 @@ public class SupplyResetTest {
    }
 
    @Test
+   public void applyingAgainKeepsWaitingForTheIconOfAUseJustSent() {
+      TdltKeeper.usedAt = 123456L; // a 521 just went out
+      TdltKeeper.set("tdlt", "1");
+      assertEquals(123456L, TdltKeeper.usedAt); // no second 521 before the icon (it would switch TDLT off)
+      TdltKeeper.set("tdlt", "0");
+      TdltKeeper.usedAt = -1L;
+   }
+
+   @Test
    public void beansAreAskedForOnlyUnderTdltWithTheStockAutoPlayOff() {
       assertTrue(BeanKeeper.mayRequestPean(true, false)); // TDLT on, Tàn sát or a trip holds the stock loop off
       assertFalse(BeanKeeper.mayRequestPean(true, true)); // the stock loop asks itself
