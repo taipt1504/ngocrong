@@ -4,7 +4,9 @@ import java.util.Hashtable;
 import java.util.Random;
 
 import nro.hook.core.Body;
+import nro.hook.core.EventBus;
 import nro.hook.core.Values;
+import nro.hook.item.ItemCore;
 import nro.mod.TaiptMod;
 import nro.mod.auto.PetHelper;
 import nro.model.Char;
@@ -23,7 +25,8 @@ import nro.screen.GameScr;
  *   skill (the cheapest attack skill when none is chosen).
  * - Beans: when our pet asks for beans, eat one (one bean heals master and pet), through the stock bean path.
  * - Anti idle: standing still for 4-7 min, step 12 px aside and back like a player, so the session is not idle.
- * - Flag: hit (HP went down) -> take the flag down; not hit for N minutes -> raise the flag held before again.
+ * - Flag: hit (a mob's -11 or a player's -60 on us, not any HP loss: poison, our own Kaioken) -> take the flag down;
+ *   not hit for N minutes -> raise the flag held before again (FEATURES.md X25).
  * - Unfuse: fused -> use the Porata earring, which splits the fusion, so the pet fights and gains on its own.
  * - x2: keep "Bùa x2 tn,sm đệ tử" (1628) going: used again 30 min (its length) + 5 s after the last use, or after its
  *   icon is gone when the game shows one.
@@ -54,8 +57,8 @@ public final class PetKeeper {
    private static long idleSince;
    private static long idleLimit;
    private static int idleBack;
-   private static long lastHp = -1L;
-   private static long hurtAt;
+   private static long hurtAt = -3600000L;
+   private static boolean wired;
    /** The flag taken down when hit, raised again later; 0 = none taken down, nothing to raise. */
    private static byte heldFlag;
    private static long flagSentAt;
@@ -112,9 +115,14 @@ public final class PetKeeper {
       }
 
       configure();
+      wire();
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       trackMasterAttack(me, now);
+      if ((flagOff || flagOn) && !TaiptMod.isMeDead() && !Char.isLoadingMap) {
+         flagStep(me, now); // the flag is the master's: with a pet or not
+      }
+
       if (!me.havePet || TaiptMod.isMeDead() || Char.isLoadingMap) {
          return;
       }
@@ -145,10 +153,6 @@ public final class PetKeeper {
          idleStep(me, now);
       }
 
-      if (flagOff || flagOn) {
-         flagStep(me, now);
-      }
-
       if (x2) {
          x2Step(now);
       }
@@ -163,21 +167,26 @@ public final class PetKeeper {
          return;
       }
 
-      int idx = earring();
-      if (idx < 0) {
+      int id = earring();
+      if (id < 0) {
          state = "need:không có bông tai Porata để tách";
          return;
       }
 
-      Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1); // the earring while fused splits the fusion
+      if (!ItemCore.free(ItemCore.PET, now)) {
+         ItemCore.want(ItemCore.PET, now);
+         return;
+      }
+
+      ItemCore.use(ItemCore.PET, id); // the earring while fused splits the fusion
       lastFusionUse = now;
    }
 
+   /** The first Porata earring template in the bag, -1 none. */
    private static int earring() {
       short[] ids = {921, 454, 1884};
       for (int i = 0; i < ids.length; i++) {
-         int idx = Item.findBagIndexByTemplateId(ids[i]);
-         if (idx >= 0) return idx;
+         if (Item.findBagIndexByTemplateId(ids[i]) >= 0) return ids[i];
       }
 
       return -1;
@@ -208,26 +217,66 @@ public final class PetKeeper {
       state = "chống treo: bước " + dx + " px";
    }
 
-   private static void flagStep(Char me, long now) {
-      if (lastHp >= 0L && me.cHP < lastHp) {
-         hurtAt = now;
-      }
-
-      lastHp = me.cHP;
-      if (now - flagSentAt < 3000L) {
+   /** The attacks on us (FEATURES.md X25): a mob's NPC_ATTACK_ME, a PLAYER_ATTACK_PLAYER with us among the targets. */
+   private static void wire() {
+      if (wired) {
          return;
       }
 
-      if (flagOff && me.cFlag > 0 && now - hurtAt < 1500L) {
+      wired = true;
+      EventBus.Listener hit = new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            hurtAt = System.currentTimeMillis();
+         }
+      };
+      EventBus.listen(nro.net.Cmd.NPC_ATTACK_ME, hit);
+      EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_PLAYER, hit); // posted only when we are a target
+   }
+
+   /** Tests and the listener: an attack on us landed now. */
+   static void hurt(long now) {
+      hurtAt = now;
+   }
+
+   private static void flagStep(Char me, long now) {
+      int a = flagAction(me.cFlag, now);
+      if (a == FLAG_DOWN) {
          heldFlag = me.cFlag;
          Service.gI().getFlag((byte)1, (byte)0); // the flag panel's own request
          flagSentAt = now;
          state = "bị đánh: tắt cờ";
-      } else if (flagOn && me.cFlag == 0 && heldFlag > 0 && now - hurtAt >= flagOnMin * 60000L) {
+      } else if (a == FLAG_UP) {
          Service.gI().getFlag((byte)1, heldFlag);
          flagSentAt = now;
          state = flagOnMin + " phút không bị đánh: bật cờ";
       }
+   }
+
+   static final int FLAG_NONE = 0;
+   static final int FLAG_DOWN = 1;
+   static final int FLAG_UP = 2;
+
+   /** What the flag does now: down within 1.5 s of an attack on us, up after flagOnMin without one; one per 3 s. */
+   static int flagAction(int flag, long now) {
+      if (now - flagSentAt < 3000L) {
+         return FLAG_NONE;
+      }
+
+      if (flagOff && flag > 0 && now - hurtAt < 1500L) {
+         return FLAG_DOWN;
+      }
+
+      if (flagOn && flag == 0 && heldFlag > 0 && now - hurtAt >= flagOnMin * 60000L) {
+         return FLAG_UP;
+      }
+
+      return FLAG_NONE;
+   }
+
+   /** Tests: the flag held down by flagoff. */
+   static void holdFlag(byte flag, long sentAt) {
+      heldFlag = flag;
+      flagSentAt = sentAt;
    }
 
    private static void x2Step(long now) {
@@ -248,7 +297,12 @@ public final class PetKeeper {
          return;
       }
 
-      Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1);
+      if (!ItemCore.free(ItemCore.PET, now)) {
+         ItemCore.want(ItemCore.PET, now);
+         return;
+      }
+
+      ItemCore.use(ItemCore.PET, X2);
       x2Due = now + X2_MS;
       state = "đã dùng x2 tiềm năng sức mạnh cho đệ";
    }
@@ -257,7 +311,7 @@ public final class PetKeeper {
       int mode = goalReached() ? goalMode : PetKeeper.mode;
       if (modeDue(mode, Char.myPetz().petStatus, now)) {
          Service.gI().petStatus((byte)mode); // petStatus is left to the next PET_INFO, which confirms or not
-         lastPetPoll = now - PET_INFO_MS + 2000L; // confirm with the next pet info, in 2 s
+         PetInfoSource.afterStatus(now); // one pet info in 2 s confirms it
       }
    }
 
@@ -414,9 +468,6 @@ public final class PetKeeper {
 
    public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
       "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonmin", "petx2", "petunfuse"};
-   /** Pet info is asked for at most this often (the mod asked every ~0.8 s; the stock client only on the panel). */
-   private static final long PET_INFO_MS = 60000L;
-   private static long lastPetPoll;
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
@@ -471,15 +522,11 @@ public final class PetKeeper {
    }
 
    /**
-    * Asks for pet info when someone uses it: one of our pet features or the power goal, or a mod pet feature
-    * (modFeature), at most every PET_INFO_MS.
+    * Asks for pet info when someone uses it: the pet status or the power goal, or a mod pet feature (modFeature: view4
+    * and the like), through PetInfoSource (at most once per 5 min, plus once after our PET_STATUS; FEATURES.md X18).
     */
    public static void pollPetInfo(long now, boolean modFeature) {
-      boolean wanted = modFeature || mode >= 0 || goalMillions > 0;
-      if (Char.myCharz().havePet && wanted && now - lastPetPoll >= PET_INFO_MS) {
-         lastPetPoll = now;
-         Service.gI().petInfo();
-      }
+      PetInfoSource.poll(now, modFeature || mode >= 0 || goalMillions > 0, Char.myCharz().havePet);
    }
 
    public static void report(Hashtable h) {

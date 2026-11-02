@@ -4,11 +4,11 @@ import java.util.Hashtable;
 
 import nro.hook.core.Body;
 import nro.hook.core.Values;
+import nro.hook.item.ItemCore;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Item;
 import nro.model.ItemTime;
-import nro.net.Service;
 
 /**
  * TDLT (item 521, "Tự động luyện tập") for the Control Manager (features/pet-beans-tdlt.md F46), within game
@@ -48,11 +48,16 @@ public final class TdltKeeper {
       int stock = count();
       if (t == null && stock > 0 && useMisses < 3) {
          if (usedAt < 0L || now - usedAt > USE_WAIT_MS) {
+            if (!ItemCore.free(ItemCore.TDLT, now)) {
+               ItemCore.want(ItemCore.TDLT, now); // first in line for the item clock
+               return;
+            }
+
             if (usedAt >= 0L) {
                useMisses++;
             }
 
-            Service.gI().useItem((byte)0, (byte)1, (byte)Item.findBagIndexByTemplateId(ITEM), (short)-1);
+            ItemCore.use(ItemCore.TDLT, ITEM);
             usedAt = now;
             state = "dùng TDLT";
          }

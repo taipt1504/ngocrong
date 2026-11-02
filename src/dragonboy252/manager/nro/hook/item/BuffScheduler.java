@@ -21,8 +21,6 @@ import nro.model.ItemTime;
  * stamina is low. The detector (379) is only used in the Tương lai maps. Game thread only.
  */
 public final class BuffScheduler {
-   /** Spacing between two different buff items used back to back. */
-   private static final long SPACING_MS = 1500L;
    /** Tương lai maps, where the Máy dò (379) makes mobs drop Viên Capsule kì bí (private-server source, features/items.md). */
    private static final int[] FUTURE_MAPS = {92, 93, 94, 96, 97, 98, 99, 100};
    private static final int CAPSULE = 380;
@@ -54,12 +52,11 @@ public final class BuffScheduler {
    private static String value = "";
    private static boolean openCapsules;
    private static final Random RANDOM = new Random();
-   private static long lastUseAt;
 
    private BuffScheduler() {
    }
 
-   /** Called every game tick while in game. */
+   /** Called every game tick while in game. Every use goes through ItemCore's one clock (FEATURES.md 4.6). */
    public static void tick() {
       long now = System.currentTimeMillis();
       for (int i = 0; i < timers.size(); i++) {
@@ -68,17 +65,18 @@ public final class BuffScheduler {
          ItemTime it = tpl != null ? ItemTime.getItemById(tpl.iconID) : null;
          int bag = Item.findBagIndexByTemplateId((short)t.itemId);
          if (t.step(now, it != null ? Math.max(0, it.coutTime) : -1, bag >= 0, blocked(t.itemId),
-            now - lastUseAt >= SPACING_MS, RANDOM.nextDouble())) {
-            AutoUseBuffItems.useItemAtIndex(bag);
-            lastUseAt = now;
+            ItemCore.free(ItemCore.BUFF, now), RANDOM.nextDouble())) {
+            ItemCore.use(ItemCore.BUFF, t.itemId);
+         } else if (t.waitsForSlot()) {
+            ItemCore.want(ItemCore.BUFF, now);
          }
       }
 
-      if (openCapsules && !TaiptMod.isMeDead() && !Char.isLoadingMap) {
+      if (openCapsules && !TaiptMod.isMeDead() && !Char.isLoadingMap && ItemCore.free(ItemCore.CAPSULE, now)) {
          int bag = Item.findBagIndexByTemplateId((short)CAPSULE);
          int count = bag != -1 ? Math.max(1, Char.myCharz().arrItemBag[bag].quantity) : 0;
          if (capsuleDue(now, count, Item.getEmptyBagSlotCount() == 0, RANDOM.nextDouble())) {
-            AutoUseBuffItems.useItemAtIndex(bag);
+            ItemCore.use(ItemCore.CAPSULE, CAPSULE);
          }
       }
    }

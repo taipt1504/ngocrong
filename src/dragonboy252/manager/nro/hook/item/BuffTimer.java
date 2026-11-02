@@ -50,6 +50,11 @@ public final class BuffTimer {
       return this.status;
    }
 
+   /** The last step would have used the item but for the shared item clock (spacingOk false). */
+   public boolean waitsForSlot() {
+      return this.status.equals("wait:0");
+   }
+
    /**
     * @param remainingSec effect seconds left, or -1 when the effect icon is absent
     * @param haveItem     the item is in the bag
