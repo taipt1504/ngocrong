@@ -108,6 +108,8 @@ public final class FarmEngine {
    private static final int[][] planetSkills = {new int[0], new int[]{17}, new int[0]}; // Namek: Liên hoàn
 
    private static final Hashtable tracks = new Hashtable();
+   /** E9 back-off of the jumps (combat audit bug 1). */
+   private static final PullBack pull = new PullBack();
    private static long lastDecide;
    private static long enabledAt;
    static long lastTeleport;
@@ -246,6 +248,7 @@ public final class FarmEngine {
          seenDrops.clear();
          picks = 0;
          tracks.clear();
+         pull.clear();
          dmgCount = 0;
          respawnCount = 0;
          targetId = -1;
@@ -299,10 +302,39 @@ public final class FarmEngine {
       budget.report(h, "farm");
    }
 
-   /** Game thread (EventBus RESET_POINT): the server put us back where it last accepted us. */
+   /**
+    * Game thread (EventBus RESET_POINT): the server put us back where it last accepted us. The jumps back off
+    * (PullBack); a target whose jump it refused PullBack.GIVE_UP times is left: a mob for SKIP_MS, a drop for this
+    * map.
+    */
    public static void onReset() {
-      if (enabled) {
-         resets++;
+      if (!enabled) {
+         return;
+      }
+
+      resets++;
+      long now = Clock.now();
+      int gone = pull.reset(now);
+      if (TRACE) trace(now, "RESET " + resets + " target=" + gone);
+      if (gone >= 0) {
+         block(gone, now + SKIP_MS);
+      } else if (gone != PullBack.NONE) {
+         pickSkipped.put(new Integer(-gone - ITEM_KEY), Boolean.TRUE);
+         if (pickItemId == -gone - ITEM_KEY) {
+            pickItemId = -1;
+         }
+      }
+   }
+
+   /** Leaves a mob alone until then (unreachable, immune, refused jumps); our target is dropped. */
+   private static void block(int mobId, long until) {
+      Track t = (Track)tracks.get(new Integer(mobId));
+      if (t != null) {
+         t.blockedUntil = until;
+      }
+
+      if (mobId == targetId) {
+         targetId = -1;
       }
    }
 
@@ -478,9 +510,23 @@ public final class FarmEngine {
             return;
          }
 
-         // what the stock auto-play does under TDLT (GameScr.update): stand on the mob with one move packet. Also for
-         // mobs close by and mobs that walked off: walking there loses the first hits in a crowded zone.
-         teleportTo(me, mob.x, mob.y, now);
+         // what the stock auto-play does under TDLT (GameScr.update): one move packet onto the mob. Also for mobs
+         // close by and mobs that walked off: walking there loses the first hits in a crowded zone. Onto its spawn
+         // point (where the server has it: mobs only wander on the client), on the ground under it (E9).
+         int j = jump(me, mob.xFirst, mob.yFirst, reachDy(me), flying(mob), mob.mobId, now);
+         if (j == JUMP_HELD) {
+            state = "tele:server kéo về";
+            return;
+         }
+
+         if (j == JUMP_NONE) {
+            // nowhere to stand within its reach (over the sea, high up), or we stand on that spot already and it is
+            // still out of reach: left for a while, as an unreachable mob (kill through allows it)
+            block(mob.mobId, now + UNREACHABLE_MS);
+            if (TRACE) trace(now, "NOGROUND mob=" + mob.mobId + " at=" + mob.xFirst + "," + mob.yFirst);
+            state = "skip:" + mob.mobId;
+            return;
+         }
       }
 
       checkPendingCast(now);
@@ -712,6 +758,7 @@ public final class FarmEngine {
          trackedMap = TileMap.mapID;
          trackedZone = TileMap.zoneID;
          tracks.clear();
+         pull.clear();
          targetId = -1;
          teleInZone = false;
          skillsTraced = false;
@@ -738,6 +785,7 @@ public final class FarmEngine {
                add(dmgSamples, dmgCount++, et.lastHp - em.hp);
             }
 
+            pull.held(expFireTarget);
             if (et != null) {
                et.landedAt = now;
                et.blockedUntil = -1L; // our hits reach it after all (the server lagged on them)
@@ -1069,7 +1117,7 @@ public final class FarmEngine {
          me.currentMovePoint = null; // stand still; the teleport comes when it is back
          if (next.respawnAt - now <= PREPOS_LEAD_MS && Math.abs(me.cx - s[0]) > 24
             && now - lastTeleport >= TELE_GAP_MS) {
-            teleportTo(me, s[0], s[1], now); // be there when it comes back: the first hit decides who gets it
+            jump(me, s[0], s[1], Math.max(24, p.dy), false, next.id, now); // be there when it comes back: the first hit decides who gets it
          }
       } else if (Math.abs(me.cx - s[0]) > 24 && me.currentMovePoint == null) {
          me.currentMovePoint = new MovePoint(s[0], s[1]);
@@ -1107,8 +1155,10 @@ public final class FarmEngine {
                }
             } else if (teleporting()) {
                me.currentMovePoint = null;
-               if (now - lastTeleport >= TELE_GAP_MS) {
-                  teleportTo(me, it.x, it.y, now);
+               if (now - lastTeleport >= TELE_GAP_MS
+                  && jump(me, it.x, it.y, 24, false, -it.itemMapID - ITEM_KEY, now) == JUMP_NONE) {
+                  pickSkipped.put(new Integer(it.itemMapID), Boolean.TRUE); // nowhere to stand by it
+                  pickItemId = -1;
                }
             } else if (me.currentMovePoint == null) {
                me.currentMovePoint = new MovePoint(it.x, it.y);
@@ -1222,6 +1272,66 @@ public final class FarmEngine {
    /** TELE_GAP_MS has passed since the last teleport of any feature (lastTeleport). */
    public static boolean teleportDue(long now) {
       return now - lastTeleport >= TELE_GAP_MS;
+   }
+
+   /** Results of jump. */
+   private static final int JUMPED = 0;
+   /** The server pulls us back, or did less than PullBack.BACKOFF_MS ago: no jump now (E9). */
+   private static final int JUMP_HELD = 1;
+   /** No ground to stand on there, or we stand on that very spot already: a jump would change nothing. */
+   private static final int JUMP_NONE = 2;
+   /** Drops are PullBack targets under this key: -itemMapID - ITEM_KEY (never a mob id, never PullBack.NONE). */
+   private static final int ITEM_KEY = 2;
+   /** A target the server refused the jump to PullBack.GIVE_UP times is left this long (E9). */
+   private static final long SKIP_MS = 120000L;
+
+   /**
+    * Tàn sát's one jump (TDLT, E9, E10), the way akb and the event hunter jump: none while the server pulls us back
+    * or within its back-off (PullBack), onto the ground at x nearest to y within maxDy; a flying mob (no ground within
+    * its reach) onto the ground under it, where the stock client draws it following our height. The caller has
+    * checked TELE_GAP_MS.
+    * TODO(MoveCore): once MoveCore (hook/core) offers a jump to an attack target, this goes there.
+    * @param target the mob id, or -itemMapID - ITEM_KEY for a drop: the PullBack target
+    */
+   private static int jump(Char me, int x, int y, int maxDy, boolean fly, int target, long now) {
+      if (!pull.mayJump(now, me.statusMe == ST_RESET)) {
+         return JUMP_HELD;
+      }
+
+      int g = ground(x, y, maxDy);
+      if (g < 0 && fly) {
+         g = groundBelow(x, y);
+      }
+
+      if (g < 0 || Math.abs(me.cx - x) <= 4 && me.cy == g) {
+         return JUMP_NONE;
+      }
+
+      pull.jumped(target);
+      teleportTo(me, x, g, now);
+      return JUMPED;
+   }
+
+   /** The first ground at or under y at x, or -1 (the sea). */
+   private static int groundBelow(int x, int y) {
+      if (x < 0 || x >= TileMap.pxw) return -1;
+      for (int ty = Math.max(0, y - y % TileMap.size); ty < TileMap.pxh; ty += TileMap.size) {
+         if (TileMap.tileTypeAt(x, ty, 2)) {
+            return ty;
+         }
+      }
+
+      return -1;
+   }
+
+   /** The landing height a jump to a mob may use: the reach box's dy (24 at least), as the reach check. */
+   private static int reachDy(Char me) {
+      return me.myskill != null ? Math.max(24, me.myskill.dy) : 24;
+   }
+
+   /** A flying mob (template type 4): the stock client draws it at our height, its spawn point is in the air. */
+   private static boolean flying(Mob m) {
+      return m.getTemplate() != null && m.getTemplate().type == 4;
    }
 
    static void teleportTo(Char me, int x, int y, long now) {
