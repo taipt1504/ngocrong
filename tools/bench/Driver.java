@@ -308,9 +308,7 @@ public class Driver {
 
     /** Prints the dialog and ends the run with exit code 4, leaving the dialog unanswered. */
     static void unexpected(JDialog d, String why) {
-        System.out.println("[driver] FAIL " + why + ": dialog \"" + d.getTitle() + "\": " + labels(d.getContentPane()));
-        System.out.flush();
-        Runtime.getRuntime().halt(4);
+        fail(why + ": dialog \"" + d.getTitle() + "\": " + labels(d.getContentPane()));
     }
 
     static javax.swing.JTabbedPane tabs(Container c) {
@@ -337,9 +335,16 @@ public class Driver {
     /**
      * Select the account, open "Gán nhóm…" and pick the group. A poll that refreshes the table between the select and
      * the click can leave nothing chosen: the window then shows "Tích hoặc chọn tài khoản trước." instead of the
-     * group list. That message is closed and the whole step tried again (at most 5 times).
+     * group list. That message is closed and the whole step tried again (at most 5 times). The step ends only when the
+     * account's group really is the one asked for; any other dialog on the way (the ConfirmSheet of a group with a
+     * spending key on, above all) or a group name that is not in the list ends the run unanswered (exit 4).
      */
     static void assign(JFrame w, String label, String group) throws Exception {
+        String target = null;
+        for (Object p : (java.util.List<?>) field(w, "profiles")) {
+            if (group.equals(String.valueOf(p))) target = (String) p.getClass().getField("id").get(p);
+        }
+        if (target == null) fail("assign: no group \"" + group + "\"");
         for (int tries = 0; tries < 5; tries++) {
             select(w, label);
             click(w, "Gán nhóm…", false);
@@ -352,29 +357,48 @@ public class Driver {
             }
             if (d == null) throw new IllegalStateException("no dialog");
             JDialog dd = d;
-            boolean[] done = {false};
+            boolean[] picked = {false};
             onEdt(() -> {
                 JComboBox<?> c = combo(dd.getContentPane());
-                if (c != null) {
-                    for (int i = 0; i < c.getItemCount(); i++) if (String.valueOf(c.getItemAt(i)).equals(group)) c.setSelectedIndex(i);
-                    done[0] = true;
-                } else {
-                    System.out.println("[driver] assign: unexpected dialog \"" + dd.getTitle() + "\": " + labels(dd.getContentPane()));
+                if (c != null && "Gán nhóm mod".equals(dd.getTitle())) {
+                    for (int i = 0; i < c.getItemCount(); i++) {
+                        if (String.valueOf(c.getItemAt(i)).equals(group)) { c.setSelectedIndex(i); picked[0] = true; }
+                    }
+                    if (!picked[0]) { dd.dispose(); return; } // closed: no answer, nothing changes
+                } else if (!labels(dd.getContentPane()).contains("Tích hoặc chọn tài khoản trước")) {
+                    unexpected(dd, "assign " + group);
                 }
                 button(dd.getContentPane(), "OK").doClick();
             });
-            if (done[0]) {
-                // SpendCheck found a spending key or a value outside the mechanics in the group: ConfirmSheet asks.
-                // Bench groups are SAFE (mkbench.py), so this is a wrong group file; never press OK on it.
-                Thread.sleep(600);
+            if (!picked[0]) {
+                Thread.sleep(1000);
+                continue;
+            }
+            long end = System.currentTimeMillis() + 5000;
+            while (true) {
                 for (Window x : Window.getWindows()) {
                     if (x instanceof JDialog && x.isShowing()) unexpected((JDialog) x, "assign " + group + " asks to confirm");
                 }
-                return;
+                if (target.equals(profileOf(w, label))) return;
+                if (System.currentTimeMillis() > end) fail("assign: " + label + " is not in " + group + " after 5 s");
+                Thread.sleep(100);
             }
-            Thread.sleep(1000);
         }
-        throw new IllegalStateException("assign " + group + " failed 5 times");
+        fail("assign " + group + " failed 5 times");
+    }
+
+    static String profileOf(JFrame w, String label) throws Exception {
+        for (Object acc : (java.util.List<?>) field(w, "accounts")) {
+            if (label.equals(acc.getClass().getField("label").get(acc))) return (String) acc.getClass().getField("profileId").get(acc);
+        }
+        return null;
+    }
+
+    /** Ends the run with exit code 4 and a FAIL line (runbench.sh does not retry it). */
+    static void fail(String why) {
+        System.out.println("[driver] FAIL " + why);
+        System.out.flush();
+        Runtime.getRuntime().halt(4);
     }
 
     static void pickCombo(String text) throws Exception {
