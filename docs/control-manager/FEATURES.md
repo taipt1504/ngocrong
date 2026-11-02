@@ -879,7 +879,8 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
     mạnh, 1 tiềm năng, 2 cả hai, `Controller.java:5706-5726`; server chính thức gửi loại 2 cho đòn của mình,
     `research/bench-2026-11-02.md`);
   - chủ có claim dừng khi có chuyến đi hoặc HomeHeal;
-  - variant `kt`/`ks`/`st` mặc định bật, `base` dùng để so A/B.
+  - variant `kt`, `ks` mặc định bật; `st` tắt từ lượt N1 (`research/bench-2026-11-02.md`) tới khi đo lại; `base`
+    dùng để so A/B.
 
   **Chưa làm:**
   - E4 cho chiêu đấm (thẳng ≤ 50 px, `dy` 18) và "miss thì dừng": hộp tầm vẫn là hộp gốc `dx − 20`, `max(24, dy)`. Chặn

@@ -205,7 +205,8 @@ một nhịp).
 **Cách chạy.**
 
 - Variant là chuỗi tag nối bằng `-`.
-- Mặc định là `kt-ks-st`. `base` tắt cả ba và giữ hành vi chiến lược cũ.
+- Mặc định là `kt-ks` (`st` tắt từ lượt N1 của `bench-2026-11-02.md`, xem mục 4). `base` tắt cả ba và giữ hành vi
+  chiến lược cũ.
 - Các sửa lỗi áp cho mọi variant, nên `base` lúc này **không** giống hệt bản `11876e8`.
 - Trong phiên bench (`-Dnro.bench=true`), dùng `act variant <tên>` hoặc `tools/bench/mkbench.py --order
   variant=base Farm:600 variant=kt-ks-st Farm:600 ...`. Xen kẽ ít nhất 3 cặp, cùng khu, cùng giờ.

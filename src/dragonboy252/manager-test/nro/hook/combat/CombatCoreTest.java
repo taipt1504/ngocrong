@@ -439,8 +439,8 @@ public class CombatCoreTest {
 
    @Test
    public void variantOnlyInABenchRunAndOnlyASafeName() {
-      assertEquals("the new strategies by default", "kt-ks-st", CombatCore.variant());
-      assertTrue(CombatCore.has("kt") && CombatCore.has("ks") && CombatCore.has("st"));
+      assertEquals("kt and ks by default; st off until re-measured (bench-2026-11-02.md N1)", "kt-ks", CombatCore.variant());
+      assertTrue(CombatCore.has("kt") && CombatCore.has("ks") && !CombatCore.has("st"));
       assertFalse(CombatCore.setVariant("b", false));
       assertEquals(CombatCore.DEFAULT_VARIANT, CombatCore.variant());
       assertFalse(CombatCore.setVariant("a b", true));
@@ -477,7 +477,7 @@ public class CombatCoreTest {
          clock.t = T0 + 1500;
          CombatCore.tick();
          assertEquals(3, lines.size()); // EXP, H, A
-         assertEquals("A," + T0 + ",farm,kt-ks-st,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
+         assertEquals("A," + T0 + ",farm,kt-ks,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
             lines.get(2));
       } finally {
          CombatTrace.enable(false, null);

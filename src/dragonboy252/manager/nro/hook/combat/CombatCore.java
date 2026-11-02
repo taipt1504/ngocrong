@@ -195,9 +195,11 @@ public final class CombatCore {
    /**
     * The strategy choices of the attack owners in force by default (docs/control-manager/research/combat-deep-dive.md
     * section A/B): "kt" Tàn sát's target choice by expected pay and last-hit chance, "ks" the last hit on a shared
-    * boss (akb, the event hunter), "st" the stuck walk of Tàn sát without TDLT. Bug fixes are never variants.
+    * boss (akb, the event hunter), "st" the stuck walk of Tàn sát without TDLT (off by default since run N1 of
+    * bench-2026-11-02.md: it fired while the stock fire was hitting; on again only once re-measured). Bug fixes are
+    * never variants.
     */
-   public static final String DEFAULT_VARIANT = "kt-ks-st";
+   public static final String DEFAULT_VARIANT = "kt-ks";
    /**
     * The in-session A/B variant of the attack owners (bench runs only: -Dnro.bench=true and the manager's
     * "act variant <name>"; never a setting): tags joined by '-' (has), "base" none of them (the behaviour before
