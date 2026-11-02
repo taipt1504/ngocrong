@@ -82,7 +82,7 @@ index d1e7ca0..ba16105 100644
              if (new File(getConfigPath(), "config.xml").exists()) {
                 loadConfigFile("config.xml");
 diff --git b/src/taipt-emulator/java/org/microemu/app/Main.java a/src/taipt-emulator/java/org/microemu/app/Main.java
-index bb648f3..2a2e931 100644
+index bb648f3..175637b 100644
 --- b/src/taipt-emulator/java/org/microemu/app/Main.java
 +++ a/src/taipt-emulator/java/org/microemu/app/Main.java
 @@ -87,8 +87,31 @@ import org.microemu.util.JadMidletEntry;
@@ -119,10 +119,33 @@ index bb648f3..2a2e931 100644
     public static Main instance = null;
     public boolean isSleeping = false;
     public long lastActivityTime = System.currentTimeMillis();
-@@ -152,19 +175,6 @@ public class Main extends JFrame {
-       return main.scaledDisplayFrame;
-    }
+@@ -114,7 +137,6 @@ public class Main extends JFrame {
+    public ActionListener menuAboutListener;
+    public ActionListener menuExitListener;
+    public ActionListener menuSelectDeviceListener;
+-   public ActionListener menuScaledDisplayListener;
+    public StatusBarListener statusBarListener;
+    public ResponseInterfaceListener responseInterfaceListener;
+    public ComponentListener componentListener;
+@@ -124,7 +146,6 @@ public class Main extends JFrame {
+    public JMenuItem menuOpenMIDletURL;
+    public JMenuItem menuSaveForWeb;
+    public JMenuItem menuSelectDevice;
+-   public JCheckBoxMenuItem[] zoomLevels;
+    public JMenuItem menuStartCapture;
+    public JMenuItem menuStopCapture;
+    public JCheckBoxMenuItem menuMIDletNetworkConnection;
+@@ -145,26 +166,8 @@ public class Main extends JFrame {
+    public MemoryDialog memoryDialog;
+    public ProxyDialog proxyDialog;
+    public SwingLogConsoleDialog logConsoleDialog;
+-   public JFrame scaledDisplayFrame;
+    public Timer autoSleepTimer;
  
+-   public static JFrame getScaledDisplayFrame(Main main) {
+-      return main.scaledDisplayFrame;
+-   }
+-
 -   public static String int2str(int[] codes) {
 -      int i = codes.length - 1;
 -      int j = 0;
@@ -139,7 +162,35 @@ index bb648f3..2a2e931 100644
     public void updateSyncAllMenu(boolean selected) {
        if (this.itemSyncAll != null && this.itemSyncAll.isSelected() != selected) {
           this.itemSyncAll.setSelected(selected);
-@@ -634,7 +644,7 @@ public class Main extends JFrame {
+@@ -561,7 +564,6 @@ public class Main extends JFrame {
+       this.menuAboutListener = new MenuAboutListener(this);
+       this.menuExitListener = new MainExitListener(this);
+       this.menuSelectDeviceListener = new MenuSelectDeviceListener(this);
+-      this.menuScaledDisplayListener = new MenuScaledDisplayListener(this);
+       this.statusBarListener = new MainStatusBarListener(this);
+       this.responseInterfaceListener = new MainResponseInterfaceListener(this);
+       this.componentListener = new MainComponentResizeListener(this);
+@@ -597,17 +599,8 @@ public class Main extends JFrame {
+       this.menuSelectDevice = new JMenuItem("Select device...");
+       this.menuSelectDevice.addActionListener(this.menuSelectDeviceListener);
+       jmenu1.add(this.menuSelectDevice);
+-      JMenu jmenu2 = new JMenu("Scaled display");
+-      jmenu1.add(jmenu2);
+-      this.zoomLevels = new JCheckBoxMenuItem[3];
+-
+-      for (int i = 0; i < this.zoomLevels.length; i++) {
+-         this.zoomLevels[i] = new JCheckBoxMenuItem("x " + (i + 2));
+-         this.zoomLevels[i].setActionCommand("" + (i + 2));
+-         this.zoomLevels[i].addActionListener(this.menuScaledDisplayListener);
+-         jmenu2.add(this.zoomLevels[i]);
+-      }
+-
++      // "Scaled display" x2..x4 is gone: each slot draws at its render scale (client-ui.md 3.1.1, 3.5.4)
++      JMenu jmenu2;
+       this.menuStartCapture = new JMenuItem("Start capture to GIF...");
+       this.menuStartCapture.addActionListener(this.menuStartCaptureListener);
+       jmenu1.add(this.menuStartCapture);
+@@ -634,7 +627,7 @@ public class Main extends JFrame {
        (jcheckboxmenuitem = new JCheckBoxMenuItem("Mouse coordinates")).setState(false);
        jcheckboxmenuitem.addActionListener(new MainShowMouseCoordinatesListener(this));
        jmenu1.add(jcheckboxmenuitem);
@@ -148,7 +199,61 @@ index bb648f3..2a2e931 100644
        JMenuItem jmenuitem1;
        (jmenuitem1 = new JMenuItem("About")).addActionListener(this.menuAboutListener);
        jmenu2.add(jmenuitem1);
-@@ -776,7 +786,8 @@ public class Main extends JFrame {
+@@ -690,7 +683,44 @@ public class Main extends JFrame {
+             }
+          }
+       });
+-      jmenu2.add(jmenu3);
++      JMenu viewMenu = new JMenu("Xem");
++      viewMenu.add(jmenu3);
++      JMenuItem zoomItem = new JMenuItem("Phóng to / trở về lưới (Tab đang chọn)");
++      zoomItem.setToolTipText("Cũng được bằng nhấp đúp vào dải trên của Tab");
++      zoomItem.addActionListener(new ActionListener() {
++         @Override
++         public void actionPerformed(ActionEvent ev) {
++            if (Main.this.multiScreenPanel != null && Main.this.multiScreenPanel.getActiveSlot() != null) {
++               Main.this.multiScreenPanel.toggleZoom(Main.this.multiScreenPanel.getActiveSlot());
++            }
++         }
++      });
++      viewMenu.add(zoomItem);
++      final JCheckBoxMenuItem smoothItem = new JCheckBoxMenuItem("Hiển thị mịn");
++      smoothItem.setToolTipText("Phóng ảnh slot bằng nội suy mịn ở mọi cỡ (Control Manager cũng chỉnh được)");
++      smoothItem.addActionListener(new ActionListener() {
++         @Override
++         public void actionPerformed(ActionEvent ev) {
++            if (Main.this.multiScreenPanel != null) {
++               Main.this.multiScreenPanel.setDisplay(smoothItem.isSelected());
++            }
++         }
++      });
++      viewMenu.addMenuListener(new MenuListener() {
++         @Override
++         public void menuCanceled(MenuEvent event) {
++         }
++
++         @Override
++         public void menuSelected(MenuEvent event) {
++            smoothItem.setSelected(SwingDisplayComponent.smooth);
++         }
++
++         @Override
++         public void menuDeselected(MenuEvent event) {
++         }
++      });
++      viewMenu.add(smoothItem);
+       this.itemSyncAll = new JCheckBoxMenuItem("Đồng bộ tất cả");
+       this.itemSyncAll.setToolTipText("Đồng bộ toàn bộ thao tác phím cho tất cả các Tab");
+       this.itemSyncAll.addActionListener(new ActionListener() {
+@@ -704,6 +734,7 @@ public class Main extends JFrame {
+       jmenu2.add(this.itemSyncAll);
+       jmenubar.add(jmenu);
+       jmenubar.add(jmenu1);
++      jmenubar.add(viewMenu);
+       jmenubar.add(jmenu2);
+       jmenubar.add(Box.createHorizontalGlue());
+       JPanel jpanel = new JPanel(new FlowLayout(2, 4, 1));
+@@ -776,7 +807,8 @@ public class Main extends JFrame {
        jmenubar.add(jpanel);
        this.setJMenuBar(jmenubar);
        this.setTitle(TITLE);
@@ -158,6 +263,336 @@ index bb648f3..2a2e931 100644
        this.addWindowListener(this.windowListener);
        Config.loadConfig(defaultDevice, this.emulatorContext);
        MemoryManager.getInstance().start(this);
+@@ -891,14 +923,6 @@ public class Main extends JFrame {
+       }
+    }
+ 
+-   public static JFrame setScaledDisplayFrame(Main main, JFrame frame) {
+-      return main.scaledDisplayFrame = frame;
+-   }
+-
+-   public static JCheckBoxMenuItem[] getZoomLevels(Main main) {
+-      return main.zoomLevels;
+-   }
+-
+    public static AnimatedGifEncoder getEncoder(Main main) {
+       return main.encoder;
+    }
+diff --git b/src/taipt-emulator/java/org/microemu/app/MainExitListener.java a/src/taipt-emulator/java/org/microemu/app/MainExitListener.java
+index f72bf16..01330d3 100644
+--- b/src/taipt-emulator/java/org/microemu/app/MainExitListener.java
++++ a/src/taipt-emulator/java/org/microemu/app/MainExitListener.java
+@@ -49,12 +49,6 @@ public final class MainExitListener implements ActionListener {
+          );
+       }
+ 
+-      if (Main.getScaledDisplayFrame(this.this$0) != null) {
+-         Config.setWindow(
+-            "scaledDisplay", new Rectangle(Main.getScaledDisplayFrame(this.this$0).getX(), Main.getScaledDisplayFrame(this.this$0).getY(), 0, 0), false
+-         );
+-      }
+-
+       Config.setAutoSleepEnabled(Displayable.enableAutoSleep);
+       if (this.this$0 != null && this.this$0.getWidth() > 200 && this.this$0.getHeight() > 200 && (this.this$0.getExtendedState() & 1) == 0) {
+          Config.setWindow("main", new Rectangle(this.this$0.getX(), this.this$0.getY(), this.this$0.getWidth(), this.this$0.getHeight()), true);
+diff --git b/src/taipt-emulator/java/org/microemu/app/MainScaledDisplayCloseListener.java a/src/taipt-emulator/java/org/microemu/app/MainScaledDisplayCloseListener.java
+deleted file mode 100644
+index 4f42b02..0000000
+--- b/src/taipt-emulator/java/org/microemu/app/MainScaledDisplayCloseListener.java
++++ /dev/null
+@@ -1,18 +0,0 @@
+-package org.microemu.app;
+-
+-import java.awt.event.WindowAdapter;
+-import java.awt.event.WindowEvent;
+-import javax.swing.JCheckBoxMenuItem;
+-
+-public final class MainScaledDisplayCloseListener extends WindowAdapter {
+-   public JCheckBoxMenuItem menuItem;
+-
+-   @Override
+-   public final void windowClosing(WindowEvent event) {
+-      this.menuItem.setSelected(false);
+-   }
+-
+-   public MainScaledDisplayCloseListener(MenuScaledDisplayListener displayListener, JCheckBoxMenuItem checkBoxItem) {
+-      this.menuItem = checkBoxItem;
+-   }
+-}
+diff --git b/src/taipt-emulator/java/org/microemu/app/MainScaledDisplayRepaintListener.java a/src/taipt-emulator/java/org/microemu/app/MainScaledDisplayRepaintListener.java
+deleted file mode 100644
+index e525ad2..0000000
+--- b/src/taipt-emulator/java/org/microemu/app/MainScaledDisplayRepaintListener.java
++++ /dev/null
+@@ -1,20 +0,0 @@
+-package org.microemu.app;
+-
+-import org.microemu.app.ui.DisplayRepaintListener;
+-import org.microemu.device.MutableImage;
+-
+-public final class MainScaledDisplayRepaintListener implements DisplayRepaintListener {
+-   public MenuScaledDisplayListener scaledDisplayListener;
+-   public int scale;
+-
+-   public MainScaledDisplayRepaintListener(MenuScaledDisplayListener listener, int scaleFactor) {
+-      this.scaledDisplayListener = listener;
+-      this.scale = scaleFactor;
+-   }
+-
+-   @Override
+-   public final void repaintInvoked(MutableImage image) {
+-      MenuScaledDisplayListener.accessUpdateScaledImage(this.scaledDisplayListener, this.scale, Main.getScaledDisplayFrame(this.scaledDisplayListener.main));
+-      Main.getScaledDisplayFrame(this.scaledDisplayListener.main).validate();
+-   }
+-}
+diff --git b/src/taipt-emulator/java/org/microemu/app/MenuScaledDisplayListener.java a/src/taipt-emulator/java/org/microemu/app/MenuScaledDisplayListener.java
+deleted file mode 100644
+index 0bee64a..0000000
+--- b/src/taipt-emulator/java/org/microemu/app/MenuScaledDisplayListener.java
++++ /dev/null
+@@ -1,135 +0,0 @@
+-package org.microemu.app;
+-
+-import java.awt.Dimension;
+-import java.awt.Point;
+-import java.awt.event.ActionEvent;
+-import java.awt.event.ActionListener;
+-import java.awt.event.KeyAdapter;
+-import java.awt.event.KeyEvent;
+-import java.awt.event.MouseEvent;
+-import java.awt.event.MouseWheelEvent;
+-import javax.swing.ImageIcon;
+-import javax.swing.JCheckBoxMenuItem;
+-import javax.swing.JFrame;
+-import javax.swing.JLabel;
+-import org.microemu.app.ui.DisplayRepaintListener;
+-import org.microemu.device.impl.Rectangle;
+-import org.microemu.device.j2se.J2SEMutableImage;
+-
+-public final class MenuScaledDisplayListener implements ActionListener {
+-   public final Main main;
+-   public DisplayRepaintListener repaintListener;
+-
+-   public static MouseWheelEvent scaleMouseWheelEvent(MenuScaledDisplayListener listener, MouseWheelEvent event, int scale) {
+-      return new MouseWheelEvent(
+-         event.getComponent(),
+-         event.getID(),
+-         event.getWhen(),
+-         event.getModifiers(),
+-         event.getX() / scale,
+-         event.getY() / scale,
+-         event.getClickCount(),
+-         event.isPopupTrigger(),
+-         event.getScrollType(),
+-         event.getScrollAmount(),
+-         event.getWheelRotation()
+-      );
+-   }
+-
+-   public MenuScaledDisplayListener(Main mainFrame) {
+-      this.main = mainFrame;
+-   }
+-
+-   @Override
+-   public final void actionPerformed(ActionEvent e) {
+-      JCheckBoxMenuItem jcheckboxmenuitem;
+-      if ((jcheckboxmenuitem = (JCheckBoxMenuItem)e.getSource()).isSelected()) {
+-         for (int i = 0; i < Main.getZoomLevels(this.main).length; i++) {
+-            if (Main.getZoomLevels(this.main)[i] != e.getSource()) {
+-               Main.getZoomLevels(this.main)[i].setSelected(false);
+-            }
+-         }
+-
+-         int j = Integer.parseInt(e.getActionCommand());
+-         if (Main.getScaledDisplayFrame(this.main) != null) {
+-            this.main.getActiveDisplayComponent().removeDisplayRepaintListener(this.repaintListener);
+-            Main.getScaledDisplayFrame(this.main).dispose();
+-         }
+-
+-         String s = "";
+-         if (this.main.multiScreenPanel != null && this.main.multiScreenPanel.getActiveSlot() != null) {
+-            s = " - Tab " + this.main.multiScreenPanel.getActiveSlot().getSlotId();
+-         }
+-
+-         Main.setScaledDisplayFrame(this.main, new JFrame(this.main.getTitle() + s));
+-         Main.getScaledDisplayFrame(this.main).setContentPane(new JLabel(new ImageIcon()));
+-         this.repaintListener = new MainScaledDisplayRepaintListener(this, j);
+-         Main.getScaledDisplayFrame(this.main).addWindowListener(new MainScaledDisplayCloseListener(this, jcheckboxmenuitem));
+-         Main.getScaledDisplayFrame(this.main).getContentPane().addMouseListener(new ScaledDisplayMouseListener(this, j));
+-         Main.getScaledDisplayFrame(this.main).getContentPane().addMouseMotionListener(new ScaledDisplayMouseMotionListener(this, j));
+-         Main.getScaledDisplayFrame(this.main).getContentPane().addMouseWheelListener(new ScaledDisplayMouseWheelListener(this, j));
+-         Main.getScaledDisplayFrame(this.main).addKeyListener(new KeyAdapter() {
+-            @Override
+-            public void keyReleased(KeyEvent e) {
+-               if (MenuScaledDisplayListener.this.main.multiScreenPanel != null) {
+-                  MenuScaledDisplayListener.this.main.multiScreenPanel.keyReleased(e);
+-               }
+-            }
+-
+-            @Override
+-            public void keyPressed(KeyEvent e) {
+-               if (MenuScaledDisplayListener.this.main.multiScreenPanel != null) {
+-                  MenuScaledDisplayListener.this.main.multiScreenPanel.keyPressed(e);
+-               }
+-            }
+-
+-            @Override
+-            public void keyTyped(KeyEvent e) {
+-               if (MenuScaledDisplayListener.this.main.multiScreenPanel != null) {
+-                  MenuScaledDisplayListener.this.main.multiScreenPanel.keyTyped(e);
+-               }
+-            }
+-         });
+-         this.updateScaledImage(j, Main.getScaledDisplayFrame(this.main));
+-         this.main.getActiveDisplayComponent().addDisplayRepaintListener(this.repaintListener);
+-         Main.getScaledDisplayFrame(this.main).setIconImage(this.main.getIconImage());
+-         Main.getScaledDisplayFrame(this.main).setResizable(false);
+-         Point point = this.main.getLocation();
+-         Dimension dimension = this.main.getSize();
+-         Rectangle rectangle = Config.getWindow("scaledDisplay", new Rectangle(point.x + dimension.width, point.y, 0, 0));
+-         Main.getScaledDisplayFrame(this.main).setLocation(rectangle.x, rectangle.y);
+-         Config.setWindow(
+-            "scaledDisplay", new Rectangle(Main.getScaledDisplayFrame(this.main).getX(), Main.getScaledDisplayFrame(this.main).getY(), 0, 0), false
+-         );
+-         Main.getScaledDisplayFrame(this.main).pack();
+-         Main.getScaledDisplayFrame(this.main).setVisible(true);
+-      } else {
+-         this.main.getActiveDisplayComponent().removeDisplayRepaintListener(this.repaintListener);
+-         Main.getScaledDisplayFrame(this.main).dispose();
+-      }
+-   }
+-
+-   public void updateScaledImage(int scale, JFrame frame) {
+-      J2SEMutableImage j2semutableimage = (J2SEMutableImage)this.main.getActiveDisplayComponent().getScaledDisplayImage(scale);
+-      ((ImageIcon)((JLabel)frame.getContentPane()).getIcon()).setImage(j2semutableimage.getImage());
+-      ((JLabel)frame.getContentPane()).repaint();
+-   }
+-
+-   public static MouseEvent scaleMouseEvent(MenuScaledDisplayListener listener, MouseEvent event, int scale) {
+-      return new MouseEvent(
+-         event.getComponent(),
+-         event.getID(),
+-         event.getWhen(),
+-         event.getModifiers(),
+-         event.getX() / scale,
+-         event.getY() / scale,
+-         event.getClickCount(),
+-         event.isPopupTrigger(),
+-         event.getButton()
+-      );
+-   }
+-
+-   public static void accessUpdateScaledImage(MenuScaledDisplayListener listener, int scale, JFrame frame) {
+-      listener.updateScaledImage(scale, frame);
+-   }
+-}
+diff --git b/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseListener.java a/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseListener.java
+deleted file mode 100644
+index 1fa21fe..0000000
+--- b/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseListener.java
++++ /dev/null
+@@ -1,41 +0,0 @@
+-package org.microemu.app;
+-
+-import java.awt.event.MouseEvent;
+-import java.awt.event.MouseListener;
+-
+-public final class ScaledDisplayMouseListener implements MouseListener {
+-   public MenuScaledDisplayListener scaledDisplayListener;
+-   public int scale;
+-   public MouseListener targetListener;
+-
+-   @Override
+-   public final void mousePressed(MouseEvent event) {
+-      this.targetListener.mousePressed(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-
+-   @Override
+-   public final void mouseClicked(MouseEvent event) {
+-      this.targetListener.mouseClicked(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-
+-   @Override
+-   public final void mouseExited(MouseEvent event) {
+-      this.targetListener.mouseExited(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-
+-   public ScaledDisplayMouseListener(MenuScaledDisplayListener displayListener, int scaleFactor) {
+-      this.scaledDisplayListener = displayListener;
+-      this.scale = scaleFactor;
+-      this.targetListener = this.scaledDisplayListener.main.getActiveDisplayComponent().getMouseListener();
+-   }
+-
+-   @Override
+-   public final void mouseEntered(MouseEvent event) {
+-      this.targetListener.mouseEntered(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-
+-   @Override
+-   public final void mouseReleased(MouseEvent event) {
+-      this.targetListener.mouseReleased(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-}
+diff --git b/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseMotionListener.java a/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseMotionListener.java
+deleted file mode 100644
+index 034eaf4..0000000
+--- b/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseMotionListener.java
++++ /dev/null
+@@ -1,26 +0,0 @@
+-package org.microemu.app;
+-
+-import java.awt.event.MouseEvent;
+-import java.awt.event.MouseMotionListener;
+-
+-public final class ScaledDisplayMouseMotionListener implements MouseMotionListener {
+-   public MenuScaledDisplayListener scaledDisplayListener;
+-   public int scale;
+-   public MouseMotionListener targetListener;
+-
+-   @Override
+-   public final void mouseMoved(MouseEvent event) {
+-      this.targetListener.mouseMoved(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-
+-   @Override
+-   public final void mouseDragged(MouseEvent event) {
+-      this.targetListener.mouseDragged(MenuScaledDisplayListener.scaleMouseEvent(this.scaledDisplayListener, event, this.scale));
+-   }
+-
+-   public ScaledDisplayMouseMotionListener(MenuScaledDisplayListener displayListener, int scaleFactor) {
+-      this.scaledDisplayListener = displayListener;
+-      this.scale = scaleFactor;
+-      this.targetListener = this.scaledDisplayListener.main.getActiveDisplayComponent().getMouseMotionListener();
+-   }
+-}
+diff --git b/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseWheelListener.java a/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseWheelListener.java
+deleted file mode 100644
+index 648de9c..0000000
+--- b/src/taipt-emulator/java/org/microemu/app/ScaledDisplayMouseWheelListener.java
++++ /dev/null
+@@ -1,22 +0,0 @@
+-package org.microemu.app;
+-
+-import java.awt.event.MouseWheelEvent;
+-import java.awt.event.MouseWheelListener;
+-
+-public final class ScaledDisplayMouseWheelListener implements MouseWheelListener {
+-   public MenuScaledDisplayListener scaledDisplayListener;
+-   public int scale;
+-   public MouseWheelListener targetListener;
+-
+-   public ScaledDisplayMouseWheelListener(MenuScaledDisplayListener displayListener, int scaleFactor) {
+-      this.scaledDisplayListener = displayListener;
+-      this.scale = scaleFactor;
+-      this.targetListener = this.scaledDisplayListener.main.getActiveDisplayComponent().getMouseWheelListener();
+-   }
+-
+-   @Override
+-   public final void mouseWheelMoved(MouseWheelEvent event) {
+-      event = MenuScaledDisplayListener.scaleMouseWheelEvent(this.scaledDisplayListener, event, this.scale);
+-      this.targetListener.mouseWheelMoved(event);
+-   }
+-}
 diff --git b/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java a/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java
 index 198c395..e394b6b 100644
 --- b/src/taipt-emulator/java/org/microemu/app/classloader/MIDletClassLoader.java
@@ -232,10 +667,73 @@ index 0000000..79fcea8
 +   }
 +}
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
-index 6d1f6c5..59cc4e3 100644
+index 6d1f6c5..b12d7f4 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
 +++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/EmulatorSlotPanel.java
-@@ -409,6 +409,10 @@ public class EmulatorSlotPanel extends JPanel {
+@@ -80,7 +80,10 @@ import org.microemu.device.j2se.J2SEInputMethod;
+ import org.microemu.log.Logger;
+ 
+ public class EmulatorSlotPanel extends JPanel {
+-   public static final Border FOCUSED_BORDER = BorderFactory.createLineBorder(new Color(0, 150, 255), 3);
++   /** focus: 2 px accent (client-ui.md 3.5.1) */
++   public static final Border FOCUSED_BORDER = BorderFactory.createLineBorder(new Color(0xFFC83D), 2);
++   /** captcha: the frame blinks between this and the plain one (1 Hz, SlotView.setMotion) */
++   public static final Border ALERT_BORDER = BorderFactory.createLineBorder(new Color(0xE5484D), 2);
+    public static final Border UNFOCUSED_BORDER = BorderFactory.createLineBorder(new Color(50, 53, 62), 1);
+    public EmulatorSlotPanel.State currentState = EmulatorSlotPanel.State.EMPTY;
+    public boolean isFocused = false;
+@@ -105,6 +108,11 @@ public class EmulatorSlotPanel extends JPanel {
+    public CardLayout cardLayout;
+    public JPanel emptyPanel;
+    public JLabel lblTitle;
++   /** the Control Manager's status strip (SlotView.setBadge), in place of lblTitle while it has a badge */
++   public SlotBadgeStrip badgeStrip;
++   public JPanel titleHolder;
++   /** the red captcha frame is on */
++   public boolean alertOn;
+    public JLabel lblError;
+    public SlotEmulatorContext slotContext;
+    public JPanel centerContainer;
+@@ -234,7 +242,12 @@ public class EmulatorSlotPanel extends JPanel {
+       this.lblTitle = new JLabel("Tab " + this.slotId + ": [Trống]");
+       this.lblTitle.setFont(new Font("Tahoma", 1, 11));
+       this.lblTitle.setForeground(new Color(200, 205, 215));
+-      this.headerPanel.add(this.lblTitle, "Center");
++      this.badgeStrip = new SlotBadgeStrip(this.slotId);
++      this.titleHolder = new JPanel(new BorderLayout());
++      this.titleHolder.setOpaque(false);
++      this.titleHolder.add(this.lblTitle, "Center");
++      this.headerPanel.add(this.titleHolder, "Center");
++      this.headerPanel.setToolTipText("Nhấp đúp để phóng to / trở về lưới");
+       JPanel jpanel = new JPanel(new FlowLayout(2, 2, 0));
+       jpanel.setOpaque(false);
+       this.chkSyncKey = new JCheckBox("Sync");
+@@ -320,10 +333,23 @@ public class EmulatorSlotPanel extends JPanel {
+          @Override
+          public void mousePressed(MouseEvent event) {
+             if (EmulatorSlotPanel.this.multiScreenPanel != null) {
+-               EmulatorSlotPanel.this.multiScreenPanel.setActiveSlot(EmulatorSlotPanel.this);
++               EmulatorSlotPanel.this.multiScreenPanel.userFocus(EmulatorSlotPanel.this);
+             }
+          }
+       };
++      // the strip, not the game image, zooms: a double tap on the image is the game's (client-ui.md 3.5.1)
++      MouseAdapter zoomAdapter = new MouseAdapter() {
++         @Override
++         public void mouseClicked(MouseEvent event) {
++            if (event.getClickCount() == 2 && EmulatorSlotPanel.this.multiScreenPanel != null) {
++               EmulatorSlotPanel.this.multiScreenPanel.toggleZoom(EmulatorSlotPanel.this);
++            }
++         }
++      };
++      this.headerPanel.addMouseListener(zoomAdapter);
++      this.lblTitle.addMouseListener(zoomAdapter);
++      this.badgeStrip.addMouseListener(zoomAdapter);
++      this.badgeStrip.addMouseListener(mouseadapter);
+       this.addMouseListener(mouseadapter);
+       this.headerPanel.addMouseListener(mouseadapter);
+       this.emptyPanel.addMouseListener(mouseadapter);
+@@ -409,6 +435,10 @@ public class EmulatorSlotPanel extends JPanel {
  
     public void setState(EmulatorSlotPanel.State state) {
        this.currentState = state;
@@ -246,7 +744,45 @@ index 6d1f6c5..59cc4e3 100644
        this.cardLayout.show(this.centerContainer, state.name());
        if (state == EmulatorSlotPanel.State.RUNNING) {
           this.btnReload.setVisible(true);
-@@ -499,6 +503,15 @@ public class EmulatorSlotPanel extends JPanel {
+@@ -480,9 +510,36 @@ public class EmulatorSlotPanel extends JPanel {
+       }
+    }
+ 
++   /** Swing thread: the manager's strip in place of the plain title (null: the title again). */
++   public void applyBadge(SlotBadge b) {
++      this.badgeStrip.setBadge(b);
++      java.awt.Component want = b != null ? this.badgeStrip : this.lblTitle;
++      if (this.titleHolder.getComponentCount() == 0 || this.titleHolder.getComponent(0) != want) {
++         this.titleHolder.removeAll();
++         this.titleHolder.add(want, "Center");
++         this.titleHolder.revalidate();
++         this.titleHolder.repaint();
++      }
++
++      if (b == null || !b.has(SlotBadge.CAPTCHA)) {
++         this.setAlert(false);
++      }
++   }
++
++   /** The captcha blink's phase: the red frame on, or the frame focus gives. */
++   public void setAlert(boolean on) {
++      if (this.alertOn != on) {
++         this.alertOn = on;
++         this.setBorder(on ? ALERT_BORDER : this.isFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER);
++      }
++   }
++
+    public void setFocused(boolean focused) {
+       this.isFocused = focused;
+-      if (focused) {
++      if (this.alertOn) {
++         this.headerPanel.setBackground(focused ? new Color(24, 60, 100) : new Color(32, 35, 43));
++         this.lblTitle.setForeground(focused ? Color.WHITE : new Color(200, 205, 215));
++      } else if (focused) {
+          this.setBorder(FOCUSED_BORDER);
+          this.headerPanel.setBackground(new Color(24, 60, 100));
+          this.lblTitle.setForeground(Color.WHITE);
+@@ -499,6 +556,15 @@ public class EmulatorSlotPanel extends JPanel {
        this.slotId = id;
        this.multiScreenPanel = parentPanel;
        this.initUI();
@@ -263,19 +799,31 @@ index 6d1f6c5..59cc4e3 100644
  
     public void setupDropTarget() {
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java
-index 1e43730..1a64030 100644
+index 1e43730..4b8e8ed 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java
 +++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/MultiScreenPanel.java
-@@ -49,6 +49,8 @@ import org.microemu.app.ui.Message;
- public class MultiScreenPanel extends JPanel implements KeyListener {
+@@ -46,10 +46,19 @@ import org.microemu.app.Config;
+ import org.microemu.app.Main;
+ import org.microemu.app.ui.Message;
+ 
+-public class MultiScreenPanel extends JPanel implements KeyListener {
++public class MultiScreenPanel extends JPanel implements KeyListener, SlotView {
     public static final int TOTAL_SLOTS = 10;
     public final List<EmulatorSlotPanel> slots = new ArrayList<>();
 +   /** Control Manager: slot state, visibility and removal (SlotStateListener). */
 +   public final List<SlotStateListener> stateListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     public EmulatorSlotPanel activeSlot = null;
++   /** the slot shown large (client-ui.md 3.5.1), null in the plain grid */
++   public EmulatorSlotPanel zoomedSlot = null;
++   /** SlotView.setMotion: the captcha frame blinks */
++   public volatile boolean motion = true;
++   /** 1 Hz blink of the slots with a captcha, running only while there is one */
++   private javax.swing.Timer blink;
++   private boolean blinkPhase;
     public MultiScreenPanel.ViewMode currentViewMode = MultiScreenPanel.ViewMode.GRID;
     public boolean isUpdatingTabs = false;
-@@ -139,6 +141,36 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+    public final Main mainFrame;
+@@ -139,6 +148,36 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
        }
     }
  
@@ -312,7 +860,248 @@ index 1e43730..1a64030 100644
     public List<EmulatorSlotPanel> getAllSlots() {
        return new ArrayList<>(this.slots);
     }
-@@ -474,6 +506,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+@@ -183,17 +222,224 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+       }
+ 
+       this.removeAll();
+-      int[] aint = getGridDimensions(this.slots.size());
+-      this.setLayout(new GridLayout(aint[0], aint[1], 4, 4));
++      if (this.zoomedSlot != null && this.slots.contains(this.zoomedSlot) && this.slots.size() > 1) {
++         // the zoomed slot takes the area, the others a strip of small tiles beside it (still painted, still shown)
++         this.setLayout(new BorderLayout(4, 4));
++         this.add(this.zoomedSlot, "Center");
++         JPanel strip = new JPanel(new GridLayout(Math.max(1, this.slots.size() - 1), 1, 4, 4));
++         strip.setOpaque(false);
++         strip.setPreferredSize(new Dimension(zoomStripWidth(this.getWidth()), 10));
++         for (EmulatorSlotPanel emulatorslotpanel : this.slots) {
++            if (emulatorslotpanel != this.zoomedSlot) {
++               strip.add(emulatorslotpanel);
++            }
++         }
+ 
+-      for (EmulatorSlotPanel emulatorslotpanel : this.slots) {
+-         this.add(emulatorslotpanel);
++         this.add(strip, "East");
++      } else {
++         int[] aint = getGridDimensions(this.slots.size());
++         this.setLayout(new GridLayout(aint[0], aint[1], 4, 4));
++
++         for (EmulatorSlotPanel emulatorslotpanel : this.slots) {
++            this.add(emulatorslotpanel);
++         }
+       }
+ 
+       this.revalidate();
+       this.repaint();
+    }
+ 
++   /** Width of the strip of small tiles beside a zoomed slot: a fifth of the area, 140 to 260 px. */
++   public static int zoomStripWidth(int areaWidth) {
++      return Math.max(140, Math.min(260, areaWidth / 5));
++   }
++
++   /** A click on a slot by the user: it becomes active and the manager selects its row (SlotViewListener.onFocus). */
++   public void userFocus(EmulatorSlotPanel p) {
++      this.setActiveSlot(p);
++      for (SlotStateListener l : this.stateListeners) {
++         if (l instanceof SlotViewListener) {
++            try {
++               ((SlotViewListener)l).onFocus(p.getSlotId());
++            } catch (Throwable t) {
++               t.printStackTrace();
++            }
++         }
++      }
++   }
++
++   /** Double click on a slot's strip: zoom it, or back to the grid when it is the zoomed one. */
++   public void toggleZoom(EmulatorSlotPanel p) {
++      this.zoom(this.zoomedSlot == p ? null : p);
++   }
++
++   /** Swing thread: shows p large (null: the grid); grid view only, the tab view shows one slot anyway. */
++   public void zoom(EmulatorSlotPanel p) {
++      if (this.currentViewMode != MultiScreenPanel.ViewMode.GRID && p != null) {
++         return;
++      }
++
++      EmulatorSlotPanel old = this.zoomedSlot;
++      if (old == p) {
++         return;
++      }
++
++      this.zoomedSlot = p;
++      if (p != null) {
++         this.setActiveSlot(p);
++      }
++
++      this.refreshLayout();
++      if (old != null) {
++         this.fireZoom(old.getSlotId(), false);
++      }
++
++      if (p != null) {
++         this.fireZoom(p.getSlotId(), true);
++      }
++   }
++
++   private void fireZoom(int slot, boolean zoomed) {
++      for (SlotStateListener l : this.stateListeners) {
++         if (l instanceof SlotViewListener) {
++            try {
++               ((SlotViewListener)l).onZoom(slot, zoomed);
++            } catch (Throwable t) {
++               t.printStackTrace();
++            }
++         }
++      }
++   }
++
++   private EmulatorSlotPanel find(int slotId) {
++      for (EmulatorSlotPanel p : this.slots) {
++         if (p.getSlotId() == slotId) {
++            return p;
++         }
++      }
++
++      return null;
++   }
++
++   @Override
++   public void setBadge(final int slot, final SlotBadge badge) {
++      onSwing(new Runnable() {
++         @Override
++         public void run() {
++            EmulatorSlotPanel p = MultiScreenPanel.this.find(slot);
++            if (p != null) {
++               p.applyBadge(badge);
++               MultiScreenPanel.this.updateBlink();
++            }
++         }
++      });
++   }
++
++   @Override
++   public void requestFocus(final int slot, final boolean bringToFront) {
++      onSwing(new Runnable() {
++         @Override
++         public void run() {
++            EmulatorSlotPanel p = MultiScreenPanel.this.find(slot);
++            if (p == null) {
++               return;
++            }
++
++            if (p != MultiScreenPanel.this.activeSlot) {
++               MultiScreenPanel.this.setActiveSlot(p); // no onFocus: the manager asked, it has the row selected
++            }
++
++            if (bringToFront && MultiScreenPanel.this.mainFrame != null) {
++               Main f = MultiScreenPanel.this.mainFrame;
++               if ((f.getExtendedState() & java.awt.Frame.ICONIFIED) != 0) {
++                  f.setExtendedState(f.getExtendedState() & ~java.awt.Frame.ICONIFIED);
++               }
++
++               f.toFront();
++               f.requestFocus();
++            }
++         }
++      });
++   }
++
++   @Override
++   public void setDisplay(final boolean smooth) {
++      onSwing(new Runnable() {
++         @Override
++         public void run() {
++            if (SwingDisplayComponent.smooth != smooth) {
++               SwingDisplayComponent.smooth = smooth;
++               MultiScreenPanel.this.repaint();
++            }
++         }
++      });
++   }
++
++   @Override
++   public void setZoom(final int slot) {
++      onSwing(new Runnable() {
++         @Override
++         public void run() {
++            MultiScreenPanel.this.zoom(slot > 0 ? MultiScreenPanel.this.find(slot) : null);
++         }
++      });
++   }
++
++   @Override
++   public void setMotion(final boolean on) {
++      onSwing(new Runnable() {
++         @Override
++         public void run() {
++            MultiScreenPanel.this.motion = on;
++            MultiScreenPanel.this.updateBlink();
++         }
++      });
++   }
++
++   private static void onSwing(Runnable r) {
++      if (SwingUtilities.isEventDispatchThread()) {
++         r.run();
++      } else {
++         SwingUtilities.invokeLater(r);
++      }
++   }
++
++   /** Runs the 1 Hz captcha blink while a slot has a captcha and motion is on; a still red frame with motion off. */
++   void updateBlink() {
++      boolean any = false;
++      for (EmulatorSlotPanel p : this.slots) {
++         SlotBadge b = p.badgeStrip != null ? p.badgeStrip.getBadge() : null;
++         boolean captcha = b != null && b.has(SlotBadge.CAPTCHA);
++         any |= captcha;
++         if (captcha && !this.motion) {
++            p.setAlert(true);
++         } else if (!captcha) {
++            p.setAlert(false);
++         }
++      }
++
++      if (any && this.motion) {
++         if (this.blink == null) {
++            this.blink = new javax.swing.Timer(500, new ActionListener() {
++               @Override
++               public void actionPerformed(ActionEvent e) {
++                  MultiScreenPanel.this.blinkPhase = !MultiScreenPanel.this.blinkPhase;
++                  for (EmulatorSlotPanel p : MultiScreenPanel.this.slots) {
++                     SlotBadge b = p.badgeStrip != null ? p.badgeStrip.getBadge() : null;
++                     p.setAlert(b != null && b.has(SlotBadge.CAPTCHA) && MultiScreenPanel.this.blinkPhase);
++                  }
++               }
++            });
++         }
++
++         if (!this.blink.isRunning()) {
++            this.blink.start();
++         }
++      } else if (this.blink != null && this.blink.isRunning()) {
++         this.blink.stop();
++      }
++   }
++
+    public void refreshLayout() {
+       if (this.currentViewMode == MultiScreenPanel.ViewMode.TABBED) {
+          this.rebuildTabbed();
+@@ -427,6 +673,11 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+ 
+       if (this.currentViewMode != viewMode) {
+          this.currentViewMode = viewMode;
++         if (viewMode != MultiScreenPanel.ViewMode.GRID && this.zoomedSlot != null) {
++            EmulatorSlotPanel z = this.zoomedSlot;
++            this.zoomedSlot = null;
++            this.fireZoom(z.getSlotId(), false);
++         }
+          Config.setTabViewMode(viewMode.name());
+          this.refreshLayout();
+          if (this.activeSlot != null) {
+@@ -474,6 +725,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
              }
  
              this.slots.add(emulatorslotpanel1);
@@ -320,10 +1109,15 @@ index 1e43730..1a64030 100644
              Collections.sort(this.slots, new Comparator<EmulatorSlotPanel>() {
                 public int compare(EmulatorSlotPanel first, EmulatorSlotPanel second) {
                    return first.getSlotId() - second.getSlotId();
-@@ -699,6 +732,7 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
+@@ -699,6 +951,12 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
           int k = this.slots.indexOf(emulatorslotpanel);
           emulatorslotpanel.destroyCurrentMidlet();
           this.slots.remove(emulatorslotpanel);
++         if (this.zoomedSlot == emulatorslotpanel) {
++            this.zoomedSlot = null;
++            this.fireZoom(emulatorslotpanel.getSlotId(), false);
++         }
++
 +         this.fireRemoved(emulatorslotpanel.getSlotId());
           if (this.tabbedPane != null) {
              this.tabbedPane.remove(emulatorslotpanel);
@@ -362,6 +1156,257 @@ index b8fa471..28ecddf 100644
                    }
  
                    URL url = new URL("http://www.google.com");
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadge.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadge.java
+new file mode 100644
+index 0000000..92771e3
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadge.java
+@@ -0,0 +1,105 @@
++package org.microemu.app.ui.swing;
++
++/**
++ * What the Control Manager shows on a slot's strip (client-ui.md 3.5.2, 3.5.3): drawn by Swing above the game
++ * image, never in it. Only the alias the user gave in the manager (or "Slot n" in privacy mode), never an account or
++ * character name. Immutable; the manager sends a new one when a field changes.
++ */
++public final class SlotBadge {
++   public enum State {
++      /** no account in the slot */
++      IDLE,
++      LOGGING_IN,
++      IN_GAME,
++      DISCONNECTED,
++      ERROR
++   }
++
++   /** alerts, a bit each */
++   public static final int CAPTCHA = 1;
++   public static final int LOW_HP = 2;
++   public static final int STRANGER = 4;
++
++   public final State state;
++   public final String alias;
++   /** "Rừng nấm (3) K5" or empty */
++   public final String place;
++   /** 0..100, -1 when unknown */
++   public final int hpPct;
++   public final int alerts;
++
++   public SlotBadge(State state, String alias, String place, int hpPct, int alerts) {
++      this.state = state == null ? State.IDLE : state;
++      this.alias = alias == null ? "" : alias;
++      this.place = place == null ? "" : place;
++      this.hpPct = hpPct;
++      this.alerts = alerts;
++   }
++
++   public boolean has(int alert) {
++      return (this.alerts & alert) != 0;
++   }
++
++   /** The strip's text after the dot: alias, place, HP. */
++   public String text() {
++      StringBuilder sb = new StringBuilder(this.alias);
++      if (this.place.length() > 0) {
++         sb.append(sb.length() > 0 ? "   " : "").append(this.place);
++      }
++
++      if (this.hpPct >= 0 && this.state == State.IN_GAME) {
++         sb.append(sb.length() > 0 ? "   " : "").append("HP ").append(this.hpPct).append('%');
++      }
++
++      return sb.toString();
++   }
++
++   /** The tooltip: state and alerts in words (colour is never the only signal). */
++   public String describe() {
++      StringBuilder sb = new StringBuilder(stateText(this.state));
++      if (this.has(CAPTCHA)) {
++         sb.append(", captcha: cần trả lời bằng tay");
++      }
++
++      if (this.has(LOW_HP)) {
++         sb.append(", HP thấp");
++      }
++
++      if (this.has(STRANGER)) {
++         sb.append(", người lạ trong map");
++      }
++
++      return sb.toString();
++   }
++
++   public static String stateText(State s) {
++      switch (s) {
++         case LOGGING_IN:
++            return "Đang đăng nhập";
++         case IN_GAME:
++            return "Trong game";
++         case DISCONNECTED:
++            return "Mất kết nối";
++         case ERROR:
++            return "Lỗi";
++         default:
++            return "Trống";
++      }
++   }
++
++   @Override
++   public boolean equals(Object o) {
++      if (!(o instanceof SlotBadge)) {
++         return false;
++      }
++
++      SlotBadge b = (SlotBadge)o;
++      return b.state == this.state && b.alias.equals(this.alias) && b.place.equals(this.place) && b.hpPct == this.hpPct
++         && b.alerts == this.alerts;
++   }
++
++   @Override
++   public int hashCode() {
++      return ((this.state.hashCode() * 31 + this.alias.hashCode()) * 31 + this.place.hashCode()) * 31 + this.hpPct * 7 + this.alerts;
++   }
++}
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadgeStrip.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadgeStrip.java
+new file mode 100644
+index 0000000..2f01053
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadgeStrip.java
+@@ -0,0 +1,134 @@
++package org.microemu.app.ui.swing;
++
++import java.awt.Color;
++import java.awt.Dimension;
++import java.awt.Font;
++import java.awt.FontMetrics;
++import java.awt.Graphics;
++import java.awt.Graphics2D;
++import java.awt.Polygon;
++import java.awt.RenderingHints;
++import javax.swing.JComponent;
++
++/**
++ * A slot's status strip in its header (client-ui.md 3.5.2): a state dot, the slot number, the alias, the place, HP
++ * and a warning sign for captcha, low HP or a stranger. Swing only, above the game image, so it takes no game touch
++ * area. Colour is never the only signal: the tooltip says the state and the alerts in words.
++ */
++public class SlotBadgeStrip extends JComponent {
++   static final Color OK = new Color(0x46A758);
++   static final Color WARN = new Color(0xF5A524);
++   static final Color DANGER = new Color(0xE5484D);
++   static final Color IDLE = new Color(0x6B7280);
++   static final Color TEXT = new Color(0xF5F1E6);
++   static final Color TEXT_DIM = new Color(0xA8A190);
++
++   private final int slotId;
++   private SlotBadge badge;
++   private final Font bold = new Font("SansSerif", Font.BOLD, 11);
++   private final Font plain = new Font("SansSerif", Font.PLAIN, 11);
++
++   public SlotBadgeStrip(int slotId) {
++      this.slotId = slotId;
++      this.setOpaque(false);
++      this.setPreferredSize(new Dimension(120, 18));
++   }
++
++   public SlotBadge getBadge() {
++      return this.badge;
++   }
++
++   /** Swing thread. */
++   public void setBadge(SlotBadge b) {
++      if (b == null ? this.badge == null : b.equals(this.badge)) {
++         return;
++      }
++
++      this.badge = b;
++      this.setToolTipText(b == null ? null : "Tab " + this.slotId + ": " + b.describe());
++      if (this.getAccessibleContext() != null) {
++         this.getAccessibleContext().setAccessibleName(b == null ? "Tab " + this.slotId : "Tab " + this.slotId + ", " + b.describe());
++      }
++
++      this.repaint();
++   }
++
++   static Color dot(SlotBadge.State s) {
++      switch (s) {
++         case IN_GAME:
++            return OK;
++         case LOGGING_IN:
++            return WARN;
++         case DISCONNECTED:
++         case ERROR:
++            return DANGER;
++         default:
++            return IDLE;
++      }
++   }
++
++   @Override
++   protected void paintComponent(Graphics g0) {
++      SlotBadge b = this.badge;
++      if (b == null) {
++         return;
++      }
++
++      Graphics2D g = (Graphics2D)g0.create();
++      try {
++         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
++         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
++         int h = this.getHeight();
++         int w = this.getWidth();
++         int x = 2;
++         int d = 8;
++         g.setColor(dot(b.state));
++         g.fillOval(x, (h - d) / 2, d, d);
++         x += d + 6;
++         g.setFont(this.bold);
++         FontMetrics fb = g.getFontMetrics();
++         int base = (h - fb.getHeight()) / 2 + fb.getAscent();
++         String n = String.valueOf(this.slotId);
++         g.setColor(TEXT_DIM);
++         g.drawString(n, x, base);
++         x += fb.stringWidth(n) + 6;
++         int warnW = b.alerts != 0 ? 16 : 0;
++         g.setFont(this.plain);
++         g.setColor(TEXT);
++         String t = fit(g.getFontMetrics(), b.text(), w - x - warnW - 2);
++         g.drawString(t, x, base);
++         if (warnW > 0) {
++            int wx = w - warnW;
++            int s = 11;
++            int top = (h - s) / 2;
++            Polygon tri = new Polygon(new int[] {wx + s / 2, wx + s, wx}, new int[] {top, top + s, top + s}, 3);
++            g.setColor(b.has(SlotBadge.CAPTCHA) ? DANGER : WARN);
++            g.fillPolygon(tri);
++            g.setColor(Color.BLACK);
++            g.fillRect(wx + s / 2 - 1, top + 3, 2, 4);
++            g.fillRect(wx + s / 2 - 1, top + 8, 2, 2);
++         }
++      } finally {
++         g.dispose();
++      }
++   }
++
++   /** s cut with an ellipsis to fit w px. */
++   static String fit(FontMetrics fm, String s, int w) {
++      if (w <= 0) {
++         return "";
++      }
++
++      if (fm.stringWidth(s) <= w) {
++         return s;
++      }
++
++      String dots = "…";
++      int end = s.length();
++      while (end > 0 && fm.stringWidth(s.substring(0, end)) + fm.stringWidth(dots) > w) {
++         end--;
++      }
++
++      return end <= 0 ? "" : s.substring(0, end) + dots;
++   }
++}
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotStateListener.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotStateListener.java
 new file mode 100644
 index 0000000..6b2e38f
@@ -385,6 +1430,53 @@ index 0000000..6b2e38f
 +   /** The slot's tab was removed. */
 +   void onRemoved(int slot);
 +}
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotView.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotView.java
+new file mode 100644
+index 0000000..3553ade
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotView.java
+@@ -0,0 +1,22 @@
++package org.microemu.app.ui.swing;
++
++/**
++ * The emulator's slot grid as the Control Manager drives it (client-ui.md 3.5.3). Any thread may call; the emulator
++ * moves the work onto the Swing thread itself. Called on change, never on a timer.
++ */
++public interface SlotView {
++   /** The slot's status strip; null clears it back to the plain tab title. */
++   void setBadge(int slot, SlotBadge badge);
++
++   /** Makes the slot the active one (keys go there); bringToFront also raises the emulator window (captcha, "Mở slot"). */
++   void requestFocus(int slot, boolean bringToFront);
++
++   /** "Mịn": scaled slots drawn with bilinear at every size, not only when shrunk (client-ui.md 3.1.1); at once, all slots. */
++   void setDisplay(boolean smooth);
++
++   /** Shows the slot large with the others in a strip beside it (slot <= 0: back to the grid). */
++   void setZoom(int slot);
++
++   /** Captcha blink: false keeps the red frame still (the manager's "Giảm chuyển động"). */
++   void setMotion(boolean motion);
++}
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotViewListener.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotViewListener.java
+new file mode 100644
+index 0000000..36648d1
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotViewListener.java
+@@ -0,0 +1,13 @@
++package org.microemu.app.ui.swing;
++
++/**
++ * SlotStateListener plus what the user does in the slot grid (client-ui.md 3.5.3). Called on the Swing thread; must
++ * return at once.
++ */
++public interface SlotViewListener extends SlotStateListener {
++   /** The user clicked a slot (not a requestFocus from the manager): the manager selects its row. */
++   void onFocus(int slot);
++
++   /** The slot is shown large (zoomed) or back in the grid. */
++   void onZoom(int slot, boolean zoomed);
++}
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
 index 26e49aa..4bc859f 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingAboutDialog.java
@@ -398,7 +1490,7 @@ index 26e49aa..4bc859f 100644
     }
  }
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
-index 004240d..ba167e3 100644
+index 004240d..58d4746 100644
 --- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
 +++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponent.java
 @@ -7,6 +7,7 @@ import java.awt.Graphics2D;
@@ -409,7 +1501,7 @@ index 004240d..ba167e3 100644
  import java.awt.event.MouseAdapter;
  import java.awt.event.MouseMotionListener;
  import java.awt.event.MouseWheelListener;
-@@ -38,7 +39,23 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+@@ -38,7 +39,25 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
     public MouseWheelListener mouseWheelListener;
     public MouseMotionListener mouseMotionListener;
     public MouseAdapter mouseListener;
@@ -430,10 +1522,12 @@ index 004240d..ba167e3 100644
 +   public final Object swapLock = new Object();
 +   /** the largest render scale (client-ui.md 3.1.5) */
 +   public static final int MAX_SCALE = 3;
++   /** "Mịn" (SlotView.setDisplay): bilinear at every scale, not only when shrunk */
++   public static volatile boolean smooth;
     public DisplayRepaintListener displayRepaintListener;
     public Point pressedPoint;
  
-@@ -48,24 +65,70 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+@@ -48,24 +67,71 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
  
     @Override
     public void paintComponent(Graphics g) {
@@ -464,7 +1558,8 @@ index 004240d..ba167e3 100644
 +                  // with bilinear, which keeps text readable where nearest-neighbor drops pixels
 +                  graphics2d.setRenderingHint(
 +                     RenderingHints.KEY_INTERPOLATION,
-+                     rectangle.width < k ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
++                     rectangle.width < k || smooth && rectangle.width != k
++                        ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
 +                  );
 +                  graphics2d.drawImage(front.getImage(), rectangle.x, rectangle.y, rectangle.width, rectangle.height, (ImageObserver)null);
                 }
@@ -511,7 +1606,7 @@ index 004240d..ba167e3 100644
     }
  
     public DisplayAccess getSlotDisplayAccess() {
-@@ -173,12 +236,19 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+@@ -173,12 +239,19 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
  
     @Override
     public MutableImage getDisplayImage() {
@@ -533,7 +1628,7 @@ index 004240d..ba167e3 100644
           this.initialPressedSoftButton = null;
        }
     }
-@@ -186,31 +256,18 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+@@ -186,31 +259,18 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
     public Point translateToGameCoords(int screenX, int screenY) {
        int i = this.getWidth();
        int j = this.getHeight();
@@ -576,7 +1671,7 @@ index 004240d..ba167e3 100644
        } else {
           return new Point(screenX, screenY);
        }
-@@ -252,33 +309,75 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
+@@ -252,33 +312,75 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
           if (device1 != null) {
              J2SEDeviceDisplay j2sedevicedisplay = (J2SEDeviceDisplay)device1.getDeviceDisplay();
              synchronized (this) {
