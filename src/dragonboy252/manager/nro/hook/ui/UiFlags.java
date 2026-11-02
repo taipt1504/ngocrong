@@ -12,7 +12,7 @@ import nro.hook.core.Values;
 public final class UiFlags {
    public static final String DEBUG = "uidebug";
    public static final String HUD = "hud";
-   public static final String[] KEYS = {"uidebug"}; // a literal: ModCatalogTest reads the keys from the source
+   public static final String[] KEYS = {"uidebug", "hud"}; // a literal: ModCatalogTest reads the keys from the source
    public static boolean debug = "true".equals(System.getProperty("nro.uidebug"));
    public static boolean hud = "1".equals(System.getProperty("nro.hud"));
 
