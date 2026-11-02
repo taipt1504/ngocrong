@@ -63,6 +63,7 @@ public final class EventHunter {
    /** Where the hunter's time goes since it was switched on (event.t.*), and the last BUDGET trace line. */
    private static final TimeBudget budget = new TimeBudget();
    private static long budgetMarkAt;
+   private static String budgetVariant = "";
    private static Char target;
    private static int targetType = -1;
    private static long castSeen, castSeenAt, selectAt, hpSeen;
@@ -176,8 +177,9 @@ public final class EventHunter {
       long now = System.currentTimeMillis();
       hunt(now);
       budget.step(now, bucket(now));
-      if (CombatTrace.on() && now - budgetMarkAt >= 30000L) {
+      if (CombatTrace.on() && (now - budgetMarkAt >= 30000L || !CombatCore.variant().equals(budgetVariant))) {
          budgetMarkAt = now;
+         budgetVariant = CombatCore.variant();
          CombatTrace.mark("BUDGET", now, "evhunt," + budget.line());
       }
    }
@@ -729,7 +731,12 @@ public final class EventHunter {
    public static String set(String key, String value) {
       boolean on = Values.on(value);
       if (key.equals("evhunt")) {
-         if (enabled && !on) stop();
+         if (enabled && !on) {
+            stop();
+            long now = System.currentTimeMillis();
+            budget.step(now, TimeBudget.STALL);
+            CombatTrace.mark("BUDGET", now, "evhunt," + budget.line());
+         }
          if (on && startedAt == 0L) startedAt = System.currentTimeMillis();
          if (on && !enabled) {
             budget.reset(System.currentTimeMillis());

@@ -185,6 +185,7 @@ public final class FarmEngine {
    /** Where the farm's time goes since it started (farm.t.*), and when the last BUDGET trace line was printed. */
    private static final TimeBudget budget = new TimeBudget();
    private static long budgetMarkAt;
+   private static String budgetVariant = "";
    private static final long BUDGET_MARK_MS = 30000L;
    /**
     * Research trace (-Dnro.farmtrace=true): one stdout line per own cast, attack packet, exp, HP change, death and
@@ -343,8 +344,10 @@ public final class FarmEngine {
 
    private static void stepBudget(long now, int bucket) {
       budget.step(now, bucket);
-      if (CombatTrace.on() && now - budgetMarkAt >= BUDGET_MARK_MS) {
+      // also when the A/B variant changed: ctrace.py books each interval to the variant at its start
+      if (CombatTrace.on() && (now - budgetMarkAt >= BUDGET_MARK_MS || !CombatCore.variant().equals(budgetVariant))) {
          budgetMarkAt = now;
+         budgetVariant = CombatCore.variant();
          CombatTrace.mark("BUDGET", now, "farm," + budget.line());
       }
    }

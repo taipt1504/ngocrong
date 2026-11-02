@@ -8,7 +8,7 @@ Reads only "[ctrace] ..." lines (H, A, RESPAWN, VARIANT, BUDGET; format in Comba
 
 Output, per log: outcome classes (count, %) overall and by variant, owner, target HP %, competitors, distance, skill;
 rtt median/p90 (send to own exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
-respawn delay per spawn point and the delay phase (mod 1000 ms) per zone; landed / pkt.54 and A lines / pkt.54; TN per
+respawn delay per spawn point, and per zone the delay and the respawn time of day mod 1000 ms; landed / pkt.54 and A lines / pkt.54; TN per
 alive-mob-minute by variant (bench rows while Tàn sát runs).
 """
 import collections
@@ -124,14 +124,15 @@ def outcomes(attacks):
 
 
 def budget(budgets, marks):
-    # cumulative per owner since it started: deltas between lines (a drop = a restart), booked to the variant then
+    # cumulative per owner since it started: deltas between lines (a drop = a restart), each booked to the variant at
+    # the start of its interval (the owners print a line when the variant changes)
     last, acc = {}, collections.defaultdict(lambda: collections.Counter())
     for t, owner, b in budgets:
         p = last.get(owner)
-        restart = p is None or any(b.get(k, 0) < p.get(k, 0) for k in b)
-        d = b if restart else dict((k, b[k] - p.get(k, 0)) for k in b)
-        acc[(owner, variant_at(marks, t))].update(d)
-        last[owner] = b
+        restart = p is None or any(b[k] < p[1].get(k, 0) for k in b)
+        d = b if restart else dict((k, b[k] - p[1].get(k, 0)) for k in b)
+        acc[(owner, variant_at(marks, t if restart else p[0]))].update(d)
+        last[owner] = (t, b)
     print('time budget:')
     if not acc:
         print('  no BUDGET lines')
@@ -145,14 +146,20 @@ def respawn(respawns):
     print('respawn: %d lines' % len(respawns))
     pts = collections.defaultdict(list)
     phase = collections.defaultdict(list)
+    clock = collections.defaultdict(list)
     for r in respawns:
         pts[(r['map'], r['tpl'], r['x'], r['y'])].append(num(r['delay'], 0))
         phase[(r['map'], r['zone'])].append(num(r.get('phase'), num(r['delay'], 0) % 1000))
+        clock[(r['map'], r['zone'])].append(num(r['t'], 0) % 1000)
     for (m, tpl, x, y), d in sorted(pts.items()):
         print('  map %s tpl %s at %s,%s: n=%d median %s min %s max %s ms' % (m, tpl, x, y, len(d), q(d, .5), min(d), max(d)))
     for (m, z), ph in sorted(phase.items()):
         hist = collections.Counter(p // 100 for p in ph)
-        print('  map %s zone %s phase (mod 1000 ms, 100 ms bins): %s' % (m, z, ' '.join(
+        print('  map %s zone %s delay mod 1000 ms (100 ms bins): %s' % (m, z, ' '.join(
+            '%d:%d' % (b * 100, hist[b]) for b in range(10) if hist[b])))
+        # a ~1 s server loop puts the respawn moments themselves on one grid: the time of day mod 1000 clusters
+        hist = collections.Counter(p // 100 for p in clock[(m, z)])
+        print('  map %s zone %s respawn time mod 1000 ms (100 ms bins): %s' % (m, z, ' '.join(
             '%d:%d' % (b * 100, hist[b]) for b in range(10) if hist[b])))
 
 
@@ -167,10 +174,12 @@ def bench_stats(bench, attacks):
         v = [num(r.get('pkt.54')) for r in rs if num(r.get('pkt.54')) is not None]
         if v:
             pkt += max(v) - min(v)
-    landed = sum(1 for a in attacks if a['class'] == 'LANDED')
+    # pkt.54 is the mob attack only (a boss hit is -60): count kind m lines
+    mobs = [a for a in attacks if a.get('kind') == 'm']
+    landed = sum(1 for a in mobs if a['class'] == 'LANDED')
     if pkt:
-        print('  landed / pkt.54 = %d / %d = %.2f   A lines / pkt.54 = %d / %d = %.2f' % (
-            landed, pkt, landed / float(pkt), len(attacks), pkt, len(attacks) / float(pkt)))
+        print('  landed / pkt.54 = %d / %d = %.2f   mob A lines / pkt.54 = %d / %d = %.2f' % (
+            landed, pkt, landed / float(pkt), len(mobs), pkt, len(mobs) / float(pkt)))
     else:
         print('  no pkt.54 counter in the bench rows')
     # TN per alive-mob-minute: tnGain delta over sum(alive mobs x minutes), consecutive rows of one slot while farming

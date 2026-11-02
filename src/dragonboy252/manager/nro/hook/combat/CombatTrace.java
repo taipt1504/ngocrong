@@ -25,7 +25,8 @@ import nro.screen.GameScr;
  * early); class: see classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used);
  * otherExp: exp of other types (pet hit and egg type 2, clan-mate type 1) that came while this was our newest packet,
  * never counted as ours; capped: 1 when LANDED stands on the HP drop alone (no own -3 for CAPPED_MS while we attack:
- * a character at the power limit gets none).
+ * a character at the power limit gets none; also needs CAPPED_STREAK such packets since the last own exp). A char target (boss) has
+ * no -9: its HP drop is read from the char every frame.
  *
  * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs,phaseMs" (phaseMs = delayMs mod 1000: a respawn timer
  * checked on a ~1 s server loop shares one phase per zone) for each mob that comes alive again in the zone it died in
@@ -42,8 +43,13 @@ public final class CombatTrace {
    static final long RESOLVE_MS = 1500L;
    /** An own exp counts as LANDED only with an HP drop of the target this close to it (the same frame, in practice). */
    static final long HP_EXP_MS = 100L;
-   /** No own -3 for this long while we send attack packets: the character is taken to be at the power limit. */
+   /**
+    * No own -3 for this long while we send attack packets, and CAPPED_STREAK resolved mob packets saw an HP drop of
+    * their target without one (counted since the last own exp): the character is taken to be at the power limit (an
+    * idle stretch alone is not enough).
+    */
    static final long CAPPED_MS = 60000L;
+   static final int CAPPED_STREAK = 10;
    static final long KILL_EXP_MS = 150L;
    /** Jitter allowed past one rtt for a death that still beat our packet to the server. */
    static final long STOLEN_SLACK_MS = 100L;
@@ -96,6 +102,11 @@ public final class CombatTrace {
       long diedAt;
       boolean cdsync;
       long otherExp;
+      /** An HP drop of the target within HP_EXP_MS of our own exp (either order). */
+      boolean hpNearExp;
+      /** A char target (no -9 for chars): its HP is read every frame (tick) instead; null for a mob. */
+      Char chr;
+      long chrHp;
    }
 
    private static boolean on = "true".equals(System.getProperty("nro.combattrace"));
@@ -105,6 +116,7 @@ public final class CombatTrace {
    /** When the last own exp (-3 type 0) came, and the first packet we traced (for capped). */
    private static long ownExpAt = -1L;
    private static long firstSent = -1L;
+   private static int dropNoExp;
    private static long[] rtts;
    private static int rttCount;
    private static long[] scratch;
@@ -148,6 +160,7 @@ public final class CombatTrace {
       header = false;
       ownExpAt = -1L;
       firstSent = -1L;
+      dropNoExp = 0;
       rttCount = 0;
       if (enabled) {
          allocate();
@@ -166,14 +179,15 @@ public final class CombatTrace {
    /**
     * The class of a resolved packet, pure. rtt is the send-to-exp time of a landed packet: the death (seen at diedAt)
     * happened on the server about rtt/2 before, and our packet reached it about rtt/2 after the send.
-    * LANDED: our own exp came for it with an HP drop of the target (hpAt) within HP_EXP_MS. DEAD_BEFORE: the mob was dead at the send, or its death was on its way to us already
+    * LANDED: our own exp came for it with an HP drop of the target within HP_EXP_MS of it (hpNearExp: any drop, not
+    * only the first, so a contested mob's earlier drop by someone else does not hide ours). DEAD_BEFORE: the mob was dead at the send, or its death was on its way to us already
     * (died less than rtt/2 after the send: the server killed it before we sent). STOLEN: it died while our packet was
     * on its way or being handled (rtt/2 to rtt + STOLEN_SLACK_MS after the send) and we got no exp: someone else's
     * kill. NO_EXP_OTHER: anything else without exp (refused as too early, out of reach, a later death, a boss).
-    * hpAt, expAt, diedAt: -1 none.
+    * expAt, diedAt: -1 none.
     */
-   static String classify(boolean aliveAtSend, long sent, long hpAt, long expAt, long diedAt, long rtt) {
-      if (expAt >= 0L && hpAt >= 0L && Math.abs(hpAt - expAt) <= HP_EXP_MS) return LANDED;
+   static String classify(boolean aliveAtSend, long sent, long expAt, boolean hpNearExp, long diedAt, long rtt) {
+      if (expAt >= 0L && hpNearExp) return LANDED;
       if (!aliveAtSend) return DEAD_BEFORE;
       if (diedAt >= 0L) {
          long d = diedAt - sent;
@@ -202,11 +216,15 @@ public final class CombatTrace {
       }
 
       Char me = Char.myCharz();
-      record(now, level, 'c', -1, -1, c.cHP, c.cHPFull, c.cx - me.cx, c.cy - me.cy, s, lastSend, competitors(c.cx, c.cy),
-         CombatCore.alive(c));
+      Rec r = record(now, level, 'c', -1, -1, c.cHP, c.cHPFull, c.cx - me.cx, c.cy - me.cy, s, lastSend,
+         competitors(c.cx, c.cy), CombatCore.alive(c));
+      if (r != null) {
+         r.chr = c;
+         r.chrHp = c.cHP;
+      }
    }
 
-   private static void record(long now, int level, char kind, int mob, int tpl, long hp, long maxHp, int dx, int dy,
+   private static Rec record(long now, int level, char kind, int mob, int tpl, long hp, long maxHp, int dx, int dy,
       Skill s, long lastSend, int comp, boolean alive) {
       int players = 0;
       for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
@@ -220,7 +238,7 @@ public final class CombatTrace {
          if (m != null && !m.isMobMe && CombatCore.alive(m)) aliveMobs++;
       }
 
-      sent(now, owner(level), CombatCore.variant(), kind, mob, tpl, hp, maxHp, dx, dy, s.template.id, s.point, s.skillId,
+      return sent(now, owner(level), CombatCore.variant(), kind, mob, tpl, hp, maxHp, dx, dy, s.template.id, s.point, s.skillId,
          s.coolDown - (now - s.lastTimeUseThisSkill), lastSend > 0L ? now - lastSend : -1L, comp, aliveMobs, players, alive);
    }
 
@@ -239,11 +257,11 @@ public final class CombatTrace {
    }
 
    /** One packet sent: kept until resolved (the oldest pending one is printed early when the ring is full). */
-   static void sent(long now, String owner, String variant, char kind, int mob, int tpl, long hp, long maxHp, int dx,
+   static Rec sent(long now, String owner, String variant, char kind, int mob, int tpl, long hp, long maxHp, int dx,
       int dy, int skill, int lvl, int skillId, long cdLeft, long since, int comp, int aliveMobs, int players,
       boolean aliveAtSend) {
       if (!on) {
-         return;
+         return null;
       }
 
       Rec r = null;
@@ -294,9 +312,20 @@ public final class CombatTrace {
       r.diedAt = -1L;
       r.cdsync = false;
       r.otherExp = 0L;
+      r.hpNearExp = false;
+      r.chr = null;
       if (mob >= 0 && mob < 256) {
          mobHp[mob] = hp;
       }
+
+      return r;
+   }
+
+   /** An HP drop of r's target at t. */
+   private static void hpDrop(Rec r, long t) {
+      if (r.hpAt < 0L) r.hpAt = t;
+      r.lastHpAt = t;
+      if (r.expAt >= 0L && Math.abs(t - r.expAt) <= HP_EXP_MS) r.hpNearExp = true;
    }
 
    /** MOB_HP (-9): the mob's HP now; a drop marks the pending packets at it. */
@@ -314,8 +343,7 @@ public final class CombatTrace {
       for (int i = 0; i < RING; i++) {
          Rec r = ring[i];
          if (r.used && r.kind == 'm' && r.mob == mob && r.sent <= t) {
-            if (r.hpAt < 0L) r.hpAt = t;
-            r.lastHpAt = t;
+            hpDrop(r, t);
          }
       }
    }
@@ -378,6 +406,7 @@ public final class CombatTrace {
       }
 
       ownExpAt = t;
+      dropNoExp = 0;
       Rec best = null;
       boolean bestSameFrame = false;
       for (int i = 0; i < RING; i++) {
@@ -397,6 +426,7 @@ public final class CombatTrace {
       if (best != null) {
          best.expAt = t;
          best.exp = amount;
+         best.hpNearExp = best.lastHpAt >= 0L && Math.abs(t - best.lastHpAt) <= HP_EXP_MS;
          rtts[rttCount++ % rtts.length] = t - best.sent;
       }
    }
@@ -426,6 +456,14 @@ public final class CombatTrace {
 
       for (int i = 0; i < RING; i++) {
          Rec r = ring[i];
+         if (r.used && r.chr != null && r.chr.cHP < r.chrHp) {
+            hpDrop(r, now);
+         }
+
+         if (r.used && r.chr != null) {
+            r.chrHp = r.chr.cHP;
+         }
+
          if (r.used && now - r.sent >= RESOLVE_MS) {
             resolve(r);
          }
@@ -456,12 +494,17 @@ public final class CombatTrace {
       }
 
       long rtt = rtt();
-      String cls = classify(r.aliveAtSend, r.sent, r.hpAt, r.expAt, r.diedAt, rtt);
+      String cls = classify(r.aliveAtSend, r.sent, r.expAt, r.hpNearExp, r.diedAt, rtt);
       // at the power limit no -3 comes at all: an HP drop of the target within one rtt (+ slack) of the send lands
-      boolean capped = r.expAt < 0L && r.hpAt >= 0L && r.hpAt - r.sent <= rtt + STOLEN_SLACK_MS
+      boolean dropOnly = r.kind == 'm' && r.expAt < 0L && r.hpAt >= 0L && r.hpAt - r.sent <= rtt + STOLEN_SLACK_MS;
+      boolean capped = dropOnly && dropNoExp >= CAPPED_STREAK
          && r.sent - (ownExpAt >= 0L ? ownExpAt : firstSent) > CAPPED_MS;
       if (capped) {
          cls = LANDED;
+      }
+
+      if (dropOnly) {
+         dropNoExp++; // back to 0 at the next own exp
       }
 
       boolean killExp = r.expAt >= 0L && r.diedAt >= 0L && Math.abs(r.diedAt - r.expAt) <= KILL_EXP_MS;

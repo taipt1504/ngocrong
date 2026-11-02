@@ -59,17 +59,17 @@ public class CombatTraceTest {
    @Test
    public void classifyByTheDeathTimeAgainstTheRtt() {
       long rtt = 200L;
-      assertEquals(CombatTrace.LANDED, CombatTrace.classify(true, T0, T0 + 150, T0 + 150, T0 + 150, rtt));
+      assertEquals(CombatTrace.LANDED, CombatTrace.classify(true, T0, T0 + 150, true, T0 + 150, rtt));
       assertEquals("own exp, no HP drop of the target", CombatTrace.NO_EXP_OTHER,
-         CombatTrace.classify(true, T0, -1L, T0 + 150, -1L, rtt));
-      assertEquals(CombatTrace.DEAD_BEFORE, CombatTrace.classify(false, T0, -1L, -1L, -1L, rtt));
+         CombatTrace.classify(true, T0, T0 + 150, false, -1L, rtt));
+      assertEquals(CombatTrace.DEAD_BEFORE, CombatTrace.classify(false, T0, -1L, false, -1L, rtt));
       assertEquals("died < rtt/2 after the send: dead on the server before we sent", CombatTrace.DEAD_BEFORE,
-         CombatTrace.classify(true, T0, -1L, -1L, T0 + 99, rtt));
-      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, -1L, T0 + 100, rtt));
-      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, -1L, T0 + 300, rtt));
+         CombatTrace.classify(true, T0, -1L, false, T0 + 99, rtt));
+      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, false, T0 + 100, rtt));
+      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, false, T0 + 300, rtt));
       assertEquals("a death well after our packet was handled", CombatTrace.NO_EXP_OTHER,
-         CombatTrace.classify(true, T0, -1L, -1L, T0 + 301, rtt));
-      assertEquals(CombatTrace.NO_EXP_OTHER, CombatTrace.classify(true, T0, -1L, -1L, -1L, rtt));
+         CombatTrace.classify(true, T0, -1L, false, T0 + 301, rtt));
+      assertEquals(CombatTrace.NO_EXP_OTHER, CombatTrace.classify(true, T0, -1L, false, -1L, rtt));
    }
 
    @Test
@@ -146,6 +146,27 @@ public class CombatTraceTest {
    }
 
    @Test
+   public void anEarlierDropBySomeoneElseDoesNotHideOurs() {
+      send(T0, 4);
+      CombatTrace.onMobHp(4, 900L, T0 + 50); // someone else's hit
+      CombatTrace.onMobHp(4, 700L, T0 + 300); // ours, with its exp
+      CombatTrace.onExp(0, 100L, T0 + 300);
+      CombatTrace.tick(T0 + 1500);
+      String[] a = attacks().get(0);
+      assertEquals("LANDED", a[CLASS]);
+      assertEquals("50", a[HP_MS]);
+   }
+
+   @Test
+   public void expBeforeTheHpDropInTheSameFrameLands() {
+      send(T0, 4);
+      CombatTrace.onExp(0, 100L, T0 + 200);
+      CombatTrace.onMobHp(4, 700L, T0 + 200);
+      CombatTrace.tick(T0 + 1500);
+      assertEquals("LANDED", attacks().get(0)[CLASS]);
+   }
+
+   @Test
    public void ownExpWithoutAnHpDropOfTheTargetIsNotLanded() {
       send(T0, 4);
       CombatTrace.onExp(0, 100L, T0 + 200);
@@ -159,16 +180,35 @@ public class CombatTraceTest {
 
    @Test
    public void atThePowerLimitTheHpDropAloneLands() {
-      send(T0, 4); // the first packet: no own exp from here on
+      long t = T0;
+      long hp = 900L; // below the 1000 HP each send records
+      for (int i = 0; i < CombatTrace.CAPPED_STREAK; i++, t += 2000L) { // drops, never an own exp
+         send(t, 4);
+         CombatTrace.onMobHp(4, hp -= 10L, t + 150);
+         CombatTrace.tick(t + 1500);
+      }
+
+      assertEquals("an idle stretch is not enough: ten packets but not yet 60 s", "0", attacks().get(9)[27]);
+      t = T0 + CombatTrace.CAPPED_MS + 1;
+      send(t, 4);
+      CombatTrace.onMobHp(4, hp - 10L, t + 150);
+      CombatTrace.tick(t + 1500);
+      String[] a = attacks().get(10);
+      assertEquals("LANDED", a[CLASS]);
+      assertEquals("1", a[27]);
+      assertEquals("NO_EXP_OTHER", attacks().get(0)[CLASS]);
+   }
+
+   @Test
+   public void idleTimeAloneIsNotThePowerLimit() {
+      send(T0, 4);
       CombatTrace.tick(T0 + 1500);
       long t = T0 + CombatTrace.CAPPED_MS + 1;
       send(t, 4);
-      CombatTrace.onMobHp(4, 900L, t + 150);
+      CombatTrace.onMobHp(4, 900L, t + 150); // someone else's hit after a long respawn wait
       CombatTrace.tick(t + 1500);
-      String[] a = attacks().get(1);
-      assertEquals("LANDED", a[CLASS]);
-      assertEquals("1", a[27]);
-      assertEquals("0", attacks().get(0)[27]);
+      assertEquals("0", attacks().get(1)[27]);
+      assertEquals("NO_EXP_OTHER", attacks().get(1)[CLASS]);
    }
 
    @Test

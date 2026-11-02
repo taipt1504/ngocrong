@@ -330,6 +330,41 @@ public class CombatCoreTest {
    }
 
    @Test
+   public void aBossHitLandsOnItsOwnExpAndTheHpDropReadFromTheChar() {
+      final List<String> lines = new ArrayList<String>();
+      CombatTrace.enable(true, new CombatTrace.Sink() {
+         public void line(String s) {
+            lines.add(s);
+         }
+      });
+      try {
+         Char boss = new Char();
+         boss.charID = -1000000433;
+         boss.cHP = 500L;
+         boss.cHPFull = 1000L;
+         boss.cx = 110;
+         boss.cy = 240;
+         GameScr.vCharInMap.addElement(boss);
+         assertEquals(CombatCore.SENT, CombatCore.hitChar(Body.AKB, boss, punch, clock.t));
+         clock.t = T0 + 200;
+         CombatTrace.onExp(0, 30L, clock.t); // drained at the top of the frame
+         boss.cHP = 400L;
+         CombatCore.tick(); // reads the boss's HP this frame
+         clock.t = T0 + 1500;
+         CombatCore.tick();
+         assertEquals(2, lines.size());
+         String[] a = lines.get(1).split(",");
+         assertEquals("akb", a[2]);
+         assertEquals("c", a[4]);
+         assertEquals("no id for a char", "-1", a[5]);
+         assertEquals("200", a[18]);
+         assertEquals("LANDED", a[24]);
+      } finally {
+         CombatTrace.enable(false, null);
+      }
+   }
+
+   @Test
    public void syncsCountsTheCorrectionsAppliedOnly() {
       me.vSkill.removeAllElements();
       me.vSkill.addElement(punch);
