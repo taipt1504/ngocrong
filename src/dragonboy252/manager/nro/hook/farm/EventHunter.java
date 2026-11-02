@@ -3,6 +3,8 @@ package nro.hook.farm;
 import java.util.Hashtable;
 import java.util.Vector;
 import nro.hook.combat.CombatCore;
+import nro.hook.combat.CombatTrace;
+import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
 import nro.hook.core.Travel;
 import nro.hook.core.Values;
@@ -58,6 +60,9 @@ public final class EventHunter {
    private static final boolean[] want = {false, false, true, false};
 
    private static String state = "";
+   /** Where the hunter's time goes since it was switched on (event.t.*), and the last BUDGET trace line. */
+   private static final TimeBudget budget = new TimeBudget();
+   private static long budgetMarkAt;
    private static Char target;
    private static int targetType = -1;
    private static long castSeen, castSeenAt, selectAt, hpSeen;
@@ -169,6 +174,42 @@ public final class EventHunter {
       }
 
       long now = System.currentTimeMillis();
+      hunt(now);
+      budget.step(now, bucket(now));
+      if (CombatTrace.on() && now - budgetMarkAt >= 30000L) {
+         budgetMarkAt = now;
+         CombatTrace.mark("BUDGET", now, "evhunt," + budget.line());
+      }
+   }
+
+   /**
+    * This frame's TimeBudget bucket: a trip that is not its own travel PREEMPTED, else from the state; an attack from
+    * the live reach and gate (ATTACK_READY, COOLDOWN_WAIT, TRAVEL out of reach).
+    */
+   private static int bucket(long now) {
+      if (Body.busyAt(Body.TRIP) && !Body.ownerAt(Body.TRIP).equals("event") || Body.attackOwnerAbove(Body.EVENT)) {
+         return TimeBudget.PREEMPTED;
+      }
+
+      int b = TimeBudget.of(state);
+      if (b != TimeBudget.ATTACK_READY) {
+         return b;
+      }
+
+      Char me = Char.myCharz();
+      Skill s = me.myskill;
+      if (target == null || s == null) {
+         return TimeBudget.STALL;
+      }
+
+      if (!inReach(me, target, s)) {
+         return TimeBudget.TRAVEL;
+      }
+
+      return CombatCore.ready(s, now) ? TimeBudget.ATTACK_READY : TimeBudget.COOLDOWN_WAIT;
+   }
+
+   private static void hunt(long now) {
       settleLoot(now);
       if (TaiptMod.isMeDead()) {
          if (deadSince == 0L) deadSince = now;
@@ -676,6 +717,7 @@ public final class EventHunter {
       h.put("event.kills", b.toString());
       h.put("event.since", String.valueOf(startedAt));
       h.put("event.warn", enabled ? warning() : "");
+      budget.report(h, "event");
    }
 
    public static String get(String key) {
@@ -689,6 +731,11 @@ public final class EventHunter {
       if (key.equals("evhunt")) {
          if (enabled && !on) stop();
          if (on && startedAt == 0L) startedAt = System.currentTimeMillis();
+         if (on && !enabled) {
+            budget.reset(System.currentTimeMillis());
+            budgetMarkAt = System.currentTimeMillis();
+         }
+
          enabled = on;
          return "ok";
       }

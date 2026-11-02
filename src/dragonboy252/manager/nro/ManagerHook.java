@@ -580,8 +580,12 @@ public final class ManagerHook {
       EventBus.listen(nro.net.Cmd.UPDATE_COOLDOWN, new EventBus.Listener() {
          public void on(EventBus.Event e) {
             nro.hook.combat.CombatCore.onCooldown(e.a, e.b);
+            nro.hook.combat.CombatTrace.onSync(e.a, nro.hook.core.Clock.now());
          }
       });
+      if (nro.hook.combat.CombatTrace.on()) {
+         wireTrace(); // -Dnro.combattrace=true only: no listener at all otherwise
+      }
       EventBus.listen(nro.net.Cmd.RESET_POINT, new EventBus.Listener() {
          public void on(EventBus.Event e) {
             FarmEngine.onReset();
@@ -597,6 +601,34 @@ public final class ManagerHook {
          public void on(EventBus.Event e) {
             int[] o = (int[])e.obj;
             DropQueue.onPrompt(e.a, e.b, o[0], o[1]);
+         }
+      });
+   }
+
+   /** CombatTrace's server messages: mob HP, deaths, respawns and exp, at the frame that drains them. */
+   private static void wireTrace() {
+      EventBus.listen(nro.net.Cmd.MOB_HP, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.model.Mob m = (nro.model.Mob)e.obj;
+            nro.hook.combat.CombatTrace.onMobHp(m.mobId, m.hp, nro.hook.core.Clock.now());
+         }
+      });
+      EventBus.listen(nro.net.Cmd.NPC_DIE, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.model.Mob m = (nro.model.Mob)e.obj;
+            nro.hook.combat.CombatTrace.onMobDie(m.mobId, nro.hook.core.Clock.now(), TileMap.mapID, TileMap.zoneID);
+         }
+      });
+      EventBus.listen(nro.net.Cmd.NPC_LIVE, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.model.Mob m = (nro.model.Mob)e.obj;
+            nro.hook.combat.CombatTrace.onMobLive(m.mobId, m.templateId, m.xFirst, m.yFirst, m.hp,
+               nro.hook.core.Clock.now(), TileMap.mapID, TileMap.zoneID);
+         }
+      });
+      EventBus.listen(nro.net.Cmd.PLAYER_UP_EXP, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.hook.combat.CombatTrace.onExp(e.b, nro.hook.core.Clock.now());
          }
       });
    }

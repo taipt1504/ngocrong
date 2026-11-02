@@ -1,0 +1,448 @@
+package nro.hook.combat;
+
+import nro.hook.core.Body;
+import nro.model.Char;
+import nro.model.Mob;
+import nro.model.Skill;
+import nro.screen.GameScr;
+
+/**
+ * Research telemetry of CombatCore's attack packets (-Dnro.combattrace=true, off by default; off, every entry point
+ * returns at once and nothing is allocated). Each attack packet CombatCore sends is kept in a small ring with what
+ * the client knew at the send, then resolved from the server messages of the next RESOLVE_MS (MOB_HP -9, NPC_DIE -12,
+ * PLAYER_UP_EXP -3, UPDATE_COOLDOWN -94, through the EventBus) and printed as one line:
+ *
+ * [ctrace] A,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,expMs,
+ * exp,diedMs,killExp,cdsync,class,rtt
+ *
+ * sent: send time (ms, wall clock); owner: farm, evhunt, akb, ak, pet; kind: m mob, c char (a boss: no id printed,
+ * mob and tpl -1); hp, hpPct: target HP at send; dx, dy: target minus us (px); skill, lvl: skill template id and level;
+ * cdLeft: ms of the skill's cooldown left at send (negative: open since); since: ms since our previous attack packet
+ * (-1 none); comp: other players within COMPETE_PX of the target; aliveMobs, players: in the zone; hpMs, expMs,
+ * diedMs: ms from the send to the first HP drop of that mob, to the exp given to this packet, to the mob's death (-1
+ * none in the window); exp: its amount; killExp: 1 when it died within KILL_EXP_MS of our exp (our last hit, likely);
+ * cdsync: 1 when the server corrected the cooldown of that skill after it (refused as too early); class: see
+ * classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used).
+ *
+ * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs" for each mob that comes alive again in the zone it died in
+ * (spawn point x, y), "[ctrace] VARIANT,t,name" when the A/B variant changes and "[ctrace] BUDGET,t,owner,..." (the
+ * owner's TimeBudget) from the owners.
+ *
+ * Times are those of the frame that drained the message (EventBus has no time stamp): a frame (25-40 ms) of
+ * granularity on hpMs, expMs, diedMs. Exp attribution: a -3 goes to the oldest pending packet with no exp yet sent at
+ * most RESOLVE_MS before, preferring one whose mob lost HP in the same frame, skipping one whose mob died more than
+ * KILL_EXP_MS before; a second -3 within MERGE_MS (power, then potential) adds to the same packet. Game thread only.
+ */
+public final class CombatTrace {
+   static final long RESOLVE_MS = 1500L;
+   static final long MERGE_MS = 30L;
+   static final long KILL_EXP_MS = 150L;
+   /** Jitter allowed past one rtt for a death that still beat our packet to the server. */
+   static final long STOLEN_SLACK_MS = 100L;
+   /** The rtt estimate until a packet landed. */
+   static final long DEFAULT_RTT_MS = 200L;
+   static final int COMPETE_PX = 120;
+   static final int RING = 16;
+   public static final String LANDED = "LANDED";
+   public static final String DEAD_BEFORE = "DEAD_BEFORE";
+   public static final String STOLEN = "STOLEN";
+   public static final String NO_EXP_OTHER = "NO_EXP_OTHER";
+
+   /** Where the lines go: stdout in the game, a list in a test. */
+   public interface Sink {
+      void line(String s);
+   }
+
+   static final class Out implements Sink {
+      public void line(String s) {
+         System.out.println("[ctrace] " + s);
+      }
+   }
+
+   /** One attack packet until it is resolved. */
+   static final class Rec {
+      boolean used;
+      long sent;
+      String owner;
+      String variant;
+      char kind;
+      int mob;
+      int tpl;
+      long hp;
+      long maxHp;
+      int dx;
+      int dy;
+      int skill;
+      int lvl;
+      int skillId;
+      long cdLeft;
+      long since;
+      int comp;
+      int aliveMobs;
+      int players;
+      boolean aliveAtSend;
+      long hpAt;
+      long lastHpAt;
+      long expAt;
+      long exp;
+      long diedAt;
+      boolean cdsync;
+   }
+
+   private static boolean on = "true".equals(System.getProperty("nro.combattrace"));
+   private static Sink sink = new Out();
+   private static Rec[] ring;
+   private static boolean header;
+   private static Rec lastExpRec;
+   private static long lastExpAt = -1L;
+   private static long[] rtts;
+   private static int rttCount;
+   private static long[] scratch;
+   /** Per mob id (0-255): last HP seen; death time, map, zone, spawn point, template for the respawn lines. */
+   private static long[] mobHp;
+   private static long[] diedAt;
+   private static int[] diedMap;
+   private static int[] diedZone;
+
+   static {
+      if (on) {
+         allocate();
+      }
+   }
+
+   private CombatTrace() {
+   }
+
+   private static void allocate() {
+      ring = new Rec[RING];
+      for (int i = 0; i < RING; i++) {
+         ring[i] = new Rec();
+      }
+
+      rtts = new long[16];
+      scratch = new long[16];
+      mobHp = new long[256];
+      diedAt = new long[256];
+      diedMap = new int[256];
+      diedZone = new int[256];
+   }
+
+   public static boolean on() {
+      return on;
+   }
+
+   /** Tests: on or off, every record forgotten; lines go to s (null: stdout). */
+   static void enable(boolean enabled, Sink s) {
+      on = enabled;
+      sink = s != null ? s : new Out();
+      header = false;
+      lastExpRec = null;
+      lastExpAt = -1L;
+      rttCount = 0;
+      if (enabled) {
+         allocate();
+      }
+   }
+
+   static String owner(int level) {
+      if (level == Body.FARM) return "farm";
+      if (level == Body.EVENT) return "evhunt";
+      if (level == Body.AKB) return "akb";
+      if (level == Body.AK) return "ak";
+      if (level == Body.PET) return "pet";
+      return String.valueOf(level);
+   }
+
+   /**
+    * The class of a resolved packet, pure. rtt is the send-to-exp time of a landed packet: the death (seen at diedAt)
+    * happened on the server about rtt/2 before, and our packet reached it about rtt/2 after the send.
+    * LANDED: exp came for it. DEAD_BEFORE: the mob was dead at the send, or its death was on its way to us already
+    * (died less than rtt/2 after the send: the server killed it before we sent). STOLEN: it died while our packet was
+    * on its way or being handled (rtt/2 to rtt + STOLEN_SLACK_MS after the send) and we got no exp: someone else's
+    * kill. NO_EXP_OTHER: anything else without exp (refused as too early, out of reach, a later death, a boss).
+    * expAt, diedAt: -1 none.
+    */
+   static String classify(boolean aliveAtSend, long sent, long expAt, long diedAt, long rtt) {
+      if (expAt >= 0L) return LANDED;
+      if (!aliveAtSend) return DEAD_BEFORE;
+      if (diedAt >= 0L) {
+         long d = diedAt - sent;
+         if (d < rtt / 2L) return DEAD_BEFORE;
+         if (d <= rtt + STOLEN_SLACK_MS) return STOLEN;
+      }
+
+      return NO_EXP_OTHER;
+   }
+
+   /** CombatCore, before its packet 54 at m goes out: what the client knows now. lastSend: our previous packet. */
+   static void mob(int level, Mob m, Skill s, long now, long lastSend) {
+      if (!on) {
+         return;
+      }
+
+      Char me = Char.myCharz();
+      record(now, level, 'm', m.mobId, m.templateId, m.hp, m.maxHp, m.x - me.cx, m.y - me.cy, s, lastSend,
+         competitors(m.x, m.y), CombatCore.alive(m));
+   }
+
+   /** CombatCore, before its packet -60 at a char (a boss) goes out. */
+   static void chr(int level, Char c, Skill s, long now, long lastSend) {
+      if (!on) {
+         return;
+      }
+
+      Char me = Char.myCharz();
+      record(now, level, 'c', -1, -1, c.cHP, c.cHPFull, c.cx - me.cx, c.cy - me.cy, s, lastSend, competitors(c.cx, c.cy),
+         CombatCore.alive(c));
+   }
+
+   private static void record(long now, int level, char kind, int mob, int tpl, long hp, long maxHp, int dx, int dy,
+      Skill s, long lastSend, int comp, boolean alive) {
+      int players = 0;
+      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+         Char c = (Char)GameScr.vCharInMap.elementAt(i);
+         if (c != null && c.charID > 0 && !c.isPet && !c.isMiniPet) players++;
+      }
+
+      int aliveMobs = 0;
+      for (int i = 0; i < GameScr.vMob.size(); i++) {
+         Mob m = (Mob)GameScr.vMob.elementAt(i);
+         if (m != null && !m.isMobMe && CombatCore.alive(m)) aliveMobs++;
+      }
+
+      sent(now, owner(level), CombatCore.variant(), kind, mob, tpl, hp, maxHp, dx, dy, s.template.id, s.point, s.skillId,
+         s.coolDown - (now - s.lastTimeUseThisSkill), lastSend > 0L ? now - lastSend : -1L, comp, aliveMobs, players, alive);
+   }
+
+   /** Other players (not pets) within COMPETE_PX of a point. */
+   private static int competitors(int x, int y) {
+      int n = 0;
+      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+         Char c = (Char)GameScr.vCharInMap.elementAt(i);
+         if (c != null && c.charID > 0 && !c.isPet && !c.isMiniPet && Math.abs(c.cx - x) <= COMPETE_PX
+            && Math.abs(c.cy - y) <= COMPETE_PX) {
+            n++;
+         }
+      }
+
+      return n;
+   }
+
+   /** One packet sent: kept until resolved (the oldest pending one is printed early when the ring is full). */
+   static void sent(long now, String owner, String variant, char kind, int mob, int tpl, long hp, long maxHp, int dx,
+      int dy, int skill, int lvl, int skillId, long cdLeft, long since, int comp, int aliveMobs, int players,
+      boolean aliveAtSend) {
+      if (!on) {
+         return;
+      }
+
+      Rec r = null;
+      Rec oldest = null;
+      for (int i = 0; i < RING; i++) {
+         Rec x = ring[i];
+         if (!x.used) {
+            r = x;
+            break;
+         }
+
+         if (oldest == null || x.sent < oldest.sent) oldest = x;
+      }
+
+      if (r == null) {
+         resolve(oldest);
+         r = oldest;
+      }
+
+      r.used = true;
+      r.sent = now;
+      r.owner = owner;
+      r.variant = variant;
+      r.kind = kind;
+      r.mob = mob;
+      r.tpl = tpl;
+      r.hp = hp;
+      r.maxHp = maxHp;
+      r.dx = dx;
+      r.dy = dy;
+      r.skill = skill;
+      r.lvl = lvl;
+      r.skillId = skillId;
+      r.cdLeft = cdLeft;
+      r.since = since;
+      r.comp = comp;
+      r.aliveMobs = aliveMobs;
+      r.players = players;
+      r.aliveAtSend = aliveAtSend;
+      r.hpAt = -1L;
+      r.lastHpAt = -1L;
+      r.expAt = -1L;
+      r.exp = 0L;
+      r.diedAt = -1L;
+      r.cdsync = false;
+      if (mob >= 0 && mob < 256) {
+         mobHp[mob] = hp;
+      }
+   }
+
+   /** MOB_HP (-9): the mob's HP now; a drop marks the pending packets at it. */
+   public static void onMobHp(int mob, long hp, long t) {
+      if (!on || mob < 0 || mob >= 256) {
+         return;
+      }
+
+      boolean drop = hp < mobHp[mob];
+      mobHp[mob] = hp;
+      if (!drop) {
+         return;
+      }
+
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && r.kind == 'm' && r.mob == mob && r.sent <= t) {
+            if (r.hpAt < 0L) r.hpAt = t;
+            r.lastHpAt = t;
+         }
+      }
+   }
+
+   /** NPC_DIE (-12): the pending packets at it see the death; kept for the respawn line. x, y: its spawn point. */
+   public static void onMobDie(int mob, long t, int map, int zone) {
+      if (!on || mob < 0 || mob >= 256) {
+         return;
+      }
+
+      mobHp[mob] = 0L;
+      diedAt[mob] = t;
+      diedMap[mob] = map;
+      diedZone[mob] = zone;
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && r.kind == 'm' && r.mob == mob && r.sent <= t && r.diedAt < 0L) {
+            r.diedAt = t;
+         }
+      }
+   }
+
+   /** NPC_LIVE: a respawn line when it died in this zone (spawn point x, y), with the delay since its death. */
+   public static void onMobLive(int mob, int tpl, int x, int y, long hp, long t, int map, int zone) {
+      if (!on || mob < 0 || mob >= 256) {
+         return;
+      }
+
+      mobHp[mob] = hp;
+      if (diedAt[mob] > 0L && diedMap[mob] == map && diedZone[mob] == zone) {
+         sink.line("RESPAWN," + t + "," + map + "," + zone + "," + mob + "," + tpl + "," + x + "," + y + ","
+            + (t - diedAt[mob]));
+      }
+
+      diedAt[mob] = 0L;
+   }
+
+   /** PLAYER_UP_EXP (-3): given to one pending packet (see the class comment). */
+   public static void onExp(long amount, long t) {
+      if (!on) {
+         return;
+      }
+
+      if (lastExpRec != null && lastExpRec.used && t - lastExpAt <= MERGE_MS) {
+         lastExpRec.exp += amount;
+         return;
+      }
+
+      Rec best = null;
+      boolean bestSameFrame = false;
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (!r.used || r.expAt >= 0L || !r.aliveAtSend || r.sent > t || t - r.sent > RESOLVE_MS
+            || r.diedAt >= 0L && t - r.diedAt > KILL_EXP_MS) {
+            continue;
+         }
+
+         boolean same = r.lastHpAt == t;
+         if (best == null || same && !bestSameFrame || same == bestSameFrame && r.sent < best.sent) {
+            best = r;
+            bestSameFrame = same;
+         }
+      }
+
+      lastExpAt = t;
+      lastExpRec = best;
+      if (best != null) {
+         best.expAt = t;
+         best.exp = amount;
+         rtts[rttCount++ % rtts.length] = t - best.sent;
+      }
+   }
+
+   /** UPDATE_COOLDOWN (-94) for a skill: the latest pending packet with it was refused as too early. */
+   public static void onSync(int skillId, long t) {
+      if (!on) {
+         return;
+      }
+
+      Rec last = null;
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && r.skillId == skillId && r.sent <= t && (last == null || r.sent > last.sent)) last = r;
+      }
+
+      if (last != null) {
+         last.cdsync = true;
+      }
+   }
+
+   /** Every frame: prints the packets whose window closed. */
+   public static void tick(long now) {
+      if (!on) {
+         return;
+      }
+
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && now - r.sent >= RESOLVE_MS) {
+            resolve(r);
+         }
+      }
+   }
+
+   /** A marker line (VARIANT, BUDGET). */
+   public static void mark(String what, long t, String rest) {
+      if (on) {
+         sink.line(what + "," + t + (rest.length() > 0 ? "," + rest : ""));
+      }
+   }
+
+   /** The send-to-exp median of the last landed packets, DEFAULT_RTT_MS before any. */
+   static long rtt() {
+      int n = Math.min(rttCount, rtts.length);
+      if (n == 0) return DEFAULT_RTT_MS;
+      System.arraycopy(rtts, 0, scratch, 0, n);
+      java.util.Arrays.sort(scratch, 0, n);
+      return scratch[n / 2];
+   }
+
+   private static void resolve(Rec r) {
+      if (!header) {
+         header = true;
+         sink.line("H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,"
+            + "expMs,exp,diedMs,killExp,cdsync,class,rtt");
+      }
+
+      long rtt = rtt();
+      String cls = classify(r.aliveAtSend, r.sent, r.expAt, r.diedAt, rtt);
+      boolean killExp = r.expAt >= 0L && r.diedAt >= 0L && Math.abs(r.diedAt - r.expAt) <= KILL_EXP_MS;
+      sink.line("A," + r.sent + "," + r.owner + "," + r.variant + "," + r.kind + "," + r.mob + "," + r.tpl + "," + r.hp
+         + "," + (r.maxHp > 0L ? r.hp * 100L / r.maxHp : -1L) + "," + r.dx + "," + r.dy + "," + r.skill + "," + r.lvl + ","
+         + r.cdLeft + "," + r.since + "," + r.comp + "," + r.aliveMobs + "," + r.players + "," + ago(r.hpAt, r.sent) + ","
+         + ago(r.expAt, r.sent) + "," + r.exp + "," + ago(r.diedAt, r.sent) + "," + (killExp ? 1 : 0) + ","
+         + (r.cdsync ? 1 : 0) + "," + cls + "," + rtt);
+      r.used = false;
+      if (lastExpRec == r) {
+         lastExpRec = null;
+      }
+   }
+
+   private static long ago(long at, long sent) {
+      return at >= 0L ? at - sent : -1L;
+   }
+}

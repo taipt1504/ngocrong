@@ -149,6 +149,11 @@ public final class CombatCore {
    /** The stock TDLT auto-play is held off by us, and what it was before. */
    private static boolean autoPlayHeld;
    private static boolean autoPlayWas;
+   /**
+    * The in-session A/B variant of the attack owners (bench runs only: -Dnro.bench=true and the manager's
+    * "act variant <name>"; never a setting). Only "base" exists yet; CombatTrace prints it on every attack line.
+    */
+   private static String variant = "base";
 
    private CombatCore() {
    }
@@ -169,6 +174,7 @@ public final class CombatCore {
       selectedAt = 0L;
       selectedOver = null;
       syncs = 0;
+      variant = "base";
    }
 
    /**
@@ -188,6 +194,8 @@ public final class CombatCore {
          autoPlayHeld = false;
          GameScr.isAutoPlay = autoPlayWas;
       }
+
+      CombatTrace.tick(Clock.now());
    }
 
    /** Under TDLT (and not suspended by a player's attack): quick attacks and teleports; else the stock fire and walk. */
@@ -329,6 +337,7 @@ public final class CombatCore {
       }
 
       wire.holdFire(); // the stock auto-fire would cast at it too
+      CombatTrace.mob(level, m, s, now, lastSend);
       MyVector v = new MyVector("vMob");
       v.addElement(m);
       send(s, v, new MyVector(""), 1, now);
@@ -344,6 +353,7 @@ public final class CombatCore {
       }
 
       wire.holdFire();
+      CombatTrace.chr(level, c, s, now, lastSend);
       MyVector v = new MyVector("vChar");
       v.addElement(c);
       send(s, new MyVector("vMob"), v, 2, now);
@@ -448,6 +458,32 @@ public final class CombatCore {
    /** Server cooldown corrections applied so far (each one an attack the server refused as too early). */
    public static int syncs() {
       return syncs;
+   }
+
+   /** The A/B variant in force ("base" unless a bench run set another). */
+   public static String variant() {
+      return variant;
+   }
+
+   /**
+    * Sets the A/B variant: only in a bench run (bench) and for a name of 1-16 letters, digits, '_' or '-'.
+    * @return whether it was set
+    */
+   public static boolean setVariant(String name, boolean bench) {
+      if (!bench || name == null || name.length() == 0 || name.length() > 16) {
+         return false;
+      }
+
+      for (int i = 0; i < name.length(); i++) {
+         char ch = name.charAt(i);
+         if (!(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '_' || ch == '-')) {
+            return false;
+         }
+      }
+
+      variant = name;
+      CombatTrace.mark("VARIANT", Clock.now(), name);
+      return true;
    }
 
    /** When the last server cooldown correction was applied (0 none). */

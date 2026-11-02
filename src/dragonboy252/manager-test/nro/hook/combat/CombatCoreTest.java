@@ -291,6 +291,45 @@ public class CombatCoreTest {
    }
 
    @Test
+   public void variantOnlyInABenchRunAndOnlyASafeName() {
+      assertEquals("base", CombatCore.variant());
+      assertFalse(CombatCore.setVariant("b", false));
+      assertEquals("base", CombatCore.variant());
+      assertFalse(CombatCore.setVariant("a b", true));
+      assertFalse(CombatCore.setVariant("x,y", true));
+      assertFalse(CombatCore.setVariant("", true));
+      assertFalse(CombatCore.setVariant("abcdefghijklmnopq", true));
+      assertTrue(CombatCore.setVariant("near-2", true));
+      assertEquals("near-2", CombatCore.variant());
+   }
+
+   @Test
+   public void theTraceGetsEachAttackPacketWithWhatTheClientKnewAtTheSend() {
+      final List<String> lines = new ArrayList<String>();
+      CombatTrace.enable(true, new CombatTrace.Sink() {
+         public void line(String s) {
+            lines.add(s);
+         }
+      });
+      try {
+         punch.point = 3;
+         punch.lastTimeUseThisSkill = T0 - 700; // cd 600: open for 100 ms
+         GameScr.vMob.addElement(mob);
+         assertEquals(CombatCore.SENT, hit(mob, punch));
+         CombatTrace.onMobHp(mob.mobId, 900L, T0 + 120);
+         CombatTrace.onExp(50L, T0 + 120);
+         clock.t = T0 + 1500;
+         CombatCore.tick();
+         assertEquals(2, lines.size());
+         assertEquals("A," + T0 + ",farm,base,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120",
+            lines.get(1));
+      } finally {
+         CombatTrace.enable(false, null);
+         GameScr.vMob.removeAllElements();
+      }
+   }
+
+   @Test
    public void syncsCountsTheCorrectionsAppliedOnly() {
       me.vSkill.removeAllElements();
       me.vSkill.addElement(punch);

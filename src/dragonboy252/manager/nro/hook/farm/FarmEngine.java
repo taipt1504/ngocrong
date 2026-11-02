@@ -4,6 +4,8 @@ import java.util.Hashtable;
 import java.util.Vector;
 
 import nro.hook.combat.CombatCore;
+import nro.hook.combat.CombatTrace;
+import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
@@ -180,6 +182,10 @@ public final class FarmEngine {
    private static int pickSkippedMap = -1;
    private static String state = "";
    private static String tracedState = "";
+   /** Where the farm's time goes since it started (farm.t.*), and when the last BUDGET trace line was printed. */
+   private static final TimeBudget budget = new TimeBudget();
+   private static long budgetMarkAt;
+   private static final long BUDGET_MARK_MS = 30000L;
    /**
     * Research trace (-Dnro.farmtrace=true): one stdout line per own cast, attack packet, exp, HP change, death and
     * respawn, to tell from a log whether the server pays exp per hit or per kill.
@@ -214,6 +220,8 @@ public final class FarmEngine {
    private static void setEnabled(boolean on) {
       if (on && !enabled) {
          enabledAt = System.currentTimeMillis();
+         budget.reset(enabledAt);
+         budgetMarkAt = enabledAt;
          kills = 0;
          dmgTotal = 0L;
          landed = 0;
@@ -244,6 +252,9 @@ public final class FarmEngine {
       if (!on && enabled) {
          GameScr.gI().auto = 0;
          state = "";
+         long now = System.currentTimeMillis();
+         budget.step(now, TimeBudget.STALL);
+         CombatTrace.mark("BUDGET", now, "farm," + budget.line());
       }
 
       enabled = on;
@@ -283,6 +294,7 @@ public final class FarmEngine {
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
       h.put("farm.hop", ZoneHop.last());
+      budget.report(h, "farm");
    }
 
    /** Game thread (EventBus RESET_POINT): the server put us back where it last accepted us. */
@@ -311,15 +323,54 @@ public final class FarmEngine {
    }
 
    public static void tick() {
-      if (!enabled || Body.attackOwnerAbove(Body.FARM)) { // the event hunter owns the attack while it is on
+      if (!enabled) {
+         return;
+      }
+
+      long now = System.currentTimeMillis();
+      if (Body.attackOwnerAbove(Body.FARM)) { // the event hunter owns the attack while it is on
+         stepBudget(now, TimeBudget.PREEMPTED);
          return;
       }
 
       decide();
+      stepBudget(now, bucket(now));
       if (TRACE && !state.equals(tracedState)) {
          tracedState = state;
          trace(System.currentTimeMillis(), "STATE " + state);
       }
+   }
+
+   private static void stepBudget(long now, int bucket) {
+      budget.step(now, bucket);
+      if (CombatTrace.on() && now - budgetMarkAt >= BUDGET_MARK_MS) {
+         budgetMarkAt = now;
+         CombatTrace.mark("BUDGET", now, "farm," + budget.line());
+      }
+   }
+
+   /**
+    * This frame's TimeBudget bucket: from the state of the last decision, an attack state from the live reach and gate
+    * (the state is decided every DECIDE_MS only): in reach with the gate open ATTACK_READY, closed COOLDOWN_WAIT, out
+    * of reach TRAVEL (the teleport gap, the stock walk).
+    */
+   private static int bucket(long now) {
+      int b = TimeBudget.of(state);
+      if (b != TimeBudget.ATTACK_READY && b != TimeBudget.COOLDOWN_WAIT) {
+         return b;
+      }
+
+      Char me = Char.myCharz();
+      Mob mob = targetId >= 0 ? findMob(targetId) : null;
+      if (mob == null || me.myskill == null || !alive(mob)) {
+         return TimeBudget.STALL;
+      }
+
+      if (!inReach(me, mob)) {
+         return TimeBudget.TRAVEL;
+      }
+
+      return CombatCore.ready(me.myskill, now) ? TimeBudget.ATTACK_READY : TimeBudget.COOLDOWN_WAIT;
    }
 
    private static void decide() {
