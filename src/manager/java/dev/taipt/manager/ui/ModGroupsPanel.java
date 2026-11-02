@@ -268,6 +268,7 @@ final class ModGroupsPanel extends JPanel {
 
     private JComponent categoriesColumn() {
         search = new javax.swing.JTextField(14);
+        cards.clearSearch = () -> search.setText("");
         Theme.search(search, "Tìm tính năng…");
         search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { typed(search.getText()); }

@@ -124,6 +124,23 @@ public final class ManagerWindow extends JFrame {
     private final CommandRegistry commands = new CommandRegistry();
     private final CommandPalette palette = new CommandPalette(getRootPane(), commands);
     private final KeyHelp keyHelp = new KeyHelp(getRootPane(), commands);
+    private final dev.taipt.manager.ui.shell.FirstRunWizard wizard = new dev.taipt.manager.ui.shell.FirstRunWizard(
+        getRootPane(), new dev.taipt.manager.ui.shell.FirstRunWizard.Host() {
+            public void addAccount() { ManagerWindow.this.addAccount(); }
+
+            public int accountCount() { return accounts.size(); }
+
+            public void addGroup() {
+                nav.select(NavState.GROUPS);
+                groupsPanel.addGroupFromCommand();
+            }
+
+            public void loginFirst() {
+                if (!accounts.isEmpty()) loginOne(accounts.get(0));
+            }
+
+            public void tileWindows() { ManagerWindow.this.tileWindows(); }
+        });
 
     public ManagerWindow(ManagerStore store, Path storeDir, SlotController slots, LoginOrchestrator loginAll) {
         super("TaiPT.DEV Control Manager");
@@ -187,6 +204,9 @@ public final class ManagerWindow extends JFrame {
         loginAll.addListener(o -> SwingUtilities.invokeLater(this::refresh));
         ManagerLog.info("Mở Control Manager. Đọc " + accounts.size() + " tài khoản.");
         refresh();
+        if (accounts.isEmpty() && !dev.taipt.manager.perf.PerfRun.active()) {
+            SwingUtilities.invokeLater(wizard::start); // first run (control-manager.md 3.6): no account yet
+        }
     }
 
     private void buildUi() {
@@ -240,6 +260,47 @@ public final class ManagerWindow extends JFrame {
         }
         if (fleet != null) fleet.select(id);
         nav.follow(id);
+    }
+
+    private String linkBand = "";
+    private String apiBand = "";
+
+    /** The link bands (control-manager.md 3.7): red for a broken link, amber for a game.jar with the old hook. */
+    private void linkBands() {
+        Map<Integer, String> broken = slots.brokenLinks();
+        StringBuilder t = new StringBuilder();
+        StringBuilder detail = new StringBuilder();
+        for (Map.Entry<Integer, String> e : broken.entrySet()) {
+            t.append(t.length() > 0 ? ", " : "").append(e.getKey());
+            detail.append("slot ").append(e.getKey()).append(": ").append(e.getValue()).append('\n');
+        }
+        String text = t.length() == 0 ? "" : "Không gửi được tới slot " + t + " (liên kết hỏng): mod không áp, không dừng được ở đó."
+            + " Thoát rồi đăng nhập lại tài khoản để nạp lại slot.";
+        if (!text.equals(linkBand)) {
+            linkBand = text;
+            if (text.isEmpty()) {
+                shell.banners.hide("link");
+            } else {
+                String copy = detail.toString();
+                int first = broken.keySet().iterator().next();
+                shell.banners.show("link", dev.taipt.manager.ui.shell.Banners.Kind.ERROR, text,
+                    "Sao chép chi tiết lỗi", (Runnable) () -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                        .setContents(new java.awt.datatransfer.StringSelection(copy), null),
+                    "Mở slot", (Runnable) () -> slots.view().requestFocus(first, true));
+            }
+        }
+        List<Integer> old = slots.oldApiSlots();
+        String a = old.isEmpty() ? "" : "Game bản cũ ở slot " + old.toString().replaceAll("[\\[\\]]", "")
+            + ": cập nhật chậm hơn (1 lần/giây) và Dừng tất cả chỉ tới được khi vào game.";
+        if (!a.equals(apiBand)) {
+            apiBand = a;
+            if (a.isEmpty()) {
+                shell.banners.hide("api1");
+            } else {
+                shell.banners.show("api1", dev.taipt.manager.ui.shell.Banners.Kind.WARN, a, "Hướng dẫn cập nhật",
+                    (Runnable) () -> toasts.show("Dùng game.jar đi cùng manager.jar trong cùng bản phát hành (HUONG-DAN.md mục 1)."));
+            }
+        }
     }
 
     /** Settings → Hiển thị that live in ui.properties: privacy, emulator "mịn", reduced motion, density. */
@@ -359,6 +420,8 @@ public final class ManagerWindow extends JFrame {
         commands.add(new Command("export", "Xuất cấu hình…", cmd, "sao luu backup", null, this::exportConfig, null));
         commands.add(new Command("import", "Nhập cấu hình…", cmd, "khoi phuc restore", null, this::importConfig, null));
         commands.add(new Command("theme", "Đổi giao diện sáng / tối", cmd, "dark light theme", null, this::toggleTheme, null));
+        commands.add(new Command("wizard", "Hướng dẫn bắt đầu", cmd, "lan dau onboarding huong dan them tai khoan", null,
+            wizard::start, null));
         commands.add(new Command("privacy", "Chế độ riêng tư (che tên)", cmd, "an ten rieng tu privacy chia se man hinh", null,
             () -> setPrivacy(!Privacy.on()), null));
         commands.add(new Command("slot.open", "Mở slot của tài khoản đang chọn", cmd, "emulator dua len truoc focus", null,
@@ -595,7 +658,8 @@ public final class ManagerWindow extends JFrame {
             }
 
             public void addAccount() {
-                ManagerWindow.this.addAccount();
+                if (accounts.isEmpty()) wizard.start(); // the empty Tổng quan's button opens the first-run steps
+                else ManagerWindow.this.addAccount();
             }
 
             public void loginAll() {
@@ -1427,6 +1491,7 @@ public final class ManagerWindow extends JFrame {
 
     private void refresh() {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
+        linkBands();
         if (Privacy.on()) {
             java.util.Set<String> names = new java.util.HashSet<>();
             for (SlotInfo i : slotInfos) if (i.charName != null && !i.charName.isEmpty()) names.add(i.charName);
@@ -1917,9 +1982,29 @@ public final class ManagerWindow extends JFrame {
         perfOnly();
         palette.dismiss();
         keyHelp.hideHelp();
+        wizard.dismiss();
         checked.clear();
         if (!scene.equals("drawer")) nav.closeDrawer();
+        if (Privacy.on() != scene.equals("privacy")) setPrivacy(scene.equals("privacy"));
+        shell.banners.hide("perf.link");
+        shell.banners.hide("perf.api1");
         switch (scene) {
+            case "wizard":
+                nav.select(NavState.OVERVIEW);
+                wizard.start();
+                break;
+            case "privacy":
+                nav.select(NavState.ACCOUNTS);
+                break;
+            case "bands": // the two link bands as a broken slot and an old game.jar would show them
+                nav.select(NavState.OVERVIEW);
+                shell.banners.show("perf.link", dev.taipt.manager.ui.shell.Banners.Kind.ERROR,
+                    "Không gửi được tới slot 3 (liên kết hỏng): mod không áp, không dừng được ở đó. Thoát rồi đăng nhập lại"
+                        + " tài khoản để nạp lại slot.", "Sao chép chi tiết lỗi", (Runnable) () -> { }, "Mở slot", (Runnable) () -> { });
+                shell.banners.show("perf.api1", dev.taipt.manager.ui.shell.Banners.Kind.WARN,
+                    "Game bản cũ ở slot 5: cập nhật chậm hơn (1 lần/giây) và Dừng tất cả chỉ tới được khi vào game.",
+                    "Hướng dẫn cập nhật", (Runnable) () -> { });
+                break;
             case "palette":
                 nav.select(NavState.OVERVIEW);
                 palette.open("dang nhap");

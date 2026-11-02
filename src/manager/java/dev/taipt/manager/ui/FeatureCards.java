@@ -97,7 +97,9 @@ final class FeatureCards extends JPanel implements Scrollable {
 
     /** Every card, built once per group shown or structural change: {component, card, gap after it}. */
     private final java.util.List<Object[]> built = new java.util.ArrayList<>();
-    private JLabel none;
+    private JPanel none;
+    /** "Xoá tìm kiếm" on the no-match line (control-manager.md 3.7); set by the panel that owns the search field. */
+    Runnable clearSearch = () -> { };
 
     /** Width of the last description laid out (WrapText), the first guess for the next rebuild's. */
     private int textWidth;
@@ -116,8 +118,15 @@ final class FeatureCards extends JPanel implements Scrollable {
             add(gap);
             built.add(new Object[] {c, card, gap});
         }
-        none = new JLabel("Không có tính năng nào khớp bộ lọc.");
-        none.setForeground(Theme.muted());
+        none = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, Theme.S2, 0));
+        none.setOpaque(false);
+        none.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel noneText = new JLabel("Không có tính năng nào khớp bộ lọc.");
+        noneText.setForeground(Theme.muted());
+        javax.swing.JButton clear = new javax.swing.JButton("Xoá tìm kiếm");
+        clear.addActionListener(e -> clearSearch.run());
+        none.add(noneText);
+        none.add(clear);
         add(none);
         add(Box.createVerticalGlue());
         applyVisibility();

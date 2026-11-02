@@ -281,6 +281,35 @@ public final class SlotController implements LoginTarget {
         registry.setFocusListener(c);
     }
 
+    /** Slots of running sessions whose link is broken: slot id to the reason (rebuilt by core on every publish). */
+    private volatile Map<Integer, String> brokenLinks = Collections.emptyMap();
+    /** Slots of running sessions whose game.jar has the old hook (API 1): slower updates, no out-of-band stop. */
+    private volatile List<Integer> oldApiSlots = Collections.emptyList();
+
+    /** Slot id to the broken link's reason, for the error band (control-manager.md 3.7). Any thread. */
+    public Map<Integer, String> brokenLinks() {
+        return brokenLinks;
+    }
+
+    /** Slots running a game.jar with hook API 1, for the amber band (control-manager.md 3.7). Any thread. */
+    public List<Integer> oldApiSlots() {
+        return oldApiSlots;
+    }
+
+    private void links() {
+        Map<Integer, String> b = new java.util.TreeMap<>();
+        List<Integer> old = new ArrayList<>();
+        for (Session s : sessions.values()) {
+            HookAdapter h = s.slotId > 0 ? adapters.get(s.slotId) : null;
+            if (h == null || h == HookAdapter.NONE || s.state == AccountSession.State.LOADING) continue;
+            if (!h.ok()) b.put(s.slotId, h.broken());
+            else if (h.api < 2 && !old.contains(s.slotId)) old.add(s.slotId);
+        }
+        Collections.sort(old);
+        if (!b.equals(brokenLinks)) brokenLinks = Collections.unmodifiableMap(b);
+        if (!old.equals(oldApiSlots)) oldApiSlots = Collections.unmodifiableList(old);
+    }
+
     /** The emulator's strips, sent only for the slots whose strip changed. Core thread. */
     private void badges(List<SlotInfo> slots) {
         Map<Integer, org.microemu.app.ui.swing.SlotBadge> now = new HashMap<>();
@@ -1789,6 +1818,7 @@ public final class SlotController implements LoginTarget {
         targets = Collections.unmodifiableMap(t);
         List<SlotInfo> slots = current;
         badges(slots);
+        links();
         boolean changed = !m.equals(lastPublished) || slots != lastSlots;
         if (!changed && !urgent) return;
         published = Collections.unmodifiableMap(m);
