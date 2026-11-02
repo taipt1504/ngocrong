@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -76,9 +75,5 @@ public final class BulkBar extends JPanel {
     protected void paintComponent(Graphics g) {
         g.setColor(Theme.selected());
         g.fillRect(0, 0, getWidth(), getHeight());
-    }
-
-    static Icon icon(String kind) {
-        return Icons.icon(kind, 14);
     }
 }

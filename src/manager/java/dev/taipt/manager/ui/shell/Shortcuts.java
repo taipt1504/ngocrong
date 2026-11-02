@@ -49,6 +49,12 @@ public final class Shortcuts {
                 public void actionPerformed(ActionEvent e) {
                     c.run();
                 }
+
+                /** A command off here leaves the key to the focused control (Esc, ⌘Z in a field). */
+                @Override
+                public boolean isEnabled() {
+                    return c.enabled();
+                }
             });
         }
     }

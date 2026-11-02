@@ -115,8 +115,9 @@ public final class ManagerWindow extends JFrame {
     /** Last rendered row per table, to fire updates for changed rows only (selection and edits stay). */
     private final List<String> accountRows = new ArrayList<>();
     private final List<String> slotRows = new ArrayList<>();
+    /** Tổng quan first (3.1); the section left open last time, or Nhóm mod for an older manager that was on that tab. */
     private final NavState nav = new NavState(Theme.recall("page", "groups".equals(Theme.recall("tab", "")) ? NavState.GROUPS
-        : NavState.ACCOUNTS));
+        : NavState.OVERVIEW));
     private final AppShell shell = new AppShell(nav);
     private final CommandRegistry commands = new CommandRegistry();
     private final CommandPalette palette = new CommandPalette(getRootPane(), commands);
@@ -663,23 +664,6 @@ public final class ManagerWindow extends JFrame {
     private Account selectedAccount() {
         int row = table.getSelectedRow();
         return row < 0 ? null : accounts.get(table.convertRowIndexToModel(row));
-    }
-
-    /** A list or table under a section title, in place of a titled border. */
-    private static JComponent titled(String title, String icon, JComponent body) {
-        JPanel p = new JPanel(new BorderLayout());
-        JLabel head = Theme.header(title, icon);
-        head.setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S2, Theme.S1, 0));
-        body.setBorder(Theme.lines(1, 0, 0, 0));
-        p.add(head, BorderLayout.NORTH);
-        p.add(body, BorderLayout.CENTER);
-        return p;
-    }
-
-    private static JComponent separator() {
-        javax.swing.JSeparator s = new javax.swing.JSeparator(javax.swing.SwingConstants.VERTICAL);
-        s.setPreferredSize(new Dimension(Theme.S3, 22));
-        return s;
     }
 
     private static void key(JComponent c, int when, int code, int mods, Runnable action) {
@@ -1236,7 +1220,8 @@ public final class ManagerWindow extends JFrame {
         public boolean saveProfiles(List<ModProfile> next) {
             List<ModProfile> copy = new ArrayList<>(next);
             profiles = copy;
-            writer.submit("profiles", 0, () -> store.saveProfiles(copy), e -> saveFailed("nhóm mod", e));
+            writer.submit("profiles", 0, () -> store.saveProfiles(copy), e -> saveFailed("nhóm mod", e,
+                () -> saveProfilesFile()));
             model.fireTableDataChanged();
             return true;
         }
@@ -1314,7 +1299,8 @@ public final class ManagerWindow extends JFrame {
     private boolean saveAccounts(List<Account> next) {
         List<Account> copy = new ArrayList<>(next);
         accounts = next;
-        writer.submit("accounts", 0, () -> store.saveAccounts(copy), e -> saveFailed("tài khoản", e));
+        writer.submit("accounts", 0, () -> store.saveAccounts(copy), e -> saveFailed("tài khoản", e,
+            () -> saveAccounts(accounts)));
         model.fireTableDataChanged();
         refresh();
         return true;
@@ -1322,15 +1308,34 @@ public final class ManagerWindow extends JFrame {
 
     private boolean saveSettings(Settings next) {
         settings = next;
-        writer.submit("settings", 0, () -> store.saveSettings(next), e -> saveFailed("cài đặt", e));
+        writer.submit("settings", 0, () -> store.saveSettings(next), e -> saveFailed("cài đặt", e,
+            () -> saveSettings(settings)));
         return true;
     }
 
     /** manager-io: a save failed; the data in memory is still right, the user is told (Thử lại = save again). */
-    private void saveFailed(String what, IOException e) {
+    /**
+     * manager-io: a save failed. The data in memory is still right: a band says so (3.7) with "Thử lại" (the latest
+     * state written again) and "Mở thư mục", instead of a blocking dialog.
+     */
+    private void saveFailed(String what, IOException e, Runnable retry) {
         ManagerLog.error("Không lưu được " + what + ": " + e);
-        SwingUtilities.invokeLater(() -> error("Không lưu được " + what + " vào " + storeDir + ": " + e.getMessage()
-            + "\nDữ liệu trong cửa sổ vẫn đúng; lưu lại để thử lần nữa."));
+        SwingUtilities.invokeLater(() -> shell.banners.show("save." + what, dev.taipt.manager.ui.shell.Banners.Kind.ERROR,
+            "Không lưu được " + what + " vào " + storeDir + ": " + e.getMessage() + ". Dữ liệu trong cửa sổ vẫn đúng.",
+            "Thử lại", retry, "Mở thư mục", (Runnable) this::openStoreDir));
+    }
+
+    private void saveProfilesFile() {
+        List<ModProfile> copy = new ArrayList<>(profiles);
+        writer.submit("profiles", 0, () -> store.saveProfiles(copy), e -> saveFailed("nhóm mod", e, this::saveProfilesFile));
+    }
+
+    private void openStoreDir() {
+        try {
+            java.awt.Desktop.getDesktop().open(storeDir.toFile());
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Thư mục dữ liệu: " + storeDir);
+        }
     }
 
     private void refresh() {

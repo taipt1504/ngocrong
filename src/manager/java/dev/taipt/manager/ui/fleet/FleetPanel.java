@@ -13,7 +13,6 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -615,13 +614,6 @@ public final class FleetPanel extends JPanel {
             }
             return this;
         }
-    }
-
-    /** Ids in display order, for tests. */
-    List<String> shownIds() {
-        List<String> out = new ArrayList<>();
-        for (Component c : grid.getComponents()) out.add(((FleetCard) c).id);
-        return Collections.unmodifiableList(out);
     }
 
 }

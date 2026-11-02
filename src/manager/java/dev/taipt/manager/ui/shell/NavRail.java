@@ -13,7 +13,6 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
@@ -121,10 +120,5 @@ public final class NavRail extends JPanel {
                 b.dispose();
             }
         }
-    }
-
-    /** For tests and the palette: the button of a page. */
-    JComponent item(int i) {
-        return items.get(i);
     }
 }
