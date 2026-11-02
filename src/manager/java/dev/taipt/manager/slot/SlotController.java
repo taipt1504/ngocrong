@@ -143,6 +143,8 @@ public final class SlotController implements LoginTarget {
         /** Auto map: the goto state last logged ("ok:5", "need:..."), the capsule landing list last saved. */
         String gotoLogged = "";
         String capsuleSaved = "";
+        /** Tự đổi khu: the zone ceilings (farm.zonemem) last saved for this account (FEATURES.md P2.8). */
+        String zoneMemSaved = "";
         /** Probe 6/13: an apply was sent and its result is not in yet (game before API 2). */
         boolean perfAwait;
         /** API 2: the last desired version the game acknowledged. */
@@ -1259,6 +1261,7 @@ public final class SlotController implements LoginTarget {
                         + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
                     sendMods(s);
                     sendTravel(s);
+                    sendZoneMemory(s);
                     if (!goBackAfterLogin(s)) goToGoal(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
@@ -1287,6 +1290,7 @@ public final class SlotController implements LoginTarget {
                         retries.remove(s.account.id);
                     }
                     travelProgress(s, slot);
+                    saveZoneMemory(s, slot);
                     recordPicks(s, slot);
                     recordKills(s, slot);
                     String warn = slot.event.getOrDefault("warn", "");
@@ -1536,6 +1540,40 @@ public final class SlotController implements LoginTarget {
                 Files.write(f, data);
             }, e -> ManagerLog.warn(a, "không lưu được danh sách capsule: " + e));
         }
+    }
+
+    /**
+     * Tự đổi khu's zone ceilings (farm.zonemem, per map and zone, each kept 10 min from when it was measured) across
+     * logins (FEATURES.md P2.8, farm-strategy.md 19.3): read back into the game after the login.
+     */
+    private void sendZoneMemory(Session s) {
+        String known = "";
+        try {
+            Path f = zoneMemFile(s.account);
+            if (Files.isRegularFile(f)) known = new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            ManagerLog.warn(s.account, "không đọc được trần khu đã lưu: " + e);
+        }
+        s.zoneMemSaved = known;
+        if (!known.isEmpty()) hook(s.slotId).post("zonemem", known);
+    }
+
+    /** Keeps the zone ceilings the game reports (farm.zonemem) when they change. */
+    private void saveZoneMemory(Session s, SlotInfo slot) {
+        String mem = slot.farm.getOrDefault("zonemem", "");
+        if (mem.isEmpty() || mem.equals(s.zoneMemSaved)) return;
+        s.zoneMemSaved = mem;
+        Path f = zoneMemFile(s.account);
+        byte[] data = mem.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        Account a = s.account;
+        StoreWriter.shared().submit(f.toString(), 0, () -> {
+            Files.createDirectories(f.getParent());
+            Files.write(f, data);
+        }, e -> ManagerLog.warn(a, "không lưu được trần khu: " + e));
+    }
+
+    private Path zoneMemFile(Account a) {
+        return accountDataDir.resolve(a.id).resolve("zonemem.txt");
     }
 
     private Path capsuleFile(Account a) {

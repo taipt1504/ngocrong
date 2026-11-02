@@ -112,4 +112,32 @@ public class ZoneHopTest {
       assertTrue("a known zone 15 points higher", ZoneHop.worthLeaving(0, 60, 20, known, 1000L, false));
       assertFalse("forgotten after KNOWN_MS", ZoneHop.worthLeaving(0, 60, 20, known, 900L + ZoneHop.KNOWN_MS + 1L, false));
    }
+
+   /** P2.8: the ceilings per map and zone survive a login through the manager's farm.zonemem. */
+   @Test
+   public void theZoneMemoryRoundTripsAndForgetsOldCeilings() {
+      long now = 1800000000000L; // wall clock ms: more than an int
+      Hashtable mem = new Hashtable();
+      Hashtable m5 = new Hashtable();
+      m5.put(new Integer(2), new long[] {91, now - 60000L, 12, 11});
+      m5.put(new Integer(4), new long[] {40, now - ZoneHop.KNOWN_MS - 1L, 10, 4}); // too old: not written
+      mem.put(new Integer(5), m5);
+      String text = ZoneHop.text(mem, now);
+      assertEquals("5:2=91," + (now - 60000L) + ",12,11", text);
+
+      Hashtable back = new Hashtable();
+      ZoneHop.parse(text + "|7:1=55," + (now - 1000L) + ",9,5|x:broken|8:3=1,2", back, now);
+      long[] z2 = (long[])((Hashtable)back.get(new Integer(5))).get(new Integer(2));
+      assertEquals(91L, z2[0]);
+      assertEquals(now - 60000L, z2[1]);
+      assertEquals(55L, ((long[])((Hashtable)back.get(new Integer(7))).get(new Integer(1)))[0]);
+      assertEquals("a broken entry is skipped", null, back.get(new Integer(8)));
+      assertEquals("read later than KNOWN_MS: nothing", 0, sizeAfter(text, now + ZoneHop.KNOWN_MS));
+   }
+
+   private static int sizeAfter(String text, long now) {
+      Hashtable t = new Hashtable();
+      ZoneHop.parse(text, t, now);
+      return t.size();
+   }
 }

@@ -78,7 +78,13 @@ final class ZoneHop {
    private static final Hashtable leftAt = new Hashtable();
    private static long aliveSeenAt;
    /** Zone id (Integer) -> long[] {ceiling %, when measured, deaths, winnable deaths} of the last bucket, this map. */
-   private static final Hashtable known = new Hashtable();
+   private static Hashtable known = new Hashtable();
+   /**
+    * Map id (Integer) -> its known table: the ceilings are remembered per map across map changes (a death, a trip),
+    * farm restarts and logins (the manager saves farm.zonemem per account and sends it back, FEATURES.md P2.8,
+    * farm-strategy.md 19.3), each for KNOWN_MS from when it was measured, as within one visit.
+    */
+   private static final Hashtable memory = new Hashtable();
    private static long bucketAt;
    private static long bucketExp;
    private static int bucketSpawns;
@@ -101,8 +107,7 @@ final class ZoneHop {
       exploredAt = -EXPLORE_GAP_MS;
       pending = NONE;
       last = "";
-      leftAt.clear();
-      known.clear();
+      leftAt.clear(); // the ceilings stay remembered (memory)
    }
 
    /** Exp (power + potential) the server paid for our hits. */
@@ -174,7 +179,7 @@ final class ZoneHop {
             leftAt.put(new Integer(zone), new Long(now));
          } else {
             leftAt.clear();
-            known.clear();
+            known = mapMemory(TileMap.mapID); // this map's ceilings, from an earlier visit or login
          }
 
          map = TileMap.mapID;
@@ -395,6 +400,90 @@ final class ZoneHop {
       }
 
       return best < 0 || hereNum >= 0 && minGain != Integer.MIN_VALUE && hereNum - num[best] < minGain ? -1 : zones[best];
+   }
+
+   private static Hashtable mapMemory(int mapId) {
+      Integer k = new Integer(mapId);
+      Hashtable t = (Hashtable)memory.get(k);
+      if (t == null) {
+         t = new Hashtable();
+         memory.put(k, t);
+      }
+
+      return t;
+   }
+
+   /** farm.zonemem for the manager: "map:zone=ceil,at,deaths,winnable;...|map:..." of what is still within KNOWN_MS. */
+   static String memoryText(long now) {
+      return text(memory, now);
+   }
+
+   /** The manager's saved farm.zonemem after a login: added to what this game already knows (newer entry wins). */
+   static void restore(String text, long now) {
+      parse(text, memory, now);
+      if (map >= 0) {
+         known = mapMemory(map);
+      }
+   }
+
+   /** Pure: the memory as text, entries older than KNOWN_MS left out, maps by id order of the table. */
+   static String text(Hashtable mem, long now) {
+      StringBuffer b = new StringBuffer();
+      for (Enumeration m = mem.keys(); m.hasMoreElements(); ) {
+         Integer mapId = (Integer)m.nextElement();
+         Hashtable t = (Hashtable)mem.get(mapId);
+         StringBuffer z = new StringBuffer();
+         for (Enumeration e = t.keys(); e.hasMoreElements(); ) {
+            Integer zoneId = (Integer)e.nextElement();
+            long[] k = (long[])t.get(zoneId);
+            if (now - k[1] > KNOWN_MS) continue;
+            z.append(z.length() > 0 ? ";" : "").append(zoneId).append('=').append(k[0]).append(',').append(k[1])
+               .append(',').append(k[2]).append(',').append(k[3]);
+         }
+
+         if (z.length() > 0) {
+            b.append(b.length() > 0 ? "|" : "").append(mapId).append(':').append(z);
+         }
+      }
+
+      return b.toString();
+   }
+
+   /** Pure: text (as text() writes it) into mem; stale or broken entries skipped, a newer entry already there kept. */
+   static void parse(String text, Hashtable mem, long now) {
+      if (text == null) return;
+      String[] maps = nro.util.NinjaUtil.split(text, "|");
+      for (int i = 0; i < maps.length; i++) {
+         int c = maps[i].indexOf(':');
+         if (c <= 0) continue;
+         try {
+            Integer mapId = new Integer(Integer.parseInt(maps[i].substring(0, c).trim()));
+            String[] zones = nro.util.NinjaUtil.split(maps[i].substring(c + 1), ";");
+            for (int j = 0; j < zones.length; j++) {
+               int e = zones[j].indexOf('=');
+               if (e <= 0) continue;
+               String[] f = nro.util.NinjaUtil.split(zones[j].substring(e + 1), ",");
+               if (f.length != 4) continue;
+               long[] v = new long[4];
+               for (int k = 0; k < 4; k++) v[k] = Long.parseLong(f[k].trim());
+               long at = v[1];
+               if (now - at > KNOWN_MS || at > now) continue;
+               Hashtable t = (Hashtable)mem.get(mapId);
+               if (t == null) {
+                  t = new Hashtable();
+                  mem.put(mapId, t);
+               }
+
+               Integer zoneId = new Integer(Integer.parseInt(zones[j].substring(0, e).trim()));
+               long[] have = (long[])t.get(zoneId);
+               if (have == null || have[1] < at) {
+                  t.put(zoneId, v);
+               }
+            }
+         } catch (NumberFormatException x) {
+            // a broken map entry: skipped
+         }
+      }
    }
 
    static int hops() {

@@ -842,6 +842,12 @@ public final class ManagerHook {
          return true;
       }
 
+      if ("zonemem".equals(cmd[0])) {
+         // {"zonemem", farm.zonemem as saved}: Tự đổi khu's zone ceilings across logins (FEATURES.md P2.8)
+         FarmEngine.zoneMemory(cmd.length > 1 ? cmd[1] : "");
+         return true;
+      }
+
       if ("travel".equals(cmd[0])) {
          // {"travel", capsule bits, "landing,map,ids"} (hook.core.Travel)
          Travel.configure(Values.clamp(cmd[1], 0, 3), cmd.length > 2 ? Values.parseIds(cmd[2]) : null);

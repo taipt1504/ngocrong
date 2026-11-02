@@ -281,6 +281,11 @@ public final class FarmEngine {
    }
 
    /** Status for the manager: "farm.*" snapshot keys. */
+   /** The zone ceilings the manager saved for this account (farm.zonemem), after a login (FEATURES.md P2.8). */
+   public static void zoneMemory(String text) {
+      ZoneHop.restore(text, Clock.now());
+   }
+
    public static void report(Hashtable h) {
       if (!enabled) {
          return;
@@ -314,6 +319,7 @@ public final class FarmEngine {
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(Clock.now())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
       h.put("farm.hop", ZoneHop.last());
+      h.put("farm.zonemem", ZoneHop.memoryText(Clock.now())); // kept by the manager across logins (P2.8)
       budget.report(h, "farm");
    }
 

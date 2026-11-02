@@ -251,6 +251,11 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   số đo của khu hiện tại và trí nhớ các khu đã qua. Mô tả thẻ đổi thành: "Đổi khu khi hết quái sống 45 s, hoặc khi khu khác đánh
   được nhiều quái hơn; mỗi lần một yêu cầu như người chơi, cách nhau ít nhất 5 s".
 - **Gói:** `29`, `21`.
+- **Đã làm (P2.8, 2026-11-03):** trần từng khu nhớ theo map (`ZoneHop.memory`), không còn xoá khi đổi map, bật lại Tàn
+  sát hay đăng nhập lại; hook báo `farm.zonemem` ("map:khu=trần,lúc đo,chết,thắng được;…|map:…", chỉ mục còn trong 10 phút),
+  manager lưu `zonemem.txt` theo tài khoản (như `capsule.txt`) và gửi lại bằng lệnh `zonemem` sau khi vào game. Mỗi mục vẫn
+  chỉ dùng 10 phút từ lúc đo (`KNOWN_MS`, như trong một lần vào khu): đủ cho rớt mạng rồi tự đăng nhập lại; dùng lâu hơn là
+  đổi chiến lược, chờ B5. Test: `ZoneHopTest.theZoneMemoryRoundTripsAndForgetsOldCeilings`.
 - **Benchmark:** B5 (bỏ đọc danh sách ngầm không làm giảm TN/phút và trần khu trung bình quá mức nhiễu).
 
 #### Chỉ định quái để đánh: `farmmobs` (danh sách id loại quái, trống = mọi loại) · an toàn · giữ
@@ -1158,7 +1163,7 @@ của mình), nên để sau.
 | P2.5 Bỏ cảnh tàu vũ trụ (**không làm**, 2026-11-03: client đã bỏ phần bay, còn khoảng 0,4–1 s; mục 2.15) | C8 | S | vừa (phải giữ đúng gói gốc) | kiểm offline bắt gói khi đổi hành tinh, so trước và sau |
 | P2.6 Chế độ riêng tư, bảng tổng hợp nhóm | C26, C30 | S, M | thấp | test UI của manager |
 | P2.7 Lịch sử diệt boss (**code xong 2026-11-03**, mục 2.13) | C4 | S | thấp | test ghi nhận khi boss biến mất với HP 0 |
-| P2.8 Nhớ trần khu qua lần đăng nhập cho `farmhop` | `farm-strategy.md` mục 19.3 | S | thấp | test lưu và đọc; benchmark B5 |
+| P2.8 Nhớ trần khu qua lần đăng nhập cho `farmhop` (**code xong 2026-11-03**, thẻ `farmhop` mục 2.1; mỗi mục dùng 10 phút từ lúc đo) | `farm-strategy.md` mục 19.3 | S | thấp | test lưu và đọc; benchmark B5 |
 
 ### P3: sau, cần nghiên cứu thêm
 
