@@ -38,6 +38,24 @@ public class KillShotTest {
    }
 
    @Test
+   public void ourDropBeforeOurExpIsStillOurs() {
+      HitRates r = new HitRates();
+      r.target(10000L);
+      r.sent(1000L);
+      r.observe(9600L, 1080L, -1L); // the drop first: booked to the others for now
+      assertTrue(r.others(1080L) > 0.0);
+      r.observe(9600L, 1110L, 1105L); // our exp a frame later
+      assertEquals(400L, r.damage());
+      assertEquals(0.0, r.others(1110L), 1e-9);
+      // an exp that comes too late leaves the drop with the others
+      r.sent(2000L);
+      r.observe(9000L, 2050L, 1105L);
+      r.observe(9000L, 2300L, 2290L);
+      assertEquals(400L, r.damage());
+      assertTrue(r.others(2300L) > 0.0);
+   }
+
+   @Test
    public void theOwnersHoldOnlyInVariantKs() throws Exception {
       String akb = new String(java.nio.file.Files.readAllBytes(new java.io.File("manager/nro/hook/combat/BossAttack.java").toPath()), "UTF-8");
       String ev = new String(java.nio.file.Files.readAllBytes(new java.io.File("manager/nro/hook/farm/EventHunter.java").toPath()), "UTF-8");

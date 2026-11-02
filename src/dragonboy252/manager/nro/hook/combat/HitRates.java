@@ -3,7 +3,9 @@ package nro.hook.combat;
 /**
  * Who takes a target's HP, from its HP each frame (a char, a boss: no MOB_HP for chars, so read every frame): a drop
  * in the frame of an own exp (PLAYER_UP_EXP type 0, CombatCore.ownExpAt) within LAND_MS of our send is our damage
- * (median of the last samples), any other drop is the other players' (an exponentially decayed rate, TAU_MS). Also
+ * (median of the last samples), any other drop is the other players' (an exponentially decayed rate, TAU_MS). The
+ * drop and the exp come in either order within a frame or two (as CombatCore's trace found): a drop booked to the
+ * others is moved to ours when an own exp follows within SAME_FRAME_MS. Also
  * the round trip of our hits (send to own exp). Pure: the caller passes the values. Game thread only.
  */
 public final class HitRates {
@@ -23,12 +25,16 @@ public final class HitRates {
    private int rttCount;
    private long sentAt = -1L;
    private long ownSeen = -1L;
+   /** The last drop booked to the others and when, until an own exp within SAME_FRAME_MS claims it. */
+   private long pendingDrop;
+   private long pendingAt = -1L;
 
    /** A new target: everything about the old one is forgotten (our damage and round trip stay). */
    public void target(long hp) {
       lastHp = hp;
       otherAcc = 0.0;
       otherAt = 0L;
+      pendingAt = -1L;
    }
 
    /** We sent an attack packet at it. */
@@ -48,13 +54,25 @@ public final class HitRates {
          rtt[rttCount++ % rtt.length] = ownExpAt - sentAt;
       }
 
-      if (lastHp >= 0L && hp < lastHp) {
+      boolean dropped = lastHp >= 0L && hp < lastHp;
+      if (ownNow && !dropped && pendingAt >= 0L && now - pendingAt <= SAME_FRAME_MS) {
+         // our exp after the drop it belongs to: the drop was ours, not the others'
+         dmg[dmgCount++ % dmg.length] = pendingDrop;
+         otherAcc = Math.max(0.0, decayed(now) - pendingDrop * Math.exp(-(now - pendingAt) / TAU_MS));
+         otherAt = now;
+         pendingAt = -1L;
+      }
+
+      if (dropped) {
          long d = lastHp - hp;
          if (ownNow) {
             dmg[dmgCount++ % dmg.length] = d;
+            pendingAt = -1L;
          } else {
             otherAcc = decayed(now) + d;
             otherAt = now;
+            pendingDrop = d;
+            pendingAt = now;
          }
       }
 

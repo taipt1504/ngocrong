@@ -139,7 +139,8 @@ khu đông.
 - gửi ngay thì người khác sẽ lấy phần còn lại trước đòn kế của mình, tức HP − d ≤ r × (c + nửa RTT).
 
 Giữ tối đa một nhịp c. Chỉ **trì hoãn**, không bao giờ gửi trước cổng hay vào mục tiêu chết. Không có người khác (r = 0)
-hoặc chưa đo được d thì không giữ. Áp cho `akb` và săn sự kiện. Lúc giữ cũng không nhảy.
+hoặc chưa đo được d thì không giữ. Áp cho `akb` và săn sự kiện. Lúc giữ cũng không nhảy. Đòn của đệ tử bị tính là "người khác", nên khi chỉ có đệ cùng đánh, `ks` có thể giữ đòn vô ích (tối đa
+một nhịp).
 
 **Lợi ích dự kiến.** Tăng đòn cuối (KS) trên boss đông người.
 
@@ -175,7 +176,14 @@ hoặc chưa đo được d thì không giữ. Áp cho `akb` và săn sự kiệ
 
 **Lợi ích dự kiến.** `farm.resets` không tăng thành bão nhảy. Ít thời gian đứng `TRAVEL`/`STALL` khi đi bộ.
 
-**Rủi ro.** Quái bay ở chỗ không có mặt đất bên dưới bị bỏ. Đo bằng dòng trace `NOGROUND` và `STUCK`.
+**Rủi ro.**
+
+- Quái bay ở chỗ không có mặt đất bên dưới bị bỏ.
+- Quái bay cao hơn `dy` của skill so với mặt đất cũng bị bỏ. Client chỉ kéo `y` của quái bay về phía người chơi khi
+  quái đang ra đòn (`Mob.java`), nên đứng dưới đất thì vẫn ngoài tầm. Client gốc thì đáp lơ lửng ngang quái.
+  - Với skill tầm ngắn (đấm, Liên hoàn), map toàn quái bay có thể mất phần lớn TN.
+  - Nếu benchmark cho thấy mất, cần người dùng chọn lại giữa "đáp lên mặt đất" (E9) và "đáp ngang quái như client gốc".
+- Đo bằng dòng trace `NOGROUND` và `STUCK`.
 
 ## 5. Các sửa lỗi khác
 
