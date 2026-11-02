@@ -59,7 +59,65 @@ public final class Perf {
             return t;
         });
         reporter.scheduleAtFixedRate(Perf::report, 10, 10, TimeUnit.SECONDS);
-        EventQueue.invokeLater(() -> Toolkit.getDefaultToolkit().getSystemEventQueue().push(new TimedQueue()));
+        EventQueue.invokeLater(() -> {
+            Toolkit.getDefaultToolkit().getSystemEventQueue().push(new TimedQueue());
+            javax.swing.RepaintManager.setCurrentManager(new TimedRepaint());
+        });
+    }
+
+    /**
+     * Where a slow repaint goes (bench only): layout ("edt.layout") and paint ("edt.paint") of each RepaintManager pass,
+     * and for a pass over SLOW_PAINT_US the class of the largest invalid or dirty component.
+     */
+    private static final class TimedRepaint extends javax.swing.RepaintManager {
+        private static final long SLOW_PAINT_US = 30_000;
+        private java.awt.Component biggestDirty;
+        private long biggestArea;
+        private java.awt.Component lastInvalid;
+
+        @Override
+        public synchronized void addInvalidComponent(javax.swing.JComponent c) {
+            lastInvalid = c;
+            super.addInvalidComponent(c);
+        }
+
+        @Override
+        public void addDirtyRegion(javax.swing.JComponent c, int x, int y, int w, int h) {
+            long a = (long) w * h;
+            if (a > biggestArea) {
+                biggestArea = a;
+                biggestDirty = c;
+            }
+            super.addDirtyRegion(c, x, y, w, h);
+        }
+
+        @Override
+        public void validateInvalidComponents() {
+            java.awt.Component inv = lastInvalid;
+            long t0 = System.nanoTime();
+            super.validateInvalidComponents();
+            long us = (System.nanoTime() - t0) / 1000L;
+            record("edt.layout", us);
+            if (us > SLOW_PAINT_US) {
+                System.out.println("[perf] edt.layout " + us + "us last invalid " + (inv != null ? inv.getClass().getName() : ""));
+            }
+        }
+
+        @Override
+        public void paintDirtyRegions() {
+            java.awt.Component big = biggestDirty;
+            long area = biggestArea;
+            biggestDirty = null;
+            biggestArea = 0;
+            long t0 = System.nanoTime();
+            super.paintDirtyRegions();
+            long us = (System.nanoTime() - t0) / 1000L;
+            record("edt.paint", us);
+            if (us > SLOW_PAINT_US) {
+                System.out.println("[perf] edt.paint " + us + "us biggest " + (big != null ? big.getClass().getName() : "")
+                    + " " + area + " px");
+            }
+        }
     }
 
     /** @return a start time for end(), 0 when off */

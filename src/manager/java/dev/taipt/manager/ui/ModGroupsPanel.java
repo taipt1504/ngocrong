@@ -435,6 +435,7 @@ final class ModGroupsPanel extends JPanel {
 
     /** Account states changed: refresh the member list's "trong game" column and the apply button. */
     void refreshMembers() {
+        if (!isShowing()) return; // shown again: the next refresh catches up (a pump runs on every change)
         if (members.getRowCount() > 0) members.fireTableRowsUpdated(0, members.getRowCount() - 1); // keeps the selection
         groups.repaint(); // member counts
         updateButtons();

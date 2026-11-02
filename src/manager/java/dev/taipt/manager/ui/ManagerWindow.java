@@ -197,6 +197,7 @@ public final class ManagerWindow extends JFrame {
         settingsPage = new SettingsPanel(new SettingsHost());
         shell.addPage(NavState.SETTINGS, settingsPage);
         nav.addListener(() -> Theme.remember("page", nav.page()));
+        nav.addListener(this::refresh); // a section shown again catches up on what it skipped while hidden
 
         shell.top.palette.addActionListener(e -> palette.open(""));
         shell.top.stop.addActionListener(e -> stopOrResume());
