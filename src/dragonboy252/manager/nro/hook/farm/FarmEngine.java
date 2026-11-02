@@ -711,8 +711,10 @@ public final class FarmEngine {
    private static boolean unstick(Char me, Mob mob, long now) {
       // to where the stock walk heads (the mob, not its spawn point); our fire at it lately: in reach, not stuck
       int dist = Math.abs(me.cx - mob.getX()) + Math.abs(me.cy - mob.getY());
-      long cd = me.myskill != null ? me.myskill.coolDown : 0L;
-      boolean engaged = lastFireTarget == mob.mobId && now - lastFireAt <= Math.max(ENGAGED_MS, cd + 1000L);
+      long window = Math.max(ENGAGED_MS, (me.myskill != null ? me.myskill.coolDown : 0L) + 1000L);
+      Track t = (Track)tracks.get(new Integer(mob.mobId));
+      boolean engaged = lastFireTarget == mob.mobId && now - lastFireAt <= window
+         || t != null && t.landedAt > 0L && now - t.landedAt <= window; // a landed hit whose cast went unseen
       int a = stuck.step(mob.mobId, dist, engaged, now);
       if (a == Stuck.NONE) {
          return false;
