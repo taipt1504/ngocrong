@@ -137,7 +137,6 @@ public class Main extends JFrame {
    public ActionListener menuAboutListener;
    public ActionListener menuExitListener;
    public ActionListener menuSelectDeviceListener;
-   public ActionListener menuScaledDisplayListener;
    public StatusBarListener statusBarListener;
    public ResponseInterfaceListener responseInterfaceListener;
    public ComponentListener componentListener;
@@ -147,7 +146,6 @@ public class Main extends JFrame {
    public JMenuItem menuOpenMIDletURL;
    public JMenuItem menuSaveForWeb;
    public JMenuItem menuSelectDevice;
-   public JCheckBoxMenuItem[] zoomLevels;
    public JMenuItem menuStartCapture;
    public JMenuItem menuStopCapture;
    public JCheckBoxMenuItem menuMIDletNetworkConnection;
@@ -168,12 +166,7 @@ public class Main extends JFrame {
    public MemoryDialog memoryDialog;
    public ProxyDialog proxyDialog;
    public SwingLogConsoleDialog logConsoleDialog;
-   public JFrame scaledDisplayFrame;
    public Timer autoSleepTimer;
-
-   public static JFrame getScaledDisplayFrame(Main main) {
-      return main.scaledDisplayFrame;
-   }
 
    public void updateSyncAllMenu(boolean selected) {
       if (this.itemSyncAll != null && this.itemSyncAll.isSelected() != selected) {
@@ -571,7 +564,6 @@ public class Main extends JFrame {
       this.menuAboutListener = new MenuAboutListener(this);
       this.menuExitListener = new MainExitListener(this);
       this.menuSelectDeviceListener = new MenuSelectDeviceListener(this);
-      this.menuScaledDisplayListener = new MenuScaledDisplayListener(this);
       this.statusBarListener = new MainStatusBarListener(this);
       this.responseInterfaceListener = new MainResponseInterfaceListener(this);
       this.componentListener = new MainComponentResizeListener(this);
@@ -607,17 +599,8 @@ public class Main extends JFrame {
       this.menuSelectDevice = new JMenuItem("Select device...");
       this.menuSelectDevice.addActionListener(this.menuSelectDeviceListener);
       jmenu1.add(this.menuSelectDevice);
-      JMenu jmenu2 = new JMenu("Scaled display");
-      jmenu1.add(jmenu2);
-      this.zoomLevels = new JCheckBoxMenuItem[3];
-
-      for (int i = 0; i < this.zoomLevels.length; i++) {
-         this.zoomLevels[i] = new JCheckBoxMenuItem("x " + (i + 2));
-         this.zoomLevels[i].setActionCommand("" + (i + 2));
-         this.zoomLevels[i].addActionListener(this.menuScaledDisplayListener);
-         jmenu2.add(this.zoomLevels[i]);
-      }
-
+      // "Scaled display" x2..x4 is gone: each slot draws at its render scale (client-ui.md 3.1.1, 3.5.4)
+      JMenu jmenu2;
       this.menuStartCapture = new JMenuItem("Start capture to GIF...");
       this.menuStartCapture.addActionListener(this.menuStartCaptureListener);
       jmenu1.add(this.menuStartCapture);
@@ -700,7 +683,44 @@ public class Main extends JFrame {
             }
          }
       });
-      jmenu2.add(jmenu3);
+      JMenu viewMenu = new JMenu("Xem");
+      viewMenu.add(jmenu3);
+      JMenuItem zoomItem = new JMenuItem("Phóng to / trở về lưới (Tab đang chọn)");
+      zoomItem.setToolTipText("Cũng được bằng nhấp đúp vào dải trên của Tab");
+      zoomItem.addActionListener(new ActionListener() {
+         @Override
+         public void actionPerformed(ActionEvent ev) {
+            if (Main.this.multiScreenPanel != null && Main.this.multiScreenPanel.getActiveSlot() != null) {
+               Main.this.multiScreenPanel.toggleZoom(Main.this.multiScreenPanel.getActiveSlot());
+            }
+         }
+      });
+      viewMenu.add(zoomItem);
+      final JCheckBoxMenuItem smoothItem = new JCheckBoxMenuItem("Hiển thị mịn");
+      smoothItem.setToolTipText("Phóng ảnh slot bằng nội suy mịn ở mọi cỡ (Control Manager cũng chỉnh được)");
+      smoothItem.addActionListener(new ActionListener() {
+         @Override
+         public void actionPerformed(ActionEvent ev) {
+            if (Main.this.multiScreenPanel != null) {
+               Main.this.multiScreenPanel.setDisplay(smoothItem.isSelected());
+            }
+         }
+      });
+      viewMenu.addMenuListener(new MenuListener() {
+         @Override
+         public void menuCanceled(MenuEvent event) {
+         }
+
+         @Override
+         public void menuSelected(MenuEvent event) {
+            smoothItem.setSelected(SwingDisplayComponent.smooth);
+         }
+
+         @Override
+         public void menuDeselected(MenuEvent event) {
+         }
+      });
+      viewMenu.add(smoothItem);
       this.itemSyncAll = new JCheckBoxMenuItem("Đồng bộ tất cả");
       this.itemSyncAll.setToolTipText("Đồng bộ toàn bộ thao tác phím cho tất cả các Tab");
       this.itemSyncAll.addActionListener(new ActionListener() {
@@ -714,6 +734,7 @@ public class Main extends JFrame {
       jmenu2.add(this.itemSyncAll);
       jmenubar.add(jmenu);
       jmenubar.add(jmenu1);
+      jmenubar.add(viewMenu);
       jmenubar.add(jmenu2);
       jmenubar.add(Box.createHorizontalGlue());
       JPanel jpanel = new JPanel(new FlowLayout(2, 4, 1));
@@ -900,14 +921,6 @@ public class Main extends JFrame {
       if (instance != null) {
          instance.recordUserActivity();
       }
-   }
-
-   public static JFrame setScaledDisplayFrame(Main main, JFrame frame) {
-      return main.scaledDisplayFrame = frame;
-   }
-
-   public static JCheckBoxMenuItem[] getZoomLevels(Main main) {
-      return main.zoomLevels;
    }
 
    public static AnimatedGifEncoder getEncoder(Main main) {

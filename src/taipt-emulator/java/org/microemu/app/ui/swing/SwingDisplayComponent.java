@@ -56,6 +56,8 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
    public final Object swapLock = new Object();
    /** the largest render scale (client-ui.md 3.1.5) */
    public static final int MAX_SCALE = 3;
+   /** "Mịn" (SlotView.setDisplay): bilinear at every scale, not only when shrunk */
+   public static volatile boolean smooth;
    public DisplayRepaintListener displayRepaintListener;
    public Point pressedPoint;
 
@@ -85,7 +87,8 @@ public class SwingDisplayComponent extends JComponent implements DisplayComponen
                   // with bilinear, which keeps text readable where nearest-neighbor drops pixels
                   graphics2d.setRenderingHint(
                      RenderingHints.KEY_INTERPOLATION,
-                     rectangle.width < k ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+                     rectangle.width < k || smooth && rectangle.width != k
+                        ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
                   );
                   graphics2d.drawImage(front.getImage(), rectangle.x, rectangle.y, rectangle.width, rectangle.height, (ImageObserver)null);
                }

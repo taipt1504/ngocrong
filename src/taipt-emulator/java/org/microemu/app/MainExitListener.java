@@ -49,12 +49,6 @@ public final class MainExitListener implements ActionListener {
          );
       }
 
-      if (Main.getScaledDisplayFrame(this.this$0) != null) {
-         Config.setWindow(
-            "scaledDisplay", new Rectangle(Main.getScaledDisplayFrame(this.this$0).getX(), Main.getScaledDisplayFrame(this.this$0).getY(), 0, 0), false
-         );
-      }
-
       Config.setAutoSleepEnabled(Displayable.enableAutoSleep);
       if (this.this$0 != null && this.this$0.getWidth() > 200 && this.this$0.getHeight() > 200 && (this.this$0.getExtendedState() & 1) == 0) {
          Config.setWindow("main", new Rectangle(this.this$0.getX(), this.this$0.getY(), this.this$0.getWidth(), this.this$0.getHeight()), true);

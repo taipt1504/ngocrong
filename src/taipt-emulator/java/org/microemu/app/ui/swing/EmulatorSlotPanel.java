@@ -80,7 +80,10 @@ import org.microemu.device.j2se.J2SEInputMethod;
 import org.microemu.log.Logger;
 
 public class EmulatorSlotPanel extends JPanel {
-   public static final Border FOCUSED_BORDER = BorderFactory.createLineBorder(new Color(0, 150, 255), 3);
+   /** focus: 2 px accent (client-ui.md 3.5.1) */
+   public static final Border FOCUSED_BORDER = BorderFactory.createLineBorder(new Color(0xFFC83D), 2);
+   /** captcha: the frame blinks between this and the plain one (1 Hz, SlotView.setMotion) */
+   public static final Border ALERT_BORDER = BorderFactory.createLineBorder(new Color(0xE5484D), 2);
    public static final Border UNFOCUSED_BORDER = BorderFactory.createLineBorder(new Color(50, 53, 62), 1);
    public EmulatorSlotPanel.State currentState = EmulatorSlotPanel.State.EMPTY;
    public boolean isFocused = false;
@@ -105,6 +108,11 @@ public class EmulatorSlotPanel extends JPanel {
    public CardLayout cardLayout;
    public JPanel emptyPanel;
    public JLabel lblTitle;
+   /** the Control Manager's status strip (SlotView.setBadge), in place of lblTitle while it has a badge */
+   public SlotBadgeStrip badgeStrip;
+   public JPanel titleHolder;
+   /** the red captcha frame is on */
+   public boolean alertOn;
    public JLabel lblError;
    public SlotEmulatorContext slotContext;
    public JPanel centerContainer;
@@ -234,7 +242,12 @@ public class EmulatorSlotPanel extends JPanel {
       this.lblTitle = new JLabel("Tab " + this.slotId + ": [Trống]");
       this.lblTitle.setFont(new Font("Tahoma", 1, 11));
       this.lblTitle.setForeground(new Color(200, 205, 215));
-      this.headerPanel.add(this.lblTitle, "Center");
+      this.badgeStrip = new SlotBadgeStrip(this.slotId);
+      this.titleHolder = new JPanel(new BorderLayout());
+      this.titleHolder.setOpaque(false);
+      this.titleHolder.add(this.lblTitle, "Center");
+      this.headerPanel.add(this.titleHolder, "Center");
+      this.headerPanel.setToolTipText("Nhấp đúp để phóng to / trở về lưới");
       JPanel jpanel = new JPanel(new FlowLayout(2, 2, 0));
       jpanel.setOpaque(false);
       this.chkSyncKey = new JCheckBox("Sync");
@@ -320,10 +333,23 @@ public class EmulatorSlotPanel extends JPanel {
          @Override
          public void mousePressed(MouseEvent event) {
             if (EmulatorSlotPanel.this.multiScreenPanel != null) {
-               EmulatorSlotPanel.this.multiScreenPanel.setActiveSlot(EmulatorSlotPanel.this);
+               EmulatorSlotPanel.this.multiScreenPanel.userFocus(EmulatorSlotPanel.this);
             }
          }
       };
+      // the strip, not the game image, zooms: a double tap on the image is the game's (client-ui.md 3.5.1)
+      MouseAdapter zoomAdapter = new MouseAdapter() {
+         @Override
+         public void mouseClicked(MouseEvent event) {
+            if (event.getClickCount() == 2 && EmulatorSlotPanel.this.multiScreenPanel != null) {
+               EmulatorSlotPanel.this.multiScreenPanel.toggleZoom(EmulatorSlotPanel.this);
+            }
+         }
+      };
+      this.headerPanel.addMouseListener(zoomAdapter);
+      this.lblTitle.addMouseListener(zoomAdapter);
+      this.badgeStrip.addMouseListener(zoomAdapter);
+      this.badgeStrip.addMouseListener(mouseadapter);
       this.addMouseListener(mouseadapter);
       this.headerPanel.addMouseListener(mouseadapter);
       this.emptyPanel.addMouseListener(mouseadapter);
@@ -484,9 +510,36 @@ public class EmulatorSlotPanel extends JPanel {
       }
    }
 
+   /** Swing thread: the manager's strip in place of the plain title (null: the title again). */
+   public void applyBadge(SlotBadge b) {
+      this.badgeStrip.setBadge(b);
+      java.awt.Component want = b != null ? this.badgeStrip : this.lblTitle;
+      if (this.titleHolder.getComponentCount() == 0 || this.titleHolder.getComponent(0) != want) {
+         this.titleHolder.removeAll();
+         this.titleHolder.add(want, "Center");
+         this.titleHolder.revalidate();
+         this.titleHolder.repaint();
+      }
+
+      if (b == null || !b.has(SlotBadge.CAPTCHA)) {
+         this.setAlert(false);
+      }
+   }
+
+   /** The captcha blink's phase: the red frame on, or the frame focus gives. */
+   public void setAlert(boolean on) {
+      if (this.alertOn != on) {
+         this.alertOn = on;
+         this.setBorder(on ? ALERT_BORDER : this.isFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER);
+      }
+   }
+
    public void setFocused(boolean focused) {
       this.isFocused = focused;
-      if (focused) {
+      if (this.alertOn) {
+         this.headerPanel.setBackground(focused ? new Color(24, 60, 100) : new Color(32, 35, 43));
+         this.lblTitle.setForeground(focused ? Color.WHITE : new Color(200, 205, 215));
+      } else if (focused) {
          this.setBorder(FOCUSED_BORDER);
          this.headerPanel.setBackground(new Color(24, 60, 100));
          this.lblTitle.setForeground(Color.WHITE);

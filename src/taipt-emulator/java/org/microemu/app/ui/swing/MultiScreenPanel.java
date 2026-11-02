@@ -46,12 +46,19 @@ import org.microemu.app.Config;
 import org.microemu.app.Main;
 import org.microemu.app.ui.Message;
 
-public class MultiScreenPanel extends JPanel implements KeyListener {
+public class MultiScreenPanel extends JPanel implements KeyListener, SlotView {
    public static final int TOTAL_SLOTS = 10;
    public final List<EmulatorSlotPanel> slots = new ArrayList<>();
    /** Control Manager: slot state, visibility and removal (SlotStateListener). */
    public final List<SlotStateListener> stateListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
    public EmulatorSlotPanel activeSlot = null;
+   /** the slot shown large (client-ui.md 3.5.1), null in the plain grid */
+   public EmulatorSlotPanel zoomedSlot = null;
+   /** SlotView.setMotion: the captcha frame blinks */
+   public volatile boolean motion = true;
+   /** 1 Hz blink of the slots with a captcha, running only while there is one */
+   private javax.swing.Timer blink;
+   private boolean blinkPhase;
    public MultiScreenPanel.ViewMode currentViewMode = MultiScreenPanel.ViewMode.GRID;
    public boolean isUpdatingTabs = false;
    public final Main mainFrame;
@@ -215,15 +222,222 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
       }
 
       this.removeAll();
-      int[] aint = getGridDimensions(this.slots.size());
-      this.setLayout(new GridLayout(aint[0], aint[1], 4, 4));
+      if (this.zoomedSlot != null && this.slots.contains(this.zoomedSlot) && this.slots.size() > 1) {
+         // the zoomed slot takes the area, the others a strip of small tiles beside it (still painted, still shown)
+         this.setLayout(new BorderLayout(4, 4));
+         this.add(this.zoomedSlot, "Center");
+         JPanel strip = new JPanel(new GridLayout(Math.max(1, this.slots.size() - 1), 1, 4, 4));
+         strip.setOpaque(false);
+         strip.setPreferredSize(new Dimension(zoomStripWidth(this.getWidth()), 10));
+         for (EmulatorSlotPanel emulatorslotpanel : this.slots) {
+            if (emulatorslotpanel != this.zoomedSlot) {
+               strip.add(emulatorslotpanel);
+            }
+         }
 
-      for (EmulatorSlotPanel emulatorslotpanel : this.slots) {
-         this.add(emulatorslotpanel);
+         this.add(strip, "East");
+      } else {
+         int[] aint = getGridDimensions(this.slots.size());
+         this.setLayout(new GridLayout(aint[0], aint[1], 4, 4));
+
+         for (EmulatorSlotPanel emulatorslotpanel : this.slots) {
+            this.add(emulatorslotpanel);
+         }
       }
 
       this.revalidate();
       this.repaint();
+   }
+
+   /** Width of the strip of small tiles beside a zoomed slot: a fifth of the area, 140 to 260 px. */
+   public static int zoomStripWidth(int areaWidth) {
+      return Math.max(140, Math.min(260, areaWidth / 5));
+   }
+
+   /** A click on a slot by the user: it becomes active and the manager selects its row (SlotViewListener.onFocus). */
+   public void userFocus(EmulatorSlotPanel p) {
+      this.setActiveSlot(p);
+      for (SlotStateListener l : this.stateListeners) {
+         if (l instanceof SlotViewListener) {
+            try {
+               ((SlotViewListener)l).onFocus(p.getSlotId());
+            } catch (Throwable t) {
+               t.printStackTrace();
+            }
+         }
+      }
+   }
+
+   /** Double click on a slot's strip: zoom it, or back to the grid when it is the zoomed one. */
+   public void toggleZoom(EmulatorSlotPanel p) {
+      this.zoom(this.zoomedSlot == p ? null : p);
+   }
+
+   /** Swing thread: shows p large (null: the grid); grid view only, the tab view shows one slot anyway. */
+   public void zoom(EmulatorSlotPanel p) {
+      if (this.currentViewMode != MultiScreenPanel.ViewMode.GRID && p != null) {
+         return;
+      }
+
+      EmulatorSlotPanel old = this.zoomedSlot;
+      if (old == p) {
+         return;
+      }
+
+      this.zoomedSlot = p;
+      if (p != null) {
+         this.setActiveSlot(p);
+      }
+
+      this.refreshLayout();
+      if (old != null) {
+         this.fireZoom(old.getSlotId(), false);
+      }
+
+      if (p != null) {
+         this.fireZoom(p.getSlotId(), true);
+      }
+   }
+
+   private void fireZoom(int slot, boolean zoomed) {
+      for (SlotStateListener l : this.stateListeners) {
+         if (l instanceof SlotViewListener) {
+            try {
+               ((SlotViewListener)l).onZoom(slot, zoomed);
+            } catch (Throwable t) {
+               t.printStackTrace();
+            }
+         }
+      }
+   }
+
+   private EmulatorSlotPanel find(int slotId) {
+      for (EmulatorSlotPanel p : this.slots) {
+         if (p.getSlotId() == slotId) {
+            return p;
+         }
+      }
+
+      return null;
+   }
+
+   @Override
+   public void setBadge(final int slot, final SlotBadge badge) {
+      onSwing(new Runnable() {
+         @Override
+         public void run() {
+            EmulatorSlotPanel p = MultiScreenPanel.this.find(slot);
+            if (p != null) {
+               p.applyBadge(badge);
+               MultiScreenPanel.this.updateBlink();
+            }
+         }
+      });
+   }
+
+   @Override
+   public void requestFocus(final int slot, final boolean bringToFront) {
+      onSwing(new Runnable() {
+         @Override
+         public void run() {
+            EmulatorSlotPanel p = MultiScreenPanel.this.find(slot);
+            if (p == null) {
+               return;
+            }
+
+            if (p != MultiScreenPanel.this.activeSlot) {
+               MultiScreenPanel.this.setActiveSlot(p); // no onFocus: the manager asked, it has the row selected
+            }
+
+            if (bringToFront && MultiScreenPanel.this.mainFrame != null) {
+               Main f = MultiScreenPanel.this.mainFrame;
+               if ((f.getExtendedState() & java.awt.Frame.ICONIFIED) != 0) {
+                  f.setExtendedState(f.getExtendedState() & ~java.awt.Frame.ICONIFIED);
+               }
+
+               f.toFront();
+               f.requestFocus();
+            }
+         }
+      });
+   }
+
+   @Override
+   public void setDisplay(final boolean smooth) {
+      onSwing(new Runnable() {
+         @Override
+         public void run() {
+            if (SwingDisplayComponent.smooth != smooth) {
+               SwingDisplayComponent.smooth = smooth;
+               MultiScreenPanel.this.repaint();
+            }
+         }
+      });
+   }
+
+   @Override
+   public void setZoom(final int slot) {
+      onSwing(new Runnable() {
+         @Override
+         public void run() {
+            MultiScreenPanel.this.zoom(slot > 0 ? MultiScreenPanel.this.find(slot) : null);
+         }
+      });
+   }
+
+   @Override
+   public void setMotion(final boolean on) {
+      onSwing(new Runnable() {
+         @Override
+         public void run() {
+            MultiScreenPanel.this.motion = on;
+            MultiScreenPanel.this.updateBlink();
+         }
+      });
+   }
+
+   private static void onSwing(Runnable r) {
+      if (SwingUtilities.isEventDispatchThread()) {
+         r.run();
+      } else {
+         SwingUtilities.invokeLater(r);
+      }
+   }
+
+   /** Runs the 1 Hz captcha blink while a slot has a captcha and motion is on; a still red frame with motion off. */
+   void updateBlink() {
+      boolean any = false;
+      for (EmulatorSlotPanel p : this.slots) {
+         SlotBadge b = p.badgeStrip != null ? p.badgeStrip.getBadge() : null;
+         boolean captcha = b != null && b.has(SlotBadge.CAPTCHA);
+         any |= captcha;
+         if (captcha && !this.motion) {
+            p.setAlert(true);
+         } else if (!captcha) {
+            p.setAlert(false);
+         }
+      }
+
+      if (any && this.motion) {
+         if (this.blink == null) {
+            this.blink = new javax.swing.Timer(500, new ActionListener() {
+               @Override
+               public void actionPerformed(ActionEvent e) {
+                  MultiScreenPanel.this.blinkPhase = !MultiScreenPanel.this.blinkPhase;
+                  for (EmulatorSlotPanel p : MultiScreenPanel.this.slots) {
+                     SlotBadge b = p.badgeStrip != null ? p.badgeStrip.getBadge() : null;
+                     p.setAlert(b != null && b.has(SlotBadge.CAPTCHA) && MultiScreenPanel.this.blinkPhase);
+                  }
+               }
+            });
+         }
+
+         if (!this.blink.isRunning()) {
+            this.blink.start();
+         }
+      } else if (this.blink != null && this.blink.isRunning()) {
+         this.blink.stop();
+      }
    }
 
    public void refreshLayout() {
@@ -459,6 +673,11 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
 
       if (this.currentViewMode != viewMode) {
          this.currentViewMode = viewMode;
+         if (viewMode != MultiScreenPanel.ViewMode.GRID && this.zoomedSlot != null) {
+            EmulatorSlotPanel z = this.zoomedSlot;
+            this.zoomedSlot = null;
+            this.fireZoom(z.getSlotId(), false);
+         }
          Config.setTabViewMode(viewMode.name());
          this.refreshLayout();
          if (this.activeSlot != null) {
@@ -732,6 +951,11 @@ public class MultiScreenPanel extends JPanel implements KeyListener {
          int k = this.slots.indexOf(emulatorslotpanel);
          emulatorslotpanel.destroyCurrentMidlet();
          this.slots.remove(emulatorslotpanel);
+         if (this.zoomedSlot == emulatorslotpanel) {
+            this.zoomedSlot = null;
+            this.fireZoom(emulatorslotpanel.getSlotId(), false);
+         }
+
          this.fireRemoved(emulatorslotpanel.getSlotId());
          if (this.tabbedPane != null) {
             this.tabbedPane.remove(emulatorslotpanel);
