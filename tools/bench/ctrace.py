@@ -1,0 +1,206 @@
+"""Summarises a bench log with CombatTrace lines (runbench.sh runs with -Dnro.combattrace=true -Dnro.bench=true).
+
+python3 tools/bench/ctrace.py WORK/STEP.log [more logs...]
+
+Reads only "[ctrace] ..." lines (H, A, RESPAWN, VARIANT, BUDGET; format in CombatTrace.java) and "[bench] ..." rows
+(columns by the header's names). Prints aggregates only, never an input line: the bench "others" column and any
+"char" field (player names) are dropped when read and never printed.
+
+Output, per log: outcome classes (count, %) overall and by variant, owner, target HP %, competitors, distance, skill;
+rtt median/p90 (send to own exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
+respawn delay per spawn point and the delay phase (mod 1000 ms) per zone; landed / pkt.54 and A lines / pkt.54; TN per
+alive-mob-minute by variant (bench rows while Tàn sát runs).
+"""
+import collections
+import re
+import sys
+
+DROP = ('others', 'char')  # player names: never kept
+CLASSES = ('LANDED', 'DEAD_BEFORE', 'STOLEN', 'NO_EXP_OTHER')
+
+
+def q(v, p):
+    v = sorted(v)
+    return v[min(len(v) - 1, int(len(v) * p))] if v else None
+
+
+def num(s, default=None):
+    try:
+        return int(s)
+    except (TypeError, ValueError):
+        try:
+            return float(s)
+        except (TypeError, ValueError):
+            return default
+
+
+def read(fn):
+    attacks, respawns, budgets, marks, bench = [], [], [], [], []
+    head, bhead = None, None
+    for line in open(fn, encoding='utf-8', errors='replace'):
+        line = line.rstrip('\n')
+        if line.startswith('[ctrace] '):
+            f = line[9:].split(',')
+            k = f[0]
+            if k == 'H':
+                head = f[1:]
+            elif k == 'A' and head and len(f) - 1 == len(head):
+                attacks.append(dict(zip(head, f[1:])))
+            elif k == 'RESPAWN' and len(f) >= 9:
+                respawns.append(dict(zip(('t', 'map', 'zone', 'mob', 'tpl', 'x', 'y', 'delay', 'phase'), f[1:10])))
+            elif k == 'VARIANT' and len(f) >= 3:
+                marks.append((num(f[1], 0), f[2]))
+            elif k == 'BUDGET' and len(f) >= 3:
+                b = dict(kv.split('=', 1) for kv in f[3:] if '=' in kv)
+                budgets.append((num(f[1], 0), f[2], dict((a, num(v, 0)) for a, v in b.items())))
+        elif line.startswith('[bench] '):
+            f = line[8:].split(',')
+            if f[0] == 'time':
+                bhead = f
+            elif bhead and len(f) == len(bhead):
+                bench.append(dict((a, v) for a, v in zip(bhead, f) if a not in DROP and not a.startswith('char')))
+    return attacks, respawns, budgets, marks, bench
+
+
+def variant_at(marks, t):
+    v = 'base'
+    for mt, name in marks:
+        if mt <= t:
+            v = name
+    return v
+
+
+def table(title, rows, key):
+    groups = collections.OrderedDict()
+    for r in rows:
+        groups.setdefault(key(r), []).append(r['class'])
+    print('  %s:' % title)
+    for k in sorted(groups, key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', str(x))]):
+        c = collections.Counter(groups[k])
+        n = len(groups[k])
+        print('    %-14s n=%-6d %s' % (k, n, '  '.join('%s %.0f%%' % (cl, 100.0 * c[cl] / n) for cl in CLASSES)))
+
+
+def hp_bucket(r):
+    p = num(r.get('hpPct'), -1)
+    return 'hp?' if p < 0 else 'hp%d-%d' % (min(p // 25, 3) * 25, min(p // 25, 3) * 25 + 25)
+
+
+def comp_bucket(r):
+    c = num(r.get('comp'), 0)
+    return 'comp%s' % (c if c < 3 else '3+')
+
+
+def dist_bucket(r):
+    d = max(abs(num(r.get('dx'), 0)), abs(num(r.get('dy'), 0)))
+    for lim in (20, 40, 80, 160):
+        if d <= lim:
+            return 'd<=%d' % lim
+    return 'd>160'
+
+
+def outcomes(attacks):
+    n = len(attacks)
+    print('outcomes: %d attack packets traced' % n)
+    if not n:
+        return
+    c = collections.Counter(a['class'] for a in attacks)
+    for cl in CLASSES:
+        print('  %-13s %6d  %5.1f%%' % (cl, c[cl], 100.0 * c[cl] / n))
+    capped = sum(1 for a in attacks if a.get('capped') == '1')
+    if capped:
+        print('  (LANDED by HP drop only, capped: %d)' % capped)
+    other = sum(num(a.get('otherExp'), 0) for a in attacks)
+    own = sum(num(a.get('exp'), 0) for a in attacks)
+    print('  own exp %d, pet/clan exp beside it %d' % (own, other))
+    table('by variant', attacks, lambda r: r.get('variant', '?'))
+    table('by owner', attacks, lambda r: r.get('owner', '?'))
+    table('by target HP at send', attacks, hp_bucket)
+    table('by competitors near the target', attacks, comp_bucket)
+    table('by distance (max |dx|,|dy|)', attacks, dist_bucket)
+    table('by skill:level', attacks, lambda r: '%s:%s' % (r.get('skill'), r.get('lvl')))
+    rtt = [num(a['expMs']) for a in attacks if a['class'] == 'LANDED' and num(a.get('expMs'), -1) >= 0]
+    print('  rtt (send -> own exp, LANDED): n=%d median %s p90 %s ms' % (len(rtt), q(rtt, .5), q(rtt, .9)))
+
+
+def budget(budgets, marks):
+    # cumulative per owner since it started: deltas between lines (a drop = a restart), booked to the variant then
+    last, acc = {}, collections.defaultdict(lambda: collections.Counter())
+    for t, owner, b in budgets:
+        p = last.get(owner)
+        restart = p is None or any(b.get(k, 0) < p.get(k, 0) for k in b)
+        d = b if restart else dict((k, b[k] - p.get(k, 0)) for k in b)
+        acc[(owner, variant_at(marks, t))].update(d)
+        last[owner] = b
+    print('time budget:')
+    if not acc:
+        print('  no BUDGET lines')
+    for (owner, v), c in sorted(acc.items()):
+        tot = sum(c.values()) or 1
+        print('  %s/%s %.0f s: %s' % (owner, v, tot / 1000.0, '  '.join(
+            '%s %.1f%%' % (k, 100.0 * c[k] / tot) for k in sorted(c, key=lambda k: -c[k]) if c[k])))
+
+
+def respawn(respawns):
+    print('respawn: %d lines' % len(respawns))
+    pts = collections.defaultdict(list)
+    phase = collections.defaultdict(list)
+    for r in respawns:
+        pts[(r['map'], r['tpl'], r['x'], r['y'])].append(num(r['delay'], 0))
+        phase[(r['map'], r['zone'])].append(num(r.get('phase'), num(r['delay'], 0) % 1000))
+    for (m, tpl, x, y), d in sorted(pts.items()):
+        print('  map %s tpl %s at %s,%s: n=%d median %s min %s max %s ms' % (m, tpl, x, y, len(d), q(d, .5), min(d), max(d)))
+    for (m, z), ph in sorted(phase.items()):
+        hist = collections.Counter(p // 100 for p in ph)
+        print('  map %s zone %s phase (mod 1000 ms, 100 ms bins): %s' % (m, z, ' '.join(
+            '%d:%d' % (b * 100, hist[b]) for b in range(10) if hist[b])))
+
+
+def bench_stats(bench, attacks):
+    rows = [r for r in bench if r.get('farm.state') not in (None, '', 'None')]
+    print('bench: %d rows, %d while Tàn sát runs' % (len(bench), len(rows)))
+    by_slot = collections.defaultdict(list)
+    for r in bench:
+        by_slot[r.get('slot')].append(r)
+    pkt = 0
+    for rs in by_slot.values():
+        v = [num(r.get('pkt.54')) for r in rs if num(r.get('pkt.54')) is not None]
+        if v:
+            pkt += max(v) - min(v)
+    landed = sum(1 for a in attacks if a['class'] == 'LANDED')
+    if pkt:
+        print('  landed / pkt.54 = %d / %d = %.2f   A lines / pkt.54 = %d / %d = %.2f' % (
+            landed, pkt, landed / float(pkt), len(attacks), pkt, len(attacks) / float(pkt)))
+    else:
+        print('  no pkt.54 counter in the bench rows')
+    # TN per alive-mob-minute: tnGain delta over sum(alive mobs x minutes), consecutive rows of one slot while farming
+    tn, am = collections.Counter(), collections.Counter()
+    for rs in by_slot.values():
+        for a, b in zip(rs, rs[1:]):
+            if a.get('farm.state') in (None, '', 'None') or b.get('farm.state') in (None, '', 'None'):
+                continue
+            dt = num(b.get('sec'), 0) - num(a.get('sec'), 0)
+            g = num(b.get('tnGain'), 0) - num(a.get('tnGain'), 0)
+            m = re.match(r'(\d+)/', a.get('mobs', '') or '')
+            if dt <= 0 or g < 0 or not m:
+                continue
+            v = b.get('combat.variant', 'base') or 'base'
+            tn[v] += g
+            am[v] += int(m.group(1)) * dt / 60.0
+    for v in sorted(tn):
+        print('  TN per alive-mob-minute (%s): %.0f (TN %d over %.1f alive-mob-minutes)' % (
+            v, tn[v] / am[v] if am[v] else 0, tn[v], am[v]))
+
+
+def main(argv):
+    for fn in argv:
+        attacks, respawns, budgets, marks, bench = read(fn)
+        print('== %s' % fn)
+        outcomes(attacks)
+        budget(budgets, marks)
+        respawn(respawns)
+        bench_stats(bench, attacks)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
