@@ -264,6 +264,9 @@ public final class ModCatalog {
         l.add(choice("hud", "Cấu hình hiển thị", "Giao diện HUD", "0",
             "Mới: thanh HP/KI/% kinh nghiệm có số, thời gian buff, vòng hồi chiêu, mục tiêu, bản đồ nhỏ, thông báo. Chỉ hiển thị, không gửi gì thêm",
             "0|Cũ", "1|Mới"));
+        l.add(on(bool("uikeys", "Cấu hình hiển thị", "Phím tắt bàn phím", Tier.SAFE, false,
+            "B hành trang, K kỹ năng, Z đổi khu, M bản đồ, 1-9 chọn dòng menu NPC. Chạy đúng lệnh của nút trên màn hình;"
+                + " không chạy khi đang gõ chat, có hộp thoại hay captcha. Tắt thì các chữ này mở ô chat như game gốc")));
         l.add(manager(bool("bossscan", "Auto boss", "Rà boss", Tier.SAFE, false,
             "Cần ít nhất 2 tài khoản cùng nhóm, cùng map, đang trong game")));
         l.add(manager(on(bool("mapcs194", "Auto map", "Capsule đặc biệt (194, không mất)", Tier.SAFE, false,
@@ -386,7 +389,7 @@ public final class ModCatalog {
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
         new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6",
-            "uidebug", "hud"),
+            "uidebug", "hud", "uikeys"),
         new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", null,
             "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,
