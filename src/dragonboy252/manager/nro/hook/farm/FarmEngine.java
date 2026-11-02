@@ -93,8 +93,6 @@ public final class FarmEngine {
    private static long hpMax;
    /** Mob template ids to attack; empty = every mob (farmmobs). */
    private static int[] mobFilter = new int[0];
-   /** When the last quick() attack (see quick()) went out, until observe() books it as a fire. */
-   private static long quickSentAt = -1L;
    /** Map and zone the mob tracks belong to; a teleport was made in them (the server knows where we stand). */
    private static int trackedMap = -1;
    private static int trackedZone = -1;
@@ -142,12 +140,19 @@ public final class FarmEngine {
    private static int capDrops;
    /**
     * CombatCore.syncs() when the farm started: farm.cdsync is the server cooldown corrections (UPDATE_COOLDOWN) applied
-    * since, counted where they are applied (each one an attack the server refused as too early).
+    * since, counted where they are applied (the official server sends them periodically: no sign of a refusal).
     */
    private static int cdSyncBase;
    /** Server pull-backs (RESET_POINT, statusMe ST_RESET) while the farm was on. */
    private static int resets;
-   private static long syncSeen;
+   /** CombatCore's own exp count and send count last booked, when the last own exp came, our attacks since. */
+   private static int ownSeen;
+   private static int sendsSeen;
+   private static long ownExpSeenAt;
+   private static int firesSinceOwn;
+   /** As CombatTrace: no own exp this long over this many attacks and the character is taken to be capped. */
+   private static final long CAPPED_MS = 60000L;
+   private static final int CAPPED_STREAK = 10;
    private static boolean skillsTraced;
    private static int lastFireSkill = -1;
    private static long lastExpSeen = -1L;
@@ -243,6 +248,10 @@ public final class FarmEngine {
          resets = 0;
          lastExpSeen = -1L;
          expFireAt = -1L;
+         ownSeen = CombatCore.ownExps();
+         sendsSeen = CombatCore.sends();
+         ownExpSeenAt = enabledAt;
+         firesSinceOwn = 0;
          ZoneHop.reset();
          drops = 0;
          seenDrops.clear();
@@ -574,7 +583,6 @@ public final class FarmEngine {
          }
 
          if (r == CombatCore.SENT) {
-            quickSentAt = now;
             state = "attack:" + id;
          } else {
             state = (r == CombatCore.DEAD ? "dead:" : r == CombatCore.FAR ? "far:" : "hold:") + id;
@@ -767,43 +775,28 @@ public final class FarmEngine {
       Char mc = Char.myCharz();
       long exp = mc.cPower + mc.cTiemNang;
       if (lastExpSeen >= 0L && exp > lastExpSeen) {
-         ZoneHop.gained(exp - lastExpSeen);
-         if (TRACE) trace(now, "EXP +" + (exp - lastExpSeen) + " fireAgo=" + (expFireAt > 0L ? now - expFireAt : -1L) + " sentAgo="
-            + (sentAt > 0L ? now - sentAt : -1L) + " mob=" + expFireTarget);
-         if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
-            landed++;
-            CombatCore.landed(sentAt, now); // the next attack with this skill is paced on it (E3)
-            if (sentAt >= expFireAt) {
-               add(rttSamples, rttCount++, now - sentAt);
-            }
-
-            Track et = (Track)tracks.get(new Integer(expFireTarget));
-            Mob em = findMob(expFireTarget);
-            if (et != null && em != null && et.lastHp > em.hp) {
-               // our damage: the HP drop in the frame of our exp (the trace has both in the same ms). The first drop
-               // after a cast was often the pet's (Vũ trụ 4: pet 80-95 k, ours 25-40 k) or merged with it.
-               add(dmgSamples, dmgCount++, et.lastHp - em.hp);
-            }
-
-            pull.held(expFireTarget);
-            if (et != null) {
-               et.landedAt = now;
-               et.blockedUntil = -1L; // our hits reach it after all (the server lagged on them)
-               et.firesNoDamage = 0;
-               if (!et.tagged) {
-                  et.tagged = true;
-                  tags++;
-                  ZoneHop.tagged();
-               }
-            }
-
-            expFireAt = -1L;
-         } else {
-            expOrphan++;
-         }
+         ZoneHop.gained(exp - lastExpSeen); // the zone's pay: every exp, the pet's and the clan's too
       }
 
       lastExpSeen = exp;
+      // our hits: only an own PLAYER_UP_EXP (type 0) is one; the pet's, the egg's (type 2) and a clan-mate's (type 1)
+      // never are (server-combat.md section 1). The cPower + cTiemNang difference used before counted them all.
+      int own = CombatCore.ownExps();
+      if (own != ownSeen) {
+         int n = own - ownSeen;
+         ownSeen = own;
+         ownExpSeenAt = now;
+         firesSinceOwn = 0;
+         if (TRACE) trace(now, "EXP +" + CombatCore.ownExpAmount() + " fireAgo=" + (expFireAt > 0L ? now - expFireAt : -1L)
+            + " sentAgo=" + (sentAt > 0L ? now - sentAt : -1L) + " mob=" + expFireTarget);
+         if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
+            landHit(now);
+            n--;
+         }
+
+         expOrphan += n;
+      }
+
       if (expFireAt > 0L && now - expFireAt > LAND_MS) {
          countWasted();
       }
@@ -815,7 +808,10 @@ public final class FarmEngine {
       }
 
       sentSeen = mc.hasSendAttack;
-
+      // a quick attack of ours: CombatCore says it sent one (combat audit bug 3: a stamp change after a correction of
+      // another skill was taken for a correction, and the real attack lost its exp pace)
+      boolean quickSent = CombatCore.sends() != sendsSeen && CombatCore.sendLevel() == Body.FARM;
+      sendsSeen = CombatCore.sends();
       Skill sk = mc.myskill;
       if (sk != null && sk.template.id != lastFireSkill) {
          // another skill selected: its own older stamp is no cast (s94 counted every switch to skill 5 as one)
@@ -823,32 +819,36 @@ public final class FarmEngine {
          lastFireSeen = sk.lastTimeUseThisSkill;
       }
 
-      if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen && CombatCore.syncAt() != syncSeen) {
-         // not a cast: the server's UPDATE_COOLDOWN (Controller) moved the stamp back to its own remaining time. It
-         // comes after an attack the server refused as too early (Vũ trụ 4, s90: 235 of 344 missed attacks)
+      boolean cast = false;
+      if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {
          lastFireSeen = sk.lastTimeUseThisSkill;
-         syncSeen = CombatCore.syncAt();
-         if (TRACE) trace(now, "CDSYNC left=" + CombatCore.syncLeft() + " sinceSent="
-            + (sentAt > 0L ? now - sentAt : -1L));
-      } else if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {
-         lastFireSeen = sk.lastTimeUseThisSkill;
+         if (!quickSent && sk.lastTimeUseThisSkill == CombatCore.syncStamp(sk)) {
+            // not a cast: the server's periodic UPDATE_COOLDOWN moved this skill's stamp (CombatCore.onCooldown)
+            if (TRACE) trace(now, "CDSYNC left=" + CombatCore.syncLeft() + " sinceSent="
+               + (sentAt > 0L ? now - sentAt : -1L));
+         } else {
+            cast = true; // a quick attack, or the stock cast (its packet follows at the end of the animation)
+         }
+      }
+
+      if (cast || quickSent) {
          fires++;
+         firesSinceOwn++;
          if (expFireAt > 0L) {
             countWasted(); // the next cast came before any exp for the previous one
          }
 
          expFireAt = now;
          expFireTarget = mc.mobFocus != null ? mc.mobFocus.mobId : -1;
-         if (TRACE) trace(now, "FIRE mob=" + expFireTarget + " skill=" + sk.template.id + " hp="
-            + (mc.mobFocus != null ? mc.mobFocus.hp + "/" + mc.mobFocus.maxHp : "-") + " reach=" + sk.dx + "," + sk.dy
+         if (TRACE) trace(now, "FIRE mob=" + expFireTarget + " skill=" + (sk != null ? sk.template.id : -1) + " hp="
+            + (mc.mobFocus != null ? mc.mobFocus.hp + "/" + mc.mobFocus.maxHp : "-")
             + " dist=" + (mc.mobFocus != null ? Math.abs(mc.cx - mc.mobFocus.x) + "," + Math.abs(mc.cy - mc.mobFocus.y) : "-"));
-         if (quickSentAt > 0L) {
-            // farmquick: the packet left when the skill was stamped, with no cast animation before it
-            expFireAt = quickSentAt;
-            sentAt = quickSentAt;
+         if (quickSent) {
+            // farmquick: the packet left at CombatCore's send, with no cast animation before it
+            expFireAt = CombatCore.lastSend();
+            sentAt = expFireAt;
             if (TRACE) trace(now, "SENT mob=" + expFireTarget);
             add(castSamples, castCount++, 0L);
-            quickSentAt = -1L;
          }
 
          Track xt = (Track)tracks.get(new Integer(expFireTarget));
@@ -862,18 +862,15 @@ public final class FarmEngine {
          expFireLow = mc.mobFocus != null && mc.mobFocus.maxHp > 0L && mc.mobFocus.hp * 100L < mc.mobFocus.maxHp * 30L;
          expFireContested = xt != null && xt.otherHitAt > 0L && now - xt.otherHitAt < CONTESTED_MS;
          lastFireAt = now;
-         lastFireTarget = Char.myCharz().mobFocus != null ? Char.myCharz().mobFocus.mobId : -1;
+         lastFireTarget = expFireTarget;
          Track ft = (Track)tracks.get(new Integer(lastFireTarget));
          if (ft != null) {
             ft.clicksNoFire = 0;
             Mob fm = findMob(lastFireTarget);
             if (fm != null && ++ft.firesNoDamage > NO_DAMAGE_FIRES && fm.hp >= ft.hpAtFirstFire) {
                // we keep hitting it and its HP never moves (out of the server's reach, immune): leave it
-               ft.blockedUntil = now + UNREACHABLE_MS;
                ft.firesNoDamage = 0;
-               if (lastFireTarget == targetId) {
-                  targetId = -1;
-               }
+               block(lastFireTarget, now + UNREACHABLE_MS);
             } else if (fm != null && ft.firesNoDamage == 1) {
                ft.hpAtFirstFire = fm.hp;
             }
@@ -938,6 +935,9 @@ public final class FarmEngine {
                dmgTotal += d;
                t.hitByUs = true;
                lastFireTarget = -1;
+               if (capped(now) && m.mobId == expFireTarget && expFireAt > 0L && now - expFireAt <= LAND_MS) {
+                  landHit(now); // at the power limit the server sends no exp: the HP drop is the only sign
+               }
             } else {
                if (m.mobId != targetId) {
                   t.otherHitAt = now;
@@ -966,6 +966,48 @@ public final class FarmEngine {
       if (seenDrops.size() > 500) {
          seenDrops.clear();
       }
+   }
+
+   /**
+    * The hit sent at expFireAt landed (its own exp came, or capped, its target's HP dropped): the exp pace of the next
+    * attack (E3), the round trip, our damage, the mob's tag.
+    */
+   private static void landHit(long now) {
+      landed++;
+      CombatCore.landed(sentAt, now); // the next attack with this skill is paced on it (E3)
+      if (sentAt >= expFireAt) {
+         add(rttSamples, rttCount++, now - sentAt);
+      }
+
+      Track et = (Track)tracks.get(new Integer(expFireTarget));
+      Mob em = findMob(expFireTarget);
+      if (et != null && em != null && et.lastHp > em.hp) {
+         // our damage: the HP drop in the frame of our exp (the trace has both in the same ms). The first drop
+         // after a cast was often the pet's (Vũ trụ 4: pet 80-95 k, ours 25-40 k) or merged with it.
+         add(dmgSamples, dmgCount++, et.lastHp - em.hp);
+      }
+
+      pull.held(expFireTarget);
+      if (et != null) {
+         et.landedAt = now;
+         et.blockedUntil = -1L; // our hits reach it after all (the server lagged on them)
+         et.firesNoDamage = 0;
+         if (!et.tagged) {
+            et.tagged = true;
+            tags++;
+            ZoneHop.tagged();
+         }
+      }
+
+      expFireAt = -1L;
+   }
+
+   /**
+    * The character gets no own exp (at the power limit, server-combat.md section 1): none for CombatTrace.CAPPED_MS
+    * while CAPPED_STREAK or more of our attacks went out since the last one. Then an HP drop of the target is a hit.
+    */
+   private static boolean capped(long now) {
+      return firesSinceOwn >= CAPPED_STREAK && now - ownExpSeenAt >= CAPPED_MS;
    }
 
    /** No target although the game has live mobs: why each of them was left out. */

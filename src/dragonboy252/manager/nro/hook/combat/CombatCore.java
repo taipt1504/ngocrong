@@ -144,6 +144,17 @@ public final class CombatCore {
    /** The server's last cooldown correction: when (Clock) and the ms it said were left. */
    private static long syncAt;
    private static int syncLeft;
+   /** Skill id (Integer) -> the stamp (Long) the server's last correction of that skill wrote (syncStamp). */
+   private static final java.util.Hashtable syncStamps = new java.util.Hashtable();
+   /** Attack packets CombatCore sent so far, and the owner level of the last one (the owners book their own sends). */
+   private static int sends;
+   private static int lastSendLevel = -1;
+   /** Own hit exp (PLAYER_UP_EXP type 0) seen so far, the last one's time (Clock) and amount. */
+   private static int ownExps;
+   private static long ownExpAt = -1L;
+   private static long ownExpAmount;
+   /** The EventBus listener of the own exp is registered (lazily, from the first tick in game). */
+   private static boolean wired;
    /** Server cooldown corrections applied so far (farm.cdsync counts them from the farm's start). */
    private static int syncs;
    /** The stock TDLT auto-play is held off by us, and what it was before. */
@@ -174,6 +185,12 @@ public final class CombatCore {
       selectedAt = 0L;
       selectedOver = null;
       syncs = 0;
+      syncStamps.clear();
+      sends = 0;
+      lastSendLevel = -1;
+      ownExps = 0;
+      ownExpAt = -1L;
+      ownExpAmount = 0L;
       variant = "base";
    }
 
@@ -183,6 +200,15 @@ public final class CombatCore {
     * it had once none of them does.
     */
    public static void tick() {
+      if (!wired) {
+         wired = true;
+         nro.hook.core.EventBus.listen(nro.net.Cmd.PLAYER_UP_EXP, new nro.hook.core.EventBus.Listener() {
+            public void on(nro.hook.core.EventBus.Event e) {
+               onExp(e.a, e.b); // a: 0 own hit, 1 clan-mate, 2 pet or egg; b: the amount
+            }
+         });
+      }
+
       if (Body.attackOwnerAbove(Body.AK)) {
          if (!autoPlayHeld) {
             autoPlayHeld = true;
@@ -343,7 +369,7 @@ public final class CombatCore {
       CombatTrace.mob(level, m, s, now, lastSend);
       MyVector v = new MyVector("vMob");
       v.addElement(m);
-      send(s, v, new MyVector(""), 1, now);
+      send(level, s, v, new MyVector(""), 1, now);
       return SENT;
    }
 
@@ -359,7 +385,7 @@ public final class CombatCore {
       CombatTrace.chr(level, c, s, now, lastSend);
       MyVector v = new MyVector("vChar");
       v.addElement(c);
-      send(s, new MyVector("vMob"), v, 2, now);
+      send(level, s, new MyVector("vMob"), v, 2, now);
       return SENT;
    }
 
@@ -389,11 +415,23 @@ public final class CombatCore {
       return ready(s, now) ? SENT : WAIT;
    }
 
-   private static void send(Skill s, MyVector mobs, MyVector chars, int type, long now) {
+   private static void send(int level, Skill s, MyVector mobs, MyVector chars, int type, long now) {
       s.lastTimeUseThisSkill = now; // what the stock cast stamps
       Service.gI().sendPlayerAttack(mobs, chars, type);
       lastSend = now;
       lastSendSkill = s.template.id;
+      lastSendLevel = level;
+      sends++;
+   }
+
+   /** Attack packets CombatCore sent so far: an owner books a send of its own when this moves (sendLevel). */
+   public static int sends() {
+      return sends;
+   }
+
+   /** The owner level of the last attack packet CombatCore sent, -1 none. */
+   public static int sendLevel() {
+      return lastSendLevel;
    }
 
    /**
@@ -447,6 +485,7 @@ public final class CombatCore {
          Skill skill = (Skill)me.vSkill.elementAt(i);
          if (skill != null && skill.skillId == skillId && left < skill.coolDown) {
             skill.lastTimeUseThisSkill = now - (skill.coolDown - left);
+            syncStamps.put(new Integer(skill.skillId), new Long(skill.lastTimeUseThisSkill));
             syncAt = now;
             syncLeft = left;
             applied = true;
@@ -458,9 +497,51 @@ public final class CombatCore {
       }
    }
 
-   /** Server cooldown corrections applied so far (each one an attack the server refused as too early). */
+   /**
+    * Server cooldown corrections applied so far. UPDATE_COOLDOWN is a periodic sync of the official server, not a
+    * refusal (server-combat.md section 7): this counts them, not refused attacks.
+    */
    public static int syncs() {
       return syncs;
+   }
+
+   /**
+    * The stamp the server's last correction of this skill wrote, -1 none: a skill whose stamp equals it was moved by
+    * the server, not by a cast (combat audit bug 3: one global sync time made a real cast after a correction of
+    * another skill look like a correction).
+    */
+   public static long syncStamp(Skill s) {
+      Long v = s != null ? (Long)syncStamps.get(new Integer(s.skillId)) : null;
+      return v != null ? v.longValue() : -1L;
+   }
+
+   /**
+    * PLAYER_UP_EXP (-3), on the game thread: the server sends one per hit at once, none for a hit on a dead mob, and
+    * only type 0 is our own hit (server-combat.md section 1: type 2 is the pet's or the egg's, type 1 a clan-mate's).
+    */
+   public static void onExp(int type, long amount) {
+      if (type != 0) {
+         return;
+      }
+
+      ownExps++;
+      ownExpAt = Clock.now();
+      ownExpAmount = amount;
+   }
+
+   /** Own hit exps (type 0) seen so far: an owner books one of its hits as landed when this moves. */
+   public static int ownExps() {
+      return ownExps;
+   }
+
+   /** When the last own hit exp came (Clock), -1 none. */
+   public static long ownExpAt() {
+      return ownExpAt;
+   }
+
+   /** The amount of the last own hit exp. */
+   public static long ownExpAmount() {
+      return ownExpAmount;
    }
 
    /** The A/B variant in force ("base" unless a bench run set another). */

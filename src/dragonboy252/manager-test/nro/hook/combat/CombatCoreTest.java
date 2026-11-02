@@ -239,6 +239,37 @@ public class CombatCoreTest {
    }
 
    @Test
+   public void aCorrectionIsKnownPerSkillSoACastAfterAnotherSkillsCorrectionStaysACast() {
+      Skill other = skill(4, 1, 500, 60, 40);
+      me.vSkill.removeAllElements();
+      me.vSkill.addElement(punch);
+      me.vSkill.addElement(other);
+      other.lastTimeUseThisSkill = T0 - 100L;
+      CombatCore.onCooldown(other.skillId, 0); // -94 for the other skill only
+      assertEquals(other.lastTimeUseThisSkill, CombatCore.syncStamp(other));
+      assertEquals("no correction of the selected skill", -1L, CombatCore.syncStamp(punch));
+      int before = CombatCore.sends();
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      assertEquals(before + 1, CombatCore.sends());
+      assertEquals(Body.FARM, CombatCore.sendLevel());
+      assertFalse("the stamp of a send is no correction", punch.lastTimeUseThisSkill == CombatCore.syncStamp(punch));
+      me.vSkill.removeAllElements();
+   }
+
+   @Test
+   public void onlyTheOwnHitExpCounts() {
+      int n = CombatCore.ownExps();
+      CombatCore.onExp(2, 5000L); // pet or egg
+      CombatCore.onExp(1, 300L); // clan-mate
+      assertEquals(n, CombatCore.ownExps());
+      clock.t = T0 + 42L;
+      CombatCore.onExp(0, 48000L);
+      assertEquals(n + 1, CombatCore.ownExps());
+      assertEquals(T0 + 42L, CombatCore.ownExpAt());
+      assertEquals(48000L, CombatCore.ownExpAmount());
+   }
+
+   @Test
    public void aLiveMobLeftAt1HpGetsTheLastHit() {
       // a fresh mob: the first hit is capped to hp - 1 (server-combat.md section 4), the next one is the kill
       mob.hp = 1L;
