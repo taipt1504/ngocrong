@@ -27,7 +27,6 @@ import nro.map.Teleport;
 import nro.map.TileMap;
 import nro.map.Waypoint;
 import nro.mod.auto.HideObjects;
-import nro.mod.xmap.XMap;
 import nro.model.Archivement;
 import nro.model.BachTuoc;
 import nro.model.BigBoss;
@@ -1298,7 +1297,9 @@ public final class Controller implements IMessageHandler {
          GameCanvas.resetToLoginScr();
          ServerListScreen.waitToLogin = true;
          GameCanvas.endDlg();
-         XMap.reloadCurrentMap();
+         loadCurrMap((byte)0);
+         Service.gI().finishLoadMap();
+         Char.isLoadingMap = false;
       }
 
       GameCanvas.isLoading = false;

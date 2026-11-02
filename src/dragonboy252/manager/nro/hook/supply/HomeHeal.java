@@ -6,7 +6,6 @@ import nro.hook.core.Body;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.model.ItemMap;
 import nro.net.Service;
@@ -101,7 +100,6 @@ public final class HomeHeal {
       }
 
       busy = true;
-      if (XMap.isRunning) XMap.finish(); // Go back's walk out
       GameScr.gI().auto = 0;
       if (Math.abs(me.cx - it.x) <= PICK_REACH_PX && Math.abs(me.cy - it.y) < PICK_REACH_PX) {
          me.currentMovePoint = null;

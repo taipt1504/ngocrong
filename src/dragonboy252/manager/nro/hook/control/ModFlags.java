@@ -5,7 +5,6 @@ import nro.mod.ModInfoOverlay;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
-import nro.mod.auto.GoBack;
 import nro.mod.auto.HideObjects;
 import nro.mod.auto.KeepTarget;
 import nro.mod.auto.ReduceGraphics;
@@ -57,7 +56,7 @@ final class ModFlags {
       if (key.equals("view1")) return String.valueOf(bossNotice(ModInfoOverlay.showBossNotice, TaiptMod.filterBossNoticeMode));
       if (key.equals("akb")) return Values.bool(nro.hook.combat.BossAttack.enabled);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
-      if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : "1";
+      if (key.equals("gb")) return String.valueOf(nro.hook.core.GoBackTask.mode());
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
       if (key.equals("mapmove")) return String.valueOf(nro.hook.core.MoveCore.mode);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
@@ -101,16 +100,10 @@ final class ModFlags {
       } else if (key.equals("anhat")) {
          AutoPick.isAutoPick = on; // PickCore.tick lets its item go once it is off
       } else if (key.equals("gb")) {
-         // 0 off, 1 back to the map and zone, 2 also to the same point. An older manager's 3 (map only) is 1: the mod
-         // leaves the zone to the feature that picks it by itself (ModControl.tick, FEATURES.md 2.1 and 2.16)
-         GoBack.isEnabled = !value.trim().equals("0");
-         GoBack.exactPosition = value.trim().equals("2");
-         if (!GoBack.isEnabled) {
-            GoBack.savedMapId = -1;
-            GoBack.savedZoneId = -1;
-            GoBack.savedX = -1;
-            GoBack.savedY = -1;
-         }
+         // 0 off, 1 back to the map and zone, 2 also to the same point. An older manager's 3 (map only) is 1: the zone is
+         // left to the feature that picks it by itself (ZoneCore's chooser, FEATURES.md 2.1 and 2.16)
+         int gb = Values.clamp(value, 0, 3);
+         nro.hook.core.GoBackTask.set(gb == 3 ? 1 : gb);
       } else if (key.equals("mapmove")) {
          // Auto map's way across a map: 0 the stock walk, 1 teleport (user decision 2026-11-02, FEATURES.md E9)
          nro.hook.core.MoveCore.mode = Values.clamp(value, 0, 1);

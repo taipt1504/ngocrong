@@ -287,8 +287,7 @@ public final class PickCore {
    /** Auto nhặt (anhat), every frame from ModControl.tick: in game, alive, not at home, no stock map trip running. */
    public static void tick(long now) {
       Char me = Char.myCharz();
-      if (!AutoPick.isAutoPick || TileMap.mapID == me.cgender + 21 || nro.mod.xmap.XMap.isRunning
-         || nro.mod.auto.GoBack.isGoingBack || !mayAct(AUTO)) {
+      if (!AutoPick.isAutoPick || TileMap.mapID == me.cgender + 21 || GoBackTask.busy() || !mayAct(AUTO)) {
          stop(AUTO); // a trip or an owner took the body: the item is let go, not timed out and left for good
          return;
       }

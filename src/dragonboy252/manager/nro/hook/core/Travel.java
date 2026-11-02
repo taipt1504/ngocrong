@@ -7,8 +7,6 @@ import java.util.Vector;
 import nro.GameCanvas;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.xmap.XMap;
-import nro.mod.xmap.XmapStep;
 import nro.model.Char;
 import nro.model.Item;
 import nro.model.Npc;
@@ -17,15 +15,15 @@ import nro.net.Service;
 import nro.screen.GameScr;
 
 /**
- * Map travel (auto map, sell and TDLT trips, walk back): the shortest route over the mod's Xmap links (MapRoute), one
- * step at a time through the mod's step executor (into the exit by MoveCore: a teleport or the stock walk, as mapmove
- * says, then the stock map change; NPC menus), with flying
+ * Map travel (auto map, sell and TDLT trips, Go back): the shortest route over the map links (MapLinks, MapRoute), one
+ * step at a time (MapStep: into the exit by MoveCore, a teleport or the stock walk as mapmove says, then the stock map
+ * change; NPC menus), with flying
  * capsules (docs/control-manager/features/auto-map.md):
  * - each kind only when the player allows it ("Phương tiện" of Auto map); special before normal before walking:
  *   capsule 194 (special, unlimited) when there is one, else capsule 193 (normal, used up), each a hop of cost 1, so a
  *   capsule is taken whenever its landing shortens the walk (docs/control-manager/enhance-plan.md 4b);
  * - the landing maps are only known after a capsule was opened; until then a 194 is opened when the walk is long.
- * The mod's own Xmap planner stays off (XMap.isRunning false), so it never opens capsules on its own. Game thread only.
+ * The one map planner (the mod's XMap planner is gone, FEATURES.md P1.7). Game thread only.
  */
 public final class Travel {
    /** Capsule use, bits: special (194) allowed, normal (193) allowed. */
@@ -126,10 +124,6 @@ public final class Travel {
          return "need:quá thời gian đi tới map " + mapId;
       }
 
-      if (XMap.isRunning) {
-         XMap.finish(); // one planner: ours
-      }
-
       // under TDLT the game's auto-play teleports to a mob every 20 frames and pulls us away from the exit
       if (!autoPlayHeld) {
          autoPlayWas = GameScr.isAutoPlay;
@@ -216,10 +210,6 @@ public final class Travel {
          autoPlayHeld = false;
          GameScr.isAutoPlay = autoPlayWas;
       }
-
-      if (XMap.isRunning) {
-         XMap.finish();
-      }
    }
 
    /** "21>0>1>2" of the current route, "*" before a capsule hop; "" when not travelling. */
@@ -252,7 +242,7 @@ public final class Travel {
    private static void step(int mapId, long now) {
       Char me = Char.myCharz();
       int here = TileMap.mapID;
-      if (XMap.isFutureMap(mapId) && (here == 27 || here == 28 || here == 29)) {
+      if (MapLinks.isFutureMap(mapId) && (here == 27 || here == 28 || here == 29)) {
          // the future is only reached through the gate NPC, who is in one of 27..29: ask him, or look in the next
          // map (the mod's rule). Elsewhere the route already leads to these maps.
          Npc gate = null;
@@ -441,26 +431,26 @@ public final class Travel {
    }
 
    /**
-    * One step toward the next map: into the exit by MoveCore (XmapStep.process), then the stock map change; NPC steps
+    * One step toward the next map: into the exit by MoveCore (MapStep.process), then the stock map change; NPC steps
     * open the menu.
     */
    private static void go(int next) {
-      XMap.goToNextMap(next);
+      MapLinks.goToNextMap(next);
    }
 
-   /** The mod's links as map id -> reachable map ids, with its per-planet return link from map 84. */
+   /** The links as map id -> reachable map ids, with the per-planet return link from map 84. */
    private static Hashtable links() {
       Integer m84 = new Integer(84);
       Vector back = new Vector();
-      back.addElement(new XmapStep(24 + Char.myCharz().cgender, 10, new int[]{Char.myCharz().cgender}));
-      XMap.mapLinks.put(m84, back); // what XMap.moveTowardMap sets before each step
+      back.addElement(new MapStep(24 + Char.myCharz().cgender, 10, new int[]{Char.myCharz().cgender}));
+      MapLinks.mapLinks.put(m84, back); // the way back from 84 depends on the planet: set before each step
       Hashtable out = new Hashtable();
-      for (Enumeration e = XMap.mapLinks.keys(); e.hasMoreElements(); ) {
+      for (Enumeration e = MapLinks.mapLinks.keys(); e.hasMoreElements(); ) {
          Integer k = (Integer)e.nextElement();
-         Vector v = (Vector)XMap.mapLinks.get(k);
+         Vector v = (Vector)MapLinks.mapLinks.get(k);
          int[] n = new int[v.size()];
          for (int i = 0; i < n.length; i++) {
-            n[i] = ((XmapStep)v.elementAt(i)).mapId;
+            n[i] = ((MapStep)v.elementAt(i)).mapId;
          }
 
          out.put(k, n);

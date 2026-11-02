@@ -11,6 +11,7 @@ import nro.hook.control.StopSwitch;
 import nro.hook.core.Bench;
 import nro.hook.core.Body;
 import nro.hook.core.EventBus;
+import nro.hook.core.GoBackTask;
 import nro.hook.core.Perf;
 import nro.hook.core.Scheduler;
 import nro.hook.core.Travel;
@@ -302,6 +303,11 @@ public final class ManagerHook {
          Perf.record("apply.keys", kv.length / 2);
       }
 
+      mScreen scr = GameCanvas.currentScreen;
+      if (scr == GameCanvas.serverScreen || scr == GameCanvas.loginScr || scr == GameCanvas.selectCharScr) {
+         GoBackTask.offline(); // logged out: after a drop the manager feeds the spot back (goto map zone x,y)
+      }
+
       if (inGame()) {
          try {
             nro.hook.combat.CombatCore.tick(); // before the attack owners: the stock TDLT auto-play held off for them
@@ -311,17 +317,17 @@ public final class ManagerHook {
 
          watchStall();
          countMyDrops();
-         if (Body.busyAt(Body.TRIP)) {
-            // our own trip (Map đích, Đi tới map, stash) moves the character on purpose: Go back starts over from
-            // where it ends instead of walking back to the map it left
-            nro.mod.auto.GoBack.savedMapId = -1;
-            nro.mod.auto.GoBack.isGoingBack = false;
-         }
-
          try {
             nro.hook.supply.HomeHeal.tick();
          } catch (Throwable t) {
             error = "home: " + t;
+         }
+
+         try {
+            GoBackTask.tick(); // another trip (Map đích, Đi tới map, stash) makes it start over where that trip ends
+         } catch (Throwable t) {
+            error = "goback: " + t;
+            GoBackTask.stop();
          }
 
          try {
@@ -397,8 +403,7 @@ public final class ManagerHook {
          gotoMap = -1;
          Travel.stop();
          Body.release("goto");
-         nro.mod.auto.GoBack.savedMapId = -1; // a Go back walking now ends too (FEATURES.md 2.15)
-         nro.mod.auto.GoBack.isGoingBack = false;
+         GoBackTask.cancel(); // a Go back walking now ends too, its spot forgotten (FEATURES.md 2.15)
       }
 
       stoppedId = stopId;
@@ -714,7 +719,7 @@ public final class ManagerHook {
       java.util.Hashtable listed = new java.util.Hashtable();
       String[] order = {"Trái đất", "Namếc", "Xayda", "Fide", "Yardart", "Tương lai", "Cold", "Ngũ Hành Sơn", "Potaufeu", "Bang hội"};
       for (int o = 0; o < order.length; o++) {
-         int[] ids = (int[])nro.mod.xmap.XMap.planetMaps.get(order[o]);
+         int[] ids = (int[])nro.hook.core.MapLinks.planetMaps.get(order[o]);
          if (ids == null) {
             continue;
          }
@@ -807,6 +812,14 @@ public final class ManagerHook {
       if ("goto".equals(cmd[0])) {
          if (!inGame()) {
             return false;
+         }
+
+         if (cmd.length > 2) {
+            // {"goto", map, zone, "x,y"}: Go back after a login that followed a drop (FEATURES.md 2.1, P1.7)
+            int[] p = Values.parseIds(cmd.length > 3 ? cmd[3] : "");
+            GoBackTask.resume(Integer.parseInt(cmd[1]), Integer.parseInt(cmd[2]), p.length == 2 ? p[0] : -1,
+               p.length == 2 ? p[1] : -1);
+            return true;
          }
 
          gotoMap = Integer.parseInt(cmd[1]);
@@ -1043,6 +1056,7 @@ public final class ManagerHook {
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
          h.put("zone.state", ZoneCore.state());
          ZoneCore.report(h); // who attacked us last and made us leave (C21)
+         GoBackTask.report(h);
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
          h.put("stat.mydrops", String.valueOf(myDrops));
          h.put("goto", gotoState);

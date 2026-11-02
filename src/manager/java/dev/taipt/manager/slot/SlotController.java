@@ -139,9 +139,6 @@ public final class SlotController implements LoginTarget {
         String eventWarn = "";
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
-        /** Go back: tries so far to get back to the zone held before a drop, and when the last one was sent. */
-        int zoneAsks;
-        long zoneAskedAt;
         long inGameSince;
         /** Auto map: the goto state last logged ("ok:5", "need:..."), the capsule landing list last saved. */
         String gotoLogged = "";
@@ -209,11 +206,11 @@ public final class SlotController implements LoginTarget {
     private final Map<String, Integer> retries = new HashMap<>();
     /** Auto login, poll thread only: logins in a row the server did not answer at all (AutoLogin.silent). */
     private final Map<String, Integer> silent = new HashMap<>();
-    private final Map<String, Integer> returnMap = new HashMap<>();
-    /** Go back: the map and zone the account held when it dropped, poll thread only. */
-    private final Map<String, int[]> returnZone = new HashMap<>();
-    /** Go back "đúng vị trí": the point ("x,y") held when it dropped, walked to once back in the zone. */
-    private final Map<String, String> returnPos = new HashMap<>();
+    /**
+     * Go back: {map, zone ("-1" while a feature picks the zone), "x,y"} the account held when it dropped, sent to the
+     * hook's GoBackTask after the relogin (FEATURES.md 2.1, P1.7); poll thread only.
+     */
+    private final Map<String, String[]> returnTo = new HashMap<>();
     private final Set<String> knownServers = new LinkedHashSet<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -609,9 +606,7 @@ public final class SlotController implements LoginTarget {
         worker.execute(() -> safely(() -> {
             retries.remove(a.id);
             silent.remove(a.id);
-            returnMap.remove(a.id);
-            returnZone.remove(a.id);
-            returnPos.remove(a.id);
+            returnTo.remove(a.id);
             doLogin(a);
         }));
     }
@@ -765,8 +760,7 @@ public final class SlotController implements LoginTarget {
     private void doLogout(String accountId) throws Exception {
         retries.remove(accountId);
         silent.remove(accountId);
-        returnMap.remove(accountId);
-        returnZone.remove(accountId);
+        returnTo.remove(accountId);
         Session s = sessions.remove(accountId);
         if (s == null) {
             return;
@@ -1178,34 +1172,6 @@ public final class SlotController implements LoginTarget {
         ManagerLog.info(s.account, why + ".");
     }
 
-    /**
-     * Go back after a drop: after the relogin, once back in the map it held, asks for the old zone
-     * like a player (at most 3 times, 15 s apart). Forgets it once there, or after the tries.
-     */
-    private void zoneBack(Session s, SlotInfo slot, long now) {
-        int[] back = returnZone.get(s.account.id);
-        if (slot.mapId != back[0] || slot.zone < 0) {
-            return; // walkBack still on its way
-        }
-        if (slot.zone == back[1] || s.zoneAsks >= 3) {
-            returnZone.remove(s.account.id);
-            s.zone = slot.zone;
-            String p = returnPos.remove(s.account.id);
-            if (slot.zone == back[1] && p != null && "2".equals(modValues.apply(s.account.id).get("gb"))
-                && !stops.isStopped(s.account.id)) {
-                hook(s.slotId).post("act", "move", p);
-                ManagerLog.info(s.account, "về lại vị trí " + p + " như trước khi mất kết nối.");
-            }
-            return;
-        }
-        if (now - s.zoneAskedAt >= 15_000L && !stops.isStopped(s.account.id)) {
-            s.zoneAsks++;
-            s.zoneAskedAt = now;
-            hook(s.slotId).post("act", "zone", String.valueOf(back[1]));
-            ManagerLog.info(s.account, "về lại khu " + back[1] + " như trước khi mất kết nối.");
-        }
-    }
-
     /** "Auto login" of the account's mod group; on unless the group turns it off (enhance-plan.md). */
     private boolean autoLogin(Account a) {
         return !"0".equals(modValues.apply(a.id).get("autologin"));
@@ -1293,7 +1259,7 @@ public final class SlotController implements LoginTarget {
                         + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
                     sendMods(s);
                     sendTravel(s);
-                    if (!walkBack(s, slot)) goToGoal(s, slot);
+                    if (!goBackAfterLogin(s)) goToGoal(s, slot);
                 } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
                     fail(s, slot.error);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
@@ -1315,12 +1281,8 @@ public final class SlotController implements LoginTarget {
                     s.charName = slot.charName;
                     s.map = slot.map;
                     s.mapId = slot.mapId;
-                    if (returnZone.containsKey(s.account.id)) {
-                        zoneBack(s, slot, now);
-                    } else {
-                        s.zone = slot.zone;
-                        s.pos = slot.pos;
-                    }
+                    s.zone = slot.zone;
+                    s.pos = slot.pos;
                     if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
                         retries.remove(s.account.id);
                     }
@@ -1338,11 +1300,9 @@ public final class SlotController implements LoginTarget {
                     s.state = AccountSession.State.DISCONNECTED;
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
                     if (autoLogin(s.account) && goBack(s.account) && s.mapId >= 0) {
-                        returnMap.put(s.account.id, s.mapId);
-                        if (s.zone >= 0 && !zoneChosenByMod(modValues.apply(s.account.id))) {
-                            returnZone.put(s.account.id, new int[] {s.mapId, s.zone});
-                            if (!s.pos.isEmpty()) returnPos.put(s.account.id, s.pos);
-                        }
+                        boolean zone = s.zone >= 0 && !zoneChosenByMod(modValues.apply(s.account.id));
+                        returnTo.put(s.account.id, new String[] {String.valueOf(s.mapId),
+                            String.valueOf(zone ? s.zone : -1), s.pos});
                     }
                     if (!scheduleRetry(s, why, true)) {
                         ManagerLog.warn(s.account, why + " (slot " + s.slotId + "). Không tự đăng nhập lại.");
@@ -1583,16 +1543,18 @@ public final class SlotController implements LoginTarget {
     }
 
     /**
-     * After an auto login that followed a drop: walk back to the map the account was in (Go back).
-     * @return whether it holds a map to go back to (then "Map đích" waits: Go back puts it where it was)
+     * After an auto login that followed a drop: hands the map, zone and point the account held to the hook's Go back
+     * ("goto map zone x,y", GoBackTask), which goes there by Travel, ZoneCore and MoveCore as the gb mode says.
+     * @return whether it holds a place to go back to (then "Map đích" waits: Go back puts it where it was)
      */
-    private boolean walkBack(Session s, SlotInfo slot) {
-        Integer back = returnMap.remove(s.account.id);
-        if (back != null && back >= 0 && slot.mapId >= 0 && slot.mapId != back && !stops.isStopped(s.account.id)) {
-            hook(s.slotId).post("goto", String.valueOf(back));
-            ManagerLog.info(s.account, "quay lại map " + back + " như trước khi mất kết nối.");
+    private boolean goBackAfterLogin(Session s) {
+        String[] back = returnTo.remove(s.account.id);
+        if (back != null && !stops.isStopped(s.account.id)) {
+            hook(s.slotId).post("goto", back[0], back[1], back[2]);
+            ManagerLog.info(s.account, "quay lại map " + back[0] + ("-1".equals(back[1]) ? "" : ", khu " + back[1])
+                + " như trước khi mất kết nối.");
         }
-        return back != null && back >= 0;
+        return back != null;
     }
 
     /** Lịch sử nhặt: appends the account's new picks unless its group turned the history off. */

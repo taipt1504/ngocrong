@@ -41,7 +41,6 @@ import nro.mod.TaiptMod;
 import nro.mod.auto.BossNotify;
 import nro.mod.auto.HideObjects;
 import nro.mod.auto.ReduceGraphics;
-import nro.mod.xmap.XmapStep;
 import nro.model.BigBoss;
 import nro.model.BigBoss2;
 import nro.model.Char;

@@ -3,9 +3,7 @@ package nro.mod;
 import nro.GameCanvas;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoUseBuffItems;
-import nro.mod.auto.GoBack;
 import nro.mod.auto.KeepTarget;
-import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.util.Rms;
 
@@ -27,7 +25,6 @@ public class TaiptMod {
    public static int autoPickDistance = 150;
    public static String autoChatContent = "";
    public static String backgroundImagePath = "";
-   public static byte quickCapsuleMode = 1;
    public static byte backgroundMode = 1;
    public static TaiptMod instance;
    public static byte autoChatType;
@@ -75,19 +72,14 @@ public class TaiptMod {
    }
 
    public void update() {
-      XMap.update();
       KeepTarget.update();
       AutoUseBuffItems.update();
       // no wall climb of ours (it teleported over walls with charMove): the stock walk to a move point jumps them
 
-      if (!XMap.isRunning && !GoBack.isGoingBack) {
+      if (!nro.hook.core.GoBackTask.busy()) { // Go back is the hook's (GoBackTask, from ManagerHook.tick)
          if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
             AutoKaioken.update();
          }
-      }
-
-      if (GoBack.isEnabled && GameCanvas.gameTick % 30 == 0) {
-         GoBack.update();
       }
 
       nro.ManagerHook.periodicRequests();

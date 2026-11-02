@@ -1,4 +1,4 @@
-package nro.mod.xmap;
+package nro.hook.core;
 
 import nro.map.TileMap;
 import nro.map.Waypoint;
@@ -7,7 +7,11 @@ import nro.net.Service;
 import nro.screen.GameScr;
 import nro.ui.PopUp;
 
-public class XmapStep {
+/**
+ * One step out of a map (moved from the mod's XmapStep, FEATURES.md P1.7): into an exit by MoveCore, then the stock map
+ * change; or an NPC's menu choices. Game thread only.
+ */
+public final class MapStep {
    public int mapId;
    public long lastMenuTime;
    public int npcId;
@@ -19,7 +23,7 @@ public class XmapStep {
       return this.findWaypoint(0);
    }
 
-   public XmapStep(int targetMapId, int targetNpcId, int[] selects) {
+   public MapStep(int targetMapId, int targetNpcId, int[] selects) {
       this(targetMapId, targetNpcId, selects, 0);
    }
 
@@ -72,8 +76,8 @@ public class XmapStep {
          // repeat on our clock. A stuck leg is left to the caller (Travel reports it) and to the stock tap.
          if (waypoint != null && waypoint.popup != null) {
             int[] p = inside(waypoint);
-            int r = nro.hook.core.MoveCore.go(p[0], p[1], 12, System.currentTimeMillis());
-            if (r == nro.hook.core.MoveCore.MOVING) {
+            int r = MoveCore.go(p[0], p[1], 12, System.currentTimeMillis());
+            if (r == MoveCore.MOVING) {
                return;
             }
 
@@ -107,7 +111,7 @@ public class XmapStep {
       return new int[]{Math.max(w.minX, Math.min(w.maxX, x)), w.maxY};
    }
 
-   public XmapStep(int targetMapId, int targetNpcId, int[] selects, int dir) {
+   public MapStep(int targetMapId, int targetNpcId, int[] selects, int dir) {
       this.mapId = targetMapId;
       this.npcId = targetNpcId;
       this.menuSelects = selects;

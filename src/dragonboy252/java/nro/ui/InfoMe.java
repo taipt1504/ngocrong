@@ -3,7 +3,6 @@ package nro.ui;
 import nro.GameCanvas;
 import nro.gfx.SmallImage;
 import nro.gfx.mGraphics;
-import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.model.InfoItem;
 import nro.screen.CrackBallScr;
@@ -69,10 +68,6 @@ public final class InfoMe {
 
    public final void addInfo(String s, int Type) {
       if (!s.startsWith("Chưa thể chuyển")) {
-         if (s.indexOf("khu vực này") != -1) {
-            XMap.finish();
-         }
-
          s = Res.changeString(s);
          if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
             if (this.info.infoWaitToShow.size() > 10) {
