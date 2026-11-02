@@ -307,6 +307,23 @@ index 469de7b..0000000
 -   public final void keyReleased(int keyCode) {
 -   }
 -}
+diff --git b/src/dragonboy252/java/nro/mod/ChatCommandItem.java a/src/dragonboy252/java/nro/mod/ChatCommandItem.java
+deleted file mode 100644
+index 13b8008..0000000
+--- b/src/dragonboy252/java/nro/mod/ChatCommandItem.java
++++ /dev/null
+@@ -1,11 +0,0 @@
+-package nro.mod;
+-
+-public class ChatCommandItem {
+-   public String text;
+-   public String[] lines;
+-
+-   public ChatCommandItem(String commandText, String[] commandLines) {
+-      this.text = commandText;
+-      this.lines = commandLines;
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/ChatCommandMenu.java a/src/dragonboy252/java/nro/mod/ChatCommandMenu.java
 deleted file mode 100644
 index 30a25ae..0000000
@@ -2423,37 +2440,38 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..9ad9dd5 100644
+index 739809e..4ccc01b 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
-@@ -2,48 +2,19 @@ package nro.mod;
+@@ -1,852 +1,48 @@
+ package nro.mod;
  
  import nro.GameCanvas;
- import nro.map.TileMap;
+-import nro.map.TileMap;
 -import nro.mod.auto.AutoAttack;
- import nro.mod.auto.AutoChat;
+-import nro.mod.auto.AutoChat;
 -import nro.mod.auto.AutoExitOnPetPower;
- import nro.mod.auto.AutoFlag;
- import nro.mod.auto.AutoHealNamek;
+-import nro.mod.auto.AutoFlag;
+-import nro.mod.auto.AutoHealNamek;
 -import nro.mod.auto.AutoJoinZone;
  import nro.mod.auto.AutoKaioken;
 -import nro.mod.auto.AutoPean;
 -import nro.mod.auto.AutoPick;
 -import nro.mod.auto.AutoReconnect;
 -import nro.mod.auto.AutoSellItems;
- import nro.mod.auto.AutoSkillExecutor;
+-import nro.mod.auto.AutoSkillExecutor;
 -import nro.mod.auto.AutoSwitchTarget;
 -import nro.mod.auto.AutoTDLT;
 -import nro.mod.auto.AutoTanSat;
  import nro.mod.auto.AutoUseBuffItems;
- import nro.mod.auto.AvoidBoss;
- import nro.mod.auto.BossZoneScanner;
+-import nro.mod.auto.AvoidBoss;
+-import nro.mod.auto.BossZoneScanner;
  import nro.mod.auto.GoBack;
 -import nro.mod.auto.HideObjects;
  import nro.mod.auto.KeepTarget;
- import nro.mod.auto.LockPlayer;
- import nro.mod.auto.PetHelper;
- import nro.mod.auto.ReduceGraphics;
+-import nro.mod.auto.LockPlayer;
+-import nro.mod.auto.PetHelper;
+-import nro.mod.auto.ReduceGraphics;
 -import nro.mod.form.AddServerForm;
 -import nro.mod.form.AttackBossSetupForm;
 -import nro.mod.form.AutoChatSetupForm;
@@ -2474,13 +2492,16 @@ index 739809e..9ad9dd5 100644
 -import nro.mod.xmap.AutoMove;
  import nro.mod.xmap.XMap;
  import nro.model.Char;
- import nro.model.Item;
-@@ -54,799 +25,48 @@ import nro.util.NinjaUtil;
+-import nro.model.Item;
+-import nro.model.Skill;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
 -   public static AutoTDLTSetupForm tdltSettings = new AutoTDLTSetupForm();
-    public static int tanSatRange = -1;
+-   public static int tanSatRange = -1;
 -   public static boolean hotkeyEnabled = loadRmsBool("HotKey");
 -   public static BlackScreenCanvas keyPressHint = new BlackScreenCanvas("Nhấn phím bất kì để trở lại game!");
     public static int backgroundColor = -1;
@@ -2525,8 +2546,7 @@ index 739809e..9ad9dd5 100644
 -   public static int namekReviveHpMpPercent;
 -   public static boolean unusedFlag;
 -   public static byte kaiokenMoveType;
-+   public static int namekReviveHpMpPercent = 50;
-    public static boolean autoRevive;
+-   public static boolean autoRevive;
 -   public static String autoChatContent;
 -   public static String filterItemIds;
 -   public static int avoidSuperMobMode;
@@ -2542,10 +2562,10 @@ index 739809e..9ad9dd5 100644
 +   public static byte quickCapsuleMode = 1;
 +   public static byte backgroundMode = 1;
     public static TaiptMod instance;
-    public static int tanSatCenterY;
+-   public static int tanSatCenterY;
 -   public static boolean autoOpenMysteryCapsule;
     public static byte autoChatType;
-    public static byte bossZoneOrder;
+-   public static byte bossZoneOrder;
 -   public static byte filterItemAction;
 -   public static byte proxyType;
 -   public static int tdltTimes;
@@ -2553,11 +2573,11 @@ index 739809e..9ad9dd5 100644
 -   public static byte xmapMoveType;
 -   public static String lagZoneList;
 -   public static byte sellItemTrigger;
-    public static int tanSatCenterX;
+-   public static int tanSatCenterX;
 -   public static byte autoPickMode;
 -   public static String mobHpRange;
 -   public static int onMinute;
-    public static byte attackBossMode;
+-   public static byte attackBossMode;
 -   public static int masterBeanKi;
 -   public static int autoChatDelay;
 -   public static int tdltMinutes;
@@ -2571,9 +2591,7 @@ index 739809e..9ad9dd5 100644
 -   public static byte autoOnOffMode;
 -   public static byte tanSatMoveType;
 -   public static String bossNames;
-+   public static int autoChatDelay = 6000;
-+   public static String bossNames = "";
-    public static byte ttnlMode;
+-   public static byte ttnlMode;
 -   public static long lastAutoChatTime;
 -   public static int proxyPort;
 -   public static int offMinute;
@@ -2583,10 +2601,13 @@ index 739809e..9ad9dd5 100644
 -   public static byte changeZoneNoMobMode;
 -   public static long switchTargetDelay;
 -   public static byte changeZoneLagMode;
-+   public static int bossHpLimit = 1;
++   public static int autoChatDelay = 6000;
++   public static String bossNames = "";
++   /** "Boss cần auto đánh": the listed bosses at any HP (BossAttack). */
++   public static int bossHpLimit = Integer.MAX_VALUE;
     public static byte kaiokenTargetMode;
 -   public static int porataDelay;
-    public static byte namekReviveMode;
+-   public static byte namekReviveMode;
 -   public static String pickItemIds;
     public static byte kaiokenMode;
 -   public static String firebaseUrl;
@@ -3285,7 +3306,6 @@ index 739809e..9ad9dd5 100644
 -      }
 -   }
 +   public static byte filterBossNoticeMode = 1;
-+   public static int ttnlHpMpPercent = 50;
  
     public static TaiptMod getInstance() {
        if (instance == null) {
@@ -3296,16 +3316,18 @@ index 739809e..9ad9dd5 100644
        }
  
        return instance;
-@@ -858,8 +78,6 @@ public class TaiptMod {
+@@ -858,46 +54,14 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
 -         String s = Rms.loadResourceText("ReadMe.txt");
 -         ChatCommandMenu.loadCommands(s);
-          String s1 = Rms.loadRMSString("RangeTanSat");
-          if (s1 != null) {
-             tanSatRange = Integer.parseInt(s1);
-@@ -869,35 +87,10 @@ public class TaiptMod {
+-         String s1 = Rms.loadRMSString("RangeTanSat");
+-         if (s1 != null) {
+-            tanSatRange = Integer.parseInt(s1);
+-         }
+-
+          if (Rms.loadRMSString("DistanceAutoPick") != null) {
              autoPickDistance = Integer.parseInt(Rms.loadRMSString("DistanceAutoPick"));
           }
  
@@ -3341,7 +3363,7 @@ index 739809e..9ad9dd5 100644
        } catch (Exception exception) {
        }
     }
-@@ -910,121 +103,27 @@ public class TaiptMod {
+@@ -910,121 +74,22 @@ public class TaiptMod {
        return Rms.loadRMSInt(key) == 1;
     }
  
@@ -3407,7 +3429,7 @@ index 739809e..9ad9dd5 100644
 -      }
 -
        nro.ManagerHook.periodicRequests();
- 
+-
 -      if (HideObjects.hideChar && GameCanvas.gameTick % 5 == 0) {
 -         HideObjects.clearOtherChars();
 -      }
@@ -3424,10 +3446,10 @@ index 739809e..9ad9dd5 100644
 -         AutoPean.autoHarvest();
 -      }
 -
-       if (autoRevive && isMeDead() && Char.myCharz().checkLuong() >= 1 && GameCanvas.gameTick % 20 == 0) {
-          Service.gI().wakeUpFromDead();
-       }
- 
+-      if (autoRevive && isMeDead() && Char.myCharz().checkLuong() >= 1 && GameCanvas.gameTick % 20 == 0) {
+-         Service.gI().wakeUpFromDead();
+-      }
+-
 -      if (AutoUseBuffItems.isAutoPorata && GameCanvas.gameTick % 10 == 0) {
 -         switch (petStatusAfterFusion) {
 -            case 0:
@@ -3852,6 +3874,136 @@ index 45493e3..0000000
 -      delayMs = delay;
 -   }
 -}
+diff --git b/src/dragonboy252/java/nro/mod/auto/AutoFlag.java a/src/dragonboy252/java/nro/mod/auto/AutoFlag.java
+deleted file mode 100644
+index 273ac87..0000000
+--- b/src/dragonboy252/java/nro/mod/auto/AutoFlag.java
++++ /dev/null
+@@ -1,57 +0,0 @@
+-package nro.mod.auto;
+-
+-import nro.model.Char;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-
+-public class AutoFlag {
+-   public static long delayStartTime;
+-   public static boolean isDelaying;
+-   public static boolean isEnabled;
+-   public static int delayMs;
+-
+-   public static boolean hasFlaggedPlayerInMap() {
+-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+-         Char c0 = (Char)GameScr.vCharInMap.elementAt(i);
+-         if (c0 != null && c0.cFlag != 0 && c0.charID > 0 && c0.cName.toLowerCase().indexOf("đệ") == -1 && c0.charID != -Char.myCharz().charID) {
+-            return true;
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   public static void startDelay(int ms) {
+-      isDelaying = true;
+-      delayStartTime = System.currentTimeMillis();
+-      delayMs = ms;
+-   }
+-
+-   public static void update() {
+-      try {
+-         if (!isEnabled || PetHelper.isPetCalled || isDelayRunning()) {
+-            return;
+-         }
+-
+-         if (!hasFlaggedPlayerInMap() && Char.myCharz().cFlag == 0) {
+-            Service.gI().getFlag((byte)1, (byte)8);
+-            startDelay(1000);
+-         }
+-
+-         if (hasFlaggedPlayerInMap() && Char.myCharz().cFlag != 0) {
+-            Service.gI().getFlag((byte)1, (byte)0);
+-            startDelay(1000);
+-         }
+-      } catch (Exception exception) {
+-      }
+-   }
+-
+-   public static boolean isDelayRunning() {
+-      boolean flag = isDelaying && System.currentTimeMillis() - delayStartTime >= delayMs;
+-      if (flag) {
+-         isDelaying = false;
+-      }
+-
+-      return isDelaying;
+-   }
+-}
+diff --git b/src/dragonboy252/java/nro/mod/auto/AutoHealNamek.java a/src/dragonboy252/java/nro/mod/auto/AutoHealNamek.java
+index 9c9d334..43bbd8b 100644
+--- b/src/dragonboy252/java/nro/mod/auto/AutoHealNamek.java
++++ a/src/dragonboy252/java/nro/mod/auto/AutoHealNamek.java
+@@ -1,61 +1,11 @@
+ package nro.mod.auto;
+ 
+-import nro.mod.TaiptMod;
+ import nro.model.Char;
+-import nro.model.Skill;
+ import nro.net.Service;
+ import nro.util.MyVector;
+ 
++/** Trị thương on a char (Skill được chọn, SkillKeeper): the stock packet, through Service's 500 ms attack floor. */
+ public class AutoHealNamek {
+-   public static long delayStart;
+-   public static int delayTime;
+-   public static boolean isDelaying;
+-   public static boolean isEnabled;
+-
+-   public static boolean checkDelay() {
+-      boolean flag = isDelaying && System.currentTimeMillis() - delayStart >= delayTime;
+-      if (flag) {
+-         isDelaying = false;
+-      }
+-
+-      return isDelaying;
+-   }
+-
+-   public static void setDelay(int delay) {
+-      isDelaying = true;
+-      delayStart = System.currentTimeMillis();
+-      delayTime = delay;
+-   }
+-
+-   public static void update() {
+-      try {
+-         if (!isEnabled || checkDelay() || TaiptMod.isMeDead()) {
+-            return;
+-         }
+-
+-         Skill skill = AutoSkillExecutor.getSkillByTemplateId(7);
+-         if (TaiptMod.namekReviveMode == 0
+-            && (AutoSkillExecutor.getCooldownRemaining(skill) <= 0 || skill.lastTimeUseThisSkill == 0L)
+-            && AutoSkillExecutor.hasEnoughMana(skill)) {
+-            Service.gI().selectSkill(7);
+-            healChar(Char.myCharz());
+-            Service.gI().selectSkill(Char.myCharz().myskill.template.id);
+-            skill.lastTimeUseThisSkill = System.currentTimeMillis();
+-         } else if (TaiptMod.namekReviveMode == 1
+-            && (
+-               Char.myCharz().cHP <= Char.myCharz().cHPFull * TaiptMod.namekReviveHpMpPercent / 100L
+-                  || Char.myCharz().cMP <= Char.myCharz().cMPFull * TaiptMod.namekReviveHpMpPercent / 100L
+-            )
+-            && AutoSkillExecutor.hasEnoughMana(skill)) {
+-            Service.gI().selectSkill(7);
+-            healChar(Char.myCharz());
+-            Service.gI().selectSkill(Char.myCharz().myskill.template.id);
+-            setDelay(1000);
+-         }
+-      } catch (Exception exception) {
+-      }
+-   }
+-
+    public static void healChar(Char target) {
+       try {
+          MyVector myvector = new MyVector("");
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoJoinZone.java a/src/dragonboy252/java/nro/mod/auto/AutoJoinZone.java
 deleted file mode 100644
 index d537399..0000000
@@ -4593,29 +4745,52 @@ index 9f8f55b..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoSkillExecutor.java a/src/dragonboy252/java/nro/mod/auto/AutoSkillExecutor.java
-index 59ebe06..266d74a 100644
+index 59ebe06..50d8199 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoSkillExecutor.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoSkillExecutor.java
-@@ -10,18 +10,13 @@ import nro.screen.GameScr;
- import nro.util.MyVector;
+@@ -1,28 +1,10 @@
+ package nro.mod.auto;
+ 
+-import nro.map.TileMap;
+-import nro.mod.TaiptMod;
+ import nro.model.Char;
+-import nro.model.Mob;
+ import nro.model.Skill;
+-import nro.net.Service;
+ import nro.screen.GameScr;
+-import nro.util.MyVector;
  
  public class AutoSkillExecutor {
 -   public static int restoreSkillDelay = 3000;
-    public static int restoreAfterTtnlDelay = 3000;
-    public static long delayStartTime;
+-   public static int restoreAfterTtnlDelay = 3000;
+-   public static long delayStartTime;
 -   public static long restoreSkillTime;
 -   public static Skill skillToRestore;
 -   public static boolean isAutoSkill;
-    public static boolean isDelaying;
-    public static int delayMs;
-    public static Skill skillToRestoreAfterTtnl;
-    public static boolean isAutoTtnl;
-    public static long restoreAfterTtnlTime;
+-   public static boolean isDelaying;
+-   public static int delayMs;
+-   public static Skill skillToRestoreAfterTtnl;
+-   public static boolean isAutoTtnl;
+-   public static long restoreAfterTtnlTime;
 -   public static Skill prevSkill;
- 
+-
     public static Skill getSkillByTemplateId(int templateId) {
        for (int i = 0; i < Char.myCharz().vSkill.size(); i++) {
-@@ -52,13 +47,6 @@ public class AutoSkillExecutor {
+          Skill skill = (Skill)Char.myCharz().vSkill.elementAt(i);
+@@ -34,12 +16,6 @@ public class AutoSkillExecutor {
+       return null;
+    }
+ 
+-   public static void startDelay(int ms) {
+-      isDelaying = true;
+-      delayStartTime = System.currentTimeMillis();
+-      delayMs = ms;
+-   }
+-
+    public static int getCooldownRemaining(Skill skill) {
+       return (int)(skill.coolDown - System.currentTimeMillis() + skill.lastTimeUseThisSkill);
+    }
+@@ -52,13 +28,6 @@ public class AutoSkillExecutor {
        }
     }
  
@@ -4629,10 +4804,27 @@ index 59ebe06..266d74a 100644
     public static void useBuffSkill(Skill skill) {
        if (Char.myCharz().myskill != skill) {
           GameScr.gI().selectSkill(skill, true);
-@@ -84,127 +72,10 @@ public class AutoSkillExecutor {
+@@ -67,183 +36,4 @@ public class AutoSkillExecutor {
+          GameScr.gI().selectSkill(skill, true);
        }
     }
- 
+-
+-   public static boolean isDelayRunning() {
+-      boolean flag = isDelaying && System.currentTimeMillis() - delayStartTime >= delayMs;
+-      if (flag) {
+-         isDelaying = false;
+-      }
+-
+-      return isDelaying;
+-   }
+-
+-   public static void restoreSkillAfterTtnlIfDue() {
+-      if (skillToRestoreAfterTtnl != null && System.currentTimeMillis() >= restoreAfterTtnlTime) {
+-         GameScr.gI().selectSkill(skillToRestoreAfterTtnl, true);
+-         skillToRestoreAfterTtnl = null;
+-      }
+-   }
+-
 -   public static void updateAutoSkill() {
 -      try {
 -         restoreSkillIfDue();
@@ -4750,14 +4942,52 @@ index 59ebe06..266d74a 100644
 -      }
 -   }
 -
-    public static void updateAutoTtnl() {
-       try {
-          restoreSkillAfterTtnlIfDue();
+-   public static void updateAutoTtnl() {
+-      try {
+-         restoreSkillAfterTtnlIfDue();
 -         if (!isAutoTtnl || isDelayRunning() || TaiptMod.isMeDead() || AutoTanSat.isEnabled || TileMap.mapID == Char.myCharz().cgender + 21) {
-+         if (!isAutoTtnl || isDelayRunning() || TaiptMod.isMeDead() || TileMap.mapID == Char.myCharz().cgender + 21) {
-             return;
-          }
- 
+-            return;
+-         }
+-
+-         for (int i = 0; i < GameScr.onScreenSkill.length; i++) {
+-            Skill skill = GameScr.onScreenSkill[i];
+-            if (skill != null && skill.template.id == 8) {
+-               boolean flag = false;
+-               if (TaiptMod.ttnlMode != 0 || getCooldownRemaining(skill) > 0 && skill.lastTimeUseThisSkill != 0L) {
+-                  if (TaiptMod.ttnlMode == 1
+-                     && (
+-                        Char.myCharz().cHP <= Char.myCharz().cHPFull * TaiptMod.ttnlHpMpPercent / 100L
+-                           || Char.myCharz().cMP <= Char.myCharz().cMPFull * TaiptMod.ttnlHpMpPercent / 100L
+-                     )
+-                     && (getCooldownRemaining(skill) <= 0 || skill.lastTimeUseThisSkill == 0L)) {
+-                     flag = true;
+-                  }
+-               } else {
+-                  flag = true;
+-               }
+-
+-               if (flag) {
+-                  Skill skill1 = Char.myCharz().myskill;
+-                  useBuffSkill(skill);
+-                  if (TaiptMod.ttnlMode == 0) {
+-                     skill.lastTimeUseThisSkill = System.currentTimeMillis();
+-                  } else {
+-                     startDelay(1000);
+-                  }
+-
+-                  if (skill1 != null && skill1 != skill) {
+-                     skillToRestoreAfterTtnl = skill1;
+-                     restoreAfterTtnlTime = System.currentTimeMillis() + restoreAfterTtnlDelay;
+-                  }
+-
+-                  return;
+-               }
+-            }
+-         }
+-      } catch (Exception exception) {
+-      }
+-   }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoSwitchTarget.java a/src/dragonboy252/java/nro/mod/auto/AutoSwitchTarget.java
 deleted file mode 100644
 index d29a7fa..0000000
@@ -5812,13 +6042,22 @@ index c6d5e44..7ecde18 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java a/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java
-index b91677b..bd4a590 100644
+index b91677b..3449c0a 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoUseBuffItems.java
-@@ -10,18 +10,9 @@ import nro.util.NinjaUtil;
+@@ -1,33 +1,16 @@
+ package nro.mod.auto;
+ 
+-import nro.GameCanvas;
+ import nro.mod.TaiptMod;
+ import nro.model.Char;
+ import nro.model.Item;
+-import nro.model.ItemTime;
+ import nro.net.Service;
+-import nro.util.NinjaUtil;
  
  public class AutoUseBuffItems {
-    public static String itemConfigList = "";
+-   public static String itemConfigList = "";
 -   public static boolean isUnused;
 -   public static boolean isAutoGiapXen;
     public static int delayMs;
@@ -5833,8 +6072,14 @@ index b91677b..bd4a590 100644
 -   public static boolean isAutoKhauTrang;
     public static boolean isAutoNho;
  
-    public static boolean hasItemTime(int itemId) {
-@@ -41,61 +32,6 @@ public class AutoUseBuffItems {
+-   public static boolean hasItemTime(int itemId) {
+-      return ItemTime.isExistItem(itemId);
+-   }
+-
+    public static boolean isDelayRunning() {
+       boolean flag = isDelaying && System.currentTimeMillis() - delayStartTime >= delayMs;
+       if (flag) {
+@@ -41,90 +24,12 @@ public class AutoUseBuffItems {
        if (isAutoNho) {
           updateAutoNho();
        }
@@ -5896,7 +6141,36 @@ index b91677b..bd4a590 100644
     }
  
     public static void useItemAtIndex(int index) {
-@@ -146,33 +82,4 @@ public class AutoUseBuffItems {
+       Service.gI().useItem((byte)0, (byte)1, (byte)index, (short)-1);
+    }
+ 
+-   public static void updateItemConfigList() {
+-      if (itemConfigList != null && !itemConfigList.equals("") && !TaiptMod.isMeDead() && GameCanvas.gameTick % 100 == 0) {
+-         try {
+-            String[] astring = NinjaUtil.split(itemConfigList, ";");
+-
+-            for (int i = 0; i < astring.length; i++) {
+-               String[] astring1 = NinjaUtil.split(astring[i], "-");
+-               if (astring1.length == 2) {
+-                  short short1 = Short.parseShort(astring1[0]);
+-                  int j = Integer.parseInt(astring1[1]);
+-                  if (!ItemTime.isExistItem(j)) {
+-                     int k = Item.findBagIndexByTemplateId(short1);
+-                     if (k != -1) {
+-                        useItemAtIndex(k);
+-                     }
+-                  }
+-               }
+-            }
+-         } catch (Exception exception) {
+-         }
+-      }
+-   }
+-
+    public static void startDelay(int delay) {
+       isDelaying = true;
+       delayStartTime = System.currentTimeMillis();
+@@ -146,33 +51,4 @@ public class AutoUseBuffItems {
        }
     }
  
@@ -5930,6 +6204,76 @@ index b91677b..bd4a590 100644
 -      }
 -   }
  }
+diff --git b/src/dragonboy252/java/nro/mod/auto/AvoidBoss.java a/src/dragonboy252/java/nro/mod/auto/AvoidBoss.java
+deleted file mode 100644
+index ab63cc2..0000000
+--- b/src/dragonboy252/java/nro/mod/auto/AvoidBoss.java
++++ /dev/null
+@@ -1,64 +0,0 @@
+-package nro.mod.auto;
+-
+-import nro.map.TileMap;
+-import nro.model.Char;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-
+-public class AvoidBoss {
+-   public static int delayMs;
+-   public static long delayStart;
+-   public static boolean isEnabled;
+-   public static boolean delayActive;
+-
+-   public static void update() {
+-      try {
+-         if (!isEnabled || isDelaying()) {
+-            return;
+-         }
+-
+-         Char c0 = findBossNearby();
+-         if (c0 != null) {
+-            int i;
+-            if ((i = TileMap.zoneID - 1) < 0) {
+-               i = TileMap.zoneID + 5;
+-            }
+-
+-            GameScr.info1.addInfo("Chuyển sang khu " + i + " để tránh " + c0.cName, 0);
+-            Service.gI().requestChangeZone(i);
+-         }
+-
+-         startDelay(1000);
+-      } catch (Exception exception) {
+-      }
+-   }
+-
+-   public static void startDelay(int ms) {
+-      delayActive = true;
+-      delayStart = System.currentTimeMillis();
+-      delayMs = ms;
+-   }
+-
+-   public static Char findBossNearby() {
+-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+-         Char c0 = (Char)GameScr.vCharInMap.elementAt(i);
+-         if (c0 != null) {
+-            Char c1 = c0;
+-            if (BossInfo.isBossChar(c0) && Char.myCharz().isMeCanAttackOtherPlayer(c0)) {
+-               return c1;
+-            }
+-         }
+-      }
+-
+-      return null;
+-   }
+-
+-   public static boolean isDelaying() {
+-      boolean flag = delayActive && System.currentTimeMillis() - delayStart >= delayMs;
+-      if (flag) {
+-         delayActive = false;
+-      }
+-
+-      return delayActive;
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossInfo.java a/src/dragonboy252/java/nro/mod/auto/BossInfo.java
 index f5f966a..8d7aed7 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossInfo.java
@@ -6012,6 +6356,166 @@ index adc4ab6..3fa0ada 100644
     public static int findMapIdByName(String mapName) {
        if (mapName != null && !mapName.equals("")) {
           String s = mapName.toLowerCase().trim();
+diff --git b/src/dragonboy252/java/nro/mod/auto/BossZoneScanner.java a/src/dragonboy252/java/nro/mod/auto/BossZoneScanner.java
+deleted file mode 100644
+index 2fd3547..0000000
+--- b/src/dragonboy252/java/nro/mod/auto/BossZoneScanner.java
++++ /dev/null
+@@ -1,154 +0,0 @@
+-package nro.mod.auto;
+-
+-import java.util.Random;
+-import nro.GameCanvas;
+-import nro.map.TileMap;
+-import nro.mod.TaiptMod;
+-import nro.model.Char;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-
+-public class BossZoneScanner {
+-   public static boolean isFirstRun = true;
+-   public static final Random random = new Random();
+-   public static int currentZone = -1;
+-   public static int targetZone = -1;
+-   public static int lastMapId = -1;
+-   public static long delayStart;
+-   public static long zoneChangeTime;
+-   public static boolean isEnabled;
+-   public static int delayMs;
+-   public static long zoneEnterTime;
+-   public static boolean delayActive;
+-
+-   public static void startDelay(int delay) {
+-      delayActive = true;
+-      delayStart = System.currentTimeMillis();
+-      delayMs = delay;
+-   }
+-
+-   public static void update() {
+-      try {
+-         if (!isEnabled) {
+-            isFirstRun = true;
+-            return;
+-         }
+-
+-         if (isDelaying()) {
+-            return;
+-         }
+-
+-         if (isFirstRun) {
+-            isFirstRun = false;
+-            currentZone = -1;
+-            lastMapId = TileMap.mapID;
+-            zoneEnterTime = System.currentTimeMillis();
+-            targetZone = -1;
+-         }
+-
+-         if (TileMap.mapID != lastMapId) {
+-            lastMapId = TileMap.mapID;
+-            currentZone = -1;
+-            targetZone = -1;
+-            zoneEnterTime = System.currentTimeMillis();
+-            return;
+-         }
+-
+-         if (targetZone != -1) {
+-            if (TileMap.zoneID == targetZone) {
+-               targetZone = -1;
+-               currentZone = TileMap.zoneID;
+-               zoneEnterTime = System.currentTimeMillis();
+-               startDelay(500);
+-               return;
+-            }
+-
+-            if (System.currentTimeMillis() - zoneChangeTime > 12000L) {
+-               GameScr.info1.addInfo("Không vào được khu " + targetZone + ", bỏ qua", 0);
+-               targetZone = -1;
+-            }
+-
+-            startDelay(500);
+-            return;
+-         }
+-
+-         if (TileMap.zoneID != currentZone) {
+-            currentZone = TileMap.zoneID;
+-            zoneEnterTime = System.currentTimeMillis();
+-            startDelay(500);
+-            return;
+-         }
+-
+-         Char c0 = findTargetBoss();
+-         if (c0 == null) {
+-            long i = System.currentTimeMillis() - zoneEnterTime;
+-            if (i < 12000L) {
+-               int l = 12 - (int)(i / 1000L);
+-               if (GameCanvas.gameTick % 5 == 0) {
+-                  GameScr.info1.addInfo("Đang ở khu " + TileMap.zoneID + ", đợi " + (l > 0 ? l : 0) + "s nữa", 0);
+-               }
+-
+-               return;
+-            }
+-
+-            int j = GameScr.gI().rankName2.length;
+-            if (j <= 1) {
+-               return;
+-            }
+-
+-            int k = TileMap.zoneID;
+-            switch (TaiptMod.bossZoneOrder) {
+-               case 0:
+-                  k = (TileMap.zoneID + 1) % j;
+-                  break;
+-               case 1:
+-                  k = TileMap.zoneID - 1;
+-                  if (k < 0) {
+-                     k = j - 1;
+-                  }
+-                  break;
+-               case 2:
+-                  k = random.nextInt(j);
+-                  if (k == TileMap.zoneID) {
+-                     k = (TileMap.zoneID + 1) % j;
+-                  }
+-            }
+-
+-            if (k == TileMap.zoneID) {
+-               return;
+-            }
+-
+-            targetZone = k;
+-            zoneChangeTime = System.currentTimeMillis();
+-            GameScr.info1.addInfo("Chuyển sang khu: " + k, 0);
+-            Service.gI().requestChangeZone(k);
+-            startDelay(2000);
+-         } else {
+-            isEnabled = false;
+-            currentZone = -1;
+-            targetZone = -1;
+-            GameScr.info1.addInfo("Đã thấy boss: " + c0.cName, 0);
+-         }
+-      } catch (Exception exception) {
+-      }
+-   }
+-
+-   public static boolean isDelaying() {
+-      if (delayActive && System.currentTimeMillis() - delayStart >= delayMs) {
+-         delayActive = false;
+-      }
+-
+-      return delayActive;
+-   }
+-
+-   public static Char findTargetBoss() {
+-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+-         Char c0 = (Char)GameScr.vCharInMap.elementAt(i);
+-         if (c0 != null && BossInfo.isBossChar(c0) && Char.myCharz().isMeCanAttackOtherPlayer(c0) && BossInfo.isWatchedBoss(c0.cName)) {
+-            return c0;
+-         }
+-      }
+-
+-      return null;
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
 index 74dea94..6781eaf 100644
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
@@ -6195,55 +6699,239 @@ index f3b066f..077f7e4 100644
           int i = 1000;
           int j = 10000;
 diff --git b/src/dragonboy252/java/nro/mod/auto/LockPlayer.java a/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
-index fa08629..a44c310 100644
+deleted file mode 100644
+index fa08629..0000000
 --- b/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
-+++ a/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
-@@ -1,5 +1,6 @@
- package nro.mod.auto;
- 
-+import nro.map.MovePoint;
- import nro.map.TileMap;
- import nro.mod.TaiptMod;
- import nro.model.Char;
-@@ -69,7 +70,7 @@ public class LockPlayer {
-                Mob mob1 = findMobById(targetMobId);
-                if (mob1 != null && mob1.status != 0 && mob1.status != 1 && mob1.hp > 0L) {
-                   if (Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy) > 60) {
++++ /dev/null
+@@ -1,180 +0,0 @@
+-package nro.mod.auto;
+-
+-import nro.map.TileMap;
+-import nro.mod.TaiptMod;
+-import nro.model.Char;
+-import nro.model.Item;
+-import nro.model.Mob;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-import nro.util.Res;
+-
+-public class LockPlayer {
+-   public static int lockedCharId = -1;
+-   public static int targetMobId = -1;
+-   public static int lastMapId = -1;
+-   public static boolean isDelaying;
+-   public static long delayStartTime;
+-   public static int delayDuration;
+-   public static boolean enabled;
+-
+-   public static Mob findNearestMob() {
+-      Mob mob = null;
+-      int i = 9999;
+-
+-      for (int j = 0; j < GameScr.vMob.size(); j++) {
+-         Mob mob1 = (Mob)GameScr.vMob.elementAt(j);
+-         if (mob1 != null && mob1.status != 0 && mob1.status != 1 && mob1.hp > 0L && !mob1.isMobMe) {
+-            int k = Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy);
+-            if (i > k) {
+-               i = k;
+-               mob = mob1;
+-            }
+-         }
+-      }
+-
+-      return mob;
+-   }
+-
+-   public static void update() {
+-      try {
+-         if (!enabled || isDelaying()) {
+-            return;
+-         }
+-
+-         if (TaiptMod.isMeDead()) {
+-            Service.gI().returnTownFromDead();
+-            delay(1000);
+-            return;
+-         }
+-
+-         if (lockedCharId == -1) {
+-            return;
+-         }
+-
+-         if (TileMap.mapID != lastMapId) {
+-            lastMapId = TileMap.mapID;
+-            targetMobId = -1;
+-         }
+-
+-         if (hasOtherPlayerInMap()) {
+-            if (targetMobId == -1) {
+-               Mob mob = findNearestMob();
+-               if (mob != null) {
+-                  targetMobId = mob.mobId;
+-               }
+-            }
+-
+-            if (targetMobId != -1) {
+-               Mob mob1 = findMobById(targetMobId);
+-               if (mob1 != null && mob1.status != 0 && mob1.status != 1 && mob1.hp > 0L) {
+-                  if (Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy) > 60) {
 -                     TaiptMod.teleportTo(mob1.x, mob1.y);
-+                     Char.myCharz().currentMovePoint = new MovePoint(mob1.x, mob1.y); // the stock walk
-                      delay(2000);
-                   } else {
-                      delay(500);
+-                     delay(2000);
+-                  } else {
+-                     delay(500);
+-                  }
+-               } else {
+-                  delay(1000);
+-               }
+-            }
+-
+-            return;
+-         }
+-
+-         targetMobId = -1;
+-         Char c0 = GameScr.findCharInMap(lockedCharId);
+-         if (c0 == null) {
+-            teleportToChar(lockedCharId);
+-         } else if (Char.myCharz().charFocus == null || Char.myCharz().charFocus.charID != lockedCharId) {
+-            Char.myCharz().charFocus = c0;
+-         }
+-
+-         delay(1000);
+-      } catch (Exception exception) {
+-      }
+-   }
+-
+-   public static void delay(int durationMs) {
+-      isDelaying = true;
+-      delayStartTime = System.currentTimeMillis();
+-      delayDuration = durationMs;
+-   }
+-
+-   public static int findYardratInBag() {
+-      Item[] aitem = Char.myCharz().arrItemBag;
+-      if (aitem == null) {
+-         return -1;
+-      }
+-
+-      for (int i = 0; i < aitem.length; i++) {
+-         if (aitem[i] != null && aitem[i].template != null && aitem[i].template.name.indexOf("Yardrat") != -1) {
+-            return i;
+-         }
+-      }
+-
+-      return -1;
+-   }
+-
+-   public static boolean hasOtherPlayerInMap() {
+-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
+-         Char c0 = (Char)GameScr.vCharInMap.elementAt(i);
+-         if (c0 != null && c0.charID != Char.myCharz().charID && c0.charID != lockedCharId && (c0.charID > 0 || c0.charID < -100)) {
+-            return true;
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   public static boolean isDelaying() {
+-      if (isDelaying && System.currentTimeMillis() - delayStartTime >= delayDuration) {
+-         isDelaying = false;
+-      }
+-
+-      return isDelaying;
+-   }
+-
+-   public static Mob findMobById(int mobId) {
+-      for (int i = 0; i < GameScr.vMob.size(); i++) {
+-         Mob mob = (Mob)GameScr.vMob.elementAt(i);
+-         if (mob != null && mob.mobId == mobId) {
+-            return mob;
+-         }
+-      }
+-
+-      return null;
+-   }
+-
+-   public static void lockFocusedChar() {
+-      Char c0 = Char.myCharz().charFocus;
+-      if (c0 != null) {
+-         lockedCharId = c0.charID;
+-         enabled = true;
+-         GameScr.info1.addInfo("Đã khóa ID: " + lockedCharId, 0);
+-      } else {
+-         GameScr.info1.addInfo("Hãy trỏ vào người", 0);
+-      }
+-   }
+-
+-   public static void teleportToChar(int charId) {
+-      Item item = Char.myCharz().arrItemBody[5];
+-      boolean flag = item != null && item.template.name.indexOf("Yardrat") != -1;
+-      if (!flag) {
+-         int i = findYardratInBag();
+-         if (i != -1) {
+-            GameScr.info1.addInfo("Đang mặc Yardrat...", 0);
+-            Service.gI().getItem((byte)4, (byte)i);
+-            delay(1500);
+-         } else {
+-            enabled = false;
+-            GameScr.info1.addInfo("Không có Yardrat", 0);
+-            delay(4000);
+-         }
+-      } else {
+-         GameScr.info1.addInfo("Teleport tới ID: " + charId, 0);
+-         Service.gI().gotoPlayer(charId);
+-         delay(3000);
+-      }
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/auto/PetHelper.java a/src/dragonboy252/java/nro/mod/auto/PetHelper.java
-index 32e5017..7e96d4b 100644
+index 32e5017..4f7f913 100644
 --- b/src/dragonboy252/java/nro/mod/auto/PetHelper.java
 +++ a/src/dragonboy252/java/nro/mod/auto/PetHelper.java
-@@ -1,8 +1,6 @@
+@@ -1,83 +1,12 @@
  package nro.mod.auto;
  
  import nro.GameCanvas;
 -import nro.map.TileMap;
 -import nro.mod.TaiptMod;
- import nro.model.Char;
- import nro.model.Mob;
- import nro.net.Service;
-@@ -15,12 +13,8 @@ import nro.util.mResources;
+-import nro.model.Char;
+-import nro.model.Mob;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+ import nro.ui.Panel;
+-import nro.util.MyVector;
+-import nro.util.Res;
+ import nro.util.mResources;
+ 
  public class PetHelper {
-    public static boolean isPetCalled;
-    public static int petCallAttackMode;
+-   public static boolean isPetCalled;
+-   public static int petCallAttackMode;
 -   public static int lockX;
++   /** The mod's old "attack when the pet calls": never on (the pet keeper's petcall answers the call). */
     public static boolean isAttackOnPetCall;
 -   public static int lockY;
 -   public static long lastLockMoveTime;
-    public static boolean isLockPosition;
+-   public static boolean isLockPosition;
 -   public static int lockMapId;
- 
-    public static Mob findNearestMob() {
-       Mob mob = null;
-@@ -40,14 +34,6 @@ public class PetHelper {
-       return mob;
-    }
- 
+-
+-   public static Mob findNearestMob() {
+-      Mob mob = null;
+-      int i = 9999;
+-
+-      for (int j = 0; j < GameScr.vMob.size(); j++) {
+-         Mob mob1 = (Mob)GameScr.vMob.elementAt(j);
+-         if (mob1.status != 0 && mob1.status != 1 && mob1.hp > 0L && !mob1.isMobMe) {
+-            int k = Res.distance(mob1.x, mob1.y, Char.myCharz().cx, Char.myCharz().cy);
+-            if (i > k) {
+-               i = k;
+-               mob = mob1;
+-            }
+-         }
+-      }
+-
+-      return mob;
+-   }
+-
 -   public static void nudgeCharMove() {
 -      Char c0 = Char.myCharz();
 -      c0.cy--;
@@ -6252,13 +6940,49 @@ index 32e5017..7e96d4b 100644
 -      c1.cy++;
 -   }
 -
-    public static void updateAttackOnPetCall() {
-       try {
-          if (isPetCalled && GameScr.vMob.size() != 0) {
-@@ -98,20 +84,4 @@ public class PetHelper {
-       myvector.addElement(Char.myCharz());
-       return myvector;
+-   public static void updateAttackOnPetCall() {
+-      try {
+-         if (isPetCalled && GameScr.vMob.size() != 0) {
+-            isPetCalled = false;
+-            switch (petCallAttackMode) {
+-               case 0:
+-                  MyVector myvector1 = new MyVector("");
+-                  myvector1.addElement(findNearestMob());
+-                  Service.gI().sendPlayerAttack(myvector1, new MyVector(""), 1);
+-                  break;
+-               case 1:
+-                  if (Char.myCharz().cFlag != 8) {
+-                     Service.gI().getFlag((byte)1, (byte)8);
+-                  }
+-
+-                  Service.gI().sendPlayerAttack(new MyVector(""), getMyCharVector(), 2);
+-                  break;
+-               case 2:
+-                  if (Char.myCharz().cFlag != 8) {
+-                     Service.gI().getFlag((byte)1, (byte)8);
+-                  }
+-
+-                  MyVector myvector = new MyVector("");
+-                  myvector.addElement(GameScr.findCharInMap(-Char.myCharz().charID));
+-                  Service.gI().sendPlayerAttack(new MyVector(""), myvector, 2);
+-            }
+-         }
+-      } catch (Exception exception) {
+-      }
+-   }
+ 
+    public static void openPetPanel() {
+       if (GameCanvas.w > 2 * Panel.WIDTH_PANEL) {
+@@ -92,26 +21,4 @@ public class PetHelper {
+          GameCanvas.panel.show();
+       }
     }
+-
+-   public static MyVector getMyCharVector() {
+-      MyVector myvector = new MyVector("");
+-      myvector.addElement(Char.myCharz());
+-      return myvector;
+-   }
 -
 -   public static void updateLockPosition() {
 -      try {
@@ -8732,6 +9456,43 @@ index 6d9a881..0000000
 -      return TileMap.tileTypeAt(x, y, 2) || TileMap.tileTypeAt(x, y, 4) || TileMap.tileTypeAt(x, y, 8);
 -   }
 -}
+diff --git b/src/dragonboy252/java/nro/mod/xmap/PathNode.java a/src/dragonboy252/java/nro/mod/xmap/PathNode.java
+deleted file mode 100644
+index b7806aa..0000000
+--- b/src/dragonboy252/java/nro/mod/xmap/PathNode.java
++++ /dev/null
+@@ -1,31 +0,0 @@
+-package nro.mod.xmap;
+-
+-public class PathNode {
+-   public int tileX;
+-   public int tileY;
+-   public double hCost;
+-   public PathNode parent;
+-   public double gCost;
+-
+-   public int hashCode() {
+-      return this.tileX * 10000 + this.tileY;
+-   }
+-
+-   public boolean equals(Object obj) {
+-      if (!(obj instanceof PathNode)) {
+-         return false;
+-      }
+-
+-      PathNode pathnode = (PathNode)obj;
+-      return this.tileX == pathnode.tileX && this.tileY == pathnode.tileY;
+-   }
+-
+-   public double fCost() {
+-      return this.gCost + this.hCost;
+-   }
+-
+-   public PathNode(int tx, int ty) {
+-      this.tileX = tx;
+-      this.tileY = ty;
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/xmap/XMap.java a/src/dragonboy252/java/nro/mod/xmap/XMap.java
 index c2fa361..5ad8625 100644
 --- b/src/dragonboy252/java/nro/mod/xmap/XMap.java
@@ -9130,10 +9891,10 @@ index eb46a17..5fa1859 100644
 -   }
  }
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..fe018b1 100644
+index f39a132..8095e66 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
-@@ -27,7 +27,6 @@ import nro.gfx.mGraphics;
+@@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
  import nro.map.MovePoint;
  import nro.map.TileMap;
  import nro.map.Waypoint;
@@ -9141,7 +9902,11 @@ index f39a132..fe018b1 100644
  import nro.mod.auto.HideObjects;
  import nro.mod.auto.KeepTarget;
  import nro.mod.auto.PetFollow;
-@@ -1857,7 +1856,7 @@ public class Char implements IMapObject {
+-import nro.mod.auto.PetHelper;
+ import nro.mod.auto.ReduceGraphics;
+ import nro.net.Service;
+ import nro.screen.GameScr;
+@@ -1857,7 +1855,7 @@ public class Char implements IMapObject {
     }
  
     public final void focusManualTo(Object objectz) {
@@ -9150,7 +9915,7 @@ index f39a132..fe018b1 100644
           if (objectz instanceof Mob) {
              this.mobFocus = (Mob)objectz;
              this.deFocusNPC();
-@@ -2041,7 +2040,7 @@ public class Char implements IMapObject {
+@@ -2041,7 +2039,7 @@ public class Char implements IMapObject {
     }
  
     public void clearFocus(int index) {
@@ -9159,7 +9924,7 @@ index f39a132..fe018b1 100644
           if (index == 0) {
              this.deFocusNPC();
              this.charFocus = null;
-@@ -2968,21 +2967,20 @@ public class Char implements IMapObject {
+@@ -2968,21 +2966,20 @@ public class Char implements IMapObject {
        SmallImage.drawSmallImage(g, part.pi[CharInfo[0][0][0]].id, x, y, 0, 10);
     }
  
@@ -9189,7 +9954,7 @@ index f39a132..fe018b1 100644
              return true;
           }
        }
-@@ -4729,7 +4727,7 @@ public class Char implements IMapObject {
+@@ -4729,7 +4726,7 @@ public class Char implements IMapObject {
     }
  
     public final void findNextFocusByKey() {
@@ -9198,7 +9963,7 @@ index f39a132..fe018b1 100644
           if (myCharz().skillPaint == null && myCharz().arr == null && myCharz().dart == null && myCharz().skillInfoPaint() == null || this.focus.size() != 0) {
              this.focus.removeAllElements();
              int i = 0;
-@@ -4742,6 +4740,7 @@ public class Char implements IMapObject {
+@@ -4742,6 +4739,7 @@ public class Char implements IMapObject {
                 Char c0;
                 if ((c0 = (Char)GameScr.vCharInMap.elementAt(j1)).statusMe != 15
                    && !c0.isInvisiblez
@@ -9206,7 +9971,7 @@ index f39a132..fe018b1 100644
                    && j <= c0.cx
                    && c0.cx <= k
                    && l <= c0.cy
-@@ -5187,13 +5186,13 @@ public class Char implements IMapObject {
+@@ -5187,13 +5185,13 @@ public class Char implements IMapObject {
     }
  
     public void searchFocus() {
@@ -9222,7 +9987,7 @@ index f39a132..fe018b1 100644
                 this.charFocus = null;
              }
  
-@@ -5384,7 +5383,7 @@ public class Char implements IMapObject {
+@@ -5384,7 +5382,7 @@ public class Char implements IMapObject {
                 if (this.charFocus == null) {
                    for (int k3 = 0; k3 < GameScr.vCharInMap.size(); k3++) {
                       Char c1;
@@ -9231,7 +9996,7 @@ index f39a132..fe018b1 100644
                          int l5 = Math.abs(myCharz().cx - c1.cx);
                          int k7 = Math.abs(myCharz().cy - c1.cy);
                          int j9 = l5 > k7 ? l5 : k7;
-@@ -5400,7 +5399,8 @@ public class Char implements IMapObject {
+@@ -5400,7 +5398,8 @@ public class Char implements IMapObject {
                       && k <= this.charFocus.cy
                       && this.charFocus.cy <= l
                       && this.charFocus.statusMe != 15
@@ -9241,7 +10006,7 @@ index f39a132..fe018b1 100644
                       this.clearFocus(2);
                       return;
                    }
-@@ -5409,7 +5409,7 @@ public class Char implements IMapObject {
+@@ -5409,7 +5408,7 @@ public class Char implements IMapObject {
  
                    for (int j3 = 0; j3 < GameScr.vCharInMap.size(); j3++) {
                       Char c0;
@@ -9250,6 +10015,17 @@ index f39a132..fe018b1 100644
                          int k5 = Math.abs(myCharz().cx - c0.cx);
                          int j7 = Math.abs(myCharz().cy - c0.cy);
                          int i9 = k5 > j7 ? k5 : j7;
+@@ -6091,10 +6090,6 @@ public class Char implements IMapObject {
+ 
+    public final void addInfo(String info) {
+       nro.ManagerHook.onChat(this, info);
+-      if (PetHelper.isAttackOnPetCall && info.toLowerCase().startsWith("sao sư phụ")) {
+-         PetHelper.isPetCalled = true;
+-      }
+-
+       if (this.chatInfo == null) {
+          this.chatInfo = new Info();
+       }
 diff --git b/src/dragonboy252/java/nro/model/Item.java a/src/dragonboy252/java/nro/model/Item.java
 index 492ca69..c806adb 100644
 --- b/src/dragonboy252/java/nro/model/Item.java
