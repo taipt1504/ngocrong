@@ -257,6 +257,31 @@ public class CombatCoreTest {
    }
 
    @Test
+   public void the500MsFloorCoversEveryAttackPacketOfTheClient() {
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      assertEquals(1, net.sent.size());
+      // the stock fire (Char.setAttack), the pet call or Trị thương 499 ms later: dropped at Service.sendPlayerAttack
+      clock.t = T0 + 499L;
+      nro.util.MyVector v = new nro.util.MyVector("vMob");
+      v.addElement(mob);
+      Service.gI().sendPlayerAttack(v, new nro.util.MyVector(""), 1);
+      assertEquals(1, net.sent.size());
+      assertEquals(1, CombatCore.floorDrops());
+      clock.t = T0 + 500L;
+      Char self = new Char();
+      self.charID = 5;
+      nro.util.MyVector c = new nro.util.MyVector("");
+      c.addElement(self);
+      Service.gI().sendPlayerAttack(new nro.util.MyVector(""), c, -1); // Trị thương on ourselves
+      assertEquals(2, net.sent.size());
+      // and a quick attack waits 500 ms from that packet, whoever sent it
+      clock.t = T0 + 999L;
+      assertFalse(CombatCore.floorOpen(clock.t));
+      clock.t = T0 + 1000L;
+      assertTrue(CombatCore.floorOpen(clock.t));
+   }
+
+   @Test
    public void onlyTheOwnHitExpCounts() {
       int n = CombatCore.ownExps();
       CombatCore.onExp(2, 5000L); // pet or egg

@@ -24,7 +24,7 @@ import org.junit.Test;
 public class ApplyHooksTest {
    private static final String SCRIPT = "../../tools/manager/apply_hooks.py";
    private static final String[] FILES = {"GameCanvas.java", "model/Char.java", "mod/TaiptMod.java", "net/Controller.java", "net/Controller2.java",
-      "ui/Panel.java", "screen/GameScr.java", "ui/Menu.java", "ui/ChatPopup.java"};
+      "ui/Panel.java", "screen/GameScr.java", "ui/Menu.java", "ui/ChatPopup.java", "net/Service.java"};
    private static final String NOTE = " // Control Manager: event for the game thread";
    /** inserted lines of the client UI call sites (docs/design/client-ui.md 4.2) */
    private static final String UI_NOTE = " // Control Manager: UI";
@@ -137,6 +137,7 @@ public class ApplyHooksTest {
 
       assertFalse(f + ": every UI call has its stock code in UI_CALLS", s.contains(UI_CALL));
       s = s.replace("   public final void update() {\n      ManagerHook.tick();\n", "   public final void update() {\n");
+      s = s.replace("      if (!nro.hook.combat.CombatCore.attackPacket(type)) { // Control Manager: E3 floor\n         return;\n      }\n\n", "");
       s = s.replace("   public final void paint(Graphics gx) {\n      if (!ManagerHook.shouldPaint()) {\n         return;\n      }\n\n",
          "   public final void paint(Graphics gx) {\n");
       s = s.replace("   public final void addInfo(String info) {\n      nro.ManagerHook.onChat(this, info);\n", "   public final void addInfo(String info) {\n");

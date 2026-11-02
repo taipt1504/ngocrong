@@ -3,6 +3,7 @@ package nro.hook.combat;
 import java.util.Hashtable;
 
 import nro.hook.core.Body;
+import nro.hook.core.Clock;
 import nro.hook.core.Values;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
@@ -77,8 +78,9 @@ public final class SkillKeeper {
       }
 
       if (autos[g].length == 0 || now < nextAt || TaiptMod.isMeDead() || TileMap.mapID == me.cgender + 21
-         || GameScr.gI().isCharging() || !CombatCore.slotFree(now)) {
-         return; // while an owner attacks, only in the slot after its attack (CombatCore.slotFree)
+         || GameScr.gI().isCharging() || !CombatCore.slotFree(now) || !CombatCore.floorOpen(Clock.now())) {
+         return; // while an owner attacks, only in the slot after its attack (CombatCore.slotFree); never within the
+                 // 500 ms floor of the last attack packet: Trị thương and an attack skill send one (E3)
       }
 
       for (int i = 0; i < autos[g].length; i++) {

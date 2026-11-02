@@ -80,6 +80,15 @@ PATCHES = [
 ''',
      '      nro.ManagerHook.periodicRequests();\n'),
 
+    # every attack packet of the client, the stock fire, the pet call and Trị thương included, goes through CombatCore's
+    # 500 ms floor (E3, combat audit bug 4): one sent sooner after the previous one is dropped, as the 2.5.2 PC
+    # client's sendPlayerAttack does (research/v252.md section 6)
+    ('net/Service.java',
+     '   public final void sendPlayerAttack(MyVector vMob, MyVector vChar, int type) {\n      try {\n',
+     '   public final void sendPlayerAttack(MyVector vMob, MyVector vChar, int type) {\n'
+     '      if (!nro.hook.combat.CombatCore.attackPacket(type)) { // Control Manager: E3 floor\n         return;\n      }\n\n'
+     '      try {\n'),
+
     # --- EventBus posts (Controller: the network thread) ---
     # MOB_HP -9: the new HP is set
     after(C, '               mob10.hp = msg.reader().readLong();\n               mob10.updateHp_bar();\n',

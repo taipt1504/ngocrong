@@ -1054,6 +1054,10 @@ public final class Service {
    }
 
    public final void sendPlayerAttack(MyVector vMob, MyVector vChar, int type) {
+      if (!nro.hook.combat.CombatCore.attackPacket(type)) { // Control Manager: E3 floor
+         return;
+      }
+
       try {
          Res.outz("SEND ATTACT vChar=  " + vChar.size());
          Message message = null;

@@ -146,6 +146,12 @@ public final class CombatCore {
    private static int syncLeft;
    /** Skill id (Integer) -> the stamp (Long) the server's last correction of that skill wrote (syncStamp). */
    private static final java.util.Hashtable syncStamps = new java.util.Hashtable();
+   /**
+    * The last attack packet of the whole client (Service.sendPlayerAttack through attackPacket: CombatCore's, the stock
+    * fire's, the pet call's, Trị thương's), and how many the floor dropped.
+    */
+   private static long lastPacket = -1L;
+   private static int floorDrops;
    /** Attack packets CombatCore sent so far, and the owner level of the last one (the owners book their own sends). */
    private static int sends;
    private static int lastSendLevel = -1;
@@ -185,6 +191,8 @@ public final class CombatCore {
    static void reset() {
       lastSend = -1L;
       lastSendSkill = -1;
+      lastPacket = -1L;
+      floorDrops = 0;
       landFor = -2L;
       landSeenAt = 0L;
       armAt = 0L;
@@ -303,7 +311,40 @@ public final class CombatCore {
 
    /** The gate is open for this skill now (E3): the owners that teleport first jump only in a slot the attack may use. */
    public static boolean ready(Skill s, long now) {
-      return due(now, s.lastTimeUseThisSkill, s.coolDown, lastSend, s.template.id == lastSendSkill, pacedAt(s));
+      return due(now, s.lastTimeUseThisSkill, s.coolDown, lastSend, s.template.id == lastSendSkill, pacedAt(s))
+         && floorOpen(now);
+   }
+
+   /** MIN_GAP_MS has passed since the client's last attack packet of any kind (attackPacket). */
+   public static boolean floorOpen(long now) {
+      return lastPacket <= 0L || now - lastPacket >= MIN_GAP_MS;
+   }
+
+   /**
+    * Service.sendPlayerAttack, first thing (tools/manager/apply_hooks.py): every attack packet of the client passes
+    * here, CombatCore's own, the stock fire (Char.setAttack), the pet call, Trị thương (combat audit bug 4). One less
+    * than MIN_GAP_MS after the previous one is dropped, as the 2.5.2 PC client drops it (research/v252.md section 6):
+    * the mod never makes two attack packets closer than that. type 0 sends nothing.
+    * @return whether the packet may go
+    */
+   public static boolean attackPacket(int type) {
+      if (type == 0) {
+         return true;
+      }
+
+      long now = Clock.now();
+      if (!floorOpen(now)) {
+         floorDrops++;
+         return false;
+      }
+
+      lastPacket = now;
+      return true;
+   }
+
+   /** Attack packets the floor dropped (attackPacket). */
+   public static int floorDrops() {
+      return floorDrops;
    }
 
    /**
