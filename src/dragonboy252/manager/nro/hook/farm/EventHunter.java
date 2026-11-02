@@ -9,6 +9,7 @@ import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
 import nro.hook.core.Travel;
 import nro.hook.core.Values;
+import nro.hook.core.MapChange;
 import nro.hook.core.ZoneKeeper;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
@@ -238,6 +239,8 @@ public final class EventHunter {
       }
 
       deadSince = 0L;
+      // run E1: 5.3 min still in the zone scan, no -7 (the stock client sends no move while ischangingMap holds)
+      MapChange.guard(now, "event");
       if (Char.isLoadingMap) {
          state = "wait:đổi map";
          return;

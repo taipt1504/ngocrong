@@ -52,14 +52,6 @@ public final class Travel {
     * climb, other approach, then a teleport when mapmove allows), as the stuck check of a walk would.
     */
    static final long STUCK_MS = 12000L;
-   /**
-    * A map change the client still waits for (Char.ischangingMap, no map load running) this long has hung: the stock
-    * lock is cleared, as the client's own Menu.closeAll does, and the step runs again (docs/control-manager/features/
-    * movement.md, WAIT_MAP). Run E1 of bench-2026-11-02.md: 180 s in Nam Kamê with no charMove, no step, MoveCore never
-    * stuck (busy), then "quá thời gian"; the flag that held it is inferred, bench.trip shows it from now on.
-    */
-   static final long CHANGE_WAIT_MS = 20000L;
-   private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
 
    private static int capsuleMode = CAPSULE_SPECIAL | CAPSULE_NORMAL;
    /** Landing maps of the last capsule list (map ids). */
@@ -82,9 +74,7 @@ public final class Travel {
    private static int mapSeen = -1;
    private static long mapSeenSince;
    private static long escalatedAt;
-   /** Since when the client waits for a map change (-1 not), the hung ones cleared, what the trip waits for now. */
-   private static long changingSince = -1L;
-   private static int unlocks;
+   /** What the trip waits for now. */
    private static String waitFor = "";
 
    private Travel() {
@@ -153,15 +143,11 @@ public final class Travel {
          return "go";
       }
 
-      boolean changing = Char.ischangingMap && !Char.isLoadingMap;
-      if (!changing) {
-         changingSince = -1L;
-      } else if (changingSince < 0L) {
-         changingSince = now;
-      }
-
-      if (changeHung(now, changingSince, Char.isLoadingMap)) {
-         unlock(now);
+      // a map change waited for 20 s with no map loading is cleared (MapChange); the step then runs again. Run E1:
+      // 180 s in Nam Kamê with no charMove, no step, MoveCore never stuck (busy), then "quá thời gian"
+      if (MapChange.guard(now, "trip")) {
+         MoveCore.reset();
+         nextStepAt = 0L;
       }
 
       if (Char.isLoadingMap || Char.ischangingMap || TaiptMod.isMeDead() || now < nextStepAt) {
@@ -198,38 +184,22 @@ public final class Travel {
       return "go";
    }
 
-   /** The client has waited CHANGE_WAIT_MS for a map change (since: -1 not waiting) and no map load runs. */
-   static boolean changeHung(long now, long since, boolean loading) {
-      return since >= 0L && !loading && now - since >= CHANGE_WAIT_MS;
-   }
-
-   /** The stock clear of a hung map change (Menu.closeAll's part of it): keys, the wait dialog, the flag. */
-   private static void unlock(long now) {
-      if (TRACE) System.out.println("[trip] " + now + " unlock m" + TileMap.mapID + " z" + TileMap.zoneID + " after "
-         + (now - changingSince) + " ms");
-      Char.ischangingMap = false;
-      Char.isLockKey = false;
-      nro.ui.InfoDlg.hide();
-      changingSince = -1L;
-      unlocks++;
-      MoveCore.reset();
-      nextStepAt = 0L;
-   }
-
    /**
     * Bench: "94 change 23s u1 1:120,168 p0 j0 r0 cm1 lm0 lk1 s1": the target, what the trip waits for (and how long
     * a map change has been waited for), the hung changes cleared, MoveCore's leg; then always (a freeze outside a trip,
-    * as E1's under the event hunter, shows too) ischangingMap, isLoadingMap, isLockKey, statusMe.
+    * as E1's under the event hunter, shows too) ischangingMap, isLoadingMap, isLockKey, statusMe. Outside a trip:
+    * "change 23s u1 cm1 lm0 lk1 s1" (MapChange's wait and clears, of whichever mod looked).
     */
    static String diag(long now) {
       String flags = "cm" + (Char.ischangingMap ? 1 : 0) + " lm" + (Char.isLoadingMap ? 1 : 0) + " lk"
          + (Char.isLockKey ? 1 : 0) + " s" + Char.myCharz().statusMe;
+      long waited = MapChange.waited(now);
+      String change = (waited >= 0L ? " " + waited / 1000L + "s" : "") + " u" + MapChange.unlocks();
       if (target < 0) {
-         return flags;
+         return (waited >= 0L ? "change" + change : change.trim()) + " " + flags;
       }
 
-      return target + " " + waitFor + (changingSince >= 0L ? " " + (now - changingSince) / 1000L + "s" : "") + " u" + unlocks
-         + " " + MoveCore.text() + " " + flags;
+      return target + " " + waitFor + change + " " + MoveCore.text() + " " + flags;
    }
 
    /** STUCK_MS in one map, and STUCK_MS since the last recovery it asked for. */
@@ -239,7 +209,6 @@ public final class Travel {
 
    public static void stop() {
       target = -1;
-      changingSince = -1L;
       waitFor = "";
       MoveCore.reset();
       capsuleOpenedAt = 0L;

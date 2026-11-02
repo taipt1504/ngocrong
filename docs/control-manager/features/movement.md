@@ -204,6 +204,8 @@ Edits to game or mod files are wiped by `tools/decompile/regen_dragonboy.sh`. Th
     - The stock client sends `charMove` + `requestChangeMap` itself on entering the rectangle (`Char.java:4106-4120`). For "enter" doors the `perform(2)` path does it.
     - The executor never sends `requestChangeMap` itself.
   - `WAIT_MAP`: `Char.ischangingMap` → next `TileMap.mapID`. Timeout 20 s, then retry the hop once, then replan without that edge.
+    A wait of 20 s with no map loading and the character alive is cleared as `Menu.closeAll` does (`MapChange.guard`,
+    called by `Travel.to`, the event hunter and Tàn sát every frame they drive the character).
   - `SETTLE`: after load, pause `rand(600..1500)` ms before the next action. A human reads the new screen; this replaces `xmapDelay` as a floor.
   - `NPC`:
     1. MoveExec WALK until `|dx|<60`, like stock.

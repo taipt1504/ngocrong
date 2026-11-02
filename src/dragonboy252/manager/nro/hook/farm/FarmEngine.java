@@ -8,6 +8,7 @@ import nro.hook.combat.CombatTrace;
 import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
 import nro.hook.core.Clock;
+import nro.hook.core.MapChange;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.map.MovePoint;
@@ -390,6 +391,7 @@ public final class FarmEngine {
          return;
       }
 
+      MapChange.guard(now, "farm"); // a map or zone change (farmhop, a respawn trip) hung 20 s with no map loading
       decide();
       stepBudget(now, bucket(now));
       if (TRACE && !state.equals(tracedState)) {
