@@ -155,6 +155,8 @@ public final class FarmEngine {
    private static int capDrops;
    /** Server cooldown corrections (UPDATE_COOLDOWN): each one is an attack the server refused as too early. */
    private static int cdSyncs;
+   /** Server pull-backs (RESET_POINT, statusMe ST_RESET) while the farm was on. */
+   private static int resets;
    private static long syncSeen;
    /** Our latest quick attack, and the send whose exp was seen last (at landSeenAt): for PACE_EARLY_MS. */
    private static long lastQuickSend = -1L;
@@ -246,6 +248,7 @@ public final class FarmEngine {
          reactCount = 0;
          capDrops = 0;
          cdSyncs = 0;
+         resets = 0;
          lastExpSeen = -1L;
          expFireAt = -1L;
          ZoneHop.reset();
@@ -296,9 +299,17 @@ public final class FarmEngine {
       h.put("farm.reactMs", String.valueOf(median(reactSamples, reactCount)));
       h.put("farm.capDrops", String.valueOf(capDrops));
       h.put("farm.cdsync", String.valueOf(cdSyncs));
+      h.put("farm.resets", String.valueOf(resets));
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
       h.put("farm.hop", ZoneHop.last());
+   }
+
+   /** Game thread (EventBus RESET_POINT): the server put us back where it last accepted us. */
+   public static void onReset() {
+      if (enabled) {
+         resets++;
+      }
    }
 
    /** The planet's skills for the manager's skill picker: "gender|id=name;id=name"; "" before the class is known. */

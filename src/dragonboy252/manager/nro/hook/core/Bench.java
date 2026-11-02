@@ -8,11 +8,13 @@ import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Item;
 import nro.model.Mob;
+import nro.net.Session_ME;
 import nro.screen.GameScr;
 
 /**
  * Numbers for tuning the farm on crowded maps (snapshot keys "bench.*"), sampled once a second: frame rate, players
- * and mobs in the zone, power and capsule gains since the character entered the game, deaths. Game thread only.
+ * and mobs in the zone, power and capsule gains since the character entered the game, deaths, Auto nhặt picks sent and
+ * confirmed (pick.*), client messages by type (pkt.*). Game thread only.
  */
 public final class Bench {
    private static final long SAMPLE_MS = 1000L;
@@ -20,6 +22,8 @@ public final class Bench {
    private static final int CAPSULE = 380;
    private static final int DETECTOR = 379;
    private static final int TDLT = 521;
+   /** Client messages counted since the game started (bench.pkt.<id>): attack a mob, move, change zone, pick. */
+   private static final int[] PKT = {54, -7, 21, -20};
 
    private static long lastSample;
    private static long startedAt;
@@ -130,6 +134,11 @@ public final class Bench {
       h.put("bench.detector", String.valueOf(count(DETECTOR)));
       h.put("bench.tdlt", String.valueOf(count(TDLT)));
       h.put("bench.beans", String.valueOf(nro.hook.supply.BeanKeeper.beans(me.arrItemBag)));
+      h.put("bench.pick.sent", String.valueOf(nro.mod.auto.AutoPick.picksSent));
+      h.put("bench.pick.got", String.valueOf(nro.mod.auto.AutoPick.picksGot));
+      for (int i = 0; i < PKT.length; i++) {
+         h.put("bench.pkt." + PKT[i], String.valueOf(Session_ME.sentByCommand[PKT[i] & 0xFF]));
+      }
       last = h;
    }
 

@@ -29,12 +29,17 @@ public class AutoPick {
    static final int PICK = 1;
    static final int WAIT = 2;
    static final int LEAVE = 3;
+   /** An own pick the server confirms this soon after an Auto nhặt pick packet is counted as Auto nhặt's (picksGot). */
+   static final long GOT_MS = 3000L;
    public static ItemMap[] items = new ItemMap[100];
    public static boolean isAutoPick;
    public static int itemCount;
    public static int returnY;
    public static int returnX;
    public static boolean isPicking;
+   /** Pick packets Auto nhặt sent, and own picks the server confirmed for them (bench pick.sent, pick.got). */
+   public static int picksSent;
+   public static int picksGot;
    /**
     * ItemMap -> picks sent, for the items still on the ground. Keyed by the object, not itemMapID: a new drop (a zone
     * change, an id the server reuses) is a new ItemMap and starts with no tries.
@@ -63,6 +68,18 @@ public class AutoPick {
       }
 
       return sinceLastPick < GAP_MS ? WAIT : PICK;
+   }
+
+   /** Whether an own pick the server confirmed sinceLastPick ms after Auto nhặt's last pick packet is Auto nhặt's. Pure. */
+   static boolean isOurs(long sinceLastPick, boolean aside) {
+      return !aside && sinceLastPick >= 0L && sinceLastPick <= GOT_MS;
+   }
+
+   /** Game thread (EventBus PICKED): counts the confirmed pick when it answers one of Auto nhặt's packets. */
+   public static void onPicked() {
+      if (lastPickAt > 0L && isOurs(System.currentTimeMillis() - lastPickAt, standsAside())) {
+         picksGot++;
+      }
    }
 
    public static int countItemInBag(short itemId) {
@@ -175,6 +192,7 @@ public class AutoPick {
             me.currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y); // the stock walk, as a tap on the ground
          } else if (k == PICK) {
             Service.gI().pickItem(itemmap1.itemMapID);
+            picksSent++;
             lastPickAt = now;
             tries.put(itemmap1, new Integer(triesOf(itemmap1) + 1));
          }

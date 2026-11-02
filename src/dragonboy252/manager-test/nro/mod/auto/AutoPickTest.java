@@ -46,6 +46,14 @@ public class AutoPickTest {
    }
 
    @Test
+   public void aConfirmedPickCountsForAutoPickOnlySoonAfterItsPacketAndNotWhileTheFarmPicks() {
+      assertTrue(AutoPick.isOurs(0L, false));
+      assertTrue(AutoPick.isOurs(AutoPick.GOT_MS, false));
+      assertFalse(AutoPick.isOurs(AutoPick.GOT_MS + 1L, false));
+      assertFalse(AutoPick.isOurs(100L, true)); // Tàn sát or the event hunter picks its own drops
+   }
+
+   @Test
    public void neverTeleports() throws IOException {
       String src = read("java/nro/mod/auto/AutoPick.java");
       assertFalse(Pattern.compile("teleportTo\\s*\\(|charMove\\(|AutoMove\\.").matcher(src).find());

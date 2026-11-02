@@ -11,6 +11,8 @@ public final class Session_ME implements ISession {
    public static Session_ME instance2 = new Session_ME();
    public static boolean isCancel;
    public static int sendMessageCount;
+   /** Messages handed to sendMessage, by command id (index command & 0xFF): the bench report's pkt.* counters. */
+   public static final int[] sentByCommand = new int[256];
    public boolean isMainSession = true;
    public final Sender sender = new Sender(this);
    public byte[] key = null;
@@ -122,6 +124,7 @@ public final class Session_ME implements ISession {
 
    public final void sendMessage(Message message) {
       sendMessageCount++;
+      sentByCommand[message.command & 0xFF]++;
       // at once when nothing waits, instead of at the sender thread's next 10 ms poll; same order either way
       synchronized (this.sender.sendingMessage) {
          if (this.getKeyComplete && this.connected && this.sender.sendingMessage.isEmpty()) {
