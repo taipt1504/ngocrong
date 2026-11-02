@@ -439,8 +439,8 @@ public class CombatCoreTest {
 
    @Test
    public void variantOnlyInABenchRunAndOnlyASafeName() {
-      assertEquals("kt by default; st off (bench N1), ks off (bench E2)", "kt", CombatCore.variant());
-      assertTrue(CombatCore.has("kt") && !CombatCore.has("ks") && !CombatCore.has("st"));
+      assertEquals("kt and st by default (bench N3), ks off (bench E2)", "kt-st", CombatCore.variant());
+      assertTrue(CombatCore.has("kt") && CombatCore.has("st") && !CombatCore.has("ks"));
       assertFalse(CombatCore.setVariant("b", false));
       assertEquals(CombatCore.DEFAULT_VARIANT, CombatCore.variant());
       assertFalse(CombatCore.setVariant("a b", true));
@@ -477,7 +477,7 @@ public class CombatCoreTest {
          clock.t = T0 + 1500;
          CombatCore.tick();
          assertEquals(3, lines.size()); // EXP, H, A
-         assertEquals("A," + T0 + ",farm,kt,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
+         assertEquals("A," + T0 + ",farm,kt-st,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
             lines.get(2));
       } finally {
          CombatTrace.enable(false, null);
@@ -515,7 +515,7 @@ public class CombatCoreTest {
 
          assertEquals(1, a);
          String owner = Body.owner().length() > 0 ? Body.owner() : "stock";
-         assertTrue(line, line.startsWith("A," + T0 + "," + owner + ",kt,m,7,0,1000,50,20,0,0,3,"));
+         assertTrue(line, line.startsWith("A," + T0 + "," + owner + ",kt-st,m,7,0,1000,50,20,0,0,3,"));
          assertTrue(line, line.indexOf(",LANDED,") > 0);
       } finally {
          CombatTrace.enable(false, null);

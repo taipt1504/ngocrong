@@ -214,6 +214,13 @@ bắn gốc (`dx`). Cùng chỗ lệch đó làm số TRAVEL 66–81 % của lư
 thật. Luật qua như mục 6, thêm điều kiện: số bước `STUCK` trong lúc đang bắn trúng (dòng `FIRE` của quái đó trong 3 s
 trước) bằng 0.
 
+**Đo lại (lượt N3, không TDLT, Vũ trụ 4, map 0, bản đã sửa `Stuck`).** `kt` với `kt-st`, 3 cặp × 10 phút: quái hạ/phút
+5,7 (khởi động), 6,9, 6,9 với 6,8, 7,0, 6,3, tức hoà trong độ nhiễu. TRAVEL giảm từ 15,6 % xuống 5,4 %. Không có bước
+`STUCK` nào trong các đoạn `kt-st`.
+
+**Quyết định (sau N3).** Bật lại `st` mặc định: `DEFAULT_VARIANT = "kt-st"`. Map 0 không có tường thật, nên phần phát
+hiện kẹt thật vẫn chưa được kiểm.
+
 ## 5. Các sửa lỗi khác
 
 | Lỗi | Sửa | Bằng chứng |
@@ -367,14 +374,14 @@ thấy mỗi giờ.
 - `event.ownSeen` và `event.drops` đo ở mọi lượt, vì bản sửa nhặt đồ áp cho mọi variant. Bản sửa này đổi cả `kt`: mỗi
   đòn cuối của mình trên Zombie có thể ở lại khu thêm tối đa 4 s. Vì vậy số của E2 không so thẳng được với các lượt sau.
 - E2 chỉ có 14 đòn cuối, nên chỉ số đòn cuối/giờ cần nhiều giờ mỗi nhánh mới thấy chênh lệch ±20 %.
-- Qua thì thêm tag vào `CombatCore.DEFAULT_VARIANT` và ghi số đo vào đây. Không qua thì giữ `kt`.
+- Qua thì thêm tag vào `CombatCore.DEFAULT_VARIANT` và ghi số đo vào đây. Không qua thì giữ `kt-st`.
 
 ## 6. Kế hoạch A/B
 
 **Cách chạy.**
 
 - Variant là chuỗi tag nối bằng `-`.
-- Mặc định là `kt` (`st` tắt từ lượt N1, `ks` tắt từ lượt E2 của `bench-2026-11-02.md`: ít đòn cuối boss mỗi giờ hơn). `base` tắt cả ba và giữ hành vi
+- Mặc định là `kt-st` (`st` tắt sau lượt N1, bật lại sau lượt N3; `ks` tắt từ lượt E2 của `bench-2026-11-02.md`: ít đòn cuối boss mỗi giờ hơn). `base` tắt cả ba và giữ hành vi
   chiến lược cũ.
 - Các sửa lỗi áp cho mọi variant, nên `base` lúc này **không** giống hệt bản `11876e8`.
 - Trong phiên bench (`-Dnro.bench=true`), dùng `act variant <tên>` hoặc `tools/bench/mkbench.py --order
