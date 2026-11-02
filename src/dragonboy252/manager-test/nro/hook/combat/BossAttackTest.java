@@ -123,6 +123,22 @@ public class BossAttackTest {
       assertTrue("once per boss", block.contains("finalSeen = true;"));
    }
 
+   /**
+    * A hidden slot running akb alone paints at Tàn sát's rate while akb holds a boss: the 1 s paint held its stock fire
+    * back through paintCanNotUseSkill by up to 1 s.
+    */
+   @Test
+   public void aHiddenSlotPaintsFastWhileAkbHoldsABoss() throws IOException {
+      BossAttack.enabled = false;
+      assertFalse("no boss, no claim: the slow paint", BossAttack.holdingTarget());
+      String hook = read("manager/nro/ManagerHook.java");
+      int from = hook.indexOf("public static boolean shouldPaint() {");
+      String body = hook.substring(from, hook.indexOf("\n   }\n", from));
+      assertTrue(body.contains("FarmEngine.running() || nro.hook.farm.EventHunter.running() || nro.hook.combat.BossAttack.holdingTarget() ? 100L : 1000L"));
+      String src = read("manager/nro/hook/combat/BossAttack.java");
+      assertTrue(src.contains("return target != null && Body.holds(\"akb\");"));
+   }
+
    private static String read(String path) throws IOException {
       return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
    }

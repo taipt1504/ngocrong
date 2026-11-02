@@ -651,8 +651,10 @@ public final class ManagerHook {
       long now = System.currentTimeMillis();
       // The attack packet leaves from the cast animation's paint (Char.paintCharWithSkill -> setAttack), and the
       // skill bar paint clears paintCanNotUseSkill: a farming slot off screen paints during casts and at 10 / s.
+      // akb with a boss too: alone in a hidden slot, the 1 s paint held its stock fire back by up to 1 s.
       Char me = Char.myCharz();
-      long gap = me != null && me.skillPaint != null ? 0L : FarmEngine.running() || nro.hook.farm.EventHunter.running() ? 100L : 1000L;
+      long gap = me != null && me.skillPaint != null ? 0L
+         : FarmEngine.running() || nro.hook.farm.EventHunter.running() || nro.hook.combat.BossAttack.holdingTarget() ? 100L : 1000L;
       if (now - lastPaint < gap && GameScr.gI().mobCapcha == null) {
          return false;
       }

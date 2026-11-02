@@ -81,6 +81,11 @@ public final class BossAttack {
       return standsAside() || FarmEngine.running() && !Body.holds("akb");
    }
 
+   /** akb holds the body with a boss as its target: its hits go out from the cast paint like Tàn sát's. */
+   public static boolean holdingTarget() {
+      return target != null && Body.holds("akb");
+   }
+
    /** The boss to attack now, or null; scanned once per ms. */
    static Char boss() {
       long now = Clock.now();
