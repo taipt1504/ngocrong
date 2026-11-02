@@ -39,10 +39,10 @@ public class GoBack {
             isGoingBack = true;
             lastActionTime = System.currentTimeMillis();
          }
-      } else if (walkBack) {
-         walkBackStep(System.currentTimeMillis());
       } else if (nro.hook.core.Body.takenAbove(nro.hook.core.Body.TRIP)) { // HomeHeal picking the chicken
          lastXmapTime = System.currentTimeMillis(); // the chicken at home first, then the walk back
+      } else if (walkBack) {
+         walkBackStep(System.currentTimeMillis());
       } else if (!XMap.isRunning) {
          if (savedMapId != -1
             && TileMap.mapID != savedMapId

@@ -334,8 +334,9 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 - **Dịch chuyển (1):** mỗi chặng (một điểm trong map: cổng, NPC, chỗ cũ) một bước nhảy thẳng lên mặt đất ở điểm đó
   (`FarmEngine.ground`), mọi khoảng cách, có TDLT hay không; bước nhảy là `FarmEngine.teleportToward` (gói `charMove` duy nhất
   của mod, `CharMoveTest`), cách bước trước ≥ 400 ms (chung nhịp với Tàn sát, `teleportDue`). Server kéo lại (`46`
-  RESET_POINT, `statusMe 16`, hoặc chỗ đứng nhảy xa chỗ đáp) trong 1,5 s sau bước nhảy: chặng đó nhảy từng 150 px; bị kéo lại
-  3 lần thì đi bộ. Tới nơi thì đổi map gốc. Không có chỗ đứng ở điểm đó (biển, trời): đi bộ.
+  RESET_POINT, `statusMe 16`) trong 1,5 s sau bước nhảy: không nhảy trong 2 s (E9), rồi chặng đó nhảy từng 150 px; bị kéo lại
+  3 lần thì đi bộ. Chặng đã tới thì giữ là đã tới (Tàn sát hay thứ khác dời nhân vật đi không mở lại chặng), trừ khi server
+  kéo lại chính bước nhảy đó. Tới nơi thì đổi map gốc. Không có chỗ đứng ở điểm đó (biển, trời): đi bộ.
 - **Đi bộ (0):** `MovePoint` gốc, không bao giờ dịch chuyển.
 - **Kẹt (cả hai cách, khi đi bộ):** 1,3 s không lại gần thêm 8 px (góc địa hình, tường làm `Char` bỏ điểm đi) thì lần lượt: nhảy
   gốc (`statusMe 3`, như nảy Kaioken), leo (điểm thẳng lên 72 px rồi ngang), đi lại từ phía gần của điểm (±40 px); vẫn kẹt
@@ -718,7 +719,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X13 | `AutoMove` gửi `charMove` mỗi 150 ms, bước 48 px (dùng bởi `act move`, Go back mode 2) | 1.1, 3.3 | Thay bằng `MovePoint` của client gốc; xoá `AutoMove` | E8 | P0 |
 | X14 | Up đệ Kaioken nảy `cy ± 40` bằng `charMove` tự gửi và nhảy tường bằng dịch chuyển mỗi khung, kể cả khi XMap chạy | 1.9, 3.2 | Nảy bằng thao tác nhảy gốc; leo tường bằng `MovePoint`; chuyển vào hook | E8, E9 | P0 |
 | X15 | `PetHelper.nudgeCharMove` gửi `charMove` (cy − 1) vô điều kiện mỗi lần vào map | 1.12 | Bỏ | E13 | P0 |
-| X16 | Dịch chuyển tới thứ không phải mục tiêu đánh: Tàn sát tới đồ rơi (`pickUp` → `teleportTo`), HomeHeal tới đùi gà, Travel bước "dịch chuyển tới cổng" (`XmapStep` type 1) | 3.2; MODS.md mục 5 dòng `move` | HomeHeal và Travel: đi bộ (P0, không cần benchmark vì chỉ đổi thời gian, không đổi kết quả người chơi muốn; B7 đo để biết giá). Tàn sát tới đồ: đi bộ sau khi B3 cho thấy không mất quá mức nhiễu; nếu mất nhiều, ghi câu hỏi ở mục 6 trước khi quyết | E9 | P0, P1 |
+| X16 | Dịch chuyển tới thứ không phải mục tiêu đánh: Tàn sát tới đồ rơi (`pickUp` → `teleportTo`), HomeHeal tới đùi gà, Travel bước "dịch chuyển tới cổng" (`XmapStep` type 1) | 3.2; MODS.md mục 5 dòng `move` | HomeHeal và Travel: đi bộ (P0, không cần benchmark vì chỉ đổi thời gian, không đổi kết quả người chơi muốn; B7 đo để biết giá). Travel, Xmap và Go back: người dùng quyết lại 2026-11-02, dịch chuyển hay đi bộ theo `mapmove` (mục 2.3). Tàn sát tới đồ: đi bộ sau khi B3 cho thấy không mất quá mức nhiễu; nếu mất nhiều, ghi câu hỏi ở mục 6 trước khi quyết | E9 | P0, P1 |
 | X17 | `farmhop` đọc danh sách khu ngầm (≤ 1 lần/15 s trong 10 s cuối bucket); mô tả thẻ cũ ("sang khu ít người nhất") | 1.1, 3.1 | `29` chỉ ngay trước khi chọn khu đích; sửa mô tả thẻ | E15 | P0 (mô tả), P1 (ZoneCore, B5) |
 | X18 | `petInfo` mỗi 60 s khi có tính năng đệ (`view4`, `petgoal`) | 1.7, 1.9, 3.1 | Nguồn thông tin đệ chung, tối đa 1 lần/5 phút khi có tính năng cần, cộng một lần sau khi mod đổi trạng thái đệ | E16 | P1 |
 | X19 | `atcmode = 1` không gửi kênh thế giới; `atcdelay` cho phép 1 s; chạy trên `AutoThread` | 1.10, 3.4.4 | Gói `-71` thật; mức dưới 5 s / 30 s; luồng game | E24, E25 | P0 |

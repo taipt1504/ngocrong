@@ -12,8 +12,9 @@ import nro.screen.GameScr;
  * - TELEPORT (1, default): one jump straight onto the ground at the point, whatever the distance, with TDLT or
  *   without; the jump is FarmEngine.teleportToward (the codebase's one charMove, CharMoveTest), at most one every
  *   TELE_GAP_MS and never closer than the shared gap of the farm and the hunter (FarmEngine.teleportDue). When the
- *   server pulls us back (RESET_POINT, statusMe 16, or our place jumps away from the landing) within RESET_WINDOW_MS
- *   of a jump, the leg goes on in hops of HOP_PX; after PULLBACKS_TO_WALK pull-backs it walks.
+ *   server pulls us back (RESET_POINT, statusMe 16) within RESET_WINDOW_MS of a jump, no jump for BACKOFF_MS, then the
+ *   leg goes on in hops of HOP_PX; after PULLBACKS_TO_WALK pull-backs it walks. An arrived leg stays arrived (other
+ *   movers, the farm's teleports, never reopen it) unless the server pulls that jump back.
  * - WALK (0): the stock walk (a MovePoint, as a tap there), never a teleport.
  * A walk that gets no closer for STUCK_MS (a corner, a wall the stock walk drops its point at) recovers: the stock
  * jump, then a climb (a point straight up, then across), then a retry from another approach x; after that a teleport
@@ -35,8 +36,8 @@ public final class MoveCore {
    static final int PROGRESS_PX = 8;
    /** A pull-back this soon after one of our jumps is the server refusing it. */
    static final long RESET_WINDOW_MS = 1500L;
-   /** Our place this far from where we landed, within RESET_WINDOW_MS: pulled back (a reset at the same height). */
-   static final int PULLED_PX = 48;
+   /** No jump for this long after a pull-back (E9). */
+   static final long BACKOFF_MS = 2000L;
    static final int HOP_PX = 150;
    static final int PULLBACKS_TO_HOP = 1;
    static final int PULLBACKS_TO_WALK = 3;
@@ -106,9 +107,8 @@ public final class MoveCore {
    private static boolean walkOnly;
    private static boolean teleportRetried;
    private static long jumpAt;
+   private static long pulledAt = -1000000L;
    private static long lastJumpAt;
-   private static int jumpX;
-   private static int jumpY;
    /** Where the jump onto the point itself landed (its ground, maybe off the point's y), or -1. */
    private static int landY = -1;
    private static long resetAt = -1L;
@@ -223,9 +223,9 @@ public final class MoveCore {
 
       int x = wire.x();
       int y = wire.y();
-      if (jumpAt > 0L && now - jumpAt <= RESET_WINDOW_MS
-         && (wire.resetting() || resetAt >= jumpAt || Math.abs(x - jumpX) > PULLED_PX || Math.abs(y - jumpY) > 2 * PULLED_PX)) {
+      if (jumpAt > 0L && now - jumpAt <= RESET_WINDOW_MS && (wire.resetting() || resetAt >= jumpAt)) {
          jumpAt = 0L;
+         pulledAt = now;
          pullbacks++;
          if (pullbacks >= PULLBACKS_TO_WALK) {
             walkOnly = true;
@@ -234,6 +234,10 @@ public final class MoveCore {
          state = MOVING;
          rebase(now);
          return;
+      }
+
+      if (state == ARRIVED) {
+         return; // latched: only a pull-back of our jump (above) reopens it
       }
 
       if (wire.busy() || wire.resetting()) {
@@ -255,7 +259,7 @@ public final class MoveCore {
    }
 
    private static void teleportStep(int x, int y, long now) {
-      if (now - lastJumpAt < TELE_GAP_MS || !wire.teleportDue(now)) {
+      if (now - lastJumpAt < TELE_GAP_MS || now - pulledAt < BACKOFF_MS || !wire.teleportDue(now)) {
          return;
       }
 
@@ -291,8 +295,6 @@ public final class MoveCore {
       jumps++;
       jumpAt = now;
       lastJumpAt = now;
-      jumpX = lx;
-      jumpY = ly;
       if (lx == tx) {
          landY = ly;
       }

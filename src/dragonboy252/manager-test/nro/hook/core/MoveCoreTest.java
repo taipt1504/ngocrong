@@ -115,6 +115,34 @@ public class MoveCoreTest {
    }
 
    @Test
+   public void anArrivedLegStaysArrivedWhenSomethingElseMovesUs() {
+      MoveCore.go(1900, 264, 12, t);
+      assertEquals(MoveCore.ARRIVED, MoveCore.go(1900, 264, 12, t + 100L));
+      f.x = 1600; // the farm's teleport to a mob, no reset
+      for (int i = 2; i <= 40; i++) {
+         MoveCore.tick(t + i * 100L);
+      }
+
+      assertEquals(MoveCore.ARRIVED, MoveCore.go(1900, 264, 12, t + 4100L));
+      assertEquals(1, f.teleports);
+      assertTrue(MoveCore.text(), MoveCore.text().contains(" p0 "));
+   }
+
+   @Test
+   public void aPullBackReopensAnArrivedLegAfterTheBackOff() {
+      MoveCore.go(1900, 264, 12, t);
+      assertEquals(MoveCore.ARRIVED, MoveCore.go(1900, 264, 12, t + 100L));
+      f.x = 100;
+      MoveCore.onReset(t + 300L);
+      MoveCore.tick(t + 300L);
+      for (int i = 4; i < 23; i++) MoveCore.tick(t + i * 100L);
+      assertEquals("no jump for 2 s", 1, f.teleports);
+      MoveCore.go(1900, 264, 12, t + 2300L);
+      assertEquals(2, f.teleports);
+      assertEquals("tele 250,264", f.calls.get(1));
+   }
+
+   @Test
    public void theLandingIsTheGroundNearThePoint() {
       MoveCore.go(800, 250, 12, t); // the exit's bottom 14 px above the ground
       assertEquals("tele 800,264", f.calls.get(0));
@@ -126,13 +154,14 @@ public class MoveCoreTest {
       // every jump refused: direct, then two 150 px hops, then the leg walks
       MoveCore.go(1900, 264, 12, t);
       assertEquals("tele 1900,264", f.calls.get(0));
-      for (int n = 0; n < 40; n++) {
+      for (int n = 0; n < 100 && f.count("walk") == 0; n++) {
          int before = f.teleports;
          t += 100L;
          if (n % 10 == 9) MoveCore.go(1900, 264, 12, t); else MoveCore.tick(t);
          if (f.teleports > before || n == 0) {
             t += 100L;
-            f.x = 100; // pulled back
+            f.x = 100; // pulled back (RESET_POINT)
+            MoveCore.onReset(t);
             MoveCore.tick(t);
          }
       }
@@ -141,7 +170,7 @@ public class MoveCoreTest {
       assertEquals("tele 250,264", f.calls.get(1));
       assertEquals("tele 250,264", f.calls.get(2));
       for (int i = 1; i < f.teleAt.size(); i++) {
-         assertTrue("400 ms between jumps", f.teleAt.get(i).longValue() - f.teleAt.get(i - 1).longValue() >= 400L);
+         assertTrue("2 s after a pull-back", f.teleAt.get(i).longValue() - f.teleAt.get(i - 1).longValue() >= 2000L);
       }
 
       assertTrue("walks after the third pull-back", f.count("walk") >= 1);
@@ -153,8 +182,9 @@ public class MoveCoreTest {
       MoveCore.go(1000, 264, 12, t);
       t += 100L;
       f.x = 100; // the direct jump refused
+      MoveCore.onReset(t);
       MoveCore.tick(t);
-      for (int i = 0; i < 40 && MoveCore.go(1000, 264, 12, t) != MoveCore.ARRIVED; i++) {
+      for (int i = 0; i < 80 && MoveCore.go(1000, 264, 12, t) != MoveCore.ARRIVED; i++) {
          t += 100L;
          MoveCore.tick(t);
       }
