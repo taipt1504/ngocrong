@@ -288,8 +288,8 @@ public final class PickCore {
    public static void tick(long now) {
       Char me = Char.myCharz();
       if (!AutoPick.isAutoPick || TileMap.mapID == me.cgender + 21 || nro.mod.xmap.XMap.isRunning
-         || nro.mod.auto.GoBack.isGoingBack) {
-         stop(AUTO);
+         || nro.mod.auto.GoBack.isGoingBack || !mayAct(AUTO)) {
+         stop(AUTO); // a trip or an owner took the body: the item is let go, not timed out and left for good
          return;
       }
 
