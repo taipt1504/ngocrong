@@ -51,11 +51,11 @@ public class ZoneGapTest {
    }
 
    @Test
-   public void everyZoneChangeIsStampedAndZoneKeeperWaitsOnTheStamp() throws IOException {
+   public void everyZoneChangeIsStampedAndZoneCoreWaitsOnTheStamp() throws IOException {
       String service = read("java/nro/net/Service.java");
       int from = service.indexOf("public final void requestChangeZone(int zoneId)");
       String body = service.substring(from, service.indexOf("\n   }\n", from));
-      assertTrue(body.contains("ZoneKeeper.sent(")); // ZoneKeeper.sent is ZoneCore.sent
+      assertTrue(body.contains("ZoneCore.sent("));
       String keeper = read("manager/nro/hook/core/ZoneCore.java");
       assertEquals("join and escape wait on the shared stamp", 2, count(keeper, "gapLeft(now)"));
       assertTrue("no gap of its own", !keeper.contains("now - lastRequestAt < GAP_MS"));

@@ -295,7 +295,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   hoặc `evhunt` bật), "x,y"} rồi sau khi vào game gửi `goto` bốn tham số (hook API 1 cũ chỉ đọc map). Đã xoá
   `J/mod/auto/GoBack.java`, bộ lập đường của XMap (`update`, `start`, `moveTowardMap` mở capsule theo `quickCapsuleMode`),
   `XmapStep` và `TaiptMod.quickCapsuleMode`; bảng nối map và bước đi chuyển sang `H/hook/core/MapLinks`, `MapStep`.
-  `XMap.java` còn là lớp rỗng vì `BossNotify` còn import (xoá khi bỏ import). Test: `GoBackTaskTest`.
+  `XMap.java` (lớp rỗng còn lại vì import của `BossNotify`) đã xoá cùng import đó. Test: `GoBackTaskTest`.
 - **Gói:** `-15` (khi chết), `-7` do `Char` gốc, `-23`, `21`, `29`, `-91` (capsule, sau khi server mở bảng chọn).
 
 #### Skill auto luyện tập: `farmskill0..2` (danh sách id theo hành tinh; Namek mặc định 17) · an toàn · giữ
@@ -843,7 +843,7 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   `ApplyHooksTest` chạy script hai lần trên bản sao. Chuyển sang bus: câu hỏi của DropQueue (`USE_PROMPT`; quyết ẩn hộp thoại
   vẫn ở luồng mạng, mỗi yêu cầu một lần), lượt nhặt cho Lịch sử nhặt và săn sự kiện (`PICKED`, trước chạy trên luồng mạng),
   bóng chat cho PetKeeper (`CHAT`, cũng trước chạy trên luồng mạng), `act uppoint` đếm `-42` qua `EventBus.count` thay cho
-  `Controller.cmdCount`. **Giữ nguyên có chủ ý:** dấu thời gian đổi khu (`ZoneKeeper.sent` trong `Service.requestChangeZone`,
+  `Controller.cmdCount`. **Giữ nguyên có chủ ý:** dấu thời gian đổi khu (`ZoneCore.sent` trong `Service.requestChangeZone`,
   ghi một `long volatile`): hoãn tới lần drain sau sẽ mở một khung hở để gói `21` của luồng game đi sớm hơn 5 s sau `-1` của
   auto gốc (E14). **Chưa làm:** `post` cho `-75`, `-85`, `-68` (thêm khi có bên nhận); `-11` và `-60` (có mình là mục tiêu, `a` = id người đánh, `obj` = Char người đánh) đã thêm ở P1.10/P1.11; Scheduler
   chưa có bên dùng, các chỗ chờ của mục 4.8 chuyển dần ở P1.4–P1.6. **Đã chuyển ở P1.3:** hồi chiêu `-94`
@@ -1025,8 +1025,8 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   `farmhop`, `evhunt` (`bosshunt` thêm vào cùng chỗ khi có). Tự đổi khu bỏ lượt đọc danh sách ngầm (≤ 1 lần/15 s trong
   10 s cuối bucket): quyết định "có rời không" chỉ dựa trên số đo khu hiện tại và trí nhớ (`ZoneHop.worthLeaving`), rồi mới
   một `29`, chờ tối đa 10 s, chọn khu (`decide`/`pick`); một quyết định theo bucket vẫn chờ mục tiêu đang giữ chết. Săn sự
-  kiện xin danh sách qua `askList`. `ZoneKeeper` chỉ còn là lớp chuyển tiếp (dấu thời gian trong `Service.requestChangeZone`
-  và thời gian chờ của HUD, hai chỗ test giao diện ghim tên); xoá khi các chỗ đó chuyển sang ZoneCore. MoveCore không đổi.
+  kiện xin danh sách qua `askList`. Lớp chuyển tiếp `ZoneKeeper` đã xoá: dấu thời gian trong `Service.requestChangeZone`
+  và thời gian chờ của HUD gọi thẳng ZoneCore. MoveCore không đổi.
   Test: `ZoneCoreTest` (hạng, lùi theo server, chỉ ZoneCore gửi `21`/`29` trong hook trừ ô chọn khu của người chơi),
   `ZoneHopTest.leavingIsJudgedWithoutTheZoneList`, `ZoneGapTest`. Chưa kiểm thật: câu "vui lòng đợi" có tới qua
   `SERVER_MESSAGE`/`SERVER_ALERT` không; B5.
@@ -1132,7 +1132,7 @@ Kiểm:
 | P1.4 PickCore; xoá `AutoPick`, bộ nhặt riêng của farm (**code xong 2026-11-03**, mục 4.4; B3 chưa chạy) | X1, X8 | M | vừa | `PickCoreTest` (hộp 40 px, 1 s chung, 3 lần, bỏ sau 5 s, đồ của mình trước, túi đầy, không nhặt khi chủ khác giữ thân); benchmark B3 |
 | P1.5 MoveCore và ZoneCore (thay ZoneKeeper, `29` chỉ trước quyết định, quyền chọn khu) (**code xong 2026-11-03**, mục 4.5; MoveCore giữ nguyên luật, B5 chưa chạy) | X11, X17, X16 | M | vừa | `MoveCoreTest` (chỉ nhảy khi TDLT, < 200 px, chặn sau `46`), `ZoneCoreTest`; benchmark B5 |
 | P1.6 ItemCore và nguồn thông tin đệ (**xong 2026-11-03**, mục 4.6) | X18, X22 | M | thấp | `BuffTimerTest` mở rộng; test đếm `-107` ≤ 1/5 phút |
-| P1.7 Go back một cài đặt (`GoBackTask`), manager bỏ `walkBack`/`zoneBack`; xoá XMap, `GoBack.java` (**code xong 2026-11-03**, mục 2.1; `XMap.java` còn lớp rỗng vì import của BossNotify; kiểm offline còn chờ) | X9 | M | vừa (đăng nhập lại là đường hay dùng) | `GoBackTest` mở rộng (ba tình huống); kiểm offline: thoát rồi đăng nhập lại, chết rồi về |
+| P1.7 Go back một cài đặt (`GoBackTask`), manager bỏ `walkBack`/`zoneBack`; xoá XMap, `GoBack.java` (**code xong 2026-11-03**, mục 2.1; `XMap.java` rỗng đã xoá; kiểm offline còn chờ) | X9 | M | vừa (đăng nhập lại là đường hay dùng) | `GoBackTest` mở rộng (ba tình huống); kiểm offline: thoát rồi đăng nhập lại, chết rồi về |
 | P1.8 Manager: gộp thẻ, tách TDLT, enum `view1`, bỏ `bossnotice`, `gb` 3 → 1, kẹp `atcdelay`, `speed` 0; `ModCatalogTest` (**xong 2026-11-02**: 39 thẻ, chưa có 2 thẻ mới của P2; `kẹp atcdelay` và `speed` 0 đã xong ở P0.10, P0.6; hook tự nhận `farmhop`/`evhunt`, manager nhận thêm `bossscan` khi đăng nhập lại) | X20, X21, X27, X34, mục 2.16 | M | thấp | test round-trip nhóm cũ → nhóm mới, test tên nhóm và thẻ |
 | P1.9 Xoá hẳn class mod cũ và `neutral()` (**xong 2026-11-03**, trừ phần còn được đọc, ghi dưới bảng) | X10 | S | thấp | build; grep không còn tham chiếu |
 | P1.10 Nút dừng khẩn cấp (C24), phản ứng bị người chơi đánh (C21), về nhà hồi phục khi hết đậu (C1) (**code xong 2026-11-03**, mục 2.15; kiểm offline còn chờ) | mới | M | thấp | test đơn vị điều kiện kích hoạt; kiểm offline nút dừng |

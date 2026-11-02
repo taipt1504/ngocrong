@@ -58,7 +58,7 @@ public class UiZoneTest {
       assertTrue(move.contains("if (this.isChangeZone) {\n            this.isChangeZone = false;\n            if (Char.myCharz().cHP > 0L && Char.myCharz().statusMe != 14) {"));
       String service = read("java/nro/net/Service.java");
       String send = service.substring(service.indexOf("public final void requestChangeZone(int zoneId)"));
-      assertTrue("the zone gap stamp", send.substring(0, send.indexOf("\n   }\n")).contains("ZoneKeeper.sent("));
+      assertTrue("the zone gap stamp", send.substring(0, send.indexOf("\n   }\n")).contains("ZoneCore.sent("));
    }
 
    private static String read(String path) throws IOException {

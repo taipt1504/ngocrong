@@ -55,7 +55,8 @@ public class GoBackTaskTest {
    public void oneGoBack() throws IOException {
       assertFalse(new File("java/nro/mod/auto/GoBack.java").exists());
       assertFalse(new File("java/nro/mod/xmap/XmapStep.java").exists());
-      assertFalse(read("java/nro/mod/xmap/XMap.java").contains("static"));
+      assertFalse(new File("java/nro/mod/xmap/XMap.java").exists());
+      assertFalse("the old name of ZoneCore", new File("manager/nro/hook/core/ZoneKeeper.java").exists());
       assertFalse(read("java/nro/mod/TaiptMod.java").contains("quickCapsuleMode"));
       String slot = read("../manager/java/dev/taipt/manager/slot/SlotController.java");
       assertFalse(slot.contains("walkBack("));

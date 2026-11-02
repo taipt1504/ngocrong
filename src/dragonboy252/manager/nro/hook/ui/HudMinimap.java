@@ -7,7 +7,7 @@ import javax.microedition.lcdui.Image;
  * Minimap and zone line (docs/design/client-ui.md 3.2.3): the map's solid tiles scaled down once per map into an
  * ARGB image (kept until the tiles change), then per frame the waypoints, mobs, chars, bosses and us as dots. Under
  * it the map name, [id], zone and, after a zone change request of this client, "~Ns" until the 5 s gap
- * (ZoneKeeper) ends: an estimate shown for information, it blocks and sends nothing. No zone head count: that needs
+ * (ZoneCore) ends: an estimate shown for information, it blocks and sends nothing. No zone head count: that needs
  * openUIZone (R2).
  */
 public final class HudMinimap {

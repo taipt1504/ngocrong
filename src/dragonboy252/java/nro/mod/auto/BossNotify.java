@@ -5,7 +5,6 @@ import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.xmap.XMap;
 import nro.model.Char;
 import nro.screen.GameScr;
 import nro.util.MyVector;

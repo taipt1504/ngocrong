@@ -8,7 +8,7 @@ import nro.gfx.SmallImage;
 import nro.gfx.mGraphics;
 import nro.hook.core.EventBus;
 import nro.hook.core.Perf;
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.hook.farm.FarmEngine;
 import nro.map.TileMap;
 import nro.map.Waypoint;
@@ -32,7 +32,7 @@ import nro.util.mResources;
  * GameScr.paintInfoBar's own branch (the VS and Phụ bản frames stay stock), the buffs moved from Char.vItemTime
  * under it, the target box, minimap and zone line, toasts; the cooldown ring over the stock skill slots.</li>
  * </ul>
- * Information only: every figure is copied from what the client already holds (Char, TileMap, GameScr, ZoneKeeper's
+ * Information only: every figure is copied from what the client already holds (Char, TileMap, GameScr, ZoneCore's
  * stamp of the last zone change request); nothing here sends a packet. Buff icons are drawn as the stock buff row
  * would draw them in the same frame (the same ids, so the same icon loads); the head only once loaded, as stock
  * draws it in the world. Layout is computed when the screen size changes, text when its value changes. A failure
@@ -244,7 +244,7 @@ public final class Hud {
       HudData.mapName = TileMap.mapName;
       HudData.mapId = TileMap.mapID;
       HudData.zone = TileMap.zoneID;
-      HudData.zoneWaitMs = ZoneKeeper.gapLeft(now);
+      HudData.zoneWaitMs = ZoneCore.gapLeft(now);
       tiles();
       dots(me);
       toasts(me, now);

@@ -10,7 +10,7 @@ import nro.ui.Panel;
  * Đổi khu sent at the tap (docs/design/client-ui.md 3.3.2): the stock client sends requestChangeZone (or
  * requestMapSelect) only once the zone panel has slid closed (Panel.moveCamera). The same block, with its checks, now
  * runs in Panel.doFireZone, and the panel slides closed meanwhile. Same packets in the same order; the send still
- * goes through Service.requestChangeZone, which stamps the 5 s zone gap (ZoneKeeper).
+ * goes through Service.requestChangeZone, which stamps the 5 s zone gap (ZoneCore).
  */
 public final class UiZone {
    private UiZone() {

@@ -57,7 +57,7 @@ Phụ thuộc một chiều: `ui` → `slot`, `mod`, `store`, `account`; `slot` 
 |---|---|---|
 | `nro` | `ManagerHook` | điểm vào duy nhất: các dòng được chèn vào code sinh ra và reflection của manager gọi tới đây; hàng đợi lệnh, snapshot, guard |
 | `nro.hook.control` | `ModControl`, `ModFlags` | `ModControl` chuyển get/set theo key tới domain sở hữu key; `ModFlags` giữ các key gắn thẳng với cờ của mod gốc |
-| `nro.hook.core` | `Body`, `EventBus`, `Scheduler`, `Clock`, `Travel`, `ZoneKeeper`, `Values` | dùng chung: chủ giữ thân (thay TripLock), sự kiện từ luồng mạng, hẹn giờ, đi map, đổi khu, đọc/ghi giá trị key |
+| `nro.hook.core` | `Body`, `EventBus`, `Scheduler`, `Clock`, `Travel`, `ZoneCore`, `Values` | dùng chung: chủ giữ thân (thay TripLock), sự kiện từ luồng mạng, hẹn giờ, đi map, đổi khu, đọc/ghi giá trị key |
 | `nro.hook.farm` | `FarmEngine`, `FarmPlanner` | Tàn sát v2 |
 | `nro.hook.item` | `BuffScheduler`, `BuffTimer`, `ItemGuard`, `SellTrip`, `DropQueue` | item buff, chốt chặn đồ, bán / vứt |
 | `nro.hook.supply` | `BeanKeeper`, `TdltKeeper` | đậu thần, TDLT |

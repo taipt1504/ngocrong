@@ -9,7 +9,7 @@ public final class UiStrings {
    public static final String KI = "KI ";
    public static final String LEVEL = "Lv";
    public static final String ZONE = " K";
-   /** before the zone change countdown: an estimate (the 5 s gap of ZoneKeeper), so "~" */
+   /** before the zone change countdown: an estimate (the 5 s gap of ZoneCore), so "~" */
    public static final String ZONE_WAIT = " ~";
    public static final String BOSS = "Boss";
    public static final String BOSS_AT = " - ";
