@@ -823,6 +823,7 @@ public final class ManagerHook {
             return true;
          }
 
+         GoBackTask.cancel(); // an explicit trip wins; Go back starts over where it ends
          gotoMap = Integer.parseInt(cmd[1]);
          gotoState = "";
          return true;

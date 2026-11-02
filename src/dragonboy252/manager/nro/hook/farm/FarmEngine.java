@@ -1187,7 +1187,7 @@ public final class FarmEngine {
     * the body above Tàn sát), or null. The one check of BossDodge.
     */
    private static String bossInZone() {
-      Char c = nro.hook.core.BossDodge.unlisted();
+      Char c = nro.hook.core.BossDodge.unlisted(true); // the event creatures too, as before
       return c != null ? c.cName.trim() : null;
    }
 

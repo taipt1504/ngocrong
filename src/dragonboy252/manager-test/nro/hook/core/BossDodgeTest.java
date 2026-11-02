@@ -26,4 +26,17 @@ public class BossDodgeTest {
       assertFalse("a hunter holds the zone, a trip, Go back, akb fighting", BossDodge.dodge(true, false, true, false, true));
       assertFalse("once per zone visit", BossDodge.dodge(true, false, false, true, true));
    }
+
+   @Test
+   public void atMostThreeLeavesInTenMinutes() {
+      long t = 5000000L;
+      long[] at = {-BossDodge.DODGE_WINDOW_MS, -BossDodge.DODGE_WINDOW_MS, -BossDodge.DODGE_WINDOW_MS};
+      assertTrue(BossDodge.underCap(at, t));
+      at[0] = t - 1000L;
+      at[1] = t - 2000L;
+      assertTrue(BossDodge.underCap(at, t));
+      at[2] = t - 3000L;
+      assertFalse("three in the window: stay and report", BossDodge.underCap(at, t));
+      assertTrue("the oldest out of the window", BossDodge.underCap(at, t - 3000L + BossDodge.DODGE_WINDOW_MS));
+   }
 }

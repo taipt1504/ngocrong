@@ -195,7 +195,7 @@ public final class EventHunter {
     * The creature type of a char, or -1: a server boss (negative id, attackable by all) whose name starts with one of
     * the names (case-insensitive).
     */
-   static int typeOf(String name, int charId, int typePk) {
+   public static int typeOf(String name, int charId, int typePk) {
       if (name == null || charId >= 0 || typePk != 5) return -1;
       String n = name.toLowerCase();
       for (int i = 0; i < NAMES.length; i++) {
