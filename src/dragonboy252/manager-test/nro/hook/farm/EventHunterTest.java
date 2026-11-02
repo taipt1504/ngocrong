@@ -127,6 +127,58 @@ public class EventHunterTest {
       assertTrue(hunter.contains("h.put(\"event.ownSeen\""));
    }
 
+   private static long[] z(long looked, long seen, long died) {
+      return new long[] {looked, seen, died};
+   }
+
+   /** hf: seen alive first, then a respawn due, then the longest not looked at; recently looked-at empty zones never. */
+   @Test
+   public void hfRanksZonesByWhatTheHunterSaw() {
+      int[] zones = {2, 3, 4, 5, 6};
+      long now = 1000000L;
+      Hashtable done = new Hashtable();
+      long[][] m = {
+         z(now - 90000L, -1L, -1L), // looked 90 s ago
+         z(now - 10000L, -1L, -1L), // looked 10 s ago: not yet
+         z(-1L, -1L, -1L), // never
+         z(now - 200000L, -1L, now - 200000L), // died 200 s ago
+         z(now - 30000L, now - 30000L, -1L), // seen alive 30 s ago
+      };
+      assertEquals(6, EventHunter.rank(zones, null, null, 0, done, 2, m, 150000L, now));
+      done.put(new Integer(6), Boolean.TRUE);
+      assertEquals("the respawn is due", 5, EventHunter.rank(zones, null, null, 0, done, 2, m, 150000L, now));
+      assertEquals("respawn unknown: never looked at first", 4, EventHunter.rank(zones, null, null, 0, done, 2, m, -1L, now));
+      done.put(new Integer(5), Boolean.TRUE);
+      done.put(new Integer(4), Boolean.TRUE);
+      assertEquals("the longest not looked at", 2, EventHunter.rank(zones, null, null, 0, done, 2, m, -1L, now));
+      done.put(new Integer(2), Boolean.TRUE);
+      assertEquals("10 s ago is too recent", -1, EventHunter.rank(zones, null, null, 0, done, 2, m, -1L, now));
+      assertEquals(-1, EventHunter.rank(zones, null, null, 3, new Hashtable(), 7, m, -1L, now)); // all below minZone
+   }
+
+   @Test
+   public void hfNeverPicksTheCurrentAFullOrADeadSinceSeenZone() {
+      int[] zones = {2, 3, 4};
+      int[] num = {1, 12, 1};
+      int[] max = {12, 12, 12};
+      long now = 500000L;
+      long[][] m = {z(now - 1000L, now - 1000L, -1L), z(-1L, now - 2000L, -1L), z(now - 5000L, now - 9000L, now - 5000L)};
+      assertEquals("seen, but it is here", -1, EventHunter.rank(zones, num, max, 2, new Hashtable(), 2, m, -1L, now));
+      m[2][EventHunter.LOOKED] = now - EventHunter.RECHECK_MS;
+      assertEquals("full, and the other died after it was seen", 4, EventHunter.rank(zones, num, max, 2, new Hashtable(), 2, m, -1L, now));
+      assertEquals(1, EventHunter.tier(m[2], -1L, now));
+      assertEquals(3, EventHunter.tier(z(now, now - EventHunter.SEEN_MS, -1L), -1L, now));
+      assertEquals(1, EventHunter.tier(z(now, now - EventHunter.SEEN_MS - 1L, -1L), -1L, now));
+   }
+
+   @Test
+   public void theRespawnEstimateIsTheShortestGapSeen() {
+      assertEquals(-1L, EventHunter.respawnSample(-1L, 0L));
+      assertEquals(90000L, EventHunter.respawnSample(-1L, 90000L));
+      assertEquals(60000L, EventHunter.respawnSample(90000L, 60000L));
+      assertEquals(60000L, EventHunter.respawnSample(60000L, 120000L));
+   }
+
    private static int count(String s, String what) {
       int n = 0;
       for (int i = s.indexOf(what); i >= 0; i = s.indexOf(what, i + 1)) n++;

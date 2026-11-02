@@ -139,6 +139,22 @@ public final class EventHunter {
    /** map id -> Vector of zones a target was last seen in, newest first. */
    private static final Hashtable hot = new Hashtable();
    private static int travelMap = -1;
+   /**
+    * Variant hf: what the hunter saw of each zone, kept across maps and rounds (the round's visited list is cleared on
+    * every map change, so the list order scanned the same first ZONES_PER_MAP zones again and again): map << 8 | zone
+    * -> long[] {looked (no creature, or one found), seen alive, died}, -1 never. The respawn estimate is the shortest
+    * gap from a death to a creature found in that zone after we came back (an upper bound, -1 none yet).
+    */
+   private static final Hashtable zoneMem = new Hashtable();
+   private static long respawnMs = -1L;
+   private static long zoneArrivedAt;
+   static final int LOOKED = 0;
+   static final int SEEN = 1;
+   static final int DIED = 2;
+   /** A zone looked at this recently with nothing in it is not looked at again (hf). */
+   static final long RECHECK_MS = 60000L;
+   /** A creature seen alive this recently, not seen dead since, is gone back to first (hf). */
+   static final long SEEN_MS = 60000L;
 
    private EventHunter() {
    }
@@ -391,6 +407,13 @@ public final class EventHunter {
 
       CombatCore.rearm();
       remember(TileMap.mapID, TileMap.zoneID);
+      long[] m = mem(TileMap.mapID, TileMap.zoneID);
+      if (m[DIED] >= 0L && zoneArrivedAt > m[DIED]) {
+         respawnMs = respawnSample(respawnMs, now - m[DIED]); // it came back while we were away
+      }
+
+      m[SEEN] = now;
+      m[LOOKED] = now;
    }
 
    /** Attacks the target until it dies or leaves. */
@@ -414,6 +437,9 @@ public final class EventHunter {
          if (c.cHP <= 0L || gone && EXPLODES[targetType] && c.cHP * 20L <= c.cHPFull) {
             settleLoot(Long.MAX_VALUE); // the previous kill's window, if still open
             kills[targetType]++;
+            long[] m = mem(TileMap.mapID, TileMap.zoneID);
+            m[DIED] = now;
+            m[LOOKED] = now;
             if (rates.lastDropOurs()) lastHits++;
             lootType = targetType;
             lootUntil = now + LOOT_MS;
@@ -476,6 +502,7 @@ public final class EventHunter {
          castSeenAt = now;
          if (++stalls >= STALL_GIVE_UP) {
             skipped.put(new Integer(c.charID), new Long(now + SKIP_MS));
+            mem(TileMap.mapID, TileMap.zoneID)[SEEN] = -1L; // not one to come back for
             state = "need:không đánh được " + c.cName;
             drop();
             return;
@@ -541,6 +568,7 @@ public final class EventHunter {
          state = "tele:server kéo về";
          if (resets >= RESET_GIVE_UP) {
             skipped.put(new Integer(c.charID), new Long(now + SKIP_MS));
+            mem(TileMap.mapID, TileMap.zoneID)[SEEN] = -1L;
             state = "need:không tới được " + c.cName;
             drop();
          }
@@ -580,6 +608,27 @@ public final class EventHunter {
     * boss there now).
     */
    private static void escape(int fromX) {
+      long now = System.currentTimeMillis();
+      if (CombatCore.has("hf")) {
+         Char me = Char.myCharz();
+         if (find(me, now) != null) {
+            if (TRACE) trace("STAY m" + TileMap.mapID + "z" + TileMap.zoneID + ": another one here");
+            return; // another creature in this zone: the blast was at the death, hunt it (hunt: find, start)
+         }
+
+         GameScr g = GameScr.gI();
+         int z = ZoneKeeper.gapLeft(now) == 0L && scanMap == TileMap.mapID && g.zones != null
+            ? rankedZone(g, TileMap.mapID, TileMap.zoneID, now) : -1;
+         if (z >= 0) {
+            visited.put(new Integer(z), Boolean.TRUE);
+            ZoneKeeper.join(z); // the best zone we know of, not the one the server picks
+            Vector v = (Vector)hot.get(new Integer(TileMap.mapID));
+            if (v != null) v.removeElement(new Integer(TileMap.zoneID));
+            if (TRACE) trace("ESCAPE m" + TileMap.mapID + "z" + TileMap.zoneID + " to z" + z);
+            return;
+         }
+      }
+
       ZoneKeeper.escape(fromX);
       Vector v = (Vector)hot.get(new Integer(TileMap.mapID));
       if (v != null) v.removeElement(new Integer(TileMap.zoneID));
@@ -645,6 +694,7 @@ public final class EventHunter {
 
       if (scanZone != TileMap.zoneID) {
          scanZone = TileMap.zoneID;
+         zoneArrivedAt = now;
          zonesSeen++;
          visited.put(new Integer(TileMap.zoneID), Boolean.TRUE);
          zoneAt = now;
@@ -656,6 +706,7 @@ public final class EventHunter {
       }
 
       ZoneKeeper.takeFailedZone();
+      mem(TileMap.mapID, TileMap.zoneID)[LOOKED] = now; // settled, and find() saw nothing to hunt
       GameScr g = GameScr.gI();
       if (g.zones == null || g.zones == listSeen) {
          if (listAskedAt == 0L || now - listAskedAt > LIST_WAIT_MS) {
@@ -667,11 +718,14 @@ public final class EventHunter {
          return;
       }
 
+      boolean hf = CombatCore.has("hf");
       int z = visited.size() >= ZONES_PER_MAP ? -1
+         : hf ? rankedZone(g, TileMap.mapID, TileMap.zoneID, now)
          : nextZone(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, (Vector)hot.get(new Integer(TileMap.mapID)),
             visited, minZone(TileMap.mapID));
       if (z < 0) {
-         mapIndex = here + 1;
+         int next = hf ? bestMap(maps, here, now) : -1;
+         mapIndex = next >= 0 ? next : here + 1;
          scanMap = -1;
          go(maps[mapIndex % maps.length]);
          return;
@@ -773,6 +827,93 @@ public final class EventHunter {
       return min == Integer.MAX_VALUE ? 0 : min;
    }
 
+   /** What the hunter saw of a zone (hf), created on first use. */
+   private static long[] mem(int map, int zone) {
+      Integer k = new Integer(map << 8 | zone & 0xff);
+      long[] m = (long[])zoneMem.get(k);
+      if (m == null) {
+         m = new long[] {-1L, -1L, -1L};
+         zoneMem.put(k, m);
+      }
+
+      return m;
+   }
+
+   /** The zone of this map's list to look in next (hf, rank), -1 none. */
+   private static int rankedZone(GameScr g, int map, int here, long now) {
+      long[][] m = new long[g.zones.length][];
+      for (int i = 0; i < m.length; i++) {
+         long[] v = (long[])zoneMem.get(new Integer(map << 8 | g.zones[i] & 0xff));
+         m[i] = v != null ? v : new long[] {-1L, -1L, -1L};
+      }
+
+      return rank(g.zones, g.numPlayer, g.maxPlayer, here, visited, minZone(map), m, respawnMs, now);
+   }
+
+   /**
+    * hf: the next zone, pure. Tier 3: a creature seen alive within SEEN_MS and not dead since (newest first); tier
+    * 2: it died at least the respawn estimate ago (oldest death first); tier 1: the longest not looked at (never
+    * first), but none looked at within RECHECK_MS. Ties: the list order. Never the current zone, a visited one, a
+    * full one or one below minZone; -1 none.
+    * @param mem per zone of the list: {looked, seen, died}, -1 never
+    */
+   static int rank(int[] zones, int[] num, int[] max, int here, Hashtable done, int minZone, long[][] mem, long respawn,
+         long now) {
+      if (zones == null) return -1;
+      int best = -1;
+      int bestTier = 0;
+      long bestKey = 0L;
+      for (int j = 0; j < zones.length; j++) {
+         if (!usable(zones, num, max, j, here, done, minZone)) continue;
+         long[] m = mem[j];
+         int tier = tier(m, respawn, now);
+         long key = tier == 3 ? m[SEEN] : tier == 2 ? now - m[DIED] : m[LOOKED] < 0L ? Long.MAX_VALUE : now - m[LOOKED];
+         if (tier == 1 && key < RECHECK_MS) continue;
+
+         if (tier > bestTier || tier == bestTier && key > bestKey) {
+            best = j;
+            bestTier = tier;
+            bestKey = key;
+         }
+      }
+
+      return best >= 0 ? zones[best] : -1;
+   }
+
+   /** The respawn estimate with one more sample: the shortest gap seen (each one is an upper bound). Pure. */
+   static long respawnSample(long current, long sample) {
+      if (sample <= 0L) return current;
+      return current < 0L ? sample : Math.min(current, sample);
+   }
+
+   /**
+    * hf: the index of the map to go to next, pure on zoneMem: another map with a zone of tier 3 or 2 (rank), the
+    * best one; -1 none (the round order).
+    */
+   private static int bestMap(int[] maps, int here, long now) {
+      int best = -1;
+      int bestTier = 1;
+      for (java.util.Enumeration e = zoneMem.keys(); e.hasMoreElements(); ) {
+         int k = ((Integer)e.nextElement()).intValue();
+         int i = indexOf(maps, k >> 8);
+         if (i < 0 || i == here) continue;
+         int t = tier((long[])zoneMem.get(new Integer(k)), respawnMs, now);
+         if (t > bestTier) {
+            best = i;
+            bestTier = t;
+         }
+      }
+
+      return best;
+   }
+
+   /** The tier of rank for one zone (3 seen, 2 respawn due, 1 else). Pure. */
+   static int tier(long[] m, long respawn, long now) {
+      if (m[SEEN] >= 0L && m[SEEN] > m[DIED] && now - m[SEEN] <= SEEN_MS) return 3;
+      if (m[DIED] >= 0L && respawn > 0L && now - m[DIED] >= respawn) return 2;
+      return 1;
+   }
+
    private static void remember(int map, int zone) {
       Integer k = new Integer(map);
       Vector v = (Vector)hot.get(k);
@@ -866,6 +1007,7 @@ public final class EventHunter {
       h.put("event.lastHits", String.valueOf(lastHits));
       h.put("event.drops", String.valueOf(drops));
       h.put("event.ownSeen", String.valueOf(ownSeen));
+      h.put("event.respawn", String.valueOf(respawnMs));
       h.put("event.finalShare", finalOwn + "/" + (finalOwn + finalOther));
       h.put("event.since", String.valueOf(startedAt));
       h.put("event.warn", enabled ? warning() : "");
