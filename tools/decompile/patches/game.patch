@@ -9876,7 +9876,7 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index 8c58aa7..7048cc4 100644
+index 429a663..e5da798 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
 @@ -37,8 +37,6 @@ import nro.map.Teleport;
@@ -9949,7 +9949,7 @@ index 8c58aa7..7048cc4 100644
                 && (!(imapobject1 instanceof Mob) || !(mob = (Mob)imapobject1).isMobMe || !mob.equals(Char.myCharz().mobMe))) {
                 int l = imapobject1.getX();
                 int i1 = imapobject1.getY();
-@@ -2488,7 +2488,9 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2491,7 +2491,9 @@ public final class GameScr extends mScreen implements IChatable {
           return false;
        } else {
           Char c0;
@@ -9960,7 +9960,7 @@ index 8c58aa7..7048cc4 100644
              return true;
           } else {
              return c0.cTypePk == 5 ? true : Char.myCharz().isMeCanAttackOtherPlayer(c0);
-@@ -2830,7 +2832,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2833,7 +2835,6 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void updateKey() {
        if (!Controller.isStopReadMessage && !Char.myCharz().isTeleport && !Char.myCharz().isSkillSpecial) {
@@ -9968,7 +9968,7 @@ index 8c58aa7..7048cc4 100644
           if (!InfoDlg.isLock) {
              label1129:
              if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && !this.isNotPaintTouchControl()) {
-@@ -3014,7 +3015,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3017,7 +3018,7 @@ public final class GameScr extends mScreen implements IChatable {
  
                          Skill skill;
                          if ((skill = onScreenSkill[this.selectedIndexSkill]) != null) {
@@ -9977,7 +9977,7 @@ index 8c58aa7..7048cc4 100644
                          }
                       }
                    }
-@@ -3187,94 +3188,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3190,94 +3191,6 @@ public final class GameScr extends mScreen implements IChatable {
                    GameCanvas.clearKeyPressed();
                 }
  
@@ -10072,7 +10072,7 @@ index 8c58aa7..7048cc4 100644
                 if (GameCanvas.keyPressed[10] && this.mobCapcha == null) {
                    GameCanvas.keyPressed[10] = false;
                    boolean flag1 = true;
-@@ -3711,70 +3624,68 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3714,70 +3627,68 @@ public final class GameScr extends mScreen implements IChatable {
                          if (TField.isQwerty) {
                             if (GameCanvas.keyAsciiPress == 113) {
                                if (keySkill[0] != null) {
@@ -10158,7 +10158,7 @@ index 8c58aa7..7048cc4 100644
                             }
                          } else if (GameCanvas.keyAsciiPress == 48) {
                             ChatTextField.gI().startChat("");
-@@ -4113,7 +4024,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -4116,7 +4027,6 @@ public final class GameScr extends mScreen implements IChatable {
     }
  
     public final void onCancelChat() {
@@ -10166,7 +10166,7 @@ index 8c58aa7..7048cc4 100644
     }
  
     public void doFire(boolean isFireByShortCut, boolean skipWaypoint) {
-@@ -5252,7 +5162,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5255,7 +5165,7 @@ public final class GameScr extends mScreen implements IChatable {
           || Char.myCharz().isStandAndCharge
           || Char.myCharz().isWaitMonkey
           || this.isSuperPower
@@ -10175,7 +10175,7 @@ index 8c58aa7..7048cc4 100644
     }
  
     public static void paintCtTop(mGraphics g, int y) {
-@@ -5308,6 +5218,20 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5311,6 +5221,20 @@ public final class GameScr extends mScreen implements IChatable {
        super.keyPress(keyCode);
     }
  
@@ -10196,7 +10196,7 @@ index 8c58aa7..7048cc4 100644
     public void doSelectSkill(Skill skill, boolean isShortcut) {
        if (!Char.myCharz().isCreateDark && !this.isCharging() && Char.myCharz().taskMaint.taskId > 1) {
           Char.myCharz().myskill = skill;
-@@ -5526,14 +5450,15 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5529,14 +5453,15 @@ public final class GameScr extends mScreen implements IChatable {
           int i;
           int j;
           int k;
