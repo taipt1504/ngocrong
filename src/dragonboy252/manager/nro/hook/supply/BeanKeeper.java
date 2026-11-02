@@ -79,12 +79,16 @@ public final class BeanKeeper {
    }
 
    public static void tick() {
+      long now = System.currentTimeMillis();
+      Char me = Char.myCharz();
+      if (eat || HomeRest.step != HomeRest.IDLE) {
+         HomeRest.tick(eat, masterPct, beans(me.arrItemBag) <= reserve, askOpen(me, now)); // C1: out of beans, go home
+      }
+
       if (!eat && !harvest && !ask && !donate) {
          return;
       }
 
-      long now = System.currentTimeMillis();
-      Char me = Char.myCharz();
       int bag = beans(me.arrItemBag);
       if (beansBefore >= 0 && bag < beansBefore && now - lastEatSent < 2000L) {
          eaten++;
@@ -151,7 +155,7 @@ public final class BeanKeeper {
    private static void harvestStep(Char me, long now) {
       MagicTree tree = GameScr.gI().magicTree;
       boolean home = TileMap.mapID == me.cgender + 21;
-      if (!home || tree == null || Body.busyAt(Body.TRIP) || now < nextHarvest) {
+      if (!home || tree == null || Body.busyAt(Body.TRIP) && !HomeRest.staying() || now < nextHarvest) {
          harvestStep = "";
          return;
       }
@@ -219,16 +223,8 @@ public final class BeanKeeper {
    }
 
    private static void askStep(Char me, int bag, long now) {
-      if (me.clan == null || bag >= 10 || now < nextClanAsk) {
-         return;
-      }
-
-      for (int i = 0; i < ClanMessage.vMessage.size(); i++) {
-         ClanMessage cm = (ClanMessage)ClanMessage.vMessage.elementAt(i);
-         if (cm.type == 1 && cm.playerId == me.charID && cm.recieve < cm.maxCap
-            && now - cm.time < CLAN_ASK_MS) {
-            return; // our request is still open
-         }
+      if (me.clan == null || bag >= 10 || now < nextClanAsk || askOpen(me, now)) {
+         return; // or our request is still open
       }
 
       Service.gI().clanMessage(1, null, -1);
@@ -280,6 +276,27 @@ public final class BeanKeeper {
       }
    }
 
+   /** Our clan bean request is open (asked within 5 min, not filled): beans may still come. */
+   static boolean askOpen(Char me, long now) {
+      if (me.clan == null) {
+         return false;
+      }
+
+      for (int i = 0; i < ClanMessage.vMessage.size(); i++) {
+         ClanMessage cm = (ClanMessage)ClanMessage.vMessage.elementAt(i);
+         if (cm.type == 1 && cm.playerId == me.charID && cm.recieve < cm.maxCap && now - cm.time < CLAN_ASK_MS) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   /** A harvest is under way (walking to the tree or in its menu). */
+   static boolean harvesting() {
+      return harvestStep.length() > 0;
+   }
+
    private static ClanMessage findMessage(int id) {
       for (int i = 0; i < ClanMessage.vMessage.size(); i++) {
          ClanMessage cm = (ClanMessage)ClanMessage.vMessage.elementAt(i);
@@ -319,7 +336,7 @@ public final class BeanKeeper {
       return n;
    }
 
-   private static boolean low(long v, long full, int pct) {
+   static boolean low(long v, long full, int pct) {
       return pct > 0 && full > 0L && v * 100L / full <= pct;
    }
 
@@ -377,6 +394,7 @@ public final class BeanKeeper {
    }
 
    public static void report(Hashtable h) {
+      HomeRest.report(h);
       if (eat || harvest || ask || donate) {
          h.put("buff.eatbean", state());
          h.put("spend.bean", String.valueOf(eaten));

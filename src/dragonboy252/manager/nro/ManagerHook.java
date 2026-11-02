@@ -1042,6 +1042,7 @@ public final class ManagerHook {
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
          h.put("zone.state", ZoneKeeper.state());
+         ZoneKeeper.report(h); // who attacked us last and made us leave (C21)
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
          h.put("stat.mydrops", String.valueOf(myDrops));
          h.put("goto", gotoState);

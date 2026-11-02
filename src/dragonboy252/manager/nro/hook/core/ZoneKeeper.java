@@ -113,6 +113,10 @@ public final class ZoneKeeper {
    }
 
    public static void tick() {
+      if (!wired) {
+         wire();
+      }
+
       if (target == -1) {
          return;
       }
@@ -258,6 +262,51 @@ public final class ZoneKeeper {
       }
 
       return here >= 0 && g.numPlayer[here] - g.numPlayer[best] < MIN_GAIN ? -1 : g.zones[best];
+   }
+
+   /**
+    * Attacked by a player (FEATURES.md 2.15 C21), as the stock auto-play reacts (Controller: requestChangeZone(-1)
+    * once per zone while it plays): while a mod owner holds the body (Tàn sát, akb, the event hunter) the stock
+    * auto-play is held off (CombatCore.tick) and cannot, so the escape leaves the zone instead, one -1 within the 5 s
+    * gap (walking away until then). The stock auto-play still reacts on its own when it plays; never both, never a
+    * hit back. Once per zone visit, a boss (char id < 0) is no player.
+    */
+   private static boolean wired;
+   private static boolean reacted;
+   private static String attacker = "";
+   private static long attackedAt;
+
+   private static void wire() {
+      wired = true;
+      EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_PLAYER, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            Char c = (Char)e.obj;
+            if (fleePlayer(e.a, Body.attackOwnerAbove(Body.AK), reacted, busy())) {
+               reacted = true;
+               attacker = c != null && c.cName != null ? c.cName : String.valueOf(e.a);
+               attackedAt = System.currentTimeMillis();
+               escape(c != null ? c.cx : Char.myCharz().cx);
+            }
+         }
+      });
+      EventBus.listen(EventBus.MAP_READY, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            reacted = false; // a new map or zone: the stock auto-play's suspension ends there too
+         }
+      });
+   }
+
+   /** Whether a PLAYER_ATTACK_PLAYER on us makes us leave the zone now (C21). Pure. */
+   static boolean fleePlayer(int attackerId, boolean modHoldsBody, boolean reactedHere, boolean zoneBusy) {
+      return attackerId > 0 && modHoldsBody && !reactedHere && !zoneBusy;
+   }
+
+   /** For the manager: who attacked us last and made us leave, with when ("" none). */
+   public static void report(java.util.Hashtable h) {
+      if (attacker.length() > 0) {
+         h.put("zone.attackedby", attacker);
+         h.put("zone.attackedat", String.valueOf(attackedAt));
+      }
    }
 
    private static void finish(String result) {
