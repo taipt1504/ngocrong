@@ -26,6 +26,7 @@ public class MoveCoreTest {
       boolean busy;
       boolean walking;
       boolean noGround;
+      boolean tdlt = true;
       long lastTele = -1000000L;
       final List<String> calls = new ArrayList<String>();
       final List<Long> teleAt = new ArrayList<Long>();
@@ -56,6 +57,8 @@ public class MoveCoreTest {
       public boolean teleportDue(long now) {
          return now - lastTele >= 400L;
       }
+
+      public boolean farJumps() { return tdlt; }
 
       public void teleport(int tx, int ty, long now) {
          calls.add("tele " + tx + "," + ty);
@@ -112,6 +115,36 @@ public class MoveCoreTest {
 
       assertEquals("one jump per leg", 1, f.teleports);
       assertEquals(0, f.count("walk"));
+   }
+
+   /**
+    * Run N3 (no TDLT, goto 20): in map 16 the one 930 px jump from the gate we came in by (26) onto the exit to 17 was
+    * refused, but it landed in the exit, so the stock map change went out at once and the server, which changes map by
+    * where it last accepted us, sent us back to 26; 16 <-> 26 for 3 minutes. Without TDLT a leg goes in 150 px hops
+    * from its first jump (every 150 px hop of N3 was kept), so the step into the exit starts from a kept spot.
+    */
+   @Test
+   public void withoutTdltTheLegGoesInHopsFromTheFirstJump() {
+      f.tdlt = false;
+      int lastX = f.x;
+      int r = MoveCore.MOVING;
+      for (int i = 0; i < 100 && r != MoveCore.ARRIVED; i++) {
+         int before = f.teleports;
+         r = MoveCore.go(1900, 264, 12, t);
+         if (f.teleports > before) {
+            assertTrue("hop of " + (f.x - lastX) + " px", Math.abs(f.x - lastX) <= MoveCore.HOP_PX);
+            lastX = f.x;
+         }
+
+         t += 100L;
+      }
+
+      assertEquals(MoveCore.ARRIVED, r);
+      assertEquals("tele 250,264", f.calls.get(0));
+      assertEquals("tele 1900,264", f.calls.get(f.calls.size() - 1));
+      assertEquals(12, f.teleports);
+      assertEquals(0, f.count("walk"));
+      assertTrue(MoveCore.text(), MoveCore.text().contains(" p0 "));
    }
 
    @Test

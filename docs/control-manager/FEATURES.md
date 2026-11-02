@@ -331,8 +331,12 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 - **Người chơi chọn** (người dùng quyết 2026-11-02, nguyên tắc 9 của MODS.md: người chơi chọn, nhãn ghi thật): chuyến đi map
   (`Travel`: Map đích, Đi tới map…, chuyến bán đồ, chuyến TDLT; Xmap của Go back; tới Ca Lích; Go back về đúng chỗ đứng) dịch
   chuyển hay đi bộ. Không áp cho Tàn sát, Săn boss sự kiện, `akb` (vẫn theo E9). HomeHeal, ShopVisit, StashTrip tới NPC vẫn đi bộ.
-- **Dịch chuyển (1):** mỗi chặng (một điểm trong map: cổng, NPC, chỗ cũ) một bước nhảy thẳng lên mặt đất ở điểm đó
-  (`FarmEngine.ground`), mọi khoảng cách, có TDLT hay không; bước nhảy là `FarmEngine.teleportToward` (gói `charMove` duy nhất
+- **Dịch chuyển (1):** mỗi chặng (một điểm trong map: cổng, NPC, chỗ cũ) có TDLT (`GameScr.canAutoPlay`) thì một bước
+  nhảy thẳng lên mặt đất ở điểm đó (`FarmEngine.ground`), mọi khoảng cách; không có TDLT thì nhảy từng 150 px ngay từ
+  bước đầu (lượt N3 của `research/bench-2026-11-02.md`: server từ chối mọi bước nhảy dài hơn và giữ mọi bước 150 px;
+  bước nhảy bị từ chối mà rơi vào cổng thì đổi map gốc đi ngay, server đổi map theo chỗ nó giữ là cổng vừa vào, nên
+  chuyến `goto 20` qua lại 16 ↔ 26 tới khi hết giờ; sửa ở `MoveCore`, thay một phần quyết định "mọi khoảng cách, có
+  TDLT hay không" ngày 2026-11-02). Bước nhảy là `FarmEngine.teleportToward` (gói `charMove` duy nhất
   của mod, `CharMoveTest`), cách bước trước ≥ 400 ms (chung nhịp với Tàn sát, `teleportDue`). Server kéo lại (`46`
   RESET_POINT, `statusMe 16`) trong 1,5 s sau bước nhảy: không nhảy trong 2 s (E9), rồi chặng đó nhảy từng 150 px; bị kéo lại
   3 lần thì đi bộ. Chặng đã tới thì giữ là đã tới (Tàn sát hay thứ khác dời nhân vật đi không mở lại chặng), trừ khi server

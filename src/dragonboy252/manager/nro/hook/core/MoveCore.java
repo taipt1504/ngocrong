@@ -9,8 +9,11 @@ import nro.screen.GameScr;
 /**
  * Trip movement (Auto map: Travel, the Xmap steps, Go back), one leg at a time: a leg is a point in the current map
  * (an exit, the gate NPC, the saved spot). "Di chuyển trong map" (mapmove, user decision 2026-11-02):
- * - TELEPORT (1, default): one jump straight onto the ground at the point, whatever the distance, with TDLT or
- *   without; the jump is FarmEngine.teleportToward (the codebase's one charMove, CharMoveTest), at most one every
+ * - TELEPORT (1, default): with TDLT one jump straight onto the ground at the point, whatever the distance; without
+ *   TDLT jumps of HOP_PX from the first one (run N3: the server refused every longer jump and kept every 150 px hop;
+ *   a refused jump that lands in an exit sends the stock map change at once, and the server changes map by where it
+ *   last accepted us, so a jump from the gate we came in by took us back through that gate, 16 <-> 26 for 3 minutes).
+ *   The jump is FarmEngine.teleportToward (the codebase's one charMove, CharMoveTest), at most one every
  *   TELE_GAP_MS and never closer than the shared gap of the farm and the hunter (FarmEngine.teleportDue). When the
  *   server pulls us back (RESET_POINT, statusMe 16) within RESET_WINDOW_MS of a jump, no jump for BACKOFF_MS, then the
  *   leg goes on in hops of HOP_PX; after PULLBACKS_TO_WALK pull-backs it walks. An arrived leg stays arrived (other
@@ -84,6 +87,9 @@ public final class MoveCore {
       void jump(int dir);
 
       boolean teleportDue(long now);
+
+      /** TDLT on (GameScr.canAutoPlay): the server keeps a jump of any length. */
+      boolean farJumps();
 
       void teleport(int x, int y, long now);
 
@@ -266,7 +272,7 @@ public final class MoveCore {
       int dx = tx - x;
       int lx;
       int ly;
-      if (pullbacks < PULLBACKS_TO_HOP || Math.abs(dx) <= HOP_PX) {
+      if (pullbacks < PULLBACKS_TO_HOP && wire.farJumps() || Math.abs(dx) <= HOP_PX) {
          lx = tx;
          ly = wire.ground(tx, ty, GROUND_DY);
       } else {
@@ -415,6 +421,10 @@ public final class MoveCore {
 
       public boolean teleportDue(long now) {
          return FarmEngine.teleportDue(now);
+      }
+
+      public boolean farJumps() {
+         return GameScr.canAutoPlay;
       }
 
       public void teleport(int x, int y, long now) {
