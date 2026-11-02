@@ -6348,10 +6348,18 @@ index f5f966a..b9db7b0 100644
           }
        }
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossNotify.java a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
-index adc4ab6..3fa0ada 100644
+index adc4ab6..2a39a20 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossNotify.java
 +++ a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
-@@ -43,7 +43,7 @@ public class BossNotify {
+@@ -5,7 +5,6 @@ import nro.gfx.mFont;
+ import nro.gfx.mGraphics;
+ import nro.map.TileMap;
+ import nro.mod.TaiptMod;
+-import nro.mod.xmap.XMap;
+ import nro.model.Char;
+ import nro.screen.GameScr;
+ import nro.util.MyVector;
+@@ -43,7 +42,7 @@ public class BossNotify {
     public static String formatElapsed(long elapsedMs) {
        long l;
        long i = (l = elapsedMs / 1000L) / 3600L;
@@ -6360,7 +6368,7 @@ index adc4ab6..3fa0ada 100644
        long k = l % 3600L % 60L;
        String s = "";
        String s1 = "";
-@@ -128,30 +128,6 @@ public class BossNotify {
+@@ -128,30 +127,6 @@ public class BossNotify {
        }
     }
  
@@ -9494,12 +9502,13 @@ index b7806aa..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/xmap/XMap.java a/src/dragonboy252/java/nro/mod/xmap/XMap.java
-index c2fa361..a32db48 100644
+deleted file mode 100644
+index c2fa361..0000000
 --- b/src/dragonboy252/java/nro/mod/xmap/XMap.java
-+++ a/src/dragonboy252/java/nro/mod/xmap/XMap.java
-@@ -1,558 +1,8 @@
- package nro.mod.xmap;
- 
++++ /dev/null
+@@ -1,558 +0,0 @@
+-package nro.mod.xmap;
+-
 -import java.util.Enumeration;
 -import java.util.Hashtable;
 -import java.util.Vector;
@@ -10055,12 +10064,7 @@ index c2fa361..a32db48 100644
 -            this.showPlanetMenu();
 -      }
 -   }
-+/**
-+ * Empty: the mod's map planner is gone (FEATURES.md P1.7, X9); its links are nro.hook.core.MapLinks. Kept only for an
-+ * import in BossNotify; delete when that import goes.
-+ */
-+public class XMap {
- }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/xmap/XmapStep.java a/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
 deleted file mode 100644
 index eb46a17..0000000
@@ -10866,7 +10870,7 @@ index 5018129..91ba014 100644
              }
  
 diff --git b/src/dragonboy252/java/nro/net/Service.java a/src/dragonboy252/java/nro/net/Service.java
-index f4dbc2c..1c32628 100644
+index f4dbc2c..89c96a6 100644
 --- b/src/dragonboy252/java/nro/net/Service.java
 +++ a/src/dragonboy252/java/nro/net/Service.java
 @@ -55,7 +55,8 @@ public final class Service {
@@ -10953,7 +10957,7 @@ index f4dbc2c..1c32628 100644
        try {
           message.writer().writeByte(zoneId);
           this.session.sendMessage(message);
-+         nro.hook.core.ZoneKeeper.sent(System.currentTimeMillis()); // every zone change counts for the 5 s gap
++         nro.hook.core.ZoneCore.sent(System.currentTimeMillis()); // every zone change counts for the 5 s gap
           message.cleanup();
        } catch (Exception exception) {
        }
