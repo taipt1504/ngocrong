@@ -220,6 +220,19 @@ PATCHES = [
      '         } else {\n            switch (this.selected) {\n               case 0:\n                  this.openRadar();\n',
      '         } else {\n' + ui_call(12, 'switch (nro.hook.ui.UiMenus.toolCase(this.selected)) {')
      + '               case 0:\n                  this.openRadar();\n'),
+    # double tap on a bag cell uses the item (3.3.2, UiBag): the panel's tap is noted before its wait starts, the item
+    # menu picks Dùng as it opens after a second tap, or a second tap on the cell runs Dùng instead of closing the menu
+    ('ui/Panel.java',
+     '               this.checkOptionSelect();\n               this.pointerDownTime = 0;\n               this.waitToPerform = 10;\n',
+     '               this.checkOptionSelect();\n               this.pointerDownTime = 0;\n' + ui_line(15, 'nro.hook.ui.UiBag.tap(this);')
+     + '               this.waitToPerform = 10;\n'),
+    ('ui/Panel.java',
+     '                  : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);\n               this.addItemDetail(this.currItem);\n',
+     '                  : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);\n'
+     + ui_line(15, 'nro.hook.ui.UiBag.opened(this, myvector);') + '               this.addItemDetail(this.currItem);\n'),
+    ('ui/Menu.java',
+     '         if (!this.disableClose\n            && GameCanvas.isPointerJustRelease\n',
+     ui_call(9, 'if (!nro.hook.ui.UiBag.secondTap(this) && !this.disableClose') + '            && GameCanvas.isPointerJustRelease\n'),
     # the new HUD (3.2, Hud; hud = Mới): the top bar in place of the stock frame of paintInfoBar's own branch (VS and
     # Phụ bản keep theirs), the buffs it moves out of the stock row, the cooldown ring over the stock skill slots;
     # the slot's flag handling (paintCanNotUseSkill) runs as before, only the stock wipe stands back

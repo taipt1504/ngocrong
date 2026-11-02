@@ -496,6 +496,7 @@ public final class Panel implements IActionListener, IChatable {
 
                this.checkOptionSelect();
                this.pointerDownTime = 0;
+               nro.hook.ui.UiBag.tap(this); // Control Manager: UI
                this.waitToPerform = 10;
                SoundMn.gI();
             } else if (this.selected != -1 && this.pointerDownTime > 5) {
@@ -2682,6 +2683,7 @@ public final class Panel implements IActionListener, IChatable {
 
                GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
                   : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
+               nro.hook.ui.UiBag.opened(this, myvector); // Control Manager: UI
                this.addItemDetail(this.currItem);
             } else {
                this.cp = null;

@@ -358,7 +358,7 @@ public final class Menu {
             }
          }
 
-         if (!this.disableClose
+         if (!nro.hook.ui.UiBag.secondTap(this) && !this.disableClose // Control Manager: UI (client-ui.md)
             && GameCanvas.isPointerJustRelease
             && !GameCanvas.isPointerHoldInRect(this.menuX, this.menuY, this.w, this.menuH)
             && !this.pointerIsDowning
