@@ -218,17 +218,18 @@ public final class Travel {
 
    /**
     * Bench: "94 change 23s u1 1:120,168 p0 j0 r0 cm1 lm0 lk1 s1": the target, what the trip waits for (and how long
-    * a map change has been waited for), the hung changes cleared, MoveCore's leg, ischangingMap, isLoadingMap,
-    * isLockKey, statusMe; "" when not travelling.
+    * a map change has been waited for), the hung changes cleared, MoveCore's leg; then always (a freeze outside a trip,
+    * as E1's under the event hunter, shows too) ischangingMap, isLoadingMap, isLockKey, statusMe.
     */
    static String diag(long now) {
+      String flags = "cm" + (Char.ischangingMap ? 1 : 0) + " lm" + (Char.isLoadingMap ? 1 : 0) + " lk"
+         + (Char.isLockKey ? 1 : 0) + " s" + Char.myCharz().statusMe;
       if (target < 0) {
-         return "";
+         return flags;
       }
 
       return target + " " + waitFor + (changingSince >= 0L ? " " + (now - changingSince) / 1000L + "s" : "") + " u" + unlocks
-         + " " + MoveCore.text() + " cm" + (Char.ischangingMap ? 1 : 0) + " lm" + (Char.isLoadingMap ? 1 : 0) + " lk"
-         + (Char.isLockKey ? 1 : 0) + " s" + Char.myCharz().statusMe;
+         + " " + MoveCore.text() + " " + flags;
    }
 
    /** STUCK_MS in one map, and STUCK_MS since the last recovery it asked for. */
