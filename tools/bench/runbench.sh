@@ -22,6 +22,8 @@ open(sys.argv[1],'w').write(d['username']+'\n'+d['password']+'\n')" $W/cred $B)
   rm -f $W/cred
   if /usr/bin/grep -q ftrace $W/$ST.log; then rm -rf $W/$H $W/shots-$ST; echo "done after $i starts"; exit 0; fi
   cp $W/$ST.log $W/$ST-try$i.log
+  # the Driver met a dialog it must not answer (a spending confirmation...): fix the group file, do not retry
+  if /usr/bin/grep -q '^\[driver\] FAIL' $W/$ST.log; then echo "driver stopped, see $ST-try$i.log"; break; fi
   # in game but no farm trace: the driver itself failed (not a busy server); another login would not help
   if /usr/bin/grep -q 'vào game' $W/$ST.log; then echo "driver failed in game, see $ST-try$i.log"; break; fi
   sleep 30

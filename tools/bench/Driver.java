@@ -67,13 +67,13 @@ public class Driver {
                 break;
             }
             case "edit": select(w, s[1]); click(w, "Sửa", false); relabel(s[2]); break;
-            case "delete": select(w, s[1]); click(w, "Xoá", false); okDialog(); break;
+            case "delete": select(w, s[1]); click(w, "Xoá", false); okDialog("Xoá tài khoản"); break;
             case "login": select(w, s[1]); click(w, "Đăng nhập", true); break;
-            case "logout": select(w, s[1]); click(w, "Thoát", false); okDialog(); break;
+            case "logout": select(w, s[1]); click(w, "Thoát", false); okDialog("Thoát"); break;
             case "check": select(w, s[1]); onEdt(() -> { JTable t = table(w); t.setValueAt(true, t.getSelectedRow(), 0); }); break;
-            case "loginall": click(w, s.length > 1 ? s[1] : "Đăng nhập tất cả", false); okDialog(); break;
+            case "loginall": click(w, s.length > 1 ? s[1] : "Đăng nhập tất cả", false); okDialog("Đăng nhập "); break;
             case "assign": assign(w, s[1], s[2]); break;
-            case "dumpmods": onEdt(() -> { JTable t = table(w); for (int r = 0; r < t.getRowCount(); r++) System.out.println("[row] " + t.getValueAt(r, 1) + " | " + t.getValueAt(r, 6) + " | " + str(t.getValueAt(r, 8))); }); break;
+            case "dumpmods": onEdt(() -> { JTable t = table(w); javax.swing.table.TableModel m = t.getModel(); for (int r = 0; r < m.getRowCount(); r++) System.out.println("[row] " + m.getValueAt(r, 1) + " | " + str(m.getValueAt(r, 5)) + " | " + str(m.getValueAt(r, 6))); }); break;
             case "goto": {
                 Object slots = field(w, "slots");
                 java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
@@ -115,7 +115,7 @@ public class Driver {
             case "press": click(w, s[1], true); break;
             case "shotwin": shot(find(s[1]), s[2]); break; // shotwin|title prefix|name: a dialog or other window
             case "close": onEdt(() -> find(s[1]).dispose()); break;
-            case "quick": { // quick|label: the account's quick view dialog
+            case "quick": { // quick|label: the account's detail drawer (was the quick view dialog; qtab no longer applies)
                 java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
                 for (Object acc : accs) {
                     if (!s[1].equals(acc.getClass().getField("label").get(acc))) continue;
@@ -130,7 +130,10 @@ public class Driver {
                 tabs((Container) find(s[1])).setSelectedIndex(Integer.parseInt(s[2]));
             }); break;
             case "focus": onEdt(() -> table(w).requestFocusInWindow()); break;
-            case "tab": onEdt(() -> tabs(w).setSelectedIndex(Integer.parseInt(s[1]))); break;
+            case "tab": onEdt(() -> { // tab|n: section n of the left rail (0 Tổng quan, 1 Tài khoản, 2 Nhóm mod, ...)
+                Object nav = field(w, "nav");
+                nav.getClass().getMethod("selectIndex", int.class).invoke(nav, Integer.parseInt(s[1]) + 1);
+            }); break;
             case "drop": org.microemu.app.util.ProxyManager.getInstance().triggerSlotReconnect(Integer.parseInt(s[1])); break;
             case "dumplog": System.out.println(text(w)); break;
             case "stash": {
@@ -153,7 +156,7 @@ public class Driver {
                     if (st.equals("IN_GAME")) { System.out.println("[driver] in game"); break; }
                     if (System.currentTimeMillis() > end) {
                         System.out.println("[driver] not in game after " + s[2] + " s (" + st + "), stopping");
-                        try { select(w, s[1]); click(w, "Thoát", false); okDialog(); Thread.sleep(5000); } finally { System.exit(3); }
+                        try { select(w, s[1]); click(w, "Thoát", false); okDialog("Thoát"); Thread.sleep(5000); } finally { System.exit(3); }
                     }
                     Thread.sleep(2000);
                 }
@@ -239,15 +242,9 @@ public class Driver {
         return null;
     }
 
+    /** The accounts table (ManagerWindow.table). By field: a hidden column (Tài khoản) changes its column count. */
     static JTable table(Container c) {
-        for (Component k : c.getComponents()) {
-            if (k instanceof JTable && ((JTable) k).getColumnCount() == 10) return (JTable) k;
-            if (k instanceof Container) {
-                JTable t = table((Container) k);
-                if (t != null) return t;
-            }
-        }
-        return null;
+        return (JTable) field(c, "table");
     }
 
     static String labels(Container c) {
@@ -272,7 +269,7 @@ public class Driver {
         onEdt(() -> {
             JTable t = table(w);
             for (int r = 0; r < t.getRowCount(); r++) {
-                if (label.equals(t.getValueAt(r, 1))) { t.setRowSelectionInterval(r, r); return; }
+                if (label.equals(t.getModel().getValueAt(t.convertRowIndexToModel(r), 1))) { t.setRowSelectionInterval(r, r); return; }
             }
             throw new IllegalStateException("no row " + label);
         });
@@ -294,14 +291,26 @@ public class Driver {
         onEdt(() -> { set(d, "label", label); button(d.getContentPane(), "Lưu").doClick(); });
     }
 
-    static void okDialog() throws Exception {
+    /**
+     * Presses OK on the showing dialog whose title starts with the given text. Any other dialog (a spending
+     * confirmation, ConfirmSheet, above all) stops the run: the Driver never confirms what it did not expect.
+     */
+    static void okDialog(String title) throws Exception {
         JDialog d = dialog();
+        if (d.getTitle() == null || !d.getTitle().startsWith(title)) unexpected(d, "expected \"" + title + "\"");
         onEdt(() -> {
             AbstractButton ok = button(d.getContentPane(), "OK");
             if (ok == null) ok = button(d.getContentPane(), "Đồng ý");
             if (ok == null) throw new IllegalStateException("no OK in " + d.getTitle());
             ok.doClick();
         });
+    }
+
+    /** Prints the dialog and ends the run with exit code 4, leaving the dialog unanswered. */
+    static void unexpected(JDialog d, String why) {
+        System.out.println("[driver] FAIL " + why + ": dialog \"" + d.getTitle() + "\": " + labels(d.getContentPane()));
+        System.out.flush();
+        Runtime.getRuntime().halt(4);
     }
 
     static javax.swing.JTabbedPane tabs(Container c) {
@@ -354,7 +363,15 @@ public class Driver {
                 }
                 button(dd.getContentPane(), "OK").doClick();
             });
-            if (done[0]) return;
+            if (done[0]) {
+                // SpendCheck found a spending key or a value outside the mechanics in the group: ConfirmSheet asks.
+                // Bench groups are SAFE (mkbench.py), so this is a wrong group file; never press OK on it.
+                Thread.sleep(600);
+                for (Window x : Window.getWindows()) {
+                    if (x instanceof JDialog && x.isShowing()) unexpected((JDialog) x, "assign " + group + " asks to confirm");
+                }
+                return;
+            }
             Thread.sleep(1000);
         }
         throw new IllegalStateException("assign " + group + " failed 5 times");
