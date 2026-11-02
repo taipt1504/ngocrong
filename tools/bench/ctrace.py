@@ -2,12 +2,14 @@
 
 python3 tools/bench/ctrace.py WORK/STEP.log [more logs...]
 
-Reads only "[ctrace] ..." lines (H, A, RESPAWN, VARIANT, BUDGET; format in CombatTrace.java) and "[bench] ..." rows
+Reads only "[ctrace] ..." lines (H, A, EXP, RESPAWN, VARIANT, BUDGET; format in CombatTrace.java) and "[bench] ..." rows
 (columns by the header's names). Prints aggregates only, never an input line: the bench "others" column and any
 "char" field (player names) are dropped when read and never printed.
 
 Output, per log: outcome classes (count, %) overall and by variant, owner, target HP %, competitors, distance, skill;
-rtt median/p90 (send to own exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
+exp by -3 type (0 power, 1 potential, 2 both: the stat that rises, not who caused it) count and sum, and own vs
+other by the coincidence rule (own: the exp of LANDED packets, an exp with an HP drop of the target within 100 ms;
+other: the rest); rtt median/p90 (send to the coinciding exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
 respawn delay per spawn point, and per zone the delay and the respawn time of day mod 1000 ms; landed / pkt.54 and A lines / pkt.54; TN per
 alive-mob-minute by variant (bench rows while Tàn sát runs).
 """
@@ -35,7 +37,7 @@ def num(s, default=None):
 
 
 def read(fn):
-    attacks, respawns, budgets, marks, bench = [], [], [], [], []
+    attacks, respawns, budgets, marks, bench, exps = [], [], [], [], [], []
     head, bhead = None, None
     for line in open(fn, encoding='utf-8', errors='replace'):
         line = line.rstrip('\n')
@@ -46,6 +48,8 @@ def read(fn):
                 head = f[1:]
             elif k == 'A' and head and len(f) - 1 == len(head):
                 attacks.append(dict(zip(head, f[1:])))
+            elif k == 'EXP' and len(f) >= 4:
+                exps.append((num(f[2], -1), num(f[3], 0)))
             elif k == 'RESPAWN' and len(f) >= 9:
                 respawns.append(dict(zip(('t', 'map', 'zone', 'mob', 'tpl', 'x', 'y', 'delay', 'phase'), f[1:10])))
             elif k == 'VARIANT' and len(f) >= 3:
@@ -59,7 +63,7 @@ def read(fn):
                 bhead = f
             elif bhead and len(f) == len(bhead):
                 bench.append(dict((a, v) for a, v in zip(bhead, f) if a not in DROP and not a.startswith('char')))
-    return attacks, respawns, budgets, marks, bench
+    return attacks, respawns, budgets, marks, bench, exps
 
 
 def variant_at(marks, t):
@@ -99,7 +103,24 @@ def dist_bucket(r):
     return 'd>160'
 
 
-def outcomes(attacks):
+def exp_report(exps, attacks):
+    own = sum(num(a.get('exp'), 0) for a in attacks if a.get('class') == 'LANDED')
+    if not exps:
+        # a log from before the EXP lines: only what the A lines carry
+        other = sum(num(a.get('otherExp'), 0) for a in attacks)
+        print('  own exp %d, other exp beside it %d (no EXP lines)' % (own, other))
+        return
+    by = collections.defaultdict(lambda: [0, 0])
+    for t, amount in exps:
+        by[t][0] += 1
+        by[t][1] += amount
+    total = sum(v[1] for v in by.values())
+    print('  exp by -3 type (stat, not who): %s' % '  '.join(
+        'type %s n=%d sum=%d' % (t, by[t][0], by[t][1]) for t in sorted(by)))
+    print('  own exp (with an HP drop of the target) %d, other exp %d' % (own, total - own))
+
+
+def outcomes(attacks, exps):
     n = len(attacks)
     print('outcomes: %d attack packets traced' % n)
     if not n:
@@ -110,9 +131,7 @@ def outcomes(attacks):
     capped = sum(1 for a in attacks if a.get('capped') == '1')
     if capped:
         print('  (LANDED by HP drop only, capped: %d)' % capped)
-    other = sum(num(a.get('otherExp'), 0) for a in attacks)
-    own = sum(num(a.get('exp'), 0) for a in attacks)
-    print('  own exp %d, pet/clan exp beside it %d' % (own, other))
+    exp_report(exps, attacks)
     table('by variant', attacks, lambda r: r.get('variant', '?'))
     table('by owner', attacks, lambda r: r.get('owner', '?'))
     table('by target HP at send', attacks, hp_bucket)
@@ -120,7 +139,7 @@ def outcomes(attacks):
     table('by distance (max |dx|,|dy|)', attacks, dist_bucket)
     table('by skill:level', attacks, lambda r: '%s:%s' % (r.get('skill'), r.get('lvl')))
     rtt = [num(a['expMs']) for a in attacks if a['class'] == 'LANDED' and num(a.get('expMs'), -1) >= 0]
-    print('  rtt (send -> own exp, LANDED): n=%d median %s p90 %s ms' % (len(rtt), q(rtt, .5), q(rtt, .9)))
+    print('  rtt (send -> coinciding exp, LANDED): n=%d median %s p90 %s ms' % (len(rtt), q(rtt, .5), q(rtt, .9)))
 
 
 def budget(budgets, marks):
@@ -203,9 +222,9 @@ def bench_stats(bench, attacks):
 
 def main(argv):
     for fn in argv:
-        attacks, respawns, budgets, marks, bench = read(fn)
+        attacks, respawns, budgets, marks, bench, exps = read(fn)
         print('== %s' % fn)
-        outcomes(attacks)
+        outcomes(attacks, exps)
         budget(budgets, marks)
         respawn(respawns)
         bench_stats(bench, attacks)

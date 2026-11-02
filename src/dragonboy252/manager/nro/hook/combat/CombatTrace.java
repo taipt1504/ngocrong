@@ -20,23 +20,29 @@ import nro.screen.GameScr;
  * cdLeft: ms of the skill's cooldown left at send (negative: open since); since: ms since our previous attack packet
  * (-1 none); comp: other players within COMPETE_PX of the target; aliveMobs, players: in the zone; hpMs, expMs,
  * diedMs: ms from the send to the first HP drop of that mob, to the exp given to this packet, to the mob's death (-1
- * none in the window); exp: its amount (own exp only, -3 type 0); killExp: 1 when it died within KILL_EXP_MS of our
+ * none in the window); exp: its amount (own exp only: a -3 of any type with an HP drop of the target within HP_EXP_MS,
+ * either order); killExp: 1 when it died within KILL_EXP_MS of our
  * exp (our last hit, likely); cdsync: 1 when the server corrected the cooldown of that skill after it (refused as too
  * early); class: see classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used);
- * otherExp: exp of other types (pet hit and egg type 2, clan-mate type 1) that came while this was our newest packet,
- * never counted as ours; capped: 1 when LANDED stands on the HP drop alone (no own -3 for CAPPED_MS while we attack:
- * a character at the power limit gets none; also needs CAPPED_STREAK such packets since the last own exp). A char target (boss) has
- * no -9: its HP drop is read from the char every frame.
+ * otherExp: exp without an HP drop of the target beside it (the pet's, the egg's, a clan share, a quest) that came
+ * while this was our newest packet or was given to it and never met a drop, never counted as ours; capped: 1 when
+ * LANDED stands on the HP drop alone (no -3 of any type for CAPPED_MS while we attack: a character at the power limit
+ * gets none; also needs CAPPED_STREAK such packets since the last own exp). A char target (boss) has no -9: its HP
+ * drop is read from the char every frame. A mob's death (-12) is an HP drop too: the killing hit comes with no -9.
  *
  * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs,phaseMs" (phaseMs = delayMs mod 1000: a respawn timer
  * checked on a ~1 s server loop shares one phase per zone) for each mob that comes alive again in the zone it died in
- * (spawn point x, y), "[ctrace] VARIANT,t,name" when the A/B variant changes and "[ctrace] BUDGET,t,owner,..." (the
+ * (spawn point x, y), "[ctrace] EXP,t,type,amount" for every -3 (type: the stat that rises, 0 power, 1 potential,
+ * 2 both; Controller PLAYER_UP_EXP, not who caused it), "[ctrace] VARIANT,t,name" when the A/B variant changes and "[ctrace] BUDGET,t,owner,..." (the
  * owner's TimeBudget) from the owners.
  *
  * Times are those of the frame that drained the message (EventBus has no time stamp): a frame (25-40 ms) of
  * granularity on hpMs, expMs, diedMs. Exp attribution (the server sends one -3 per hit at once, none for a hit on a
- * dead mob; type 0 is our own hit): an own -3 goes to the oldest pending packet with no exp yet sent at most RESOLVE_MS
- * before, preferring one whose mob lost HP in the same frame, skipping one whose mob died more than KILL_EXP_MS before.
+ * dead mob; its type says nothing about who caused it, and the official server sends type 2 for our own hits:
+ * bench-2026-11-02.md): a -3 of any type goes to the oldest pending packet with no exp yet sent at most RESOLVE_MS
+ * before, preferring one whose target lost HP within HP_EXP_MS, skipping one whose mob died more than KILL_EXP_MS
+ * before; it is ours once an HP drop of that target comes within HP_EXP_MS of it (either order), else it moves to
+ * otherExp at the resolve.
  * Game thread only.
  */
 public final class CombatTrace {
@@ -113,8 +119,8 @@ public final class CombatTrace {
    private static Sink sink = new Out();
    private static Rec[] ring;
    private static boolean header;
-   /** When the last own exp (-3 type 0) came, and the first packet we traced (for capped). */
-   private static long ownExpAt = -1L;
+   /** When the last exp of any type came, and the first packet we traced (for capped). */
+   private static long anyExpAt = -1L;
    private static long firstSent = -1L;
    private static int dropNoExp;
    private static long[] rtts;
@@ -158,7 +164,7 @@ public final class CombatTrace {
       on = enabled;
       sink = s != null ? s : new Out();
       header = false;
-      ownExpAt = -1L;
+      anyExpAt = -1L;
       firstSent = -1L;
       dropNoExp = 0;
       rttCount = 0;
@@ -325,7 +331,14 @@ public final class CombatTrace {
    private static void hpDrop(Rec r, long t) {
       if (r.hpAt < 0L) r.hpAt = t;
       r.lastHpAt = t;
-      if (r.expAt >= 0L && Math.abs(t - r.expAt) <= HP_EXP_MS) r.hpNearExp = true;
+      if (r.expAt >= 0L && !r.hpNearExp && Math.abs(t - r.expAt) <= HP_EXP_MS) own(r);
+   }
+
+   /** r's exp met an HP drop of its target: our hit. */
+   private static void own(Rec r) {
+      r.hpNearExp = true;
+      dropNoExp = 0;
+      rtts[rttCount++ % rtts.length] = r.expAt - r.sent;
    }
 
    /** MOB_HP (-9): the mob's HP now; a drop marks the pending packets at it. */
@@ -362,6 +375,7 @@ public final class CombatTrace {
          Rec r = ring[i];
          if (r.used && r.kind == 'm' && r.mob == mob && r.sent <= t && r.diedAt < 0L) {
             r.diedAt = t;
+            hpDrop(r, t); // the killing hit: -12 with no -9
          }
       }
    }
@@ -383,30 +397,16 @@ public final class CombatTrace {
    }
 
    /**
-    * PLAYER_UP_EXP (-3): type 0 (our own hit) is given to one pending packet (see the class comment); any other type
-    * (pet, egg, clan-mate) to the otherExp of our newest pending packet.
+    * PLAYER_UP_EXP (-3) of any type: given to one pending packet (see the class comment), ours once it meets an HP
+    * drop of that packet's target; with no such packet, to the otherExp of our newest pending packet.
     */
    public static void onExp(int type, long amount, long t) {
       if (!on) {
          return;
       }
 
-      if (type != 0) {
-         Rec newest = null;
-         for (int i = 0; i < RING; i++) {
-            Rec r = ring[i];
-            if (r.used && r.sent <= t && (newest == null || r.sent > newest.sent)) newest = r;
-         }
-
-         if (newest != null) {
-            newest.otherExp += amount;
-         }
-
-         return;
-      }
-
-      ownExpAt = t;
-      dropNoExp = 0;
+      sink.line("EXP," + t + "," + type + "," + amount);
+      anyExpAt = t;
       Rec best = null;
       boolean bestSameFrame = false;
       for (int i = 0; i < RING; i++) {
@@ -416,7 +416,7 @@ public final class CombatTrace {
             continue;
          }
 
-         boolean same = r.lastHpAt == t;
+         boolean same = r.lastHpAt >= 0L && Math.abs(t - r.lastHpAt) <= HP_EXP_MS;
          if (best == null || same && !bestSameFrame || same == bestSameFrame && r.sent < best.sent) {
             best = r;
             bestSameFrame = same;
@@ -426,8 +426,18 @@ public final class CombatTrace {
       if (best != null) {
          best.expAt = t;
          best.exp = amount;
-         best.hpNearExp = best.lastHpAt >= 0L && Math.abs(t - best.lastHpAt) <= HP_EXP_MS;
-         rtts[rttCount++ % rtts.length] = t - best.sent;
+         if (bestSameFrame) own(best);
+         return;
+      }
+
+      Rec newest = null;
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && r.sent <= t && (newest == null || r.sent > newest.sent)) newest = r;
+      }
+
+      if (newest != null) {
+         newest.otherExp += amount;
       }
    }
 
@@ -493,18 +503,24 @@ public final class CombatTrace {
             + "expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped");
       }
 
+      if (r.expAt >= 0L && !r.hpNearExp) {
+         r.otherExp += r.exp; // never met an HP drop of the target: not ours
+         r.exp = 0L;
+         r.expAt = -1L;
+      }
+
       long rtt = rtt();
       String cls = classify(r.aliveAtSend, r.sent, r.expAt, r.hpNearExp, r.diedAt, rtt);
       // at the power limit no -3 comes at all: an HP drop of the target within one rtt (+ slack) of the send lands
       boolean dropOnly = r.kind == 'm' && r.expAt < 0L && r.hpAt >= 0L && r.hpAt - r.sent <= rtt + STOLEN_SLACK_MS;
       boolean capped = dropOnly && dropNoExp >= CAPPED_STREAK
-         && r.sent - (ownExpAt >= 0L ? ownExpAt : firstSent) > CAPPED_MS;
+         && r.sent - (anyExpAt >= 0L ? anyExpAt : firstSent) > CAPPED_MS;
       if (capped) {
          cls = LANDED;
       }
 
       if (dropOnly) {
-         dropNoExp++; // back to 0 at the next own exp
+         dropNoExp++; // back to 0 at the next own exp (own)
       }
 
       boolean killExp = r.expAt >= 0L && r.diedAt >= 0L && Math.abs(r.diedAt - r.expAt) <= KILL_EXP_MS;

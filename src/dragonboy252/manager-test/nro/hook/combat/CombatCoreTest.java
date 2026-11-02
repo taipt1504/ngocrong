@@ -473,12 +473,12 @@ public class CombatCoreTest {
          GameScr.vMob.addElement(mob);
          assertEquals(CombatCore.SENT, hit(mob, punch));
          CombatTrace.onMobHp(mob.mobId, 900L, T0 + 120);
-         CombatTrace.onExp(0, 50L, T0 + 120);
+         CombatTrace.onExp(2, 50L, T0 + 120);
          clock.t = T0 + 1500;
          CombatCore.tick();
-         assertEquals(2, lines.size());
+         assertEquals(3, lines.size()); // EXP, H, A
          assertEquals("A," + T0 + ",farm,kt-ks-st,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
-            lines.get(1));
+            lines.get(2));
       } finally {
          CombatTrace.enable(false, null);
          GameScr.vMob.removeAllElements();
@@ -503,13 +503,13 @@ public class CombatCoreTest {
          GameScr.vCharInMap.addElement(boss);
          assertEquals(CombatCore.SENT, CombatCore.hitChar(Body.AKB, boss, punch, clock.t));
          clock.t = T0 + 200;
-         CombatTrace.onExp(0, 30L, clock.t); // drained at the top of the frame
+         CombatTrace.onExp(2, 30L, clock.t); // drained at the top of the frame
          boss.cHP = 400L;
          CombatCore.tick(); // reads the boss's HP this frame
          clock.t = T0 + 1500;
          CombatCore.tick();
-         assertEquals(2, lines.size());
-         String[] a = lines.get(1).split(",");
+         assertEquals(3, lines.size()); // EXP, H, A
+         String[] a = lines.get(2).split(",");
          assertEquals("akb", a[2]);
          assertEquals("c", a[4]);
          assertEquals("no id for a char", "-1", a[5]);
