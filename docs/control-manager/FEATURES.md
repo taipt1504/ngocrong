@@ -646,7 +646,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 | Rời khu khi có boss lạ (Tàn sát) | sửa | Mở rộng (C7): áp cho mọi chủ đứng một chỗ lâu trong khu (Tàn sát, Up đệ Kaioken, Chống mất kết nối, Đánh quái khi đệ gọi), không áp khi `bossscan`, `bosshunt`, `evhunt` hay Go back mode 2 đang giữ khu. Qua ZoneCore (E14). Không key, vì người dùng đã bỏ `nb` dạng setting và chọn "Tàn sát tự rời khu". | `29`, `21` |
 | Phản ứng khi bị người chơi đánh (C21) | mới | **Đã làm (P1.10):** `ZoneKeeper` nghe `-60`, chủ của mod giữ thân (`Body.attackOwnerAbove(AK)`) thì `escape` (đi xa trong lúc chờ 5 s, đúng một `-1`), một lần mỗi lần vào khu (đặt lại ở `MAP_READY`); không đặt `isAutoPlaySuspended` (nó tắt dịch chuyển của Tàn sát), không đánh trả; báo `zone.attackedby`, `zone.attackedat` (cảnh báo phía manager còn chờ). Như auto gốc (`Controller.java:3407-3410`): khi đang có chủ đánh mà nhận `-60` có mình là mục tiêu từ một người chơi (`charID > 0`), đúng **một** đường gửi `requestChangeZone(-1)`: nếu auto gốc đang chạy (không chủ nào của mod giữ thân) thì để client gốc tự gửi như hiện có; nếu mod đang giữ thân (auto gốc bị tạm dừng, mục 4.2) thì ZoneCore gửi một gói, chỉ khi mốc đổi khu chung (mục 4.5) đã qua 5 s (E14). Báo manager tên người đánh. | `21` |
 | Về nhà hồi phục khi hết đậu (C1) | mới | Mô tả ở thẻ Đậu thần. **Đã làm (P1.10):** `H/hook/supply/HomeRest`. | như Go back |
-| Bỏ cảnh tàu vũ trụ khi đổi hành tinh (C8) | mới | Chỉ bỏ phần vẽ (`Teleport`, `isTeleport`); trước khi làm, kiểm offline xem client gốc gửi gói nào khi cảnh kết thúc và giữ đúng gói đó, đúng thứ tự. | gói gốc, không thêm |
+| Bỏ cảnh tàu vũ trụ khi đổi hành tinh (C8) | **không làm** (P2.5, 2026-11-03) | Đọc mã (`J/map/Teleport.java`, `Controller.java` `TELEPORT` và `loadCurrMap`): client 2.5.2 **đã bỏ phần bay**: đầu `Teleport.update` đặt `y = -80` khi tàu lên và `y = y2` khi tàu xuống, nên tàu chạm đất ngay khung đầu. Cảnh kết thúc không gửi gói nào: `Teleport` không gọi `Service`; khi tàu đi (type 0, của mình) chạm `y <= -80` thì client chỉ trả `Controller.isStopReadMessage = false` (luồng mạng thôi chờ ở `mSystem.waitWhileStopRead`, ngủ từng 1 s) rồi đặt `Char.ischangingMap = true`; tàu đến (type 1) chỉ tắt `isTeleport` ngay khung chạm đất. Thứ còn lại là lúc tàu đứng chờ `tPrepare` (11 khung ở hành tinh 0–2, 31 khung ở hành tinh khác, khoảng 0,4–1 s) và nhịp ngủ 1 s của luồng mạng. Tua nhanh `Teleport.update` giữ đúng chuỗi gói nhưng chỉ bớt tối đa khoảng 1 s mỗi lần đổi hành tinh, không đáng một nhánh mã; bớt nhịp 1 s thì phải sửa chỗ chờ của luồng mạng, ngoài phạm vi. Không có code. | gói gốc |
 | Giới hạn số lần thử nhặt (C12) | mới | Trong PickCore: 3 lần mỗi món, bỏ món sau 5 s. | bớt `-20` |
 | Chống thoát vì không bấm phím (`ManagerHook.guard`), ngắt khi kết nối im lặng 60 s (`STALL_MS`) | giữ | Không gửi gói. | không |
 | Snapshot cho manager (400 ms) | giữ | Không ra mạng. | không |
@@ -1096,7 +1096,7 @@ của mình), nên để sau.
 | P2.2 Cất đồ vào rương khi đầy túi (`stashfull`) | C9 | M | thấp | `ItemGuardTest` mở rộng; một lượt quan sát thật |
 | P2.3 `view7` đồng hồ hiệu ứng; HP/KI chính xác, % cấp, TN/giờ trong `view3`, `view5` | C18, proposals 1.1–1.3 | S | thấp | kiểm offline |
 | P2.4 Né boss lạ cho mọi chủ đứng một chỗ | C7 | S | thấp | test đơn vị điều kiện; quan sát thụ động |
-| P2.5 Bỏ cảnh tàu vũ trụ | C8 | S | vừa (phải giữ đúng gói gốc) | kiểm offline bắt gói khi đổi hành tinh, so trước và sau |
+| P2.5 Bỏ cảnh tàu vũ trụ (**không làm**, 2026-11-03: client đã bỏ phần bay, còn khoảng 0,4–1 s; mục 2.15) | C8 | S | vừa (phải giữ đúng gói gốc) | kiểm offline bắt gói khi đổi hành tinh, so trước và sau |
 | P2.6 Chế độ riêng tư, bảng tổng hợp nhóm | C26, C30 | S, M | thấp | test UI của manager |
 | P2.7 Lịch sử diệt boss | C4 | S | thấp | test ghi nhận khi boss biến mất với HP 0 |
 | P2.8 Nhớ trần khu qua lần đăng nhập cho `farmhop` | `farm-strategy.md` mục 19.3 | S | thấp | test lưu và đọc; benchmark B5 |
@@ -1151,7 +1151,7 @@ dò server.
 8. **`requestPean -114`** server chính thức làm gì; thiết kế chỉ gửi đúng điều kiện auto gốc.
 9. **Treo không có gói nào:** chưa kiểm phiên tắt mọi polling có bị đóng không (KB-S mục 9 điều 7). P0 bỏ gần hết gói nền; nếu
    thấy mất kết nối do rảnh, `antiidle` (đi bộ gốc) là cách trong khuôn.
-10. **Cảnh tàu vũ trụ (C8):** client gốc có gửi gói nào khi cảnh kết thúc không; kiểm offline bằng bắt gói trước khi làm.
+10. **Cảnh tàu vũ trụ (C8):** đã trả lời bằng đọc mã (2026-11-03, mục 2.15): cảnh kết thúc không gửi gói nào, chỉ trả luồng mạng và đặt `ischangingMap`; client 2.5.2 đã bỏ phần bay, nên P2.5 không làm.
 11. **Ý tưởng chưa nhận:** C10 (mặc bộ khi biến khỉ), C13 (mở quà và mặc đồ cho tân thủ), C14 (hợp thể khi HP thấp, mâu thuẫn
     `petunfuse`), C15 (nhiệm vụ Bò Mộng), C16 (hoạt động theo giờ), C17 (tháp Whis), proposals 3.1 (trợ lý nhiệm vụ), 3.5 (lọc
     theo option), 3.6 (ghép đồ, tiêu tài nguyên). Cần người dùng xếp ưu tiên; mỗi cái cần nghiên cứu luồng NPC trên client 2.5.2.
