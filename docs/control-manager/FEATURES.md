@@ -449,6 +449,13 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   phiên. Không bao giờ chuyển đồ đang mặc.
 - **Gói:** `-7` do `Char` gốc, `-23`, `33`/`32`, `-40` type 1 (túi → rương) như người bấm (E21).
 - **Kiểm:** test đơn vị cho phần chọn món (dùng lại `ItemGuardTest`), một lượt thật có quan sát trên tài khoản test.
+- **Đã làm (P2.2, 2026-11-03), bậc an toàn:** trong `H/item/StashTrip` (cùng chuyến với lệnh `stash`, Body mức chuyến đi). Đồ đáng
+  giữ là `ItemGuard.isValuable`: chỉ luật option (sao 102/107, set 127–144, `+N` từ +1), bản thường của cùng template không tính,
+  "không giao dịch" (30) một mình không tính; sao pha lê dạng item riêng chưa nhận diện được (chưa biết template). Chỉ chạy khi một
+  chủ đánh (Tàn sát, `akb`, săn sự kiện) đang giữ thân; xem túi 5 s một lần. Về: map (Travel), khu (`ZoneCore.join` hạng ASK,
+  tính năng tự chọn khu thì giữ khu của nó), chỗ đứng (MoveCore), như Về nhà hồi phục; không qua Go back. Chuyến không cất được món
+  nào hoặc hỏng thì 10 phút sau mới thử lại; rương không nhận thêm thì thôi trong lần vào game đó. Tắt `stashfull` (cả Dừng tất cả)
+  dừng chuyến đang chạy. `StashFullTest`, `ItemGuardTest`.
 
 ### 2.6 Auto đậu thần
 
@@ -1132,7 +1139,7 @@ của mình), nên để sau.
 | Việc | Nguồn | Công sức | Rủi ro | Kiểm |
 |---|---|---|---|---|
 | P2.1 Đi săn boss được thông báo (`bosshunt`) | C6, proposals 2.3 | M | vừa (đi xa, đổi khu nhiều) | test đơn vị phân tích thông báo `93`, chọn map; benchmark B9 |
-| P2.2 Cất đồ vào rương khi đầy túi (`stashfull`) | C9 | M | thấp | `ItemGuardTest` mở rộng; một lượt quan sát thật |
+| P2.2 Cất đồ vào rương khi đầy túi (`stashfull`) (**code xong 2026-11-03**, mục 2.5; lượt quan sát thật còn chờ) | C9 | M | thấp | `ItemGuardTest` mở rộng; một lượt quan sát thật |
 | P2.3 `view7` đồng hồ hiệu ứng; HP/KI chính xác, % cấp, TN/giờ trong `view3`, `view5` (**code xong 2026-11-03**: `H/ui/EffectClock` trong `ModStrip`; kiểm offline còn chờ) | C18, proposals 1.1–1.3 | S | thấp | kiểm offline |
 | P2.4 Né boss lạ cho mọi chủ đứng một chỗ | C7 | S | thấp | test đơn vị điều kiện; quan sát thụ động |
 | P2.5 Bỏ cảnh tàu vũ trụ (**không làm**, 2026-11-03: client đã bỏ phần bay, còn khoảng 0,4–1 s; mục 2.15) | C8 | S | vừa (phải giữ đúng gói gốc) | kiểm offline bắt gói khi đổi hành tinh, so trước và sau |

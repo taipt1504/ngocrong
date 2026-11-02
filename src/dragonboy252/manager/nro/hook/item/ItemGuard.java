@@ -33,6 +33,38 @@ public final class ItemGuard {
       return in(type, GEAR_TYPES) || in(type, VALUABLE_TYPES);
    }
 
+   /**
+    * Worth keeping (Cất đồ vào rương khi đầy túi, stashfull, FEATURES.md 2.5): an option a plain item never has: stars
+    * (102, 107), a set (127..144), an upgrade +1 or more (72). Only the option rules: a plain copy of a valuable
+    * template is not valuable, and "không giao dịch" (30) alone is not either. Pure.
+    */
+   public static boolean isValuable(int[] optionIds, int[] optionParams) {
+      for (int i = 0; i < optionIds.length; i++) {
+         int id = optionIds[i];
+         if (id == 102 || id == 107 || id >= 127 && id <= 144 || id == 72 && optionParams[i] >= 1) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   public static boolean isValuable(Item item) {
+      if (item == null || item.template == null || item.itemOption == null) {
+         return false;
+      }
+
+      ItemOption[] opts = item.itemOption;
+      int[] ids = new int[opts.length];
+      int[] params = new int[opts.length];
+      for (int i = 0; i < opts.length; i++) {
+         ids[i] = opts[i] != null && opts[i].optionTemplate != null ? opts[i].optionTemplate.id : -1;
+         params[i] = opts[i] != null ? opts[i].param : 0;
+      }
+
+      return isValuable(ids, params);
+   }
+
    public static boolean isProtected(Item item, boolean listed) {
       if (item == null || item.template == null) {
          return true;

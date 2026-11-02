@@ -127,7 +127,8 @@ public class ModCatalogTest {
             {"Auto skill", "Đóng băng skill", "Skill được chọn"},
             {"Auto map", "Map đích", "Phương tiện", "Tốc chạy"},
             {"Auto boss", "Boss cần auto đánh", "Rà boss", "Skill săn boss"},
-            {"Auto nhặt", "Item cần auto nhặt", "Item auto bỏ qua không nhặt", "Item auto bỏ trong hành trang"},
+            {"Auto nhặt", "Item cần auto nhặt", "Item auto bỏ qua không nhặt", "Item auto bỏ trong hành trang",
+            "Cất đồ vào rương khi đầy túi"},
             {"Auto đậu thần", "Đậu thần"},
             {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền"},
             {"Cấu hình hiển thị", "Bảng thông tin", "Thông báo boss"},
@@ -165,7 +166,7 @@ public class ModCatalogTest {
         assertEquals("Auto item", byKey.get("tdlt").category);
         assertEquals("tdlt", byKey.get("tdlt").mainKey);
         assertEquals("petx2", byKey.get("petx2").mainKey);
-        assertEquals(39, ModCatalog.components().size());
+        assertEquals(40, ModCatalog.components().size());
         for (ModCatalog.Feature f : ModCatalog.all()) {
             if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
         }

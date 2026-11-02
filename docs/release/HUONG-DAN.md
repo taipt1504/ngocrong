@@ -175,7 +175,7 @@ item chỉ có nhãn, không hỏi.
 | Auto luyện tập | Tàn sát: đánh quái liên tục. Có TDLT thì dịch chuyển, không có thì đi bộ như người chơi. Có Go back (về chỗ cũ sau khi chết hoặc rớt mạng; khi Tự đổi khu hoặc Săn boss sự kiện bật, và Rà boss sau khi đăng nhập lại, thì chỉ về map, khu do tính năng đó chọn), chọn skill, chọn loại quái, đóng băng quái, tự đổi khu khi hết quái |
 | Auto map | Map đích (tự đi tới khi vào game), phương tiện (capsule), tốc chạy (mặc định 0 = tốc server gửi). **Đi tới map…** trên thanh **Đã chọn n** của mục Tài khoản. **Di chuyển trong map** (dùng cho đi map, Đi tới map…, Go back): **Dịch chuyển** (mặc định) nhảy thẳng tới cổng, NPC hay chỗ cũ, server kéo lại thì nhảy ngắn rồi đi bộ; không có TDLT thì cách này ngoài cơ chế game, người chơi tự chọn. **Đi bộ** đi như người chơi; kẹt ở góc tường thì tự nhảy, leo, đổi hướng, vẫn kẹt thì báo "kẹt địa hình". Không ảnh hưởng Tàn sát |
 | Auto boss | Đánh boss theo danh sách tên, rà boss qua nhiều khu bằng nhiều tài khoản cùng nhóm |
-| Auto nhặt | Item cần nhặt, item không nhặt, item tự bỏ |
+| Auto nhặt | Item cần nhặt, item không nhặt, item tự bỏ. **Cất đồ vào rương khi đầy túi** (mặc định tắt): đang đánh mà túi còn ≤ 2 ô trống và có đồ có sao, +N hoặc set thì về nhà cất đúng các món đó vào rương rồi quay lại map, khu, chỗ cũ; không bán, không vứt; rương đầy thì dừng và báo |
 | Auto đậu thần | Thẻ Đậu thần: ăn đậu theo % HP/KI, cho đệ ăn khi đệ xin, thu hoạch, xin và cho đậu trong bang |
 | Auto skill | Tự dùng skill khi hồi xong, khoá skill không cho bấm nhầm |
 | Cấu hình đồ hoạ | Bớt đồ hoạ, ẩn quái, ẩn người, tốc game. Nên bật khi chạy nhiều slot |

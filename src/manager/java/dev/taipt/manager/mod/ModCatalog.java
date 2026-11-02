@@ -176,6 +176,9 @@ public final class ModCatalog {
             "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát dịch chuyển tới quái"));
         l.add(new Feature("drop", "Auto nhặt", "Item auto bỏ trong hành trang", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
             "", "Từng món, xác nhận đúng ô đã yêu cầu"));
+        l.add(bool("stashfull", "Auto nhặt", "Cất đồ vào rương khi đầy túi", Tier.SAFE, false,
+            "Đang đánh mà túi còn ≤ 2 ô trống và có đồ đáng giữ (có sao, +N, set) thì về nhà, cất đúng các món đó vào rương,"
+                + " rồi quay lại map, khu, chỗ cũ. Không bán, không vứt món nào. Rương đầy thì dừng và báo"));
         l.add(bool("farmsuper", "Auto luyện tập", "Đánh siêu quái", Tier.SAFE, false, "Tàn sát đánh cả siêu quái"));
         l.add(bool("dbq", "Auto luyện tập", "Đóng băng quái", Tier.SAFE, false,
             "Mọi quái đứng yên ở điểm sinh, mọi hành tinh, không cần skill. Quái chỉ đi lại ở phía client; server vẫn "
@@ -385,6 +388,9 @@ public final class ModCatalog {
         new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "anhat", "pickids"),
         new Component("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null, "", "nopickids"),
         new Component("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "drop", "dropids"),
+        new Component("stashfull", "Auto nhặt", "Cất đồ vào rương khi đầy túi", "stashfull",
+            "Chỉ đồ có sao, +N hoặc set; đồ thường vẫn theo Item auto bỏ trong hành trang. Đi bằng Phương tiện của Auto map.",
+            "stashfull"),
         new Component("bean", "Auto đậu thần", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
             "eatbean", "eatpct", "petpct", "petbean", "beanreserve", "beanmax", "thudau", "xindau", "chodau",
             "donatereserve", "donatemax"),
@@ -463,7 +469,7 @@ public final class ModCatalog {
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
         "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
-        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse"));
+        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse", "stashfull"));
 
     /** The value of a STOP_KEYS key that turns it off. */
     public static String stopOff(String key) {
