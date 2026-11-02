@@ -44,7 +44,12 @@ Ctrl+1…Ctrl+5 trên Windows và Linux).
   mất kết nối, đăng nhập lỗi). Nhấp một thẻ để mở **ngăn chi tiết** bên phải: sư phụ, đệ tử, hành trang, lịch sử nhặt,
   săn boss và nhật ký của tài khoản đó. Esc đóng ngăn. Danh sách slot của emulator nằm ở dải **Slot emulator** cuối mục.
 - **Thanh trên** luôn có: ô **Tìm hoặc gõ lệnh** (⌘K / Ctrl+K), kết quả áp mod gần nhất ("Đã áp 8/8 slot"), nút đỏ
-  **Dừng tất cả** (bấm lại để **Tiếp tục**), nút sáng/tối và bảng phím tắt.
+  **Dừng tất cả** (bấm lại để **Tiếp tục**), nút **chế độ riêng tư** (hình con mắt), nút sáng/tối và bảng phím tắt.
+- **Lần đầu** (chưa có tài khoản nào) manager mở ba bước **Bắt đầu**: thêm tài khoản, tạo nhóm mod, đăng nhập. Bước
+  nào cũng bỏ qua được. Mở lại bằng bảng lệnh: "Hướng dẫn bắt đầu".
+- **Băng đỏ / vàng** dưới thanh trên báo việc cần xử lý: không lưu được file (**Thử lại**, **Mở thư mục**), liên kết
+  hỏng tới một slot (**Sao chép chi tiết lỗi**, **Mở slot**; thoát rồi đăng nhập lại tài khoản để nạp lại slot), game
+  bản cũ (dùng `game.jar` đi cùng `manager.jar` trong cùng bản phát hành).
 - **Thanh dưới**: số tài khoản trong game, đang đăng nhập, lỗi, hàng đợi "Đăng nhập tất cả" (kèm nút **Dừng hàng**),
   heap đang dùng.
 - **Bảng lệnh** (⌘K / Ctrl+K): gõ không cần dấu, ví dụ "dang nhap tk 2", "tan sat", "xuat cau hinh". Bảng lệnh có
@@ -65,7 +70,48 @@ Phím tắt (trên Windows và Linux thay ⌘ bằng Ctrl):
 | ⌘/ | Bảng phím tắt |
 | Esc | Đóng ngăn chi tiết, bảng lệnh |
 
-Phím tắt chỉ có trong cửa sổ Control Manager, không có trong game.
+Các phím trên chỉ có trong cửa sổ Control Manager.
+
+### Chế độ riêng tư
+
+Nút con mắt trên thanh trên (hoặc **Cài đặt → Hiển thị**, hoặc bảng lệnh "riêng tư") che tên trên màn hình: tài khoản
+hiện là "TK 1", "TK 2"… theo thứ tự trong danh sách, tên đăng nhập và tên nhân vật thành "•••" ở bảng, thẻ, ngăn chi
+tiết, nhật ký, và dải trên mỗi ô emulator ghi "Slot n". Dữ liệu đã lưu không đổi. Bật trước khi chia sẻ màn hình hoặc
+chụp ảnh.
+
+### Cửa sổ emulator
+
+- Mỗi ô slot có một dải trên: chấm trạng thái (xanh trong game, cam đang đăng nhập, đỏ mất kết nối hoặc lỗi), số slot,
+  tên gợi nhớ, map và khu, HP. Dấu tam giác báo captcha hoặc HP thấp; di chuột lên dải để đọc thành chữ. Dải chỉ hiện
+  **tên gợi nhớ** bạn đặt; tài khoản chưa có tên gợi nhớ hiện "Slot n".
+- Captcha: viền ô nhấp nháy đỏ và cửa sổ emulator được đưa lên trước. Trả lời bằng tay.
+- Nhấp một ô: tài khoản đó được chọn trong manager (bảng, thẻ, ngăn chi tiết nếu đang mở). Chọn tài khoản trong
+  manager: ô đó thành ô đang chọn (viền vàng). Nhấp chuột phải một tài khoản → **Mở slot trong emulator** đưa cửa sổ
+  emulator lên trước.
+- **Nhấp đúp dải trên của ô** (không phải ảnh game) hoặc menu **Xem → Phóng to**: ô đó phóng lớn, các ô khác thành dải
+  nhỏ bên phải. Nhấp đúp lại để trở về lưới.
+- Menu **Xem**: kiểu lưới / thanh tab, phóng to, **Hiển thị mịn**. Menu "Scaled display" cũ đã bỏ: mỗi ô tự vẽ ở cỡ
+  nét nhất vừa khung.
+- Bảng lệnh "Xếp cạnh nhau": manager nửa trái màn hình, emulator nửa phải.
+
+### Phím tắt trong game
+
+Bật sẵn (thẻ **Phím tắt bàn phím** trong **Cấu hình hiển thị → Bảng thông tin** của nhóm mod). Mỗi phím chạy đúng nút
+trên màn hình, không gửi thêm gì:
+
+| Phím | Việc |
+|---|---|
+| B | Mở hành trang |
+| K | Mở kỹ năng |
+| Z | Đổi khu (như mục "Đổi khu" trong Chức năng; chết thì báo như game) |
+| M | Bản đồ |
+| 1 … 9 khi đang mở menu (NPC, vật phẩm) | Chọn dòng 1 … 9 |
+
+- Phím không chạy khi đang gõ chat, có hộp thoại, có captcha quái (chữ lúc đó gửi cho server như game gốc).
+- `I` không dùng cho hành trang: game gốc dùng q, w, e, r, t, y, u, i, o, p cho ô skill.
+- Tắt thẻ thì B, K, Z, M mở ô chat như game gốc.
+- Nhấp đúp một ô trong hành trang: dùng vật phẩm (như bấm ô rồi **Dùng**). Vật phẩm cần xác nhận vẫn hỏi như game.
+- Với giao diện HUD **Mới**, danh sách khu thành lưới số khu, màu theo độ đầy.
 
 Chỗ cũ → chỗ mới:
 
@@ -178,6 +224,8 @@ Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi
 - Để tăng `-Xmx`, mở file `start.*` bằng trình soạn thảo và sửa `-Xmx2g`, ví dụ thành `-Xmx4g`.
 - **Cài đặt → Chung → Số slot**: mặc định 10.
 - Bật nhóm **Cấu hình đồ hoạ** cho các slot treo lâu để bớt tốn CPU.
+- **Cài đặt → Hiển thị**: mật độ bảng **Gọn** / **Thoáng**, **Giảm chuyển động** (viền captcha không nhấp nháy),
+  **Emulator: hiển thị mịn**. Các mục này áp ngay.
 - Server giới hạn số tài khoản trên một IP, mức giới hạn không công bố. Nhiều tài khoản nên dùng proxy.
 
 ## 8. Lỗi thường gặp

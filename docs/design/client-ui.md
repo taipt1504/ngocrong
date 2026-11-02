@@ -1,6 +1,7 @@
 # Client game: thiết kế lại giao diện, UX và kiến trúc phía client (2026-11-02)
 
-Trạng thái: **thiết kế, chưa implement.** Tài liệu này không sửa code. Repo tại commit `916e4bc`. Dòng code được dẫn
+Trạng thái (2026-11-03): **giai đoạn 0–2 đã làm, giai đoạn 3 và 4 làm một phần**, ghi ở mục 7. Phần thiết kế bên
+dưới giữ nguyên như lúc viết. Repo tại commit `916e4bc`. Dòng code được dẫn
 theo dạng `đường/dẫn:dòng`, đã đối chiếu lại trên bản đang có ở `916e4bc`. Đường dẫn tính từ
 `src/dragonboy252/java/nro/`, trừ khi ghi rõ gốc khác.
 
@@ -768,3 +769,74 @@ Kiểm chứng chung cho mọi giai đoạn:
    `taipt-emulator`? Cần chốt giấy phép trước khi đóng gói.
 8. **Atlas dự phòng.** Ngưỡng nào thì chuyển từ `drawString` AWT sang atlas sinh lúc khởi động? Đề xuất: khi phần chữ
    chiếm quá 2 ms mỗi frame ở 4 slot đang hiện.
+
+## 7. Trạng thái triển khai (2026-11-03)
+
+Giai đoạn 0–2: xem lịch sử commit (khung render offline, render scale và ảnh sau, `UiText`, `UiWaits`, `UiZone`,
+`UiMenus`, HUD mới sau `hud = Mới`).
+
+### 7.1. Giai đoạn 3: panel và phím tắt
+
+| Phần | Ở đâu | Kiểm |
+|---|---|---|
+| Phím tắt `B` / `K` / `Z` / `M`, số 1-9 trên menu đang mở; key `uikeys` (mặc định bật, thẻ Bảng thông tin) | `nro.hook.ui.UiKeys`, `UiFlags`, điểm gọi đầu `GameCanvas.keyPressed` và sau `ManagerHook.tick` | `UiKeysTest` |
+| Nhấp đúp ô túi để dùng (panel type 0, tab Hành trang) | `UiBag`; điểm gọi ở lần chạm của `Panel`, sau `menu.startAt` của `doFireInventory`, và trong `Menu.updateMenuKey` | `UiBagTest`, `ApplyHooksTest` |
+| Danh sách khu thành lưới (với `hud = Mới`) | `UiZoneGrid`; `Panel.paintZoneGrid`, `listIndexAt`, `setTabZone`, phím lên / xuống | `UiZoneGridTest` |
+| Lưới hành trang và rương | đã có trước đợt này (`c61a1b0`, `fcc968b`) | |
+
+Làm khác thiết kế:
+
+- **`B` thay `I` cho hành trang.** `TField.isQwerty` bật ngay khi người chơi gõ một chữ vào ô nhập bất kỳ (tên đăng
+  nhập), nên trên emulator nó luôn bật. Khi đó `GameScr.updateKey` dành q, w, e, r, t, y, u, i, o, p cho 10 ô skill:
+  `i` là ô 8. Giữ phím gốc, dùng `B`. Mọi chữ khác (gồm `K`, `Z`, `M`) game gốc dùng để mở ô chat; khi `uikeys` bật,
+  bốn chữ này thành phím tắt, tắt key thì trở lại như gốc (câu hỏi mở 4 vẫn mở cho người dùng chốt bộ phím).
+- **Phím được lấy ở `GameCanvas.keyPressed`, không đọc `keyPressed[]` trong tick.** Phím tới trên luồng Swing; tới lượt
+  tick thì `GameScr` đã biến `keyAsciiPress` thành ô chat. `UiKeys.latch` giữ phím (trước khi code gốc thấy nó) và
+  `UiKeys.run` chạy handler trên luồng game ngay sau `ManagerHook.tick`. Không lấy phím khi có hộp thoại, ô chat, chat
+  popup, captcha quái hoặc màn khác `GameScr`.
+- **Bảng phím 3.3.4 so với game gốc:** "1-5 ô skill" không đúng với qwerty (ô skill là q…p); không đổi gì ở đó. `Esc`
+  / `Enter` giữ ánh xạ sẵn có của emulator (nút mềm huỷ / chọn), không thêm gì.
+- Handler đúng như nút: `B` / `K` = lệnh 11000 (`setTypeMain`, `show`) với tab đã chọn; `Z` = `doFireTool` trên dòng
+  đầu "Chức năng" (Đổi khu, kiểm chết rồi `openUIZone`); `M` = tab Nhiệm vụ rồi `setTypeMap`; số = đường phím chọn của
+  `Menu` (`waitToPerform = 2`). `UiKeys` không có chữ `Service`.
+- Nhấp đúp có hai đường: lần chạm thứ hai tới khi panel còn chờ 10 frame của nó (menu mở ra là chọn luôn "Dùng"), hoặc
+  khi menu vật phẩm đã mở (chạm lên ô thay vì đóng menu thì chạy "Dùng"). Cả hai qua đường chạm của menu.
+- Điểm gọi `UiBag.opened` nằm thẳng trong `Panel.java` (đi vào `game.patch`): dòng neo của nó là dòng của lưới hành
+  trang, regen thường không có.
+
+Hoãn lại (cần kiểm trong game thật hoặc người dùng chốt):
+
+- Shop dạng lưới, cột chi tiết item khi panel ≥ 240, kéo-thả skill vào thanh skill, menu NPC xếp dọc. `Menu` tính chạm
+  và cuộn theo trục ngang (`cmtoX`, `menuW`); xếp dọc phải viết lại phần đó và chỉ kiểm được trong game.
+- Chuột phải trên ô item: MIDP không có nút chuột thứ hai, emulator chưa có đường sạch để báo.
+- Lưới khu: trái / phải chưa đi từng ô (lên / xuống đi một hàng). Ảnh PNG của panel chưa có trong `UiRenderTest`
+  (`Panel` không dựng được trong JUnit); bố cục được kiểm bằng hàm thuần.
+- Test chuỗi gói bằng session ghi lại: `Panel` / `Menu` không dựng được trong JUnit, nên test kiểm trên mã nguồn
+  (handler gốc, không `Service`) như `UiZoneTest`.
+
+### 7.2. Giai đoạn 4: nhiều slot
+
+| Phần | Ở đâu |
+|---|---|
+| `SlotView` (manager → emulator: `setBadge`, `requestFocus`, `setDisplay`, `setZoom`, `setMotion`), `MultiScreenPanel` cài | `app/ui/swing/SlotView.java` |
+| `SlotViewListener extends SlotStateListener` (`onFocus`, `onZoom`) | `app/ui/swing/SlotViewListener.java` |
+| `SlotBadge`, dải trạng thái `SlotBadgeStrip` thay tiêu đề ô khi có huy hiệu | `app/ui/swing/` |
+| Viền focus 2 px `accent`; captcha nhấp nháy viền đỏ 1 Hz (đứng yên khi tắt chuyển động) | `EmulatorSlotPanel`, `MultiScreenPanel.updateBlink` |
+| Phóng to: nhấp đúp dải trên của ô hoặc Xem → Phóng to; các ô khác thành dải bên phải | `MultiScreenPanel.zoom` |
+| Menu Xem (kiểu hiển thị Tab, Phóng to, Hiển thị mịn); bỏ "Scaled display" và 6 lớp listener của nó | `app/Main.java` |
+| "Mịn": bilinear ở mọi cỡ | `SwingDisplayComponent.smooth` |
+| Kiểm | `SlotBadgeTest` (vẽ lưới 2 × 2 dải vào `build/slot-shots`) |
+
+Làm khác thiết kế:
+
+- Phóng to bằng **nhấp đúp dải trên** và menu, không bằng nhấp đúp ảnh game hay phím `F` / `Esc`: nhấp đúp ảnh là chạm
+  của game (cả nhấp đúp dùng item), mọi phím đều được chuyển vào slot đang chọn, và `Esc` là nút huỷ của game.
+- `onFocus` chỉ bắn khi người dùng nhấp ô, không khi manager gọi `requestFocus`: chọn hai chiều không lặp.
+- Không có `setPreset`: preset độ phân giải đổi `w`, `h` gửi trong `CLIENT_INFO` (câu hỏi mở 2 chưa chốt). Giữ cỡ khung
+  tự do như bây giờ.
+- Lưới không ép tỉ lệ ô; ảnh trong ô đã giữ tỉ lệ bằng letterbox từ giai đoạn 1.
+
+Hoãn lại: dải ô nhỏ khi phóng to chưa đổi số cột theo số slot; ảnh chụp lưới 4 slot thật (`MultiScreenPanel` cần
+`DropTarget`, không dựng được ở chế độ headless của test) — mới có ảnh dải trạng thái trên lưới dựng tay; số đo EDT
+10 slot của giai đoạn này chưa chạy.
+

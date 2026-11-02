@@ -1120,9 +1120,8 @@ Làm khác thiết kế:
 
 Hoãn lại:
 
-- Giai đoạn 4–5 như lộ trình: "Mở slot", nhấp đúp đưa slot lên trước, đồng bộ chọn hai chiều, huy hiệu (`SlotView`,
-  chờ `client-ui.md` giai đoạn 4); "Xếp cạnh nhau"; chế độ riêng tư (C26); trình hướng dẫn lần đầu và thẻ "Bắt đầu"; mật
-  độ Gọn / Thoáng; giảm chuyển động; cỡ chữ theo `flatlaf.uiScale`.
+- Giai đoạn 4–5 như lộ trình: phần lớn đã làm ở mục 7.6; còn lại ghi ở đó (thẻ "Bắt đầu", cỡ chữ theo
+  `flatlaf.uiScale`, ...).
 - Xoá có hoàn tác 8 s (câu hỏi mở 7): xoá tài khoản và nhóm vẫn hỏi như cũ.
 - Mẫu nhóm dựng sẵn (câu hỏi mở 8: nội dung cần người dùng duyệt).
 - Nháp riêng cho từng nhóm và đổi nhóm không hỏi: vẫn một file nháp, đổi nhóm khi có thay đổi chưa lưu vẫn hỏi "Bỏ thay
@@ -1130,8 +1129,7 @@ Hoãn lại:
 - Kiểm tra tại chỗ: giá trị ngoài miền được đánh đỏ trong bảng thay đổi và chặn Lưu ("n lỗi"), chưa hiện lỗi ngay dưới ô
   nhập.
 - Màn hẹp hơn 1 100 px chưa thu cột 4 / cột 1 (cửa sổ tối thiểu 960 px).
-- Chip "Liên kết hỏng" và "Đang dừng" có ở Tổng quan và ngăn chi tiết (từ `ApplyTracker` và cờ dừng), chưa có ở cột Mod
-  của bảng Tài khoản.
+- ~~Chip "Liên kết hỏng" và "Đang dừng" chưa có ở cột Mod của bảng Tài khoản~~: làm ở mục 7.6.
 - Hộp ngoài cơ chế giữ "hỏi một lần cho nhóm" (câu hỏi mở 4), gộp với phần tiêu tài nguyên trong một hộp.
 
 Số đo (`control-manager-bench.md`, mục "Sau giai đoạn 2–3"; máy đang tải nặng): M1 offline p95 51–54 ms, M2 p95 44 ms,
@@ -1150,4 +1148,49 @@ Tiếp theo (commit `403860d`, mục "Sau khi thu nhỏ vùng vẽ" của file s
 
 Ảnh chụp: 20 ảnh (10 cảnh × sáng / tối) từ một lần chạy `PerfShots` với 6 tài khoản giả, xem trong phiên rồi xoá, không
 commit.
+
+### 7.6. Giai đoạn 4 và 5 (gắn với emulator, làm quen, 2026-11-03)
+
+Đã làm:
+
+| Phần | Ở đâu |
+|---|---|
+| Huy hiệu trên mỗi ô emulator, gửi khi đổi (luồng lõi, không theo nhịp): trạng thái, tên gợi nhớ (hoặc "Slot n"), map và khu, HP, captcha / HP thấp | `link/Badges`, `SlotController.badges` → `SlotView.setBadge` |
+| Chọn hai chiều: chọn ở Tổng quan, Tài khoản, ngăn chi tiết → `requestFocus(slot, false)`; nhấp ô emulator → chọn hàng, thẻ, ngăn chi tiết đi theo nếu đang mở | `SlotController.focusSlot`, `onSlotFocus`, `link/SlotRegistry` (nay là `SlotViewListener`), `ManagerWindow.selectFromEmulator` |
+| "Mở slot trong emulator" (menu chuột phải, bảng lệnh) và captcha → `requestFocus(slot, true)` đưa cửa sổ emulator lên trước | `ManagerWindow`, `SlotController.alerts` |
+| "Xếp cạnh nhau": manager nửa trái, emulator nửa phải màn hình đang dùng | lệnh `window.tile` |
+| Cài đặt → Hiển thị: chế độ riêng tư, mật độ Gọn / Thoáng, giảm chuyển động, emulator "mịn"; áp ngay, nhớ trong `ui.properties` | `SettingsPanel`, `ManagerWindow.applyViewPrefs` |
+| Chế độ riêng tư (C26, FEATURES P2.6): nút con mắt trên thanh trên, bảng lệnh; "TK n" thay tên, "•••" thay tên đăng nhập và tên nhân vật ở bảng Tài khoản, thẻ và bảng Tổng quan, ngăn chi tiết, thành viên nhóm, nhật ký, dải ô emulator và tiêu đề tab | `ui/Privacy`, `PrivacyTest` |
+| Chip cột Mod của bảng Tài khoản như Tổng quan: Đang dừng, Liên kết hỏng, Lỗi, Đang áp, Chờ vào game, Chưa xác nhận | `ManagerWindow.modStatus` |
+| Trình hướng dẫn lần đầu (3 bước, bỏ qua được, mở lại bằng "Hướng dẫn bắt đầu"); nút "Thêm tài khoản" của Tổng quan trống mở nó | `ui/shell/FirstRunWizard`, `FirstRunWizardTest` |
+| Băng đỏ "liên kết hỏng" (Sao chép chi tiết lỗi, Mở slot), băng hổ phách "game bản cũ" (API 1) | `SlotController.brokenLinks`, `oldApiSlots`, `ManagerWindow.linkBands` |
+| "Xoá tìm kiếm" ở dòng không khớp của Nhóm mod | `FeatureCards` |
+| `PerfShots`: thêm cảnh `wizard`, `privacy`, `bands` | `perf/PerfShots` |
+
+Làm khác thiết kế:
+
+- Huy hiệu chỉ hiện tên gợi nhớ khi người dùng đặt riêng: `Account.label` tự lấy tên đăng nhập khi để trống, nên nhãn
+  bằng tên đăng nhập cũng thành "Slot n". Tiêu đề tab emulator theo cùng quy tắc.
+- Chế độ riêng tư đổi cả tên gợi nhớ thành "TK n" (theo thứ tự danh sách), không chỉ tên đăng nhập và tên nhân vật: tên
+  gợi nhớ thường chứa tên nhân vật. Nhật ký được che lúc vẽ (dữ liệu giữ nguyên), nên bật / tắt có tác dụng cả với dòng
+  cũ.
+- Trình hướng dẫn là lớp phủ trong cửa sổ (như bảng lệnh), nằm trong `ui.shell` vì dùng `Overlay`; bước 2 mở hộp
+  "Thêm nhóm" có sẵn thay vì tạo nhóm từ mẫu "Bắt đầu an toàn" (nội dung mẫu chờ người dùng duyệt, câu hỏi mở 8).
+- "Nạp lại slot" của băng liên kết hỏng chưa có nút riêng: băng hướng dẫn thoát rồi đăng nhập lại tài khoản.
+- Giảm chuyển động hiện chỉ có tác dụng ở viền captcha của emulator: manager chưa có hiệu ứng mờ dần nào.
+
+Hoãn lại:
+
+- Thẻ "Bắt đầu" có ba mục đánh dấu trên Tổng quan; mẫu nhóm dựng sẵn; cỡ chữ theo `flatlaf.uiScale`.
+- Nhớ vị trí và kích thước hai cửa sổ khi "Xếp cạnh nhau" (emulator nhớ cửa sổ của nó khi thoát, manager chưa).
+- Preset độ phân giải trong Cài đặt → Emulator (`client-ui.md` câu hỏi mở 2).
+- M4 (EDT chờ khoá ảnh ≤ 2 ms p95) và EDT 10 slot với huy hiệu: chưa đo lại. Bỏ đường hook API 1 và lệnh `mod` (câu hỏi
+  mở 6) chưa làm.
+
+Ảnh chụp: 26 ảnh `PerfShots` (13 cảnh × sáng / tối, 4 tài khoản giả "TK n", game giả, home tạm đã xoá) và ảnh
+`SlotBadgeTest` (lưới 2 × 2 dải trạng thái), xem trong phiên rồi xoá, không commit.
+
+Cần kiểm trong game thật: dải ô emulator đổi đúng khi đăng nhập, rớt mạng, captcha (cửa sổ lên trước, viền nhấp nháy);
+chọn hai chiều với nhiều slot; "Xếp cạnh nhau" trên màn hình có thanh dock / taskbar; chế độ riêng tư trên mọi màn
+trong game thật (tên nhân vật trong nhật ký).
 
