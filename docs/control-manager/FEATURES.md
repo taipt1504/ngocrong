@@ -766,9 +766,12 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   bóng chat cho PetKeeper (`CHAT`, cũng trước chạy trên luồng mạng), `act uppoint` đếm `-42` qua `EventBus.count` thay cho
   `Controller.cmdCount`. **Giữ nguyên có chủ ý:** dấu thời gian đổi khu (`ZoneKeeper.sent` trong `Service.requestChangeZone`,
   ghi một `long volatile`): hoãn tới lần drain sau sẽ mở một khung hở để gói `21` của luồng game đi sớm hơn 5 s sau `-1` của
-  auto gốc (E14). **Chưa làm:** `post` cho `-75`, `-85`, `-68`, `-11`, `-60` (thêm khi có bên nhận, P1.3–P1.6); hồi chiêu
-  `Controller.cooldownSyncAt/Left` (Tàn sát đọc, ghi trên luồng mạng) chưa chuyển vì nằm trên đường thời gian của Tàn sát,
-  để P1.3 cùng CombatCore; Scheduler chưa có bên dùng, các chỗ chờ của mục 4.8 chuyển dần ở P1.3–P1.6.
+  auto gốc (E14). **Chưa làm:** `post` cho `-75`, `-85`, `-68`, `-11`, `-60` (thêm khi có bên nhận, P1.4–P1.6); Scheduler
+  chưa có bên dùng, các chỗ chờ của mục 4.8 chuyển dần ở P1.4–P1.6. **Đã chuyển ở P1.3:** hồi chiêu `-94`
+  (`UPDATE_COOLDOWN`). `Controller.cooldownSyncAt/Left` đã xoá; `apply_hooks.py` chèn `post(-94, skillId, left)` và chính
+  việc dời mốc `lastTimeUseThisSkill` của code gốc chạy trên luồng game (`CombatCore.onCooldown`, trễ tối đa một khung, tức
+  chỉ chậm hơn), cùng chỗ ghi `syncAt`. Nhờ vậy Tàn sát không bao giờ thấy mốc đổi trước khi thấy bản ghi (trước đây hai
+  dòng liền nhau trên luồng mạng vẫn để hở một khe nhỏ, khi đó một lần đồng bộ bị đếm nhầm thành một đòn).
 
 ### 4.2 Body: một chủ giữ thân
 
@@ -796,8 +799,17 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   Auto nhặt, PetKeeper, DropQueue, TDLT, đậu chỉ hỏi (`attackOwnerAbove`, `busyAt(TRIP)`), chưa claim; callback của các chủ
   đã chuyển đều rỗng. `BodyTest` so mọi câu hỏi mới với câu hỏi cũ trong cả 64 trạng thái. **Chưa làm:** X26 (nhóm đệ chờ
   chuyến đi) đổi hành vi nên để sau, một dòng: thêm `|| Body.busyAt(Body.TRIP)` vào điều kiện "đệ gọi" của
-  `PetKeeper.callStep`; mức dừng cứng (StopSwitch vẫn tắt key như cũ), `isAutoPlaySuspended` và `onPreempt` thật (huỷ
-  `MovePoint`, nhả mục tiêu) đi cùng CombatCore (P1.3).
+  `PetKeeper.callStep`.
+- **P1.3 (2026-11-02).** `akb` claim mức `AKB` = 45, trên Tàn sát (40), dưới săn sự kiện (50), và chỉ muốn thân khi trong khu
+  có boss nó đánh được (đúng danh sách, đủ điều kiện HP, chưa bị bỏ qua). Khi đó Tàn sát chờ, không đổi khu né boss, rồi
+  chạy lại khi boss chết hoặc biến mất. Tàn sát và săn sự kiện có `onPreempt` thật: dừng auto-fire gốc, huỷ `MovePoint`
+  (và leo tường), nhả mục tiêu. Săn sự kiện bỏ qua lần bị chính chuyến đi `event` của nó lấy thân. **Auto gốc có TDLT:** không
+  dùng `isAutoPlaySuspended`, vì cờ này là "bị người chơi đánh" của code gốc: `FarmEngine.teleporting()` và `pauseReason`
+  đọc nó, đặt lên sẽ làm Tàn sát dừng. Thay vào đó `CombatCore.tick()` lưu `GameScr.isAutoPlay`, giữ nó tắt khi Tàn sát,
+  `akb` hoặc săn sự kiện muốn thân, rồi trả lại giá trị cũ khi không còn ai muốn (cách `Travel` đang làm). Trước đây Tàn sát
+  tắt nó và không bao giờ bật lại. **Mức dừng cứng** (chết, đang tải map, captcha, hết thể lực; E7) là điều kiện chặn trong
+  CombatCore cho mọi gói đánh, `34` và lần nạp auto-fire, không đi qua `onPreempt`/`onResume`. Lý do: mỗi lần đổi khu là
+  một lần tải map, nếu đi qua preempt thì trạng thái Tàn sát bị xoá sau mỗi lần nhảy khu.
 
 ### 4.3 CombatCore
 
@@ -815,6 +827,40 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   chọn lại skill đánh, để `step()` kế của chủ đó làm (một `34` khi thật sự cần).
 - Theo dõi kết quả: `-3` khi quái còn sống là đòn được nhận; `-9` sát thương 0 là "miss" (dừng, nhờ MoveCore lại gần);
   `-12` là bỏ mục tiêu ngay.
+- **Đã làm (P1.3, 2026-11-02): một đường gửi, chưa đổi chiến lược.** `H/hook/combat/CombatCore`. API thực tế:
+  - `hitMob(level, mob, skill, now)` / `hitChar(...)` (QUICK) trả về `SENT`, `WAIT`, `SWITCH`, `DEAD`, `FAR`, `STOP`
+    hoặc `BUSY`;
+  - `select` (một `34`, không lặp lại trong 1 s nếu chưa ăn), `arm(level, target, paced, now)` (STOCK; paced là khi auto-fire
+    đang tắt và tối đa 1 lần/s, cho `ak`, `akb`, săn sự kiện; Tàn sát nạp lại ngay khi đổi quái như cũ), `cast` (E6),
+    `useOwn` + `slotFree` (Skill được chọn), `ready` (cổng E3 cho bên dịch chuyển trước), `landed(sentAt, now)`.
+
+  Thứ tự kiểm: E7 → chủ cao hơn (`Body.attackOwnerAbove`) → E2 → E5 → E4 → E3 → E1. Trong `CombatCoreTest`, mỗi luật E1–E7
+  có test riêng với `Clock` giả, một `Wire` ghi lại các lời gọi GameScr và một `ISession` giả sau `Service` thật, nên byte
+  của gói `54`/`-60` được kiểm trực tiếp. Có thêm một test quét source: trong hook chỉ CombatCore gọi `sendPlayerAttack`.
+  Cách chuyển từng chủ:
+  - **Tàn sát:** giữ nguyên chọn quái, chọn skill, dịch chuyển, nhặt và số đo. Chỉ chuyển gói đánh nhanh, `34`, nạp auto-fire,
+    `cast` và `alive()` sang CombatCore. Mốc nhịp theo exp vẫn do `observe()` của Tàn sát quy cho đòn của mình rồi báo
+    `landed`, nên exp của đệ hay exp lạc không dời mốc.
+  - **Săn sự kiện:** gói `-60`, `34`, nạp auto-fire.
+  - **`akb`:** viết lại thành `BossAttack`, bỏ `AutoAttack.java`. Boss không mất HP trong 20 s, hoặc làm server kéo về 3 lần
+    (E9), thì bỏ qua 2 phút để Tàn sát không bị giữ mãi.
+  - **`ak`, `petcall`:** nạp auto-fire và `34` qua CombatCore.
+  - **`autoskill`:** chỉ chạy khi `slotFree` (không có chủ đánh, hoặc skill đánh đang chọn còn ≥ 300 ms hồi chiêu). Không chọn
+    lại skill cũ khi Tàn sát hoặc săn sự kiện giữ thân, vì chúng tự chọn lại.
+
+  Luật mới chỉ chặn thêm, không nới; so với trước có ba chỗ khác:
+  - sàn 500 ms tính từ gói đánh gần nhất của **bất kỳ** chủ nào;
+  - hồi chiêu tính từ mốc muộn hơn giữa mốc skill và gói của mình, nên `-94 left = 0` không làm gói đi sớm (E3);
+  - hết thể lực chặn cả săn sự kiện và `akb`.
+
+  **Chưa làm:**
+  - E4 cho chiêu đấm (thẳng ≤ 50 px, `dy` 18) và "miss thì dừng": hộp tầm vẫn là hộp gốc `dx − 20`, `max(24, dy)`. Chặn
+    `dy` 18 sẽ làm Tàn sát kẹt ở quái lệch một ô đất (trong tầm nên không nhảy, ngoài luật nên không đánh), nên chờ
+    benchmark;
+  - lượt Skill được chọn mới là điều kiện khe, chưa phải `requestSlot(Task)`;
+  - `KeepTarget` (Char đọc nó để giữ tiêu điểm boss khi không TDLT) và `BossInfo.isBossChar` vẫn còn, xoá ở P1.9 khi có
+    khoá tiêu điểm thay thế;
+  - B1, B6, B8, B10 chưa chạy.
 
 ### 4.4 PickCore
 
@@ -935,7 +981,7 @@ Kiểm:
 |---|---|---|---|---|
 | P1.1 EventBus + Scheduler + Clock; chèn `post` vào `Controller` qua `apply_hooks.py` (**xong 2026-11-02**, mục 4.1) | nền cho mọi việc dưới | M | vừa (sửa code sinh ra) | `EventBusTest` (post từ luồng khác, drain trên luồng gọi); chạy `apply_hooks.py` hai lần vẫn an toàn (`ApplyHooksTest`) |
 | P1.2 Body (thay TripLock và các kiểm tra đứng ngoài) (**xong 2026-11-02** phần tái cấu trúc, mục 4.2; X26 và X7 còn lại ở P1.3) | X7, X26 | M | vừa | `BodyTest`: ưu tiên, `onPreempt`, trả thân |
-| P1.3 CombatCore; chuyển Tàn sát, săn sự kiện, `akb`, `ak`, `petcall`, `autoskill` sang | X2, X3, X7 | L | cao (chạm lõi Tàn sát đã tối ưu) | `CombatCoreTest` (E1–E6 với đồng hồ giả và `Service` giả); benchmark B1, B6, B8, B10 |
+| P1.3 CombatCore; chuyển Tàn sát, săn sự kiện, `akb`, `ak`, `petcall`, `autoskill` sang (**code xong 2026-11-02**, mục 4.3; B1 chưa chạy) | X2, X3, X7 | L | cao (chạm lõi Tàn sát đã tối ưu) | `CombatCoreTest` (E1–E6 với đồng hồ giả và `Service` giả); benchmark B1, B6, B8, B10 |
 | P1.4 PickCore; xoá `AutoPick`, bộ nhặt riêng của farm | X1, X8 | M | vừa | `PickCoreTest` (hộp 40 px, 1 s chung, 3 lần); benchmark B3 |
 | P1.5 MoveCore và ZoneCore (thay ZoneKeeper, `29` chỉ trước quyết định, quyền chọn khu) | X11, X17, X16 | M | vừa | `MoveCoreTest` (chỉ nhảy khi TDLT, < 200 px, chặn sau `46`), `ZoneCoreTest`; benchmark B5 |
 | P1.6 ItemCore và nguồn thông tin đệ | X18, X22 | M | thấp | `BuffTimerTest` mở rộng; test đếm `-107` ≤ 1/5 phút |
