@@ -439,7 +439,7 @@ public class CombatCoreTest {
 
    @Test
    public void variantOnlyInABenchRunAndOnlyASafeName() {
-      assertEquals("kt and ks by default; st off until re-measured (bench-2026-11-02.md N1)", "kt-ks", CombatCore.variant());
+      assertEquals("kt by default; st off (bench N1), ks off (bench E2)", "kt", CombatCore.variant());
       assertTrue(CombatCore.has("kt") && CombatCore.has("ks") && !CombatCore.has("st"));
       assertFalse(CombatCore.setVariant("b", false));
       assertEquals(CombatCore.DEFAULT_VARIANT, CombatCore.variant());

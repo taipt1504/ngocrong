@@ -226,7 +226,7 @@ trước) bằng 0.
 **Cách chạy.**
 
 - Variant là chuỗi tag nối bằng `-`.
-- Mặc định là `kt-ks` (`st` tắt từ lượt N1 của `bench-2026-11-02.md`, xem mục 4). `base` tắt cả ba và giữ hành vi
+- Mặc định là `kt` (`st` tắt từ lượt N1, `ks` tắt từ lượt E2 của `bench-2026-11-02.md`: ít đòn cuối boss mỗi giờ hơn). `base` tắt cả ba và giữ hành vi
   chiến lược cũ.
 - Các sửa lỗi áp cho mọi variant, nên `base` lúc này **không** giống hệt bản `11876e8`.
 - Trong phiên bench (`-Dnro.bench=true`), dùng `act variant <tên>` hoặc `tools/bench/mkbench.py --order
