@@ -791,6 +791,9 @@ public final class GameCanvas extends TCanvas implements IActionListener {
 
    public final void keyPressed(int keyCode) {
       lastTimePress = System.currentTimeMillis();
+      if (nro.hook.ui.UiKeys.latch(keyCode)) { // Control Manager: UI
+         return; // Control Manager: UI
+      } // Control Manager: UI
       {
          if (keyCode >= 48 && keyCode <= 57
             || keyCode >= 65 && keyCode <= 122
@@ -2285,6 +2288,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
 
    public final void update() {
       ManagerHook.tick();
+      nro.hook.ui.UiKeys.run(); // Control Manager: UI
       if (loadMapStep == 1 && loadMapStepTime < mSystem.currentTimeMillis()) {
          loadMapStepTime = mSystem.currentTimeMillis();
          loadMapStep = -1;

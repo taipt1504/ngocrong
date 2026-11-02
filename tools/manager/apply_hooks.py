@@ -56,6 +56,15 @@ PATCHES = [
     ('GameCanvas.java',
      '   public final void update() {\n',
      '   public final void update() {\n      ManagerHook.tick();\n'),
+    # desktop shortcuts (3.3.4, UiKeys; uikeys): the key is taken on the Swing thread before keyAsciiPress (which
+    # GameScr would turn into a chat), its stock handler runs on the game thread right after the hook's tick
+    ('GameCanvas.java',
+     '      ManagerHook.tick();\n',
+     '      ManagerHook.tick();\n' + ui_line(6, 'nro.hook.ui.UiKeys.run();')),
+    ('GameCanvas.java',
+     '   public final void keyPressed(int keyCode) {\n      lastTimePress = System.currentTimeMillis();\n',
+     '   public final void keyPressed(int keyCode) {\n      lastTimePress = System.currentTimeMillis();\n'
+     + ui_line(6, 'if (nro.hook.ui.UiKeys.latch(keyCode)) {') + ui_line(9, 'return;') + ui_line(6, '}')),
     # hidden slots paint about once a second (features/display-perf-misc.md (a))
     ('GameCanvas.java',
      '   public final void paint(Graphics gx) {\n',

@@ -39,6 +39,11 @@ public final class UiMenus {
       return out;
    }
 
+   /** Whether the tool list last shown has Đổi khu, now its first row (UiKeys' Z). */
+   public static boolean zoneShownFirst() {
+      return zoneFrom >= 0;
+   }
+
    /** The stock row index of a shown row (doFireTool's switch). */
    public static int toolCase(int selected) {
       int z = zoneFrom;
