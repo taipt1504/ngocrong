@@ -2,7 +2,7 @@ package nro.hook.combat;
 
 /**
  * Who takes a target's HP, from its HP each frame (a char, a boss: no MOB_HP for chars, so read every frame): a drop
- * in the frame of an own exp (PLAYER_UP_EXP type 0, CombatCore.ownExpAt) within LAND_MS of our send is our damage
+ * in the frame of an own exp (CombatCore.ownExpAt: a PLAYER_UP_EXP of any type with an HP drop of our target) within LAND_MS of our send is our damage
  * (median of the last samples), any other drop is the other players' (an exponentially decayed rate, TAU_MS). The
  * drop and the exp come in either order within a frame or two (as CombatCore's trace found): a drop booked to the
  * others is moved to ours when an own exp follows within SAME_FRAME_MS. Also

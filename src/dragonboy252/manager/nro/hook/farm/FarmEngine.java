@@ -847,8 +847,8 @@ public final class FarmEngine {
       }
 
       lastExpSeen = exp;
-      // our hits: only an own PLAYER_UP_EXP (type 0) is one; the pet's, the egg's (type 2) and a clan-mate's (type 1)
-      // never are (server-combat.md section 1). The cPower + cTiemNang difference used before counted them all.
+      // our hits: a PLAYER_UP_EXP with an HP drop of our target (CombatCore.onExp; its type is the stat, not who); the
+      // pet's, the egg's, a clan share never are. The cPower + cTiemNang difference used before counted them all.
       int own = CombatCore.ownExps();
       if (own != ownSeen) {
          int n = own - ownSeen;
@@ -1090,11 +1090,12 @@ public final class FarmEngine {
    }
 
    /**
-    * The character gets no own exp (at the power limit, server-combat.md section 1): none for CombatTrace.CAPPED_MS
-    * while CAPPED_STREAK or more of our attacks went out since the last one. Then an HP drop of the target is a hit.
+    * The character gets no exp (at the power limit, server-combat.md section 1): none of any type for
+    * CombatTrace.CAPPED_MS while CAPPED_STREAK or more of our attacks went out since the last own one. Then an HP drop
+    * of the target is a hit. (Any type: exp that comes but never matches a drop is an attribution fault, not the limit.)
     */
    private static boolean capped(long now) {
-      return firesSinceOwn >= CAPPED_STREAK && now - ownExpSeenAt >= CAPPED_MS;
+      return firesSinceOwn >= CAPPED_STREAK && now - Math.max(ownExpSeenAt, CombatCore.anyExpAt()) >= CAPPED_MS;
    }
 
    /** No target although the game has live mobs: why each of them was left out. */

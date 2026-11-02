@@ -282,16 +282,93 @@ public class CombatCoreTest {
    }
 
    @Test
-   public void onlyTheOwnHitExpCounts() {
-      int n = CombatCore.ownExps();
-      CombatCore.onExp(2, 5000L); // pet or egg
-      CombatCore.onExp(1, 300L); // clan-mate
-      assertEquals(n, CombatCore.ownExps());
-      clock.t = T0 + 42L;
-      CombatCore.onExp(0, 48000L);
-      assertEquals(n + 1, CombatCore.ownExps());
-      assertEquals(T0 + 42L, CombatCore.ownExpAt());
+   public void anExpOfAnyTypeWithAnHpDropOfOurTargetIsOurHit() {
+      // the -3 byte only picks the stat (0 power, 1 potential, 2 both): the official server sends 2 for our hits
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      clock.t = T0 + 150L;
+      mob.hp = 900L; // MOB_HP drained this frame
+      CombatCore.onExp(2, 48000L);
+      CombatCore.watchTick(clock.t);
+      assertEquals(1, CombatCore.ownExps());
+      assertEquals(T0 + 150L, CombatCore.ownExpAt());
       assertEquals(48000L, CombatCore.ownExpAmount());
+      assertEquals(T0 + 150L, CombatCore.anyExpAt());
+      clock.t = T0 + 160L;
+      CombatCore.onExp(2, 48000L); // no new drop: one exp per packet, the pet's
+      CombatCore.watchTick(clock.t);
+      assertEquals(1, CombatCore.ownExps());
+   }
+
+   @Test
+   public void theDropAndTheExpComeInEitherOrderWithin100Ms() {
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      clock.t = T0 + 150L;
+      mob.hp = 900L;
+      CombatCore.watchTick(clock.t); // the drop first
+      clock.t = T0 + 190L;
+      CombatCore.onExp(0, 10L);
+      assertEquals(1, CombatCore.ownExps());
+      clock.t = T0 + 700L; // cd 600 + 30
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      clock.t = T0 + 900L;
+      CombatCore.onExp(1, 20L); // the exp first
+      CombatCore.watchTick(clock.t);
+      assertEquals(1, CombatCore.ownExps());
+      clock.t = T0 + 940L;
+      mob.hp = 0L; // NPC_DIE (startDie): the kill
+      CombatCore.watchTick(clock.t);
+      assertEquals(2, CombatCore.ownExps());
+      assertEquals(T0 + 940L, CombatCore.ownExpAt());
+      assertEquals(20L, CombatCore.ownExpAmount());
+   }
+
+   @Test
+   public void anExpWithoutADropOfOurTargetIsOtherExp() {
+      Mob other = new Mob();
+      other.hp = 500L;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      clock.t = T0 + 150L;
+      other.hp = 400L; // not our target
+      CombatCore.onExp(2, 5000L); // the pet's, the egg's, a clan share
+      CombatCore.watchTick(clock.t);
+      clock.t = T0 + 260L;
+      mob.hp = 900L; // our target, but 110 ms after that exp
+      CombatCore.watchTick(clock.t);
+      assertEquals(0, CombatCore.ownExps());
+      assertEquals(-1L, CombatCore.ownExpAt());
+      assertEquals(T0 + 150L, CombatCore.anyExpAt());
+   }
+
+   @Test
+   public void theStockFireAndABossAreWatchedToo() {
+      me.mobFocus = mob; // the stock fire attacks the focus
+      try {
+         nro.util.MyVector v = new nro.util.MyVector("");
+         v.addElement(mob);
+         Service.gI().sendPlayerAttack(v, new nro.util.MyVector(""), 1);
+         clock.t = T0 + 200L;
+         mob.hp = 800L;
+         CombatCore.onExp(2, 7L);
+         CombatCore.watchTick(clock.t);
+         assertEquals(1, CombatCore.ownExps());
+      } finally {
+         me.mobFocus = null;
+      }
+
+      Char boss = new Char();
+      boss.charID = -1000000433;
+      boss.cHP = 500L;
+      boss.cx = 110;
+      boss.cy = 240;
+      GameScr.vCharInMap.addElement(boss);
+      clock.t = T0 + 1000L;
+      assertEquals(CombatCore.SENT, CombatCore.hitChar(Body.AKB, boss, punch, clock.t));
+      clock.t = T0 + 1200L;
+      CombatCore.onExp(2, 9L);
+      boss.cHP = 450L; // read from the char every frame
+      CombatCore.watchTick(clock.t);
+      assertEquals(2, CombatCore.ownExps());
+      assertEquals(9L, CombatCore.ownExpAmount());
    }
 
    @Test

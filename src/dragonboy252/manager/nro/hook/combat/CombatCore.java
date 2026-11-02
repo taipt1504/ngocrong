@@ -155,11 +155,37 @@ public final class CombatCore {
    /** Attack packets CombatCore sent so far, and the owner level of the last one (the owners book their own sends). */
    private static int sends;
    private static int lastSendLevel = -1;
-   /** Own hit exp (PLAYER_UP_EXP type 0) seen so far, the last one's time (Clock) and amount. */
+   /**
+    * Own hit exps seen so far, when the last one was confirmed (Clock) and its amount. The -3's byte (Controller
+    * PLAYER_UP_EXP) only says which stat rises (0 power, 1 potential, 2 both; the official server sends 2 for our own
+    * hits: bench-2026-11-02.md), never who caused it: an exp of any type is ours only when it comes within HP_EXP_MS
+    * (either order) of an HP drop of a target we attacked in the last WATCH_MS (onExp, watchTick).
+    */
    private static int ownExps;
    private static long ownExpAt = -1L;
    private static long ownExpAmount;
-   /** The EventBus listener of the own exp is registered (lazily, from the first tick in game). */
+   /** When the last exp of any type came (Clock), -1 none: the power-limit fallback needs none for a minute. */
+   private static long anyExpAt = -1L;
+   /** An exp and the HP drop of our hit come this close (the same frame, in practice). */
+   static final long HP_EXP_MS = 100L;
+   /** A target stays watched for its HP drop this long after our attack packet at it (CombatTrace.RESOLVE_MS). */
+   static final long WATCH_MS = 1500L;
+   static final int WATCH = 8;
+   /**
+    * The targets of our recent attack packets (a Mob or a Char), their HP last read, the send time, the time of their
+    * last HP drop not yet given to an exp (-1 none), and whether an exp was given to that packet already (one per packet).
+    */
+   private static final Object[] wTarget = new Object[WATCH];
+   private static final long[] wHp = new long[WATCH];
+   private static final long[] wSent = new long[WATCH];
+   private static final long[] wDrop = new long[WATCH];
+   private static final boolean[] wHit = new boolean[WATCH];
+   /** CombatCore's own packet about to go through attackPacket: its exact target (any other packet: the focus). */
+   private static Object sending;
+   /** An exp not yet matched to an HP drop: when it came (-1 none) and its amount. */
+   private static long pendExpAt = -1L;
+   private static long pendExpAmount;
+   /** The EventBus listener of the exp is registered (lazily, from the first tick in game). */
    private static boolean wired;
    /** Server cooldown corrections applied so far (farm.cdsync counts them from the farm's start). */
    private static int syncs;
@@ -206,6 +232,13 @@ public final class CombatCore {
       ownExps = 0;
       ownExpAt = -1L;
       ownExpAmount = 0L;
+      anyExpAt = -1L;
+      for (int i = 0; i < WATCH; i++) {
+         wTarget[i] = null;
+      }
+
+      sending = null;
+      pendExpAt = -1L;
       variant = DEFAULT_VARIANT;
    }
 
@@ -219,7 +252,7 @@ public final class CombatCore {
          wired = true;
          nro.hook.core.EventBus.listen(nro.net.Cmd.PLAYER_UP_EXP, new nro.hook.core.EventBus.Listener() {
             public void on(nro.hook.core.EventBus.Event e) {
-               onExp(e.a, e.b); // a: 0 own hit, 1 clan-mate, 2 pet or egg; b: the amount
+               onExp(e.a, e.b); // a: the stat that rises (0 power, 1 potential, 2 both), not who caused it; b: the amount
             }
          });
       }
@@ -236,6 +269,7 @@ public final class CombatCore {
          GameScr.isAutoPlay = autoPlayWas;
       }
 
+      watchTick(Clock.now());
       CombatTrace.tick(Clock.now());
    }
 
@@ -339,7 +373,83 @@ public final class CombatCore {
       }
 
       lastPacket = now;
+      Object t = sending;
+      sending = null;
+      if (t == null) {
+         Char me = Char.myCharz(); // the stock fire, the pet call: at the focus
+         t = me.mobFocus != null ? (Object)me.mobFocus : me.charFocus;
+      }
+
+      if (t != null) {
+         watch(t, now);
+      }
+
       return true;
+   }
+
+   private static long hpOf(Object t) {
+      return t instanceof Mob ? ((Mob)t).hp : ((Char)t).cHP;
+   }
+
+   /** Our attack packet at t went out now: t is watched for an HP drop for WATCH_MS (the oldest slot is reused). */
+   private static void watch(Object t, long now) {
+      int slot = 0;
+      for (int i = 0; i < WATCH; i++) {
+         if (wTarget[i] == null || now - wSent[i] > WATCH_MS) {
+            slot = i;
+            break;
+         }
+
+         if (wSent[i] < wSent[slot]) slot = i;
+      }
+
+      wTarget[slot] = t;
+      wHp[slot] = hpOf(t);
+      wSent[slot] = now;
+      wDrop[slot] = -1L;
+      wHit[slot] = false;
+   }
+
+   /**
+    * Every frame, after the server messages were drained: an HP drop of a watched target (MOB_HP and NPC_DIE set the
+    * mob's hp, a char's is read) is our hit when an exp came within HP_EXP_MS; an exp left unmatched that long is
+    * other exp (the pet's, the egg's, a clan share, a quest).
+    */
+   static void watchTick(long now) {
+      for (int i = 0; i < WATCH; i++) {
+         Object t = wTarget[i];
+         if (t == null) {
+            continue;
+         }
+
+         if (now - wSent[i] > WATCH_MS) {
+            wTarget[i] = null;
+            continue;
+         }
+
+         long hp = hpOf(t);
+         if (hp < wHp[i] && !wHit[i]) {
+            if (pendExpAt >= 0L && now - pendExpAt <= HP_EXP_MS) {
+               own(i, now, pendExpAmount);
+               pendExpAt = -1L;
+            } else {
+               wDrop[i] = now;
+            }
+         }
+
+         wHp[i] = hp;
+      }
+
+      if (pendExpAt >= 0L && now - pendExpAt > HP_EXP_MS) {
+         pendExpAt = -1L; // not ours
+      }
+   }
+
+   private static void own(int slot, long now, long amount) {
+      wHit[slot] = true;
+      ownExps++;
+      ownExpAt = now;
+      ownExpAmount = amount;
    }
 
    /** Attack packets the floor dropped (attackPacket). */
@@ -424,6 +534,7 @@ public final class CombatCore {
 
       wire.holdFire(); // the stock auto-fire would cast at it too
       CombatTrace.mob(level, m, s, now, lastSend);
+      sending = m;
       MyVector v = new MyVector("vMob");
       v.addElement(m);
       send(level, s, v, new MyVector(""), 1, now);
@@ -440,6 +551,7 @@ public final class CombatCore {
 
       wire.holdFire();
       CombatTrace.chr(level, c, s, now, lastSend);
+      sending = c;
       MyVector v = new MyVector("vChar");
       v.addElement(c);
       send(level, s, new MyVector("vMob"), v, 2, now);
@@ -475,6 +587,7 @@ public final class CombatCore {
    private static void send(int level, Skill s, MyVector mobs, MyVector chars, int type, long now) {
       s.lastTimeUseThisSkill = now; // what the stock cast stamps
       Service.gI().sendPlayerAttack(mobs, chars, type);
+      sending = null;
       lastSend = now;
       lastSendSkill = s.template.id;
       lastSendLevel = level;
@@ -573,25 +686,43 @@ public final class CombatCore {
    }
 
    /**
-    * PLAYER_UP_EXP (-3), on the game thread: the server sends one per hit at once, none for a hit on a dead mob, and
-    * only type 0 is our own hit (server-combat.md section 1: type 2 is the pet's or the egg's, type 1 a clan-mate's).
+    * PLAYER_UP_EXP (-3), on the game thread: the server sends one per hit at once, none for a hit on a dead mob. type
+    * only picks the stat that rises (Controller.java PLAYER_UP_EXP: 0 power, 1 potential, 2 both), so any type is our
+    * hit when a watched target lost HP within HP_EXP_MS before it, or loses some within HP_EXP_MS after (watchTick);
+    * else it is the pet's, the egg's, a clan share or a quest's. Known limit: such exp in the frame of someone else's
+    * drop on our target counts as ours.
     */
    public static void onExp(int type, long amount) {
-      if (type != 0) {
+      long now = Clock.now();
+      anyExpAt = now;
+      int best = -1;
+      for (int i = 0; i < WATCH; i++) {
+         if (wTarget[i] != null && !wHit[i] && wDrop[i] >= 0L && now - wDrop[i] <= HP_EXP_MS
+            && (best < 0 || wSent[i] < wSent[best])) {
+            best = i;
+         }
+      }
+
+      if (best >= 0) {
+         own(best, now, amount);
          return;
       }
 
-      ownExps++;
-      ownExpAt = Clock.now();
-      ownExpAmount = amount;
+      pendExpAt = now; // an older unmatched one is not ours
+      pendExpAmount = amount;
    }
 
-   /** Own hit exps (type 0) seen so far: an owner books one of its hits as landed when this moves. */
+   /** When the last exp of any type came (Clock), -1 none. */
+   public static long anyExpAt() {
+      return anyExpAt;
+   }
+
+   /** Own hit exps seen so far (an exp with an HP drop of our target): an owner books one of its hits as landed when this moves. */
    public static int ownExps() {
       return ownExps;
    }
 
-   /** When the last own hit exp came (Clock), -1 none. */
+   /** When the last own hit exp was confirmed (Clock: the frame of the exp or of the HP drop that came second), -1 none. */
    public static long ownExpAt() {
       return ownExpAt;
    }

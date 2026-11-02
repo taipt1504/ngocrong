@@ -628,7 +628,7 @@ public final class ManagerHook {
       });
       EventBus.listen(nro.net.Cmd.PLAYER_UP_EXP, new EventBus.Listener() {
          public void on(EventBus.Event e) {
-            nro.hook.combat.CombatTrace.onExp(e.a, e.b, nro.hook.core.Clock.now()); // a: 0 own hit, 1 clan-mate, 2 pet or egg
+            nro.hook.combat.CombatTrace.onExp(e.a, e.b, nro.hook.core.Clock.now()); // a: the stat that rises (0 power, 1 potential, 2 both)
          }
       });
    }
