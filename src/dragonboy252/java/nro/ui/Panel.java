@@ -2697,7 +2697,7 @@ public final class Panel implements IActionListener, IChatable {
 
                GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
                   : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
-               nro.hook.ui.UiBag.opened(this, myvector); // Control Manager: UI
+               nro.hook.ui.UiBag.opened(this, myvector); // double tap uses the item (client-ui.md 3.3.2)
                this.addItemDetail(this.currItem);
             } else {
                this.cp = null;
