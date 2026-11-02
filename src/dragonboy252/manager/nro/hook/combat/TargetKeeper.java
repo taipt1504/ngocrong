@@ -9,14 +9,11 @@ import nro.screen.GameScr;
 
 /**
  * Tự đánh (ak, features/combat-boss.md F18): keeps the stock sticky auto-fire (GameScr.auto, the double-tap) armed on
- * the target the player has selected, never with raw attack packets like the mod's AutoAttack. It never touches
+ * the target the player has selected, through CombatCore.arm (STOCK mode, never raw attack packets). It never touches
  * another feature's locked target (KeepTarget, FEATURES.md X3). Game thread only.
  */
 public final class TargetKeeper {
-   private static final long REARM_MS = 1000L;
-
    private static boolean autoFire;
-   private static long lastArm;
 
    private TargetKeeper() {
    }
@@ -34,9 +31,8 @@ public final class TargetKeeper {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       IMapObject focus = me.charFocus != null ? (IMapObject)me.charFocus : me.mobFocus;
-      if (focus != null && GameScr.gI().auto <= 0 && now - lastArm >= REARM_MS) {
-         GameScr.gI().doDoubleClickToObj(focus);
-         lastArm = now;
+      if (focus != null) {
+         CombatCore.arm(Body.AK, focus, true, now); // while the stock fire is not armed, once a second at most
       }
    }
 

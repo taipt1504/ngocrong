@@ -77,8 +77,8 @@ public final class SkillKeeper {
       }
 
       if (autos[g].length == 0 || now < nextAt || TaiptMod.isMeDead() || TileMap.mapID == me.cgender + 21
-         || GameScr.gI().isCharging()) {
-         return;
+         || GameScr.gI().isCharging() || !CombatCore.slotFree(now)) {
+         return; // while an owner attacks, only in the slot after its attack (CombatCore.slotFree)
       }
 
       for (int i = 0; i < autos[g].length; i++) {
@@ -94,8 +94,9 @@ public final class SkillKeeper {
             AutoHealNamek.healChar(me);
             if (before != null) nro.net.Service.gI().selectSkill(before.template.id);
          } else {
-            AutoSkillExecutor.useBuffSkill(s);
-            if (before != null && before != s) {
+            CombatCore.useOwn(s);
+            // Tàn sát and the event hunter select their own skill again at their next step (one 34 when needed)
+            if (before != null && before != s && !Body.holds("farm") && !Body.holds("evhunt")) {
                restore = before;
                restoreAt = now + RESTORE_MS;
             }

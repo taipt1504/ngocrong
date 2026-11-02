@@ -333,7 +333,7 @@ public final class PetKeeper {
       me.mobFocus = mob;
       hitMob = mob;
       if (me.myskill != skill) {
-         GameScr.gI().doSelectSkill(skill, true);
+         nro.hook.combat.CombatCore.select(Body.PET, skill, now); // one 34 (E5)
       }
 
       hitStep = 1;
@@ -346,7 +346,7 @@ public final class PetKeeper {
          // the stock focus search (Char.searchFocus) may have dropped or changed mobFocus meanwhile: click our mob
          if (hitMob != null && hitMob.hp > 0L) {
             me.mobFocus = hitMob;
-            GameScr.gI().doDoubleClickToObj(hitMob);
+            nro.hook.combat.CombatCore.arm(Body.PET, hitMob, false, now); // the stock fire, one cast
          }
 
          hitStep = 2;
