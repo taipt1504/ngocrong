@@ -518,8 +518,10 @@ public final class GameCanvas extends TCanvas implements IActionListener {
       if (TaiptMod.backgroundMode == 0 && CustomBackground.bgImage != null) {
          CustomBackground.paint(graphics);
       } else if (ReduceGraphics.enabled) {
-         graphics.setColor(6316128);
-         graphics.fillRect(0, 0, w, h);
+         if (!ReduceGraphics.paintCustomBackground(graphics)) { // xdh keeps the player's bgcolor (FEATURES.md X28)
+            graphics.setColor(6316128);
+            graphics.fillRect(0, 0, w, h);
+         }
       } else if (!ReduceGraphics.paintCustomBackground(graphics)) {
          if (!paintBG) {
             graphics.setColor(0);

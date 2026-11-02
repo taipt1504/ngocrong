@@ -920,6 +920,9 @@ public final class Service {
             }
 
             this.session.sendMessage(message);
+            if (type == 0) {
+               nro.hook.item.ItemCore.sent(System.currentTimeMillis()); // every item use counts for the 1.5 s gap
+            }
          } catch (Exception exception) {
             exception.printStackTrace();
             return;

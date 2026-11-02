@@ -136,6 +136,13 @@ PATCHES = [
     # PLAYER_UP_EXP -3: a = kind (0 power, 1 potential, 2 both), b = amount
     before(C, '               Char.myCharz().applyCharLevelPercent();\n               if (Char.myCharz().cTypePk == 3) {\n',
            15, 'Cmd.PLAYER_UP_EXP, b59, i21, null'),
+    # NPC_ATTACK_ME -11: a mob hits us (obj = the mob); the hit itself is painted by the stock code after
+    before(C, '               if (mob8.isBusyAttackSomeOne) {\n', 15, 'Cmd.NPC_ATTACK_ME, 0, 0, mob8'),
+    # PLAYER_ATTACK_PLAYER -60 with us among the targets: a = the attacker's char id, obj = the attacker (after the
+    # stock auto-play's own zone change, which only runs while it plays)
+    after(C, '                           Service.gI().requestChangeZone(-1);\n'
+             '                           GameScr.isAutoPlaySuspended = true;\n                        }\n',
+          24, 'Cmd.PLAYER_ATTACK_PLAYER, i2, 0, c38'),
     # MAP_READY: a map (or zone) finished loading
     after(C, '      Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");\n', 6, BUS + '.MAP_READY, 0, 0, null'),
     # server notices in the info line: the text read into a local first, then shown as before

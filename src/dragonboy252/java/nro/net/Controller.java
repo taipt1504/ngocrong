@@ -3402,6 +3402,7 @@ public final class Controller implements IMessageHandler {
                            Service.gI().requestChangeZone(-1);
                            GameScr.isAutoPlaySuspended = true;
                         }
+                        nro.hook.core.EventBus.post(Cmd.PLAYER_ATTACK_PLAYER, i2, 0, c38); // Control Manager: event for the game thread
                      } else {
                         c41 = GameScr.findCharInMap(j2);
                      }
@@ -5486,6 +5487,7 @@ public final class Controller implements IMessageHandler {
                   k10 = 0L;
                }
 
+               nro.hook.core.EventBus.post(Cmd.NPC_ATTACK_ME, 0, 0, mob8); // Control Manager: event for the game thread
                if (mob8.isBusyAttackSomeOne) {
                   Char.myCharz().doInjure(k9, k10, false, true);
                } else {
