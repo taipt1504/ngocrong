@@ -33,8 +33,10 @@ import nro.util.mResources;
  * under it, the target box, minimap and zone line, toasts; the cooldown ring over the stock skill slots.</li>
  * </ul>
  * Information only: every figure is copied from what the client already holds (Char, TileMap, GameScr, ZoneKeeper's
- * stamp of the last zone change request); nothing here sends a packet, and icons are drawn only once loaded, so no
- * icon request is added either. Layout is computed when the screen size changes, text when its value changes.
+ * stamp of the last zone change request); nothing here sends a packet. Buff icons are drawn as the stock buff row
+ * would draw them in the same frame (the same ids, so the same icon loads); the head only once loaded, as stock
+ * draws it in the world. Layout is computed when the screen size changes, text when its value changes. A failure
+ * here never stops the rest of GameScr.paint: the stock frame and buff row draw instead.
  */
 public final class Hud {
    private static int shownFps = -1;
@@ -46,11 +48,18 @@ public final class Hud {
    private static int layoutLh = -1;
    static int[][] layout;
    private static mGraphics iconG;
+   /** the head: only once loaded (stock draws it in the world, not in the frame) */
    private static final HudIcons ICONS = new HudIcons() {
       public void icon(int id, int cx, int cy) {
          if (loaded(id)) {
             SmallImage.drawSmallImage(iconG, id, cx, cy, 0, StaticObj.VCENTER_HCENTER);
          }
+      }
+   };
+   /** buff icons: drawn as the stock row draws them, which it no longer does while the new HUD shows them */
+   private static final HudIcons BUFF_ICONS = new HudIcons() {
+      public void icon(int id, int cx, int cy) {
+         SmallImage.drawSmallImage(iconG, id, cx, cy, 0, StaticObj.VCENTER_HCENTER);
       }
    };
    // toast sources
@@ -124,13 +133,15 @@ public final class Hud {
       int h = GameCanvas.h;
       boolean low = GameCanvas.lowGraphic;
       Graphics mg = g.cachedTextures;
-      mg.translate(-mg.getTranslateX(), -mg.getTranslateY());
-      gather(now);
-      int[][] l = layout(w, h);
-      int lh = layoutLh;
       iconG = g;
       try {
-         render(mg, l, lh, ICONS, now, low);
+         mg.translate(-mg.getTranslateX(), -mg.getTranslateY());
+         gather(now); // the lists it reads change on the network thread
+         int[][] l = layout(w, h);
+         int lh = layoutLh;
+         render(mg, l, lh, ICONS, BUFF_ICONS, now, low);
+      } catch (Throwable t) {
+         return false; // the stock frame draws this frame, and the stock buff row (paintedTick not set)
       } finally {
          iconG = null;
          mg.setClip(0, 0, w, h);
@@ -142,9 +153,9 @@ public final class Hud {
    }
 
    /** Every HUD widget from HudData; the harness calls this with made-up data and no icons. */
-   public static void render(Graphics g, int[][] l, int lh, HudIcons icons, long now, boolean low) {
+   public static void render(Graphics g, int[][] l, int lh, HudIcons icons, HudIcons buffIcons, long now, boolean low) {
       HudTopBar.render(g, l[UiLayout.HUD_BAR], lh, icons, low);
-      HudTopBar.renderBuffs(g, l[UiLayout.HUD_BUFFS], lh, icons, now, low);
+      HudTopBar.renderBuffs(g, l[UiLayout.HUD_BUFFS], lh, buffIcons, now, low);
       HudMinimap.render(g, l[UiLayout.HUD_MINI], low);
       HudMinimap.renderZone(g, l[UiLayout.HUD_ZONE], lh, low);
       HudTarget.render(g, l[UiLayout.HUD_TARGET], lh, low);
@@ -179,11 +190,15 @@ public final class Hud {
          return;
       }
 
-      Char me = Char.myCharz();
-      long remain = skill.coolDown - (System.currentTimeMillis() - skill.lastTimeUseThisSkill);
-      boolean flash = skill.paintCanNotUseSkill && GameCanvas.gameTick % 6 > 2;
-      boolean noKi = skill.template != null && HudSkillRing.noKi(skill.template.manaUseType, skill.manaUse, me.cMP, me.cMPFull);
-      HudSkillRing.render(g.cachedTextures, cx, cy, remain, skill.coolDown, flash, noKi, UiText.height(UiText.SMALL), GameCanvas.lowGraphic);
+      try {
+         Char me = Char.myCharz();
+         long remain = skill.coolDown - (System.currentTimeMillis() - skill.lastTimeUseThisSkill);
+         boolean flash = skill.paintCanNotUseSkill && GameCanvas.gameTick % 6 > 2;
+         boolean noKi = skill.template != null && HudSkillRing.noKi(skill.template.manaUseType, skill.manaUse, me.cMP, me.cMPFull);
+         HudSkillRing.render(g.cachedTextures, cx, cy, remain, skill.coolDown, flash, noKi, UiText.height(UiText.SMALL), GameCanvas.lowGraphic);
+      } catch (Throwable t) {
+         // the rest of the skill bar still draws
+      }
    }
 
    /** Whether a small image is loaded already: drawing one that is not would ask the server for it. */

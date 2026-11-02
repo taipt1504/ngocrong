@@ -244,7 +244,7 @@ public class UiRenderTest {
 
       hudData(now);
       int lh = UiText.height(UiText.SMALL);
-      Hud.render(g, UiLayout.hud(w, h, lh), lh, null, now, false);
+      Hud.render(g, UiLayout.hud(w, h, lh), lh, null, null, now, false);
       g.setClip(0, 0, w, h);
       ModStrip.render(g, LINES, colors(LINES.length), dots(LINES.length), LINES.length, w, h, false);
       ModStrip.renderCenter(g, new String[] {"Đang khiên: 12 giây"}, 1, w, h, false);
@@ -303,7 +303,7 @@ public class UiRenderTest {
 
                      long t0 = System.nanoTime();
                      if (mode != 1) {
-                        Hud.render(g, l, lh, null, now, false);
+                        Hud.render(g, l, lh, null, null, now, false);
                         g.setClip(0, 0, w, h);
                         for (int k = 0; k < 5; k++) {
                            HudSkillRing.render(g, 80 + k * 40, h - 27, k == 1 ? 4200L - i % 4000 : 0L, 5000, false, k == 4, lh, false);
