@@ -1,5 +1,5 @@
 diff --git b/src/dragonboy252/java/nro/GameCanvas.java a/src/dragonboy252/java/nro/GameCanvas.java
-index 0e1fa32..2cf382d 100644
+index a0efd80..d9ad8e6 100644
 --- b/src/dragonboy252/java/nro/GameCanvas.java
 +++ a/src/dragonboy252/java/nro/GameCanvas.java
 @@ -16,7 +16,6 @@ import nro.gfx.mGraphics;
@@ -10,10 +10,10 @@ index 0e1fa32..2cf382d 100644
  import nro.mod.TaiptMod;
  import nro.mod.auto.AutoUpPotential;
  import nro.mod.auto.CustomBackground;
-@@ -792,7 +791,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
- 
-    public final void keyPressed(int keyCode) {
-       lastTimePress = System.currentTimeMillis();
+@@ -795,7 +794,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
+       if (nro.hook.ui.UiKeys.latch(keyCode)) { // Control Manager: UI
+          return; // Control Manager: UI
+       } // Control Manager: UI
 -      if (!ChatCommandMenu.keyPress(keyCode)) {
 +      {
           if (keyCode >= 48 && keyCode <= 57
@@ -2423,10 +2423,10 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..b03f0c6 100644
+index 739809e..9ad9dd5 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
-@@ -2,48 +2,20 @@ package nro.mod;
+@@ -2,48 +2,19 @@ package nro.mod;
  
  import nro.GameCanvas;
  import nro.map.TileMap;
@@ -2438,7 +2438,7 @@ index 739809e..b03f0c6 100644
 -import nro.mod.auto.AutoJoinZone;
  import nro.mod.auto.AutoKaioken;
 -import nro.mod.auto.AutoPean;
- import nro.mod.auto.AutoPick;
+-import nro.mod.auto.AutoPick;
 -import nro.mod.auto.AutoReconnect;
 -import nro.mod.auto.AutoSellItems;
  import nro.mod.auto.AutoSkillExecutor;
@@ -2475,7 +2475,7 @@ index 739809e..b03f0c6 100644
  import nro.mod.xmap.XMap;
  import nro.model.Char;
  import nro.model.Item;
-@@ -54,799 +26,51 @@ import nro.util.NinjaUtil;
+@@ -54,799 +25,48 @@ import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
@@ -2554,7 +2554,7 @@ index 739809e..b03f0c6 100644
 -   public static String lagZoneList;
 -   public static byte sellItemTrigger;
     public static int tanSatCenterX;
-    public static byte autoPickMode;
+-   public static byte autoPickMode;
 -   public static String mobHpRange;
 -   public static int onMinute;
     public static byte attackBossMode;
@@ -2572,7 +2572,6 @@ index 739809e..b03f0c6 100644
 -   public static byte tanSatMoveType;
 -   public static String bossNames;
 +   public static int autoChatDelay = 6000;
-+   public static String ignoreItemIds = "342;343;344;345";
 +   public static String bossNames = "";
     public static byte ttnlMode;
 -   public static long lastAutoChatTime;
@@ -2589,7 +2588,6 @@ index 739809e..b03f0c6 100644
 -   public static int porataDelay;
     public static byte namekReviveMode;
 -   public static String pickItemIds;
-+   public static String pickItemIds = "76;188;189;190";
     public static byte kaiokenMode;
 -   public static String firebaseUrl;
 -   public static int porataHpMpPercent;
@@ -3298,7 +3296,7 @@ index 739809e..b03f0c6 100644
        }
  
        return instance;
-@@ -858,8 +82,6 @@ public class TaiptMod {
+@@ -858,8 +78,6 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3307,7 +3305,7 @@ index 739809e..b03f0c6 100644
           String s1 = Rms.loadRMSString("RangeTanSat");
           if (s1 != null) {
              tanSatRange = Integer.parseInt(s1);
-@@ -869,35 +91,10 @@ public class TaiptMod {
+@@ -869,35 +87,10 @@ public class TaiptMod {
              autoPickDistance = Integer.parseInt(Rms.loadRMSString("DistanceAutoPick"));
           }
  
@@ -3343,7 +3341,7 @@ index 739809e..b03f0c6 100644
        } catch (Exception exception) {
        }
     }
-@@ -910,44 +107,13 @@ public class TaiptMod {
+@@ -910,121 +103,27 @@ public class TaiptMod {
        return Rms.loadRMSInt(key) == 1;
     }
  
@@ -3390,7 +3388,13 @@ index 739809e..b03f0c6 100644
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
-@@ -961,70 +127,11 @@ public class TaiptMod {
+-
+-         if (AutoPick.isAutoPick && !isMeDead() && TileMap.mapID != Char.myCharz().cgender + 21 && GameCanvas.gameTick % 10 == 0) {
+-            AutoPick.update();
+-         }
+       }
+ 
+       if (GoBack.isEnabled && GameCanvas.gameTick % 30 == 0) {
           GoBack.update();
        }
  
@@ -3899,7 +3903,7 @@ index d537399..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java a/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java
-index ff2ad0f..cc2f9b9 100644
+index ff2ad0f..bc5244b 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoKaioken.java
 @@ -2,7 +2,6 @@ package nro.mod.auto;
@@ -3910,7 +3914,7 @@ index ff2ad0f..cc2f9b9 100644
  import nro.model.Char;
  import nro.model.Mob;
  import nro.net.Service;
-@@ -11,7 +10,8 @@ import nro.util.MyVector;
+@@ -11,12 +10,13 @@ import nro.util.MyVector;
  import nro.util.Res;
  
  public class AutoKaioken {
@@ -3920,6 +3924,12 @@ index ff2ad0f..cc2f9b9 100644
     public static boolean autoKaioken;
     public static long lastJumpTime;
  
+    public static void update() {
+-      if (!AutoPick.isPicking
++      if (!nro.hook.core.PickCore.busy()
+          && !GameScr.isAutoPlaySuspended
+          && Char.myCharz().statusMe != 14
+          && Char.myCharz().cHP > 0L
 @@ -28,29 +28,20 @@ public class AutoKaioken {
           }
  
@@ -4313,150 +4323,111 @@ index d27599a..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoPick.java a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-index 7dbcaf6..43b88c3 100644
+index 7dbcaf6..f3374a1 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoPick.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-@@ -1,22 +1,86 @@
+@@ -1,130 +1,10 @@
  package nro.mod.auto;
  
-+import java.util.Enumeration;
-+import java.util.Hashtable;
-+import java.util.Vector;
-+import nro.hook.core.Body;
- import nro.map.MovePoint;
- import nro.mod.TaiptMod;
+-import nro.map.MovePoint;
+-import nro.mod.TaiptMod;
 -import nro.mod.xmap.AutoMove;
- import nro.model.Char;
- import nro.model.Item;
- import nro.model.ItemMap;
- import nro.net.Service;
- import nro.screen.GameScr;
- 
+-import nro.model.Char;
+-import nro.model.Item;
+-import nro.model.ItemMap;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-
 +/**
-+ * Auto nhặt (anhat), FEATURES.md X1, X8 (P0.4): walks to each wanted item in reach and sends one pick when it is in
-+ * the stock 40 x 40 box (GameScr.pickItem), at most one pick a second (servers drop a second one within 1 000 ms), at
-+ * most MAX_TRIES per item, never a teleport. Stands back while Tàn sát or Săn boss sự kiện runs (they pick their own
-+ * drops) without touching isAutoPick, so anhat is on again as set once they stop.
++ * Auto nhặt's setting (anhat), written by the Control Manager only (ModFlags). The picking itself is
++ * nro.hook.core.PickCore's, shared with Tàn sát and the event hunter (FEATURES.md 4.4, X1, X8); the flag stays here
++ * for the HUD that draws the pick reach while it is on.
 + */
  public class AutoPick {
-+   static final int BOX_DX = 40;
-+   static final int BOX_DY = 40;
-+   static final long GAP_MS = 1000L;
-+   static final int MAX_TRIES = 3;
-+   /** An item not reached in this long is left (FarmEngine.PICK_GIVE_UP_MS): a ledge the walk never gets onto. */
-+   static final long GIVE_UP_MS = 5000L;
-+   static final int WALK = 0;
-+   static final int PICK = 1;
-+   static final int WAIT = 2;
-+   static final int LEAVE = 3;
-+   /** An own pick the server confirms this soon after an Auto nhặt pick packet is counted as Auto nhặt's (picksGot). */
-+   static final long GOT_MS = 3000L;
-    public static ItemMap[] items = new ItemMap[100];
+-   public static ItemMap[] items = new ItemMap[100];
 -   public static int[] pickAttempts = new int[100];
     public static boolean isAutoPick;
-    public static int itemCount;
-    public static int returnY;
-    public static int returnX;
-    public static boolean isPicking;
-+   /** Pick packets Auto nhặt sent, and own picks the server confirmed for them (bench pick.sent, pick.got). */
-+   public static int picksSent;
-+   public static int picksGot;
-+   /**
-+    * ItemMap -> picks sent, for the items still on the ground. Keyed by the object, not itemMapID: a new drop (a zone
-+    * change, an id the server reuses) is a new ItemMap and starts with no tries.
-+    */
-+   private static final Hashtable tries = new Hashtable();
-+   private static long lastPickAt;
-+   private static ItemMap current;
-+   private static long currentSince;
-+
-+   /** Tàn sát and Săn boss sự kiện pick their own drops: Auto nhặt waits until they stop (Body). */
-+   public static boolean standsAside() {
-+      return Body.attackOwnerAbove(Body.PICK);
-+   }
-+
-+   /**
-+    * What to do about the item now: LEAVE it (tried MAX_TRIES times, or not reached in GIVE_UP_MS), WALK while it is
-+    * outside the stock box (|dx| <= 40, |dy| < 40), WAIT for the 1 s gap since the last pick, else PICK. Pure.
-+    */
-+   static int step(int dx, int dy, int tried, long walkedMs, long sinceLastPick) {
-+      if (tried >= MAX_TRIES) {
-+         return LEAVE;
-+      }
-+
-+      if (Math.abs(dx) > BOX_DX || Math.abs(dy) >= BOX_DY) {
-+         return walkedMs > GIVE_UP_MS ? LEAVE : WALK;
-+      }
-+
-+      return sinceLastPick < GAP_MS ? WAIT : PICK;
-+   }
-+
-+   /** Whether an own pick the server confirmed sinceLastPick ms after Auto nhặt's last pick packet is Auto nhặt's. Pure. */
-+   static boolean isOurs(long sinceLastPick, boolean aside) {
-+      return !aside && sinceLastPick >= 0L && sinceLastPick <= GOT_MS;
-+   }
-+
-+   /** Game thread (EventBus PICKED): counts the confirmed pick when it answers one of Auto nhặt's packets. */
-+   public static void onPicked() {
-+      if (lastPickAt > 0L && isOurs(System.currentTimeMillis() - lastPickAt, standsAside())) {
-+         picksGot++;
-+      }
-+   }
- 
-    public static int countItemInBag(short itemId) {
-       int i = 0;
-@@ -45,12 +109,29 @@ public class AutoPick {
-    }
- 
-    public static void update() {
-+      if (standsAside()) {
-+         isPicking = false;
-+         itemCount = 0;
-+         return;
-+      }
-+
-       if (!isPicking) {
-          itemCount = 0;
-+         Vector gone = new Vector();
-+         for (Enumeration e = tries.keys(); e.hasMoreElements();) {
-+            Object it = e.nextElement();
-+            if (!GameScr.vItemMap.contains(it)) {
-+               gone.addElement(it); // picked, or left with the map or zone
-+            }
-+         }
-+
-+         for (int i = 0; i < gone.size(); i++) {
-+            tries.remove(gone.elementAt(i));
-+         }
- 
-          for (int i = 0; i < GameScr.vItemMap.size(); i++) {
-             ItemMap itemmap = (ItemMap)GameScr.vItemMap.elementAt(i);
+-   public static int itemCount;
+-   public static int returnY;
+-   public static int returnX;
+-   public static boolean isPicking;
+-
+-   public static int countItemInBag(short itemId) {
+-      int i = 0;
+-      Item[] aitem = Char.myCharz().arrItemBag;
+-      if (aitem != null) {
+-         for (int j = 0; j < aitem.length; j++) {
+-            if (aitem[j] != null && aitem[j].template.id == itemId) {
+-               i += aitem[j].quantity;
+-            }
+-         }
+-      }
+-
+-      return i;
+-   }
+-
+-   public static void sortItemsByDistance() {
+-      for (int i = 0; i < itemCount - 1; i++) {
+-         for (int j = i + 1; j < itemCount; j++) {
+-            if (distanceTo(items[i]) < distanceTo(items[j])) {
+-               ItemMap itemmap = items[i];
+-               items[i] = items[j];
+-               items[j] = itemmap;
+-            }
+-         }
+-      }
+-   }
+-
+-   public static void update() {
+-      if (!isPicking) {
+-         itemCount = 0;
+-
+-         for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+-            ItemMap itemmap = (ItemMap)GameScr.vItemMap.elementAt(i);
 -            if (itemmap != null && distanceTo(itemmap) <= TaiptMod.autoPickDistance) {
-+            if (itemmap != null && distanceTo(itemmap) <= TaiptMod.autoPickDistance && triesOf(itemmap) < MAX_TRIES) {
-                boolean flag = false;
-                if (TaiptMod.autoPickMode == 0) {
-                   if ((itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1) && !Item.isInNoPickList(String.valueOf(itemmap.template.id))) {
-@@ -65,7 +146,6 @@ public class AutoPick {
- 
-                if (flag) {
-                   items[itemCount] = itemmap;
+-               boolean flag = false;
+-               if (TaiptMod.autoPickMode == 0) {
+-                  if ((itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1) && !Item.isInNoPickList(String.valueOf(itemmap.template.id))) {
+-                     flag = true;
+-                  }
+-               } else if (TaiptMod.autoPickMode == 1
+-                  && (itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1)
+-                  && Item.isInPickList(String.valueOf(itemmap.template.id))
+-                  && countItemInBag(itemmap.template.id) < 99) {
+-                  flag = true;
+-               }
+-
+-               if (flag) {
+-                  items[itemCount] = itemmap;
 -                  pickAttempts[itemCount] = 0;
-                   itemCount++;
-                   if (itemCount >= 100) {
-                      break;
-@@ -84,7 +164,7 @@ public class AutoPick {
- 
-       if (isPicking && itemCount > 0) {
-          ItemMap itemmap1 = items[itemCount - 1];
+-                  itemCount++;
+-                  if (itemCount >= 100) {
+-                     break;
+-                  }
+-               }
+-            }
+-         }
+-
+-         if (itemCount > 0) {
+-            returnX = Char.myCharz().cx;
+-            returnY = Char.myCharz().cy;
+-            sortItemsByDistance();
+-            isPicking = true;
+-         }
+-      }
+-
+-      if (isPicking && itemCount > 0) {
+-         ItemMap itemmap1 = items[itemCount - 1];
 -         if (!GameScr.vItemMap.contains(itemmap1) || pickAttempts[itemCount - 1] > 50) {
-+         if (!GameScr.vItemMap.contains(itemmap1)) {
-             itemCount--;
-             return;
-          }
-@@ -94,34 +174,42 @@ public class AutoPick {
-             return;
-          }
- 
+-            itemCount--;
+-            return;
+-         }
+-
+-         if (TaiptMod.autoPickMode == 1 && Item.isInPickList(String.valueOf(itemmap1.template.id)) && countItemInBag(itemmap1.template.id) >= 99) {
+-            itemCount--;
+-            return;
+-         }
+-
 -         if (distanceTo(itemmap1) > 5) {
 -            if (TaiptMod.autoPickMoveType == 0) {
 -               Char.myCharz().currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y);
@@ -4465,36 +4436,16 @@ index 7dbcaf6..43b88c3 100644
 -            } else if (TaiptMod.autoPickMoveType == 2) {
 -               AutoMove.moveTo(itemmap1.x, itemmap1.y);
 -            }
-+         long now = System.currentTimeMillis();
-+         if (itemmap1 != current) {
-+            current = itemmap1;
-+            currentSince = now;
-          }
- 
+-         }
+-
 -         Service.gI().pickItem(itemmap1.itemMapID);
 -         int[] aint = pickAttempts;
 -         int j = itemCount - 1;
 -         aint[j]++;
-+         Char me = Char.myCharz();
-+         int k = step(itemmap1.x - me.cx, itemmap1.y - me.cy, triesOf(itemmap1), now - currentSince, now - lastPickAt);
-+         if (k == LEAVE) {
-+            tries.put(itemmap1, new Integer(MAX_TRIES)); // not again while it lies there
-+            itemCount--;
-+            return;
-+         }
-+
-+         if (k == WALK) {
-+            me.currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y); // the stock walk, as a tap on the ground
-+         } else if (k == PICK) {
-+            Service.gI().pickItem(itemmap1.itemMapID);
-+            picksSent++;
-+            lastPickAt = now;
-+            tries.put(itemmap1, new Integer(triesOf(itemmap1) + 1));
-+         }
-       }
- 
-       if (isPicking && itemCount <= 0) {
-          isPicking = false;
+-      }
+-
+-      if (isPicking && itemCount <= 0) {
+-         isPicking = false;
 -         if (!AutoTanSat.isEnabled) {
 -            if (TaiptMod.autoPickMoveType == 2) {
 -               AutoMove.moveTo(returnX, returnY);
@@ -4502,19 +4453,15 @@ index 7dbcaf6..43b88c3 100644
 -               TaiptMod.teleportTo(returnX, returnY);
 -            }
 -         }
-+         current = null;
-+         Char.myCharz().currentMovePoint = new MovePoint(returnX, returnY); // walk back where it started
-       }
-    }
- 
-+   private static int triesOf(ItemMap it) {
-+      Integer n = (Integer)tries.get(it);
-+      return n != null ? n.intValue() : 0;
-+   }
-+
-    public static int distanceTo(ItemMap itemMap) {
-       return (int)Math.sqrt(
-          (Char.myCharz().cx - itemMap.x) * (Char.myCharz().cx - itemMap.x) + (Char.myCharz().cy - itemMap.y) * (Char.myCharz().cy - itemMap.y)
+-      }
+-   }
+-
+-   public static int distanceTo(ItemMap itemMap) {
+-      return (int)Math.sqrt(
+-         (Char.myCharz().cx - itemMap.x) * (Char.myCharz().cx - itemMap.x) + (Char.myCharz().cy - itemMap.y) * (Char.myCharz().cy - itemMap.y)
+-      );
+-   }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoReconnect.java a/src/dragonboy252/java/nro/mod/auto/AutoReconnect.java
 deleted file mode 100644
 index 553a590..0000000
@@ -9304,18 +9251,44 @@ index f39a132..fe018b1 100644
                          int j7 = Math.abs(myCharz().cy - c0.cy);
                          int i9 = k5 > j7 ? k5 : j7;
 diff --git b/src/dragonboy252/java/nro/model/Item.java a/src/dragonboy252/java/nro/model/Item.java
-index 492ca69..4a4ecb3 100644
+index 492ca69..c806adb 100644
 --- b/src/dragonboy252/java/nro/model/Item.java
 +++ a/src/dragonboy252/java/nro/model/Item.java
-@@ -4,7 +4,6 @@ import nro.GameCanvas;
+@@ -3,10 +3,7 @@ package nro.model;
+ import nro.GameCanvas;
  import nro.gfx.mFont;
  import nro.gfx.mGraphics;
- import nro.mod.TaiptMod;
+-import nro.mod.TaiptMod;
 -import nro.mod.form.AutoPickSetupForm;
  import nro.util.MyVector;
- import nro.util.NinjaUtil;
+-import nro.util.NinjaUtil;
  
-@@ -84,18 +83,6 @@ public final class Item {
+ public final class Item {
+    public short iconSpec = -1;
+@@ -57,22 +54,6 @@ public final class Item {
+       return i;
+    }
+ 
+-   public static boolean isInNoPickList(String idText) {
+-      if (TaiptMod.ignoreItemIds != null && idText != null && !idText.equals("")) {
+-         String[] astring = NinjaUtil.split(TaiptMod.ignoreItemIds, ";");
+-
+-         for (int i = 0; i < astring.length; i++) {
+-            if (astring[i].trim().equals(idText.trim())) {
+-               return true;
+-            }
+-         }
+-
+-         return false;
+-      } else {
+-         return false;
+-      }
+-   }
+-
+    public static int findBagIndexByTemplateId(short templateId) {
+       for (int i = 0; i < Char.myCharz().arrItemBag.length; i++) {
+          Item item = Char.myCharz().arrItemBag[i];
+@@ -84,59 +65,10 @@ public final class Item {
        return -1;
     }
  
@@ -9331,10 +9304,23 @@ index 492ca69..4a4ecb3 100644
 -      }
 -   }
 -
-    public static boolean isInPickList(String idText) {
-       if (TaiptMod.pickItemIds != null && idText != null && !idText.equals("")) {
-          String[] astring = NinjaUtil.split(TaiptMod.pickItemIds, ";");
-@@ -116,27 +103,6 @@ public final class Item {
+-   public static boolean isInPickList(String idText) {
+-      if (TaiptMod.pickItemIds != null && idText != null && !idText.equals("")) {
+-         String[] astring = NinjaUtil.split(TaiptMod.pickItemIds, ";");
+-
+-         for (int i = 0; i < astring.length; i++) {
+-            if (astring[i].trim().equals(idText.trim())) {
+-               return true;
+-            }
+-         }
+-
+-         return false;
+-      } else {
+-         return false;
+-      }
+-   }
+-
+    public final void getCompare() {
        this.compare = GameCanvas.panel.getCompare(this);
     }
  
@@ -9362,7 +9348,7 @@ index 492ca69..4a4ecb3 100644
     public final void setPartTemp(int head, int body, int leg, int bag) {
        this.headTemp = head;
        this.bodyTemp = body;
-@@ -200,51 +166,6 @@ public final class Item {
+@@ -200,51 +132,6 @@ public final class Item {
        return false;
     }
  
@@ -9659,7 +9645,7 @@ index 5018129..91ba014 100644
              }
  
 diff --git b/src/dragonboy252/java/nro/net/Service.java a/src/dragonboy252/java/nro/net/Service.java
-index f4dbc2c..14a2d96 100644
+index f4dbc2c..fe38c2d 100644
 --- b/src/dragonboy252/java/nro/net/Service.java
 +++ a/src/dragonboy252/java/nro/net/Service.java
 @@ -55,7 +55,8 @@ public final class Service {
@@ -9709,7 +9695,7 @@ index f4dbc2c..14a2d96 100644
           Message message = null;
  
           try {
-@@ -724,7 +729,18 @@ public final class Service {
+@@ -724,7 +729,22 @@ public final class Service {
        }
     }
  
@@ -9717,6 +9703,10 @@ index f4dbc2c..14a2d96 100644
 +   public static final java.util.Hashtable pickCallers = new java.util.Hashtable();
 +
     public final void pickItem(int itemMapId) {
++      if (!nro.hook.core.PickCore.packet()) { // Control Manager: one pick a second for the whole client (E18)
++         return;
++      }
++
 +      try {
 +         StackTraceElement[] st = new Throwable().getStackTrace();
 +         String k = st.length > 1 ? st[1].getClassName() + "." + st[1].getMethodName() : "?";
@@ -9728,7 +9718,7 @@ index f4dbc2c..14a2d96 100644
        Message message = null;
  
        try {
-@@ -1148,6 +1164,7 @@ public final class Service {
+@@ -1148,6 +1168,7 @@ public final class Service {
        try {
           message.writer().writeByte(zoneId);
           this.session.sendMessage(message);
