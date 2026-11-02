@@ -127,6 +127,7 @@ public final class Bench {
 
       h.put("bench.npcs", npcs.toString());
       h.put("bench.gate", Travel.gateMenu());
+      h.put("bench.trip", Travel.diag(now));
       h.put("bench.stash", nro.hook.item.StashTrip.state());
       Hashtable t = new Hashtable();
       Travel.report(t);

@@ -52,6 +52,14 @@ public final class Travel {
     * climb, other approach, then a teleport when mapmove allows), as the stuck check of a walk would.
     */
    static final long STUCK_MS = 12000L;
+   /**
+    * A map change the client still waits for (Char.ischangingMap, no map load running) this long has hung: the stock
+    * lock is cleared, as the client's own Menu.closeAll does, and the step runs again (docs/control-manager/features/
+    * movement.md, WAIT_MAP). Run E1 of bench-2026-11-02.md: 180 s in Nam Kamê with no charMove, no step, MoveCore never
+    * stuck (busy), then "quá thời gian"; the flag that held it is inferred, bench.trip shows it from now on.
+    */
+   static final long CHANGE_WAIT_MS = 20000L;
+   private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
 
    private static int capsuleMode = CAPSULE_SPECIAL | CAPSULE_NORMAL;
    /** Landing maps of the last capsule list (map ids). */
@@ -74,6 +82,10 @@ public final class Travel {
    private static int mapSeen = -1;
    private static long mapSeenSince;
    private static long escalatedAt;
+   /** Since when the client waits for a map change (-1 not), the hung ones cleared, what the trip waits for now. */
+   private static long changingSince = -1L;
+   private static int unlocks;
+   private static String waitFor = "";
 
    private Travel() {
    }
@@ -96,6 +108,7 @@ public final class Travel {
       }
 
       if (Body.takenAbove(Body.TRIP)) {
+         waitFor = "home";
          return "go"; // eating the chicken at home first
       }
 
@@ -135,13 +148,28 @@ public final class Travel {
 
       GameScr.isAutoPlay = false;
       if (capsuleOpenedAt > 0L) {
+         waitFor = "capsule";
          pickCapsuleLanding(mapId, now);
          return "go";
       }
 
+      boolean changing = Char.ischangingMap && !Char.isLoadingMap;
+      if (!changing) {
+         changingSince = -1L;
+      } else if (changingSince < 0L) {
+         changingSince = now;
+      }
+
+      if (changeHung(now, changingSince, Char.isLoadingMap)) {
+         unlock(now);
+      }
+
       if (Char.isLoadingMap || Char.ischangingMap || TaiptMod.isMeDead() || now < nextStepAt) {
+         waitFor = Char.isLoadingMap ? "load" : Char.ischangingMap ? "change" : TaiptMod.isMeDead() ? "dead" : "pace";
          return "go";
       }
+
+      waitFor = "step";
 
       if (TileMap.mapID != mapSeen) {
          mapSeen = TileMap.mapID;
@@ -170,6 +198,39 @@ public final class Travel {
       return "go";
    }
 
+   /** The client has waited CHANGE_WAIT_MS for a map change (since: -1 not waiting) and no map load runs. */
+   static boolean changeHung(long now, long since, boolean loading) {
+      return since >= 0L && !loading && now - since >= CHANGE_WAIT_MS;
+   }
+
+   /** The stock clear of a hung map change (Menu.closeAll's part of it): keys, the wait dialog, the flag. */
+   private static void unlock(long now) {
+      if (TRACE) System.out.println("[trip] " + now + " unlock m" + TileMap.mapID + " z" + TileMap.zoneID + " after "
+         + (now - changingSince) + " ms");
+      Char.ischangingMap = false;
+      Char.isLockKey = false;
+      nro.ui.InfoDlg.hide();
+      changingSince = -1L;
+      unlocks++;
+      MoveCore.reset();
+      nextStepAt = 0L;
+   }
+
+   /**
+    * Bench: "94 change 23s u1 1:120,168 p0 j0 r0 cm1 lm0 lk1 s1": the target, what the trip waits for (and how long
+    * a map change has been waited for), the hung changes cleared, MoveCore's leg, ischangingMap, isLoadingMap,
+    * isLockKey, statusMe; "" when not travelling.
+    */
+   static String diag(long now) {
+      if (target < 0) {
+         return "";
+      }
+
+      return target + " " + waitFor + (changingSince >= 0L ? " " + (now - changingSince) / 1000L + "s" : "") + " u" + unlocks
+         + " " + MoveCore.text() + " cm" + (Char.ischangingMap ? 1 : 0) + " lm" + (Char.isLoadingMap ? 1 : 0) + " lk"
+         + (Char.isLockKey ? 1 : 0) + " s" + Char.myCharz().statusMe;
+   }
+
    /** STUCK_MS in one map, and STUCK_MS since the last recovery it asked for. */
    static boolean overdue(long now, long inMapSince, long lastEscalated) {
       return now - inMapSince >= STUCK_MS && now - lastEscalated >= STUCK_MS;
@@ -177,6 +238,8 @@ public final class Travel {
 
    public static void stop() {
       target = -1;
+      changingSince = -1L;
+      waitFor = "";
       MoveCore.reset();
       capsuleOpenedAt = 0L;
       if (autoPlayHeld) {

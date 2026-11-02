@@ -278,4 +278,24 @@ public class MoveCoreTest {
       assertFalse(Travel.overdue(15000L, 0L, 12000L));
       assertTrue(Travel.overdue(24000L, 0L, 12000L));
    }
+
+   /** E1: a map change the client waited for never came; the trip returned "go" for 180 s and timed out. */
+   @Test
+   public void aMapChangeWaitedForTwentySecondsWithoutALoadHasHung() {
+      assertFalse("not waiting", Travel.changeHung(100000L, -1L, false));
+      assertFalse(Travel.changeHung(Travel.CHANGE_WAIT_MS - 1L, 0L, false));
+      assertTrue(Travel.changeHung(Travel.CHANGE_WAIT_MS, 0L, false));
+      assertFalse("the new map is loading: it came", Travel.changeHung(60000L, 0L, true));
+      assertTrue("well inside the trip's 180 s", Travel.CHANGE_WAIT_MS * 3L < 180000L);
+   }
+
+   @Test
+   public void theTripClearsAHungMapChangeBeforeItWaitsForIt() throws java.io.IOException {
+      String src = new String(java.nio.file.Files.readAllBytes(new java.io.File("manager/nro/hook/core/Travel.java")
+         .toPath()), "UTF-8");
+      int check = src.indexOf("if (changeHung(now, changingSince, Char.isLoadingMap)) {");
+      int wait = src.indexOf("if (Char.isLoadingMap || Char.ischangingMap || TaiptMod.isMeDead() || now < nextStepAt) {");
+      assertTrue(check > 0 && wait > check);
+      assertTrue(src.contains("Char.ischangingMap = false;") && src.contains("Char.isLockKey = false;"));
+   }
 }
