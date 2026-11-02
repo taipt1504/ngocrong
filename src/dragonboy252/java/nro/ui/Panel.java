@@ -355,6 +355,12 @@ public final class Panel implements IActionListener, IChatable {
 
             this.lastSelect[this.currentTabIndex] = this.selected;
             this.cSelected = 0;
+         } else if (this.zoneGrid && this.type == 3 && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8])) {
+            // the zone grid: up and down move one row of cells
+            flag = true;
+            this.selected = nro.hook.ui.UiZoneGrid.step(this.selected, GameCanvas.keyPressed[2], this.wScroll, this.currentListLength);
+            this.lastSelect[this.currentTabIndex] = this.selected;
+            this.cSelected = 0;
          } else if (GameCanvas.keyPressed[2]) {
             flag = true;
             this.selected--;
@@ -417,7 +423,8 @@ public final class Panel implements IActionListener, IChatable {
          }
 
          if (flag) {
-            this.cmtoY = (this.invGrid ? this.invRowY(this.selected) : this.selected * this.ITEM_HEIGHT) - this.hScroll / 2;
+            this.cmtoY = (this.invGrid ? this.invRowY(this.selected)
+               : this.zoneGrid && this.type == 3 ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) : this.selected * this.ITEM_HEIGHT) - this.hScroll / 2;
             if (this.cmtoY > this.cmyLim) {
                this.cmtoY = this.cmyLim;
             }
@@ -2352,6 +2359,9 @@ public final class Panel implements IActionListener, IChatable {
    /** The bag grid is shown (set by paintInventory, cleared at each paint): touch and keys work on cells. */
    public boolean invGrid;
 
+   /** The zone panel (type 3) shows UiZoneGrid's grid (set by setTabZone): touch and keys work on cells. */
+   public boolean zoneGrid;
+
    /** List rows (worn items) above the grid: list indexes 1..invRows are rows, the next ones cells. */
    private int invRows;
 
@@ -2392,6 +2402,10 @@ public final class Panel implements IActionListener, IChatable {
 
    /** The list index under a point: a row of the list, or a cell of the bag grid (-1 beside the grid). */
    public int listIndexAt(int px, int py) {
+      if (this.zoneGrid && this.type == 3) {
+         return nro.hook.ui.UiZoneGrid.indexAt(px - this.xScroll, this.cmtoY + py - this.yScroll, this.wScroll, this.currentListLength);
+      }
+
       if (!this.invGrid) {
          return (this.cmtoY + py - this.yScroll) / this.ITEM_HEIGHT;
       }
@@ -4936,6 +4950,10 @@ public final class Panel implements IActionListener, IChatable {
       g.translate(0, -this.cmy);
       int[] aint = GameScr.gI().zones;
       int[] aint1 = GameScr.gI().pts;
+      if (this.zoneGrid) {
+         this.paintZoneGrid(g, aint, aint1);
+         return;
+      }
 
       for (int i = 0; i < aint1.length; i++) {
          int j = this.xScroll + 36;
@@ -4965,6 +4983,38 @@ public final class Panel implements IActionListener, IChatable {
                mFont.tahoma_7_grey.drawString(g, GameScr.gI().rankName2[i] + "(Top " + GameScr.gI().rank2[i] + ")", j + l - 2, k + 11, 1);
             }
 
+         }
+      }
+
+      this.paintScrollArrow(g);
+   }
+
+   /** The zone list as a grid (client-ui.md 3.3.1, UiZoneGrid; hud = Mới): number, players / max, fullness colour. */
+   private void paintZoneGrid(mGraphics g, int[] aint, int[] aint1) {
+      int cols = nro.hook.ui.UiZoneGrid.cols(this.wScroll);
+      int cell = nro.hook.ui.UiZoneGrid.cell(this.wScroll);
+
+      for (int i = 0; i < aint1.length; i++) {
+         int x = this.xScroll + i % cols * cell;
+         int y = this.yScroll + i / cols * cell;
+         if (y - this.cmy > this.yScroll + this.hScroll || y - this.cmy < this.yScroll - cell) {
+            continue;
+         }
+
+         g.setColor(i == this.selected ? 16383818 : 15196114);
+         g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
+         g.setColor(this.zoneColor[aint1[i]]);
+         g._fillRect(x + 1, y + cell - 7, cell - 2, 6);
+         boolean here = aint[i] == TileMap.zoneID;
+         g.setColor(here ? 9541120 : i == this.selected ? 9541120 : 11837316);
+         g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
+         if (here) {
+            g.drawRect(x + 2, y + 2, cell - 5, cell - 5);
+         }
+
+         if (aint[i] != -1) {
+            (aint1[i] != 1 ? mFont.tahoma_7b_dark : mFont.tahoma_7_grey).drawString(g, String.valueOf(aint[i]), x + cell / 2, y + 4, 2);
+            mFont.tahoma_7_green2.drawString(g, GameScr.gI().numPlayer[i] + "/" + GameScr.gI().maxPlayer[i], x + cell / 2, y + 16, 2);
          }
       }
 
@@ -7487,7 +7537,9 @@ public final class Panel implements IActionListener, IChatable {
    public void setTabZone() {
       this.ITEM_HEIGHT = 24;
       this.currentListLength = GameScr.gI().zones.length;
-      this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
+      this.zoneGrid = nro.hook.ui.UiZoneGrid.on(GameScr.gI().rankName1);
+      this.cmyLim = (this.zoneGrid ? nro.hook.ui.UiZoneGrid.height(this.currentListLength, this.wScroll) : this.currentListLength * this.ITEM_HEIGHT)
+         - this.hScroll;
       boolean flag = false;
       this.cmtoY = 0;
       this.cmy = 0;
