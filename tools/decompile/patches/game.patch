@@ -6287,10 +6287,10 @@ index ab63cc2..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossInfo.java a/src/dragonboy252/java/nro/mod/auto/BossInfo.java
-index f5f966a..8d7aed7 100644
+index f5f966a..b9db7b0 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossInfo.java
 +++ a/src/dragonboy252/java/nro/mod/auto/BossInfo.java
-@@ -10,15 +10,24 @@ public class BossInfo {
+@@ -10,22 +10,45 @@ public class BossInfo {
     public long time;
  
     public static boolean isBossChar(Char c) {
@@ -6324,6 +6324,29 @@ index f5f966a..8d7aed7 100644
     }
  
     public static boolean isWatchedBoss(String name) {
+-      String[] astring = NinjaUtil.split(TaiptMod.bossNames, ";");
++      return isWatchedBoss(name, TaiptMod.bossNames);
++   }
++
++   /**
++    * Whether a boss name is in list (bossnames: ";" separated, any case, part of the name). An empty entry ("", ";x",
++    * "a;;b") matches nothing: akb, the boss notices, Đi săn boss and Né boss lạ would otherwise take every boss. Pure.
++    */
++   public static boolean isWatchedBoss(String name, String list) {
++      if (name == null || list == null) {
++         return false;
++      }
++
++      String s = name.toLowerCase();
++      String[] astring = NinjaUtil.split(list, ";");
+ 
+       for (int i = 0; i < astring.length; i++) {
+-         if (name.toLowerCase().indexOf(astring[i]) != -1) {
++         String t = astring[i].trim().toLowerCase();
++         if (t.length() > 0 && s.indexOf(t) != -1) {
+             return true;
+          }
+       }
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossNotify.java a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
 index adc4ab6..3fa0ada 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossNotify.java
@@ -6653,7 +6676,7 @@ index fc6f2e7..2b4db39 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
-index f3b066f..077f7e4 100644
+index f3b066f..16f3978 100644
 --- b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
 +++ a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
 @@ -29,7 +29,7 @@ public class KeepTarget {
@@ -6665,6 +6688,16 @@ index f3b066f..077f7e4 100644
           Char c0 = null;
           int i = 1000;
           int j = 10000;
+@@ -42,7 +42,8 @@ public class KeepTarget {
+                String s = c1.cName.toLowerCase();
+ 
+                for (int i1 = 0; i1 < astring.length; i1++) {
+-                  if (s.indexOf(astring[i1].toLowerCase()) != -1) {
++                  String t = astring[i1].trim().toLowerCase(); // an empty entry matches nothing (BossInfo.isWatchedBoss)
++                  if (t.length() > 0 && s.indexOf(t) != -1) {
+                      l = i1;
+                      break;
+                   }
 diff --git b/src/dragonboy252/java/nro/mod/auto/LockPlayer.java a/src/dragonboy252/java/nro/mod/auto/LockPlayer.java
 deleted file mode 100644
 index fa08629..0000000
