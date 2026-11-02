@@ -113,6 +113,8 @@ public final class FarmEngine {
     * run N1 the stock fire's casts at one mob came 0.7 s apart (median), 1.6 s at p90.
     */
    static final long ENGAGED_MS = 3000L;
+   /** The spawn (Track.aliveAt) the stuck walk was counted for. */
+   private static long stuckAlive = -1L;
    /** E9 back-off of the jumps (combat audit bug 1). */
    private static final PullBack pull = new PullBack();
    private static long lastDecide;
@@ -713,6 +715,11 @@ public final class FarmEngine {
       int dist = Math.abs(me.cx - mob.getX()) + Math.abs(me.cy - mob.getY());
       long window = Math.max(ENGAGED_MS, (me.myskill != null ? me.myskill.coolDown : 0L) + 1000L);
       Track t = (Track)tracks.get(new Integer(mob.mobId));
+      if (t != null && t.aliveAt != stuckAlive) {
+         stuck.clear(); // it died and came back: the walk to it starts over (N1: the old clock fired at once)
+         stuckAlive = t.aliveAt;
+      }
+
       boolean engaged = lastFireTarget == mob.mobId && now - lastFireAt <= window
          || t != null && t.landedAt > 0L && now - t.landedAt <= window; // a landed hit whose cast went unseen
       int a = stuck.step(mob.mobId, dist, engaged, now);

@@ -75,10 +75,25 @@ public class StuckTest {
    public void aWalkNotSteppedForAWhileStartsOver() {
       Stuck s = new Stuck();
       assertEquals(Stuck.NONE, walk(s, 3, 29, false, 0L, 1000L));
-      // the mob dead, picks in between: no step for 3 s; back on it at the same distance
-      assertEquals(Stuck.NONE, s.step(3, 29, false, 4000L));
-      assertEquals(Stuck.NONE, walk(s, 3, 29, false, 4040L, 5480L));
-      assertEquals(Stuck.JUMP, s.step(3, 29, false, 5500L));
+      // picks in between: no step for longer than IDLE_MS; back on it at the same distance
+      long back = 960L + Stuck.IDLE_MS + 1L;
+      assertEquals(Stuck.NONE, s.step(3, 29, false, back));
+      assertEquals(Stuck.NONE, walk(s, 3, 29, false, back + 40L, back + 1480L));
+      assertEquals(Stuck.JUMP, s.step(3, 29, false, back + 1500L));
+   }
+
+   /** A real wall: the climb after a JUMP steps nothing for up to 3 s (FarmEngine.CLIMB_MS); the ladder goes on. */
+   @Test
+   public void aClimbBetweenStepsDoesNotRestartTheLadder() {
+      Stuck s = new Stuck();
+      assertEquals(Stuck.NONE, walk(s, 7, 300, false, 0L, 1500L));
+      assertEquals(Stuck.JUMP, s.step(7, 300, false, 1500L));
+      // climbing: no step for 700 ms, then the walk goes on, still no closer
+      assertEquals(Stuck.NONE, walk(s, 7, 300, false, 2200L, 3000L));
+      assertEquals(Stuck.OTHER_SIDE, s.step(7, 300, false, 3000L));
+      // the go-around: no step until the next one is due, still no closer
+      assertEquals(Stuck.NONE, s.step(7, 300, false, 4499L));
+      assertEquals(Stuck.GIVE_UP, s.step(7, 300, false, 4500L));
    }
 
    /** N1, skill 4 (dx 42): the stock fire casts from 26-48 px; inReach (dx - 20 = 24) said out of reach. */

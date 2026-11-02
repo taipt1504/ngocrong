@@ -4,8 +4,9 @@ package nro.hook.farm;
  * Variant "st": Tàn sát's walk to a mob without TDLT that gets no closer (terrain the stock walk cannot pass). No
  * progress of PROGRESS_PX for STUCK_MS: the stock jump or climb (JUMP), then the approach from the mob's other side
  * (OTHER_SIDE), then the mob is left as unreachable (GIVE_UP). A step that says engaged (our fire went at it lately:
- * the stock fire stands still while it hits) is progress, and a walk not stepped for IDLE_MS (the mob died and came
- * back, a pick, another target in between) starts over: run N1 of bench-2026-11-02.md had 107 stuck steps, 74 within
+ * the stock fire stands still while it hits) is progress, and a walk not stepped for IDLE_MS (a pick, another target
+ * in between; longer than a climb, FarmEngine.CLIMB_MS, which steps nothing; the caller clears it on a respawn) starts
+ * over: run N1 of bench-2026-11-02.md had 107 stuck steps, 74 within
  * 1.5 s of a fire at that mob, the rest cooldown gaps, the jump's own aftermath or a respawn, none a real wall. Pure:
  * the caller passes the distance and the time; the actions are stock input (a MovePoint, as a tap), never a charMove
  * of ours. Game thread only.
@@ -17,8 +18,8 @@ final class Stuck {
    static final int JUMP = 1;
    static final int OTHER_SIDE = 2;
    static final int GIVE_UP = 3;
-   /** A walk not stepped for this long is a new walk. */
-   static final long IDLE_MS = 500L;
+   /** A walk not stepped for this long is a new walk: above a climb (3 s) and a decide (150 ms), below a respawn (5-6 s). */
+   static final long IDLE_MS = 4000L;
 
    private int key = Integer.MIN_VALUE;
    private int best;
