@@ -708,16 +708,16 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 
 | # | Vấn đề | Kiểm kê | Sửa | Luật | Pha |
 |---|---|---|---|---|---|
-| X1 | Tàn sát và Săn boss sự kiện đặt `AutoPick.isAutoPick = false` mỗi lần quyết định mà không trả lại, nên `anhat` tắt luôn sau khi farm dừng | 1.1 (a), 3.4.1 | Bước tạm (P0): lưu giá trị lúc farm/evhunt bắt đầu, trả lại khi dừng. Bước chốt (P1): xoá `AutoPick`; PickCore là bộ nhặt duy nhất, không ai tắt ai | — | P0, P1 |
+| X1 | Tàn sát và Săn boss sự kiện đặt `AutoPick.isAutoPick = false` mỗi lần quyết định mà không trả lại, nên `anhat` tắt luôn sau khi farm dừng | 1.1 (a), 3.4.1 | Bước tạm (P0): lưu giá trị lúc farm/evhunt bắt đầu, trả lại khi dừng. Bước chốt (P1): xoá `AutoPick`; PickCore là bộ nhặt duy nhất, không ai tắt ai. **Xong ở P1.4 (2026-11-03):** `AutoPick` chỉ còn cờ `isAutoPick` (ModStrip đọc để vẽ tầm nhặt), chỉ `ModFlags` ghi cờ này (`PickCoreTest`) | — | P0, P1 (xong) |
 | X2 | `akb` dùng gói đánh tự dựng của mod cũ, hồi chiêu riêng, dịch chuyển 3 gói `charMove` (tới 360 gói/phút), chạy trên `AutoThread`, không đứng ngoài khi Tàn sát chạy, nhận nhầm người chơi theo chữ hoa | 1.4, 2.4.10, 3.2 | P0: `akb` đứng ngoài khi `FarmEngine.running()` hoặc `evhunt`; thay `teleportTo` bằng một bước nhảy (E9) chỉ khi có TDLT, đi bộ khi không; gói đánh lấy cổng nhịp của Tàn sát (E3); nhận diện `charID < 0`. P1: viết lại trên CombatCore, xoá `AutoAttack`, `KeepTarget`, `BossInfo.isBossChar` | E1, E3, E9, E24 | P0, P1 |
 | X3 | `ak` ghi `KeepTarget.target = null` mỗi khung, tranh mục tiêu với `akb`; phần `keep/rotate/names/find` là code chết | 1.1, 3.4.2 | Bỏ dòng xoá mục tiêu; xoá code chết; P1 chuyển sang CombatCore với chủ "ak" | — | P0, P1 |
 | X4 | `speed` ghi đè `cspeed` mỗi 100 ms trên luồng phụ; game mặc định 8 còn manager hiện 4; không có "giữ tốc server"; không chặn tối đa | 1.3, 3.2, 3.4.3 | Giá trị 0 = tốc server, mặc định 0 cả hai phía; ghi một lần khi đặt và sau mỗi `ME_LOAD_POINT`; kẹp 1..8; nhãn ngoài cơ chế | E12, E24 | P0 |
 | X5 | `annguoi` xoá thật khỏi `vCharInMap` và bỏ sót phần tử (thiếu `i--`) | 1.7, 3.4.5 | Chỉ bỏ qua lúc vẽ; xoá `HideObjects` | — | P0 |
 | X6 | `tdhs` bỏ qua kiểm tra bị đóng băng | 1.7, 3.4.6 | Chỉ ẩn hình; trả lại `isFreez` ở `GameScr:633`, `:5163` | E7 | P0 |
 | X7 | Ba đường đánh song song (`ak` auto-fire, `akb` tự dựng, `farm` gói nhanh), chỉ farm và evhunt loại trừ nhau | 2.4.10 | Một CombatCore (mục 4.3) và một Body (mục 4.2) cho mọi chủ: Tàn sát, Tự đánh, boss, săn sự kiện, đánh khi đệ gọi, skill tự dùng | E1–E6 | P1 (Body xong ở P1.2; CombatCore ở P1.3) |
-| X8 | Hai bộ nhặt: AutoPick gửi `pickItem` ở mỗi lần update kể cả khi xa (khoảng 150 gói/phút, tối đa 50 lần mỗi món), rồi dịch chuyển về chỗ cũ (3 gói); bộ nhặt của farm riêng | 1.5, 2.4.8, 3.2 | Một PickCore (mục 4.4): hộp 40 × 40, đồng hồ 1 s chung, 3 lần mỗi món, đi bộ tới | E18 | P0 (cổng 40 px + 1 s cho AutoPick), P1 (PickCore) |
+| X8 | Hai bộ nhặt: AutoPick gửi `pickItem` ở mỗi lần update kể cả khi xa (khoảng 150 gói/phút, tối đa 50 lần mỗi món), rồi dịch chuyển về chỗ cũ (3 gói); bộ nhặt của farm riêng | 1.5, 2.4.8, 3.2 | Một PickCore (mục 4.4): hộp 40 × 40, đồng hồ 1 s chung, 3 lần mỗi món, đi bộ tới. **Xong ở P1.4:** bộ nhặt riêng của farm đã xoá; Tàn sát, săn sự kiện, Auto nhặt cùng đi qua PickCore (mục 4.4) | E18 | P0 (cổng 40 px + 1 s cho AutoPick), P1 (xong) |
 | X9 | Go back có hai cài đặt (GoBack trong game và `walkBack`/`zoneBack` của manager); GoBack dùng XMap của mod và dịch chuyển tới cổng (`goThroughWaypoint`, 3 × `charMove`) khi `xmapMoveType` còn giữ giá trị sau một lần Travel; mode 3 chỉ để nhường khu | 1.1, 2.4.1, 2.4.2, 3.4.10 | Một `GoBackTask` trong hook (mục 2.1), đi qua Travel và ZoneCore; manager chỉ gửi chỗ đã lưu; bỏ `GoBack.java`, XMap của mod, `xmapMoveType`; bỏ mode 3 (chuyển 3 → 1) | E9, E11, E14 | P1 |
-| X10 | Class mod cũ đã có bản thay vẫn được `AutoThread` gọi mỗi 100 ms (AvoidBoss, BossZoneScanner, LockPlayer, AutoFlag, AutoHealNamek, `AutoSkillExecutor.updateAutoTtnl`, PetHelper gọi đánh và khoá vị trí, danh sách `AutoUseBuffItems`); `ModControl.neutral()` ép cờ về tắt mỗi khung; code chết `TaiptMod.autoRevive`, `quickCapsuleMode`, `kaiokenMoveType`, `autoPickMoveType`, `tanSatRange`, ChatCommandItem, hotkey J/K/L | 2.3 | Xoá các class và biến trên khỏi `J/mod` theo nguyên tắc 6 (có bản thay thì xoá); `neutral()` chạy một lần lúc khởi động rồi xoá; `FarmPlanner` bỏ tham số `tanSatRange` | E24 | P0 (ngừng gọi), P1 (xoá) |
+| X10 | Class mod cũ đã có bản thay vẫn được `AutoThread` gọi mỗi 100 ms (AvoidBoss, BossZoneScanner, LockPlayer, AutoFlag, AutoHealNamek, `AutoSkillExecutor.updateAutoTtnl`, PetHelper gọi đánh và khoá vị trí, danh sách `AutoUseBuffItems`); `ModControl.neutral()` ép cờ về tắt mỗi khung; code chết `TaiptMod.autoRevive`, `quickCapsuleMode`, `kaiokenMoveType`, `autoPickMoveType`, `tanSatRange`, ChatCommandItem, hotkey J/K/L | 2.3 | Xoá các class và biến trên khỏi `J/mod` theo nguyên tắc 6 (có bản thay thì xoá); `neutral()` chạy một lần lúc khởi động rồi xoá; `FarmPlanner` bỏ tham số `tanSatRange`. **Xong phần lớn ở P1.9 (2026-11-03)**, chi tiết ở dòng P1.9 mục 5 | E24 | P0 (ngừng gọi), P1 (phần lớn xong) |
 | X11 | `ZoneKeeper.escape` bỏ qua khoảng 10 s giữa hai lần đổi khu | 1.11; KB-C 8.3 | Mọi `21` qua ZoneCore với một mốc thời gian chung; thoát hiểm khi chưa đủ 10 s thì đi bộ ra xa rồi gửi đúng một gói khi đủ | E14 | P0 |
 | X12 | Gửi gói từ luồng thứ hai: `AutoThread` (AutoAttack, AutoChat, mở capsule kì bí, ghi tốc chạy), `AutoUpPotential` (500 ms) | 1.12, 2.3, 3.2 | Xoá `AutoThread` và luồng `AutoUpPotential`; mọi việc chuyển vào hook chạy ở `ManagerHook.tick`. Thêm test quét source: không lớp nào tạo `Thread` gọi `Service.gI()` | E24 | P0 |
 | X13 | `AutoMove` gửi `charMove` mỗi 150 ms, bước 48 px (dùng bởi `act move`, Go back mode 2) | 1.1, 3.3 | Thay bằng `MovePoint` của client gốc; xoá `AutoMove` | E8 | P0 |
@@ -893,7 +893,8 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   - lượt Skill được chọn mới là điều kiện khe, chưa phải `requestSlot(Task)`;
   - hai chỗ gửi gói đánh của mod cũ còn lại, ngoài CombatCore, được test khoá danh sách: `PetHelper` (không còn ai gọi từ
     khi bỏ `AutoThread`) và Trị thương lên chính mình (`AutoHealNamek`, gói `-60`, đi qua khe của SkillKeeper nhưng không qua
-    sàn 500 ms). Cả hai xoá hoặc chuyển ở P1.9, nên X7 chưa xong hẳn;
+    sàn 500 ms). Cả hai xoá hoặc chuyển ở P1.9, nên X7 chưa xong hẳn. P1.9 đã xoá đường của `PetHelper`; Trị thương
+    (`AutoHealNamek.healChar`) còn lại, nay chịu sàn 500 ms ở `Service.sendPlayerAttack`;
   - `KeepTarget` (Char đọc nó để giữ tiêu điểm boss khi không TDLT) và `BossInfo.isBossChar` vẫn còn, xoá ở P1.9 khi có
     khoá tiêu điểm thay thế;
   - B1, B6, B8, B10 chưa chạy.
@@ -910,6 +911,35 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   3 lần mỗi món, bỏ món sau 5 s hoặc khi nhận `-21`; nhận `-20` thì ghi `PickLog`.
 - Không nhặt khi chết, túi đầy, đang đổi map hoặc khi chủ giữ thân không cho phép (ví dụ đang đánh mục tiêu chưa chết: Tàn sát
   chỉ nhặt giữa hai mục tiêu như hiện tại).
+- **Đã làm (P1.4, 2026-11-03).** `H/hook/core/PickCore`, một món mỗi lúc cho cả slot:
+  - mỗi tính năng là một `Spec`: Auto nhặt (`AUTO`, vòng tròn `TaiptMod.autoPickDistance`, mặc định 150 px, theo `pickids`),
+    Tàn sát (`FarmEngine.PICK`, hộp 120 px, theo `pickids`), săn sự kiện (`EventHunter.PICK`, hộp 120 px, mọi món trừ
+    `nopickids`). Danh sách `pickids`/`nopickids` nằm ở PickCore (`nopickids` mặc định 342–345 như manager); `Item.isInPickList`,
+    `isInNoPickList` và các biến danh sách của `TaiptMod` đã xoá;
+  - **đồng hồ 1 s** là mốc ở `Service.pickItem` (`PickCore.packet()`): mọi gói `-20` của client, kể cả nhặt bằng tay và
+    đùi gà của HomeHeal, đặt mốc; một gói trong 1 s sau gói trước không được gửi (server cũng bỏ nó). PickCore chờ mốc này, nên
+    lần bị chặn không tính là một lần thử;
+  - `-20` chỉ khi `|dx| ≤ 40`, `|dy| < 40`; tối đa 3 lần mỗi món, lần thứ ba được chờ đủ 1 s rồi mới bỏ; bỏ món sau 5 s kể từ
+    lúc bắt đầu; món đã bỏ không thử lại khi còn nằm đó;
+  - ứng viên: `playerId` là mình hoặc −1, đồ của mình trước, rồi gần nhất; không sát cổng map (`FarmEngine.nearWaypoint`, mới
+    với Auto nhặt); túi đầy thì chỉ còn tiền (template loại 9, 10, 34 vào ví, không cần ô; mới với Tàn sát, trước đây túi đầy
+    là bỏ cả vàng); Auto nhặt có danh sách thì bỏ món đã đủ 99 trong túi như cũ; dừng cứng E7 qua `CombatCore.stopped()`;
+  - **thân (Body):** Tàn sát và săn sự kiện chỉ nhặt khi chính claim của mình giữ thân, gọi từ bước quyết định của mình (Tàn
+    sát truyền `yield` khi còn mục tiêu sống hoặc có quái vừa hồi sau lúc bắt đầu nhặt, giữ nguyên món đang nhặt). Auto nhặt chỉ
+    chạy khi không ai giữ thân: không chủ đánh nào (`attackOwnerAbove(PICK)`), **và mới: không chuyến đi, không HomeHeal**;
+    vẫn không chạy ở nhà, khi XMap hay Go back của mod đang chạy. Một tính năng nhặt khi món đang nhặt là của tính năng khác thì
+    lấy lại từ đầu (ví dụ Tàn sát tắt giữa chừng, Auto nhặt nhặt tiếp);
+  - **di chuyển:** đi bộ bằng một `MovePoint` (chỉ đặt lại khi đích đổi). Tàn sát và săn sự kiện có TDLT thì nhảy tới món đồ
+    bằng bước nhảy của Tàn sát (`FarmEngine.pick`: PullBack, `TELE_GAP_MS`, không có chỗ đứng thì bỏ món), như trước: ngoại lệ
+    (a) của E9 cho Tàn sát tới khi có B3. Săn sự kiện cũng nhảy tới đồ như code trước P1.4 (E9 chưa ghi ngoại lệ này, câu hỏi
+    mở cùng B3). Auto nhặt không bao giờ nhảy, vẫn đi bộ về chỗ cũ sau khi hết món;
+  - Auto nhặt chạy mỗi khung từ `ModControl.tick` (trước là mỗi 10 tick từ `TaiptMod.update`); Up đệ Kaioken chờ khi
+    `PickCore.busy()`;
+  - số đo giữ nguyên tên: `farm.picks` (món Tàn sát đang nhặt đã rời đất), `bench.pick.sent`, `bench.pick.got` (của Auto nhặt:
+    gói đã gửi, lượt nhặt server xác nhận trong 3 s sau gói của nó);
+  - `PickCoreTest` thay `AutoPickTest`; `FarmPickTest`, `BodyTest`, `TickPathTest`, `PullBackTest` theo API mới; test quét
+    source: trong hook chỉ PickCore gửi `pickItem` (trừ HomeHeal, cùng đồng hồ). **Chưa làm:** HomeHeal chưa đi qua PickCore
+    (chỉ chịu mốc 1 s ở `Service`); bỏ món khi nhận `-21` mới qua việc món biến khỏi `vItemMap`; B3 chưa chạy.
 
 ### 4.5 MoveCore và ZoneCore
 
@@ -1018,15 +1048,30 @@ Kiểm:
 | P1.1 EventBus + Scheduler + Clock; chèn `post` vào `Controller` qua `apply_hooks.py` (**xong 2026-11-02**, mục 4.1) | nền cho mọi việc dưới | M | vừa (sửa code sinh ra) | `EventBusTest` (post từ luồng khác, drain trên luồng gọi); chạy `apply_hooks.py` hai lần vẫn an toàn (`ApplyHooksTest`) |
 | P1.2 Body (thay TripLock và các kiểm tra đứng ngoài) (**xong 2026-11-02** phần tái cấu trúc, mục 4.2; X26 và X7 còn lại ở P1.3) | X7, X26 | M | vừa | `BodyTest`: ưu tiên, `onPreempt`, trả thân |
 | P1.3 CombatCore; chuyển Tàn sát, săn sự kiện, `akb`, `ak`, `petcall`, `autoskill` sang (**code xong 2026-11-02**, mục 4.3; B1 chưa chạy) | X2, X3, X7 | L | cao (chạm lõi Tàn sát đã tối ưu) | `CombatCoreTest` (E1–E6 với đồng hồ giả và `Service` giả); benchmark B1, B6, B8, B10 |
-| P1.4 PickCore; xoá `AutoPick`, bộ nhặt riêng của farm | X1, X8 | M | vừa | `PickCoreTest` (hộp 40 px, 1 s chung, 3 lần); benchmark B3 |
+| P1.4 PickCore; xoá `AutoPick`, bộ nhặt riêng của farm (**code xong 2026-11-03**, mục 4.4; B3 chưa chạy) | X1, X8 | M | vừa | `PickCoreTest` (hộp 40 px, 1 s chung, 3 lần, bỏ sau 5 s, đồ của mình trước, túi đầy, không nhặt khi chủ khác giữ thân); benchmark B3 |
 | P1.5 MoveCore và ZoneCore (thay ZoneKeeper, `29` chỉ trước quyết định, quyền chọn khu) | X11, X17, X16 | M | vừa | `MoveCoreTest` (chỉ nhảy khi TDLT, < 200 px, chặn sau `46`), `ZoneCoreTest`; benchmark B5 |
 | P1.6 ItemCore và nguồn thông tin đệ | X18, X22 | M | thấp | `BuffTimerTest` mở rộng; test đếm `-107` ≤ 1/5 phút |
 | P1.7 Go back một cài đặt (`GoBackTask`), manager bỏ `walkBack`/`zoneBack`; xoá XMap, `GoBack.java` | X9 | M | vừa (đăng nhập lại là đường hay dùng) | `GoBackTest` mở rộng (ba tình huống); kiểm offline: thoát rồi đăng nhập lại, chết rồi về |
 | P1.8 Manager: gộp thẻ, tách TDLT, enum `view1`, bỏ `bossnotice`, `gb` 3 → 1, kẹp `atcdelay`, `speed` 0; `ModCatalogTest` (**xong 2026-11-02**: 39 thẻ, chưa có 2 thẻ mới của P2; `kẹp atcdelay` và `speed` 0 đã xong ở P0.10, P0.6; hook tự nhận `farmhop`/`evhunt`, manager nhận thêm `bossscan` khi đăng nhập lại) | X20, X21, X27, X34, mục 2.16 | M | thấp | test round-trip nhóm cũ → nhóm mới, test tên nhóm và thẻ |
-| P1.9 Xoá hẳn class mod cũ và `neutral()` | X10 | S | thấp | build; grep không còn tham chiếu |
+| P1.9 Xoá hẳn class mod cũ và `neutral()` (**xong 2026-11-03**, trừ phần còn được đọc, ghi dưới bảng) | X10 | S | thấp | build; grep không còn tham chiếu |
 | P1.10 Nút dừng khẩn cấp (C24), phản ứng bị người chơi đánh (C21), về nhà hồi phục khi hết đậu (C1) | mới | M | thấp | test đơn vị điều kiện kích hoạt; kiểm offline nút dừng |
 | P1.11 `flagoff` theo gói tấn công; `xdh` và `bgcolor`; `view5` không reset | X25, X28, X29 | S | thấp | test đơn vị, kiểm offline |
 | P1.12 Quyết định chuỗi bước nhảy và nhịp nhảy theo B2, B4; quyết định Tàn sát nhặt đi bộ theo B3 | X16, X30 | S (sau khi có số đo) | vừa | benchmark |
+
+**P1.9, đã xoá (2026-11-03):** `AvoidBoss`, `BossZoneScanner` (cùng lượt hỏi danh sách khu 30 s/lần của nó trong
+`ManagerHook.periodicRequests`, vốn không bao giờ bật), `LockPlayer`, `AutoFlag`, `ChatCommandItem`, `xmap/PathNode`;
+phần gọi đánh khi đệ gọi, khoá vị trí và `isPetCalled` của `PetHelper` (`Char.addInfo` không đặt cờ này nữa); vòng TTNL
+của `AutoSkillExecutor`; `AutoHealNamek` chỉ còn `healChar` (Trị thương của Skill được chọn); danh sách "id-icon" của
+`AutoUseBuffItems`; `ModControl.neutral()`. Các biến `neutral()` ép về giá trị trung tính được xoá khỏi `TaiptMod`
+(`tanSatRange` và tâm, không đọc RMS `RangeTanSat` nữa; `autoRevive`, `bossZoneOrder`, `attackBossMode`, `ttnlMode`,
+`ttnlHpMpPercent`, `namekReviveMode`, `namekReviveHpMpPercent`), còn `bossHpLimit` mặc định là `Integer.MAX_VALUE` như
+`neutral()` đặt (`akb` đánh boss trong danh sách ở mọi mức HP); `FarmPlanner` bỏ lọc bán kính. **Còn lại vì vẫn được đọc:**
+`PetHelper.isAttackOnPetCall` (PetKeeper ghi, luôn tắt) và `openPetPanel` (Panel); `KeepTarget` (tiêu điểm boss của `akb`,
+`Char`, `ModStrip`; xoá khi có khoá tiêu điểm thay thế); `TargetKeeper` (`ak`); các hàm skill của `AutoSkillExecutor`
+(CombatCore, BossAttack, SkillKeeper, PetKeeper); nho của `AutoUseBuffItems` (BuffScheduler); cờ `AutoPick.isAutoPick` và
+`TaiptMod.autoPickDistance` (ModStrip). `AutoHealNamek.healChar` là gói đánh duy nhất của mod cũ còn lại (`CombatCoreTest`
+khoá danh sách); chuyển vào CombatCore cần thêm một đường gửi riêng (bộ đếm `sends` của CombatCore là mốc Tàn sát ghi đòn
+của mình), nên để sau.
 
 ### P2: tính năng mới giá trị vừa
 
