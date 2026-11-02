@@ -871,6 +871,13 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   - sàn 500 ms tính từ gói đánh gần nhất của **bất kỳ** chủ nào;
   - hồi chiêu tính từ mốc muộn hơn giữa mốc skill và gói của mình, nên `-94 left = 0` không làm gói đi sớm (E3);
   - hết thể lực chặn cả săn sự kiện và `akb`.
+- **Nâng cấp 02/11/2026** (`research/combat-deep-dive.md`):
+  - quái chết tính từ `NPC_DIE` tới `NPC_LIVE` (`Mob.isDisable`), nên quái 1 HP vẫn được đánh nốt;
+  - đánh tới chết qua đổi khu, nhặt đồ, tiêu điểm gốc và lúc bị lấy thân;
+  - sàn 500 ms đặt ở `Service.sendPlayerAttack`, áp cho mọi gói đánh;
+  - chỉ `-3` type 0 là đòn của mình;
+  - chủ có claim dừng khi có chuyến đi hoặc HomeHeal;
+  - variant `kt`/`ks`/`st` mặc định bật, `base` dùng để so A/B.
 
   **Chưa làm:**
   - E4 cho chiêu đấm (thẳng ≤ 50 px, `dy` 18) và "miss thì dừng": hộp tầm vẫn là hộp gốc `dx − 20`, `max(24, dy)`. Chặn

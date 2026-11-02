@@ -1,0 +1,221 @@
+# Nâng cấp thuật toán chiến đấu cho server đông (Vũ trụ 15)
+
+Ngày: 02/11/2026. Phạm vi: Tàn sát (`FarmEngine`, `FarmPlanner`, `ZoneHop`), CombatCore, `akb` (`BossAttack`,
+`SkillKeeper`), Săn boss sự kiện (`EventHunter`). Tài liệu này ghi lại quyết định cho từng thuật toán, bằng chứng
+kèm mức tin cậy, lợi ích dự kiến, rủi ro so với luật E (`FEATURES.md` mục 1.1), và kế hoạch A/B.
+
+Nền tảng:
+
+- Audit 10 thuật toán tại `9ee6208`. Bảng lỗi ở mục 12 của audit; dưới đây gọi là "lỗi audit N".
+- Nghiên cứu server, gọi là SC. Tóm lại:
+  - mỗi đòn một gói `-3`, chỉ type 0 là của mình;
+  - đòn vào quái đã chết bị bỏ im lặng;
+  - mọi skill thường đánh một mục tiêu;
+  - exp mỗi đòn = min(sát thương, HP còn), không có thưởng đòn cuối;
+  - quái đầy máu không chết trong một đòn (sát thương bị cắt còn hp − 1);
+  - hồi sinh tại chỗ cố định, sau khoảng 5–6 s;
+  - đồ rơi thuộc đòn cuối.
+
+**Nhãn bằng chứng:**
+
+| Nhãn | Nghĩa |
+|---|---|
+| [ĐO] | Có số đo trên server chính thức |
+| [NGUỒN] | Đọc mã client hoặc server lậu |
+| [SUY LUẬN] | Suy ra, chưa đo |
+
+Các luật bất biến, không variant nào được nới:
+
+- không gói tự chế;
+- một mục tiêu mỗi gói đánh (E1);
+- không đánh mục tiêu đã chết (E2);
+- sàn 500 ms và hồi chiêu + 30 ms (E3);
+- không thăm dò dung sai server.
+
+## 0. Bản đồ thay đổi
+
+| # | Thay đổi | Loại | Commit |
+|---|---|---|---|
+| 1 | Đánh tới chết (kill through) | Sửa lỗi, mọi variant | `60d33dc` |
+| 2 | Tàn sát nhảy theo E9: lùi khi bị kéo về, đáp xuống mặt đất | Sửa lỗi audit 1, 13 | `4eaaa0e` |
+| 3 | Chỉ `-3` type 0 là đòn của mình; `syncAt` theo từng skill | Sửa lỗi audit 3 và lỗi observe | `d08262e` |
+| 4 | `akb`: đứng ngoài khi có chuyến đi hoặc HomeHeal, bám boss, một skill, chạy mỗi khung | Sửa lỗi audit 2, 10, 11, 12 | `4127264` |
+| 5 | Số đo khu chỉ tính quái hợp lệ; bucket đầu ở khu mới | Sửa lỗi audit 5, 8 | `2855a68` |
+| 6 | Variant `kt`, `ks`, `st` | Chiến lược, A/B được | `0e06235` |
+| 7 | Sàn 500 ms cho mọi gói đánh của client | Sửa lỗi audit 4 | `79a6a17` |
+
+Lỗi audit 7 (nhặt đồ chặn quái vừa hồi sinh) và lỗi audit 9 (nhận tiêu điểm gốc) nằm trong commit 1.
+
+## 1. Đánh tới chết (yêu cầu 1)
+
+**Bằng chứng.**
+
+- `CombatCore.alive` coi mọi quái có `hp == 1 && maxHp > 1` là đã chết [NGUỒN]. Điều kiện này được thêm để chặn gói
+  `-9` tới muộn sau khi quái chết.
+- SC mục 4: quái đầy máu bị một đòn lớn hơn HP thì còn đúng 1 HP [NGUỒN, server lậu, cả 4 bản].
+- Ghép hai điều trên: sau đòn đầu, mod thấy quái "chết", tính một lần hạ, rồi bỏ đi khi quái còn 1 HP. Đây chính là
+  hiện tượng người dùng thấy.
+
+**Quyết định.**
+
+- Quái chết tính từ `NPC_DIE` tới `NPC_LIVE`. Tín hiệu là `Mob.isDisable`: chỉ `startDie` bật cờ này, và chỉ
+  `NPC_LIVE` (hoặc danh sách quái của map mới) tắt nó [NGUỒN, `Mob.java`, `Controller.java`].
+  - Một gói `-9` tới muộn, hay hiệu ứng `setInjure`, có cho quái chết HP 1 thì quái vẫn là chết.
+  - Quái sống với 1 HP thì vẫn sống, và đòn lấy nốt 1 HP đó được gửi.
+- Gỡ mọi đường bỏ dở mục tiêu còn sống. Mục tiêu chỉ được bỏ khi quái chết, biến mất, không tới được (bị chặn, không
+  có chỗ đứng, kẹt), hoặc bị kéo về 3 lần.
+
+| Đường bỏ dở mục tiêu | Trước | Sau |
+|---|---|---|
+| Đổi khu theo bucket (`ZoneHop`) | Đi ngay, kể cả khi đang đánh dở | Chờ mục tiêu chết. Có boss trong khu thì vẫn đi ngay (ngoại lệ duy nhất, vì boss giết nhân vật đang farm) |
+| Đang nhặt đồ | Nhặt dở chạy trước, tới 5 s | Có mục tiêu còn sống, hoặc có quái hồi sinh sau lúc bắt đầu nhặt, thì nhặt chờ (giữ nguyên món đang nhặt) |
+| Tiêu điểm gốc `searchFocus` (lỗi audit 9) | Nhận bất cứ lúc nào | Chỉ nhận khi không còn mục tiêu sống |
+| `akb` hoặc săn sự kiện lấy thân | Quên mục tiêu | Giữ mục tiêu; thân trả lại thì đánh nốt nếu quái còn sống |
+
+**Lợi ích dự kiến.** Kills (đòn cuối của mình) mỗi phút tăng. Hết các lần "hạ" giả. `farm.kills` và `ZoneHop.died`
+đếm đúng hơn.
+
+**Rủi ro.**
+
+- Nếu server chính thức gửi `-9` HP 1 cho quái đã chết mà không có `NPC_DIE` thì mod sẽ gửi một gói vào quái chết. Gói
+  đó bị bỏ, không tốn hồi chiêu (SC mục 7). Chưa thấy trường hợp này.
+- Tuân E2.
+
+## 2. Chọn mục tiêu kế: variant `kt` (yêu cầu 2, lỗi audit 6)
+
+**Bằng chứng.**
+
+- Exp mỗi đòn = min(sát thương, HP còn) [NGUỒN]. Exp bão hoà khoảng 48 k mỗi đòn [ĐO, farm-strategy 19.1].
+- Quái thấp máu trả ít, và dễ bị người khác kết liễu trước [ĐO, bench-dao-bale lượt 3: đòn phí khi quái < 30 % HP là
+  55–77/phút].
+- Đòn tới sau khi người khác đã hạ quái thì không được gì [NGUỒN + ĐO].
+- Đồ rơi thuộc đòn cuối [NGUỒN].
+- Có TDLT thì đường đi là một bước nhảy, chi phí không phụ thuộc khoảng cách (E10).
+- Thước đo cũ `travel + killMs` thực chất chọn con ít đòn còn lại nhất (lỗi audit 6) [NGUỒN].
+
+**Quyết định.** Mục tiêu mặc định của Tàn sát là **tiềm năng + đồ rơi của mình**. Hằng `DROP_HITS = 1` nghĩa là một đòn
+cuối đáng bằng một đòn trả đủ.
+
+Với mỗi quái còn sống hợp lệ, **chỉ ở lần chọn kế** (mục tiêu đang đánh luôn được giữ):
+
+- Đòn đầu tới lúc A = chờ cổng + nửa RTT + (có TDLT: phần còn lại của khoảng 400 ms giữa hai lần nhảy; không TDLT: thời
+  gian đi bộ).
+- r là tốc độ người khác lấy HP của quái, tính bằng tổng các lần tụt HP không phải của mình, giảm dần theo hàm mũ với
+  τ = 2 s.
+- P(còn sống khi đòn tới) = exp(−r·A / HP).
+- Phần của mình = (d/c) / (d/c + r), với d là sát thương mỗi đòn và c là nhịp ra đòn, bằng max(hồi chiêu + 30, 500).
+- Trả = P(sống) × max(min(d, HP còn), phần × HP còn) / d.
+- P(đòn cuối) = P(sống) × phần.
+- Điểm = (trả + DROP_HITS × P(đòn cuối)) / (A + số đòn của mình × c).
+- Quái đầy máu, không ai khác đánh, mà d ≥ HP thì tính 2 đòn.
+
+Kết quả của công thức:
+
+- Quái thấp máu đang bị người khác đánh mạnh: điểm thấp, bị bỏ qua.
+- Quái thấp máu không ai đánh: đòn cuối rẻ, được chọn (đồ rơi).
+- Quái mới hồi sinh: trả đủ đòn.
+
+**Lợi ích dự kiến.** Tỉ lệ đòn trúng ÷ `pkt.54` tăng nhờ ít đòn phí kiểu DEAD_BEFORE/STOLEN. Đòn cuối mỗi phút tăng ở
+khu đông.
+
+**Rủi ro.**
+
+- Đơn vị "trả" là HP lấy được, chưa tính trần exp. Nếu trần nhỏ hơn d thì quái thấp máu bị đánh giá thấp hơn thực tế
+  một chút.
+- r chỉ có sau khi thấy HP tụt, nên quái vừa sinh không có tín hiệu về người tranh.
+- Không đổi luật E nào.
+
+## 3. Đòn cuối trên boss: variant `ks` (yêu cầu 2)
+
+**Bằng chứng.**
+
+- Đồ của boss thuộc đòn cuối [NGUỒN].
+- HP của boss đọc được mỗi khung (không có gói `-9` cho Char). Đòn của mình nhận ra bằng HP tụt cùng khung với `-3` type
+  0 sau gói gửi; lớp `HitRates` tách đòn của mình và tốc độ của người khác.
+
+**Quyết định (`KillShot.hold`).** Khi cổng mở, giữ đòn lại nếu cả hai điều kiện đúng:
+
+- HP lúc đòn tới (HP − r × nửa RTT) vẫn lớn hơn d;
+- gửi ngay thì người khác sẽ lấy phần còn lại trước đòn kế của mình, tức HP − d ≤ r × (c + nửa RTT).
+
+Giữ tối đa một nhịp c. Chỉ **trì hoãn**, không bao giờ gửi trước cổng hay vào mục tiêu chết. Không có người khác (r = 0)
+hoặc chưa đo được d thì không giữ. Áp cho `akb` và săn sự kiện. Lúc giữ cũng không nhảy.
+
+**Lợi ích dự kiến.** Tăng đòn cuối (KS) trên boss đông người.
+
+**Rủi ro.**
+
+- Mất tối đa một đòn mỗi boss nếu đoán sai.
+- Bộ đếm "không mất HP 20 s" vẫn chạy theo HP boss, mà người khác vẫn làm HP tụt, nên không bị bỏ boss oan.
+- Tuân E2, E3.
+
+## 4. Nhảy có TDLT, kẹt khi đi bộ (yêu cầu 3)
+
+**Bằng chứng.**
+
+- Ba chỗ gọi `teleportTo` của Tàn sát không kiểm `ST_RESET`, không lùi (lỗi audit 1) [NGUỒN].
+- Chỗ đáp có thể là không trung (lỗi audit 13).
+- akb và săn sự kiện đã có cơ chế lùi [NGUỒN].
+
+**Quyết định.**
+
+- **Mọi variant.** `FarmEngine.jump` qua `PullBack`:
+  - không nhảy khi `statusMe 16` và trong 2 s sau gói `RESET_POINT`;
+  - mục tiêu bị từ chối 3 lần thì bỏ: quái 2 phút, đồ rơi trong map này;
+  - đáp tại **điểm sinh** (`xFirst`/`yFirst`, vị trí phía server), lên mặt đất gần nhất trong `max(24, dy)` của skill;
+  - quái bay đáp xuống mặt đất ngay dưới nó (client vẽ quái bay theo độ cao của mình);
+  - không có chỗ đứng, hoặc đã đứng đúng chỗ mà vẫn ngoài tầm, thì bỏ quái 30 s (không tới được).
+- **Variant `st`, khi không có TDLT** (`Stuck`). Đi bộ không gần thêm 12 px trong 1,5 s thì lần lượt:
+  1. nhảy hoặc leo kiểu client gốc (`climbWall`, nếu không có tường thì chạm một điểm phía trên);
+  2. vòng sang phía bên kia quái;
+  3. bỏ quái vì không tới được.
+
+  Chỉ dùng input của client gốc (`MovePoint`), không tự gửi `charMove`.
+- TODO: chuyển sang MoveCore (agent khác đang làm) khi MoveCore nhận mục tiêu đánh.
+
+**Lợi ích dự kiến.** `farm.resets` không tăng thành bão nhảy. Ít thời gian đứng `TRAVEL`/`STALL` khi đi bộ.
+
+**Rủi ro.** Quái bay ở chỗ không có mặt đất bên dưới bị bỏ. Đo bằng dòng trace `NOGROUND` và `STUCK`.
+
+## 5. Các sửa lỗi khác
+
+| Lỗi | Sửa | Bằng chứng |
+|---|---|---|
+| observe tính exp đệ, trứng, bang là của mình | Chỉ `-3` type 0 trong 800 ms sau gói. Khi chạm giới hạn sức mạnh (không có exp của mình trong 60 s qua 10 đòn), dùng HP mục tiêu tụt làm tín hiệu. **Đổi nhịp exp: phải ghi chú khi benchmark** | SC mục 1 [NGUỒN] |
+| 3: `syncAt` toàn cục | CombatCore ghi mốc mà `-94` viết theo từng skill. Gói của mình lấy từ bộ đếm `sends` của CombatCore, không suy từ mốc skill đổi | Audit 6.5.1 |
+| 4: sàn 500 ms | `apply_hooks.py` đặt `CombatCore.attackPacket` đầu `Service.sendPlayerAttack`: gói thứ hai trong 500 ms bị bỏ, như client PC 2.5.2. Áp cho auto bắn gốc, gọi đệ, Trị thương. Cổng của CombatCore và `autoskill` cũng chờ sàn này | v252 mục 6 [NGUỒN] |
+| 2, 10, 11, 12: `akb` | Đứng ngoài khi có chuyến đi hoặc HomeHeal (trừ chuyến `event` của chính săn sự kiện). Bám boss đang đánh. Một skill `bossskill` cho cả trận. Chạy mỗi khung | Audit 10.5, 5.5, 7.5 |
+| 5, 8: số đo khu | Chỉ quái mà bộ lọc nhận. Quái đã sống lúc vào khu tính thời gian sống từ lúc thấy nó | Audit 9.5 |
+
+## 6. Kế hoạch A/B
+
+**Cách chạy.**
+
+- Variant là chuỗi tag nối bằng `-`.
+- Mặc định là `kt-ks-st`. `base` tắt cả ba và giữ hành vi chiến lược cũ.
+- Các sửa lỗi áp cho mọi variant, nên `base` lúc này **không** giống hệt bản `11876e8`.
+- Trong phiên bench (`-Dnro.bench=true`), dùng `act variant <tên>` hoặc `tools/bench/mkbench.py --order
+  variant=base Farm:600 variant=kt-ks-st Farm:600 ...`. Xen kẽ ít nhất 3 cặp, cùng khu, cùng giờ.
+- Tách từng thay đổi bằng `kt`, `ks`, `st` riêng.
+- Tổng hợp bằng `tools/bench/ctrace.py`, chia theo `combat.variant`.
+- Với log cũ thiếu cột này, ctrace.py mặc định là `base`. Đó là `base` cũ (`11876e8`), khác `base` mới.
+
+**Luật qua, cho variant mới so với `base`.** Phải đạt tất cả:
+
+1. TN mỗi phút-quái-sống không thấp hơn;
+2. đòn trúng ÷ `pkt.54` không thấp hơn;
+3. `farm.resets` không cao hơn;
+4. kills (đòn cuối của mình) mỗi phút tăng.
+
+Cho `ks`: đòn cuối trên boss (`event.kills`, dòng ctrace của `akb`/`evhunt`) tăng, và số đòn lên boss mỗi phút không
+giảm quá một đòn mỗi boss.
+
+Không qua thì đặt lại `CombatCore.DEFAULT_VARIANT` (bỏ tag không qua) và ghi số đo vào đây.
+
+**Ghi chú cho số liệu nền 45 phút đang chạy (`11876e8`, `base` cũ).** So với bản này:
+
+- `landed` của Tàn sát không còn tính exp đệ;
+- `pkt.54` có thể giảm vì sàn chặn gói gốc;
+- `farm.kills` không còn tính các lần "hạ" giả ở 1 HP.
+
+Khi so, dùng số của ctrace (LANDED theo type 0), không dùng `farm.landed` cũ.
