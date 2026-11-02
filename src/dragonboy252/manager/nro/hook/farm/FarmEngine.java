@@ -7,6 +7,7 @@ import nro.hook.combat.CombatCore;
 import nro.hook.combat.CombatTrace;
 import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
+import nro.hook.core.Clock;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.map.MovePoint;
@@ -220,7 +221,7 @@ public final class FarmEngine {
 
    private static void setEnabled(boolean on) {
       if (on && !enabled) {
-         enabledAt = System.currentTimeMillis();
+         enabledAt = Clock.now();
          budget.reset(enabledAt);
          budgetMarkAt = enabledAt;
          kills = 0;
@@ -253,7 +254,7 @@ public final class FarmEngine {
       if (!on && enabled) {
          GameScr.gI().auto = 0;
          state = "";
-         long now = System.currentTimeMillis();
+         long now = Clock.now();
          budget.step(now, TimeBudget.STALL);
          CombatTrace.mark("BUDGET", now, "farm," + budget.line());
       }
@@ -267,7 +268,7 @@ public final class FarmEngine {
          return;
       }
 
-      long hours = Math.max(1L, System.currentTimeMillis() - enabledAt);
+      long hours = Math.max(1L, Clock.now() - enabledAt);
       h.put("farm.state", state);
       h.put("farm.kills", String.valueOf(kills));
       h.put("farm.picks", String.valueOf(picks));
@@ -292,7 +293,7 @@ public final class FarmEngine {
       h.put("farm.capDrops", String.valueOf(capDrops));
       h.put("farm.cdsync", String.valueOf(CombatCore.syncs() - cdSyncBase));
       h.put("farm.resets", String.valueOf(resets));
-      h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
+      h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(Clock.now())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
       h.put("farm.hop", ZoneHop.last());
       budget.report(h, "farm");
@@ -328,7 +329,7 @@ public final class FarmEngine {
          return;
       }
 
-      long now = System.currentTimeMillis();
+      long now = Clock.now();
       if (Body.attackOwnerAbove(Body.FARM)) { // the event hunter owns the attack while it is on
          stepBudget(now, TimeBudget.PREEMPTED);
          return;
@@ -338,7 +339,7 @@ public final class FarmEngine {
       stepBudget(now, bucket(now));
       if (TRACE && !state.equals(tracedState)) {
          tracedState = state;
-         trace(System.currentTimeMillis(), "STATE " + state);
+         trace(Clock.now(), "STATE " + state);
       }
    }
 
@@ -378,7 +379,7 @@ public final class FarmEngine {
 
    private static void decide() {
       // the stock TDLT loop stays out of the way while we have the body (CombatCore.tick); auto pick stands back on its own
-      long now = System.currentTimeMillis();
+      long now = Clock.now();
       observe(now);
       if (TRACE && !skillsTraced) {
          skillsTraced = true;
@@ -424,22 +425,28 @@ public final class FarmEngine {
          return;
       }
 
+      // kill through (rule 7): a live target is attacked until it dies, is gone, or is left as unreachable; nothing
+      // below (a zone hop judged on its bucket, a drop, the stock focus) takes us off it
+      boolean held = holding();
       String boss = bossInZone(); // left at once even with "Tự đổi khu" off: a boss kills a farming character
-      if (ZoneHop.tick(now, hopZone || boss != null, boss)) {
+      if (ZoneHop.tick(now, hopZone || boss != null, boss, held)) {
          state = "zone:" + ZoneKeeper.state();
-         return;
-      }
-
-      if (pickUp(me, now, true)) {
-         ZoneHop.sample(now, false);
          return;
       }
 
       FarmPlanner.Params p = params(me);
       Vector views = views(now);
+      // a drop waits while we hold a live target, or while a mob that came back after the pick started is there to hit:
+      // its first hits are the race (bug 7 of the combat audit: a pick held the body for up to 5 s)
+      if (pickUp(me, now, true, held || spawnedSince(views, pickStartedAt, p))) {
+         ZoneHop.sample(now, false);
+         return;
+      }
+
       // The stock client re-focuses the nearest mob in its search box (Char.searchFocus) while auto-fire runs.
-      // Fighting it means re-clicking, which cancels the walk; when its pick is a mob we would attack anyway, adopt it.
-      if (me.mobFocus != null && me.mobFocus.mobId != targetId && acceptable(views, me.mobFocus.mobId, p)) {
+      // Fighting it means re-clicking, which cancels the walk; when its pick is a mob we would attack anyway, adopt it,
+      // but only while we hold no live target (kill through).
+      if (!held && me.mobFocus != null && me.mobFocus.mobId != targetId && acceptable(views, me.mobFocus.mobId, p)) {
          targetId = me.mobFocus.mobId;
       }
 
@@ -1074,6 +1081,15 @@ public final class FarmEngine {
    /** Own (or free) drops near us are picked before the next mob; one item at a time, a few tries each. */
    /** @param useList false: every item of ours but the never-pick list (the event hunter's loot) */
    static boolean pickUp(Char me, long now, boolean useList) {
+      return pickUp(me, now, useList, false);
+   }
+
+   /** @param yield a mob to hit comes first: no pick is started or carried on now (the one in progress is kept) */
+   private static boolean pickUp(Char me, long now, boolean useList, boolean yield) {
+      if (yield) {
+         return false;
+      }
+
       if (pickItemId >= 0) {
          ItemMap it = findItem(pickItemId);
          if (it == null) {
@@ -1320,7 +1336,30 @@ public final class FarmEngine {
       return false;
    }
 
-   /** A mob alive for the farm: CombatCore.alive (a dead mob's late MOB_HP leaves it at 1 HP, E2). */
+   /** The current target is alive: it is attacked until it dies (kill through, rule 7). */
+   private static boolean holding() {
+      Mob m = targetId >= 0 ? findMob(targetId) : null;
+      return m != null && alive(m);
+   }
+
+   /** While a pick is in progress: an eligible mob came alive after it started (its first hit is a race). */
+   private static boolean spawnedSince(Vector views, long since, FarmPlanner.Params p) {
+      if (pickItemId < 0) {
+         return false;
+      }
+
+      for (int i = 0; i < views.size(); i++) {
+         FarmPlanner.MobView v = (FarmPlanner.MobView)views.elementAt(i);
+         Track t = (Track)tracks.get(new Integer(v.id));
+         if (v.alive && t != null && t.aliveAt >= since && FarmPlanner.eligible(v, p)) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   /** A mob alive for the farm: CombatCore.alive (dead from its NPC_DIE to its NPC_LIVE, E2). */
    private static boolean alive(Mob m) {
       return CombatCore.alive(m);
    }
@@ -1446,8 +1485,8 @@ public final class FarmEngine {
 
    /**
     * Tàn sát's claim on the body: wanted while it runs, below the trips, the event hunter and akb (Body.FARM). Taken by
-    * a higher owner, it lets go cleanly: the stock auto-fire, the walk or climb and the target; the choice starts over
-    * when the body comes back.
+    * a higher owner, it lets go cleanly: the stock auto-fire and the walk or climb. The target is kept: when the body
+    * comes back a mob still alive is finished first (kill through), a dead one is dropped by the next decision.
     */
    static {
       Body.claim("farm", Body.FARM, new Body.Owner() {
@@ -1460,7 +1499,6 @@ public final class FarmEngine {
             Char.myCharz().currentMovePoint = null;
             climb = null;
             climbNext = null;
-            targetId = -1;
          }
       });
    }

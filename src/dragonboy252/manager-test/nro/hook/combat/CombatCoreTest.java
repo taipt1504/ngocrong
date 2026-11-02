@@ -224,8 +224,11 @@ public class CombatCoreTest {
    public void e2NeverAtADeadTarget() {
       mob.hp = 0L;
       assertEquals(CombatCore.DEAD, hit(mob, punch));
-      mob.hp = 1L; // a dead mob's late MOB_HP: HP 1 of 2000
+      mob.startDie(); // NPC_DIE
+      mob.hp = 1L; // then a late MOB_HP and a hit effect (setInjure): HP 1 of 2000, the hurt status
+      mob.status = 7;
       assertEquals(CombatCore.DEAD, hit(mob, punch));
+      mob.isDisable = false;
       mob.hp = 500L;
       mob.status = 1; // dying
       assertEquals(CombatCore.DEAD, hit(mob, punch));
@@ -233,6 +236,17 @@ public class CombatCoreTest {
       gone.cHP = 500L; // not in the map's list any more
       assertEquals(CombatCore.DEAD, CombatCore.hitChar(Body.AKB, gone, punch, clock.t));
       assertEquals(0, net.sent.size());
+   }
+
+   @Test
+   public void aLiveMobLeftAt1HpGetsTheLastHit() {
+      // a fresh mob: the first hit is capped to hp - 1 (server-combat.md section 4), the next one is the kill
+      mob.hp = 1L;
+      mob.maxHp = 2000L;
+      mob.status = 7; // hurt
+      assertTrue(CombatCore.alive(mob));
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      assertEquals(1, net.sent.size());
    }
 
    @Test

@@ -224,11 +224,14 @@ public final class CombatCore {
    }
 
    /**
-    * A MOB_HP for a mob that already died gives it HP 1 and the hurt status (setInjure), so it looks alive with 1 HP
-    * until the next respawn; the server ignores hits on it (lượt 73: 14 of 17 blocked mobs, 51 false respawns).
+    * A mob alive for every attack owner (E2). Dead since its NPC_DIE: Mob.startDie sets isDisable, and only NPC_LIVE
+    * (or a new map's mob list) clears it, so a late MOB_HP or a hit effect (setInjure) that gives a dead mob HP 1 and
+    * the hurt status never makes it look alive (lượt 73: 14 of 17 blocked mobs, 51 false respawns). A live mob at
+    * exactly 1 HP is alive: a fresh mob the first hit would kill is left at HP 1 (server-combat.md section 4: the
+    * damage on a full-HP mob is capped to hp - 1), and the hit that takes that 1 HP is the kill and the drop.
     */
    public static boolean alive(Mob m) {
-      return m != null && m.status != 0 && m.status != 1 && m.hp > 0L && !(m.hp == 1L && m.maxHp > 1L);
+      return m != null && m.status != 0 && m.status != 1 && m.hp > 0L && !m.isDisable;
    }
 
    /** A char target (boss, event creature) is alive: still in the map's list, HP above 0 (E2). */

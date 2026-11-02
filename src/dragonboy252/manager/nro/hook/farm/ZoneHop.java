@@ -153,9 +153,11 @@ final class ZoneHop {
    /**
     * @param boss the name of a boss in the zone, or null: leave at once for any other zone (seen on Đảo Balê,
     *             Vũ trụ 15: Thỏ đại ca killed the farming character in under 30 s)
+    * @param held Tàn sát holds a live target: a move judged on the bucket waits until it is dead (kill through); a
+    *             boss in the zone still moves at once (the one exception: a boss kills a farming character)
     * @return true when a move to another zone was started
     */
-   static boolean tick(long now, boolean on, String boss) {
+   static boolean tick(long now, boolean on, String boss, boolean held) {
       if (TileMap.mapID != map || TileMap.zoneID != zone) {
          if (TileMap.mapID == map && zone >= 0) {
             leftAt.put(new Integer(zone), new Long(now));
@@ -188,7 +190,7 @@ final class ZoneHop {
 
       boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
       boolean urgent = boss != null || dead;
-      boolean judge = now - bucketAt >= BUCKET_MS;
+      boolean judge = now - bucketAt >= BUCKET_MS && !waits(boss != null, held);
       if ((urgent || now - bucketAt >= BUCKET_MS - 10000L) && now - listAskedAt >= LIST_EVERY_MS
          && now - listGotAt >= LIST_EVERY_MS) {
          Service.gI().openUIZone(); // silent: only fills GameScr.zones
@@ -247,6 +249,11 @@ final class ZoneHop {
       hops++;
       ZoneKeeper.join(z);
       return true;
+   }
+
+   /** A move judged on the bucket waits while Tàn sát holds a live target (kill through); a boss never waits. Pure. */
+   static boolean waits(boolean boss, boolean held) {
+      return held && !boss;
    }
 
    private static void newBucket(long now) {

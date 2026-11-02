@@ -107,4 +107,14 @@ public class FarmPlannerTest {
       assertTrue(FarmPlanner.eligible(weak, p));
       assertFalse(FarmPlanner.eligible(strong, p));
    }
+
+   @Test
+   public void aDamagedTargetIsNeverDroppedForAnotherMob() {
+      // our target at 1 HP of 1000 (a fresh mob after the capped first hit), far away; a fresh, near mob beside us
+      FarmPlanner.MobView ours = new FarmPlanner.MobView(1, 1500, 300, 1L, 1000L, true);
+      FarmPlanner.MobView fresh = mob(2, 110, 1000);
+      assertEquals(1, FarmPlanner.chooseTarget(list(fresh, ours), 100, 300, 1, params()));
+      ours.alive = false; // dead: the next one
+      assertEquals(2, FarmPlanner.chooseTarget(list(fresh, ours), 100, 300, 1, params()));
+   }
 }

@@ -1,6 +1,8 @@
 package nro.hook.farm;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Hashtable;
 
@@ -90,5 +92,12 @@ public class ZoneHopTest {
       assertEquals(1, ZoneHop.decide(0, 50, 20, known, ZoneHop.KNOWN_MS + 1L, ZONES, num, MAX, new Hashtable(), true));
       num[3] = 12; // full
       assertEquals(1, ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
+   }
+
+   @Test
+   public void aBucketMoveWaitsForTheHeldTargetButABossDoesNot() {
+      assertTrue("kill through: the live target first", ZoneHop.waits(false, true));
+      assertFalse(ZoneHop.waits(false, false));
+      assertFalse("a boss in the zone moves at once", ZoneHop.waits(true, true));
    }
 }
