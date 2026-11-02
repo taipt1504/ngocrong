@@ -11,7 +11,9 @@ exp by -3 type (0 power, 1 potential, 2 both: the stat that rises, not who cause
 other by the coincidence rule (own: the exp of LANDED packets, an exp with an HP drop of the target within 100 ms;
 other: the rest); rtt median/p90 (send to the coinciding exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
 respawn delay per spawn point, and per zone the delay and the respawn time of day mod 1000 ms; landed / pkt.54 and A lines / pkt.54; TN per
-alive-mob-minute by variant (bench rows while Tàn sát runs).
+alive-mob-minute by variant (bench rows while Tàn sát runs); char targets (bosses, event creatures) per variant: deaths
+seen, our last hits (killExp of a c line), per hour of the event hunter (its BUDGET time) and hits per kill, and the
+hunter's own event.* counters (kills, lastHits, drops, zones, found) per variant from the bench rows.
 """
 import collections
 import re
@@ -183,7 +185,7 @@ def respawn(respawns):
 
 
 def bench_stats(bench, attacks):
-    rows = [r for r in bench if r.get('farm.state') not in (None, '', 'None')]
+    rows = [r for r in bench if r.get('farm.state') not in (None, '', 'None', 'null')]
     print('bench: %d rows, %d while Tàn sát runs' % (len(bench), len(rows)))
     by_slot = collections.defaultdict(list)
     for r in bench:
@@ -205,7 +207,7 @@ def bench_stats(bench, attacks):
     tn, am = collections.Counter(), collections.Counter()
     for rs in by_slot.values():
         for a, b in zip(rs, rs[1:]):
-            if a.get('farm.state') in (None, '', 'None') or b.get('farm.state') in (None, '', 'None'):
+            if a.get('farm.state') in (None, '', 'None', 'null') or b.get('farm.state') in (None, '', 'None', 'null'):
                 continue
             dt = num(b.get('sec'), 0) - num(a.get('sec'), 0)
             g = num(b.get('tnGain'), 0) - num(a.get('tnGain'), 0)
@@ -220,6 +222,76 @@ def bench_stats(bench, attacks):
             v, tn[v] / am[v] if am[v] else 0, tn[v], am[v]))
 
 
+def owner_ms(budgets, marks, owner):
+    """Ms per variant the owner ran (its BUDGET lines, as budget() books them)."""
+    last, ms = None, collections.Counter()
+    for t, o, b in budgets:
+        if o != owner:
+            continue
+        restart = last is None or any(b[k] < last[1].get(k, 0) for k in b)
+        d = b if restart else dict((k, b[k] - last[1].get(k, 0)) for k in b)
+        ms[variant_at(marks, t if restart else last[0])] += sum(d.values())
+        last = (t, b)
+    return ms
+
+
+def kills_of(s):
+    """event.kills "Zombie:3;Bí ma:1" (the creature names, not players) -> 4."""
+    n = 0
+    for part in re.split(r'[;,]', s or ''):
+        m = re.search(r':(\d+)$', part)
+        if m:
+            n += int(m.group(1))
+    return n
+
+
+def boss_stats(attacks, bench, budgets, marks):
+    """Char targets (bosses, event creatures) per variant: deaths seen, our last hits, per hour, hits per kill."""
+    chars = [a for a in attacks if a.get('kind') == 'c']
+    print('bosses: %d char attack packets traced' % len(chars))
+    if chars:
+        ms = owner_ms(budgets, marks, 'evhunt')
+        by = collections.defaultdict(lambda: [0, 0, set()])  # landed, last hits, death times
+        for a in chars:
+            v = a.get('variant', '?')
+            by[v][0] += a['class'] == 'LANDED'
+            died = num(a.get('diedMs'), -1)
+            if died >= 0:
+                by[v][2].add((num(a['sent'], 0) + died) // 200)  # one death seen by every pending packet
+                by[v][1] += a.get('killExp') == '1'
+        for v in sorted(by):
+            landed, last, deaths = by[v][0], by[v][1], len(by[v][2])
+            h = ms.get(v, 0) / 3600000.0
+            print('  %-10s hits %d LANDED %d  deaths %d  our last hits %d%s  hits/kill %s' % (
+                v, sum(1 for a in chars if a.get('variant') == v), landed, deaths, last,
+                ('  per hour (evhunt %.2f h): deaths %.1f, last hits %.1f' % (h, deaths / h, last / h)) if h else '',
+                '%.1f' % (landed / float(deaths)) if deaths else '-'))
+    # the event hunter's own counters (bench rows with event.* columns), deltas per variant
+    acc = collections.defaultdict(lambda: collections.Counter())
+    by_slot = collections.defaultdict(list)
+    for r in bench:
+        if 'event.lastHits' in r:
+            by_slot[r.get('slot')].append(r)
+    for rs in by_slot.values():
+        for a, b in zip(rs, rs[1:]):
+            if b.get('event.state') in (None, '', 'None', 'null', 'off'):
+                continue
+            v = b.get('combat.variant', 'base') or 'base'
+            c = acc[v]
+            c['sec'] += max(0, num(b.get('sec'), 0) - num(a.get('sec'), 0))
+            c['kills'] += max(0, kills_of(b.get('event.kills')) - kills_of(a.get('event.kills')))
+            for k in ('lastHits', 'drops', 'zones', 'found'):
+                c[k] += max(0, num(b.get('event.' + k), 0) - num(a.get('event.' + k), 0))
+    if not acc:
+        print('  no event.* columns in the bench rows')
+    for v in sorted(acc):
+        c = acc[v]
+        h = c['sec'] / 3600.0 or 1.0
+        print('  event %-10s %.2f h: kills %d (%.1f/h)  last hits %d (%.1f/h)  drops %d  zones %d  found %d' % (
+            v, c['sec'] / 3600.0, c['kills'], c['kills'] / h, c['lastHits'], c['lastHits'] / h, c['drops'],
+            c['zones'], c['found']))
+
+
 def main(argv):
     for fn in argv:
         attacks, respawns, budgets, marks, bench, exps = read(fn)
@@ -228,6 +300,7 @@ def main(argv):
         budget(budgets, marks)
         respawn(respawns)
         bench_stats(bench, attacks)
+        boss_stats(attacks, bench, budgets, marks)
 
 
 if __name__ == '__main__':

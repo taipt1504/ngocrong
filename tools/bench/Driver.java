@@ -172,6 +172,8 @@ public class Driver {
         "pick.sent", "pick.got", "pkt.54", "pkt.-7", "pkt.21", "pkt.-20", "combat.variant"};
     static final String[] FARM = {"state", "kills", "kph", "picks", "drops", "dmg", "dmgTotal", "landed", "wasted", "wastedLow", "wastedContested", "expOrphan", "tags", "lastHits", "capDrops", "castMs", "rttMs", "reactMs", "idle", "hops", "hop", "respawnMs", "fires", "clicks", "resets", "cdsync",
         "t.RESPAWN_WAIT", "t.TRAVEL", "t.ATTACK_READY", "t.COOLDOWN_WAIT", "t.PICK", "t.ZONE_HOP", "t.PREEMPTED", "t.STALL"};
+    /** The event hunter's (SlotInfo.event, EventHunter.report): kills per creature ("Zombie:3"), last hits, picks. */
+    static final String[] EVENT = {"state", "kills", "found", "zones", "lastHits", "drops"};
     static boolean benchHeader;
 
     /** Prints one CSV row per in-game slot every period seconds, for seconds. */
@@ -179,7 +181,7 @@ public class Driver {
         if (!benchHeader) {
             benchHeader = true;
             System.out.println("[bench] time,slot,mapId," + String.join(",", BENCH) + ",farm." + String.join(",farm.", FARM)
-                + ",tdltOnStock,buffs,gems,stamina,hook.pending,hook.seq,hook.error,hook.modResult");
+                + ",tdltOnStock,buffs,gems,stamina,hook.pending,hook.seq,hook.error,hook.modResult,event." + String.join(",event.", EVENT));
         }
         long end = System.currentTimeMillis() + seconds * 1000L;
         while (System.currentTimeMillis() < end) {
@@ -197,6 +199,8 @@ public class Driver {
                 row.append(',').append(si.getClass().getField("stamina").get(si));
                 for (String k : new String[] {"pending", "seq", "error", "modResult"})
                     row.append(',').append(String.valueOf(si.getClass().getField(k).get(si)).replace(',', ';'));
+                java.util.Map<?, ?> ev = (java.util.Map<?, ?>) si.getClass().getField("event").get(si);
+                for (String k : EVENT) row.append(',').append(String.valueOf(ev.get(k)).replace(',', ';'));
                 System.out.println(row);
             }
             Thread.sleep(period * 1000L);

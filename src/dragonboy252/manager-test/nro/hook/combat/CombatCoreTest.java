@@ -559,6 +559,90 @@ public class CombatCoreTest {
       }
    }
 
+   /** E1: event creatures give no exp; a char's death was never seen (diedMs -1) and no boss hit was LANDED. */
+   @Test
+   public void aCharWithoutExpLandsOnTheDropAfterOurPacketAndItsDeathIsOurLastHit() {
+      final List<String> lines = new ArrayList<String>();
+      CombatTrace.enable(true, new CombatTrace.Sink() {
+         public void line(String s) {
+            lines.add(s);
+         }
+      });
+      try {
+         Char boss = new Char();
+         boss.charID = -1000000500;
+         boss.cHP = 1000L;
+         boss.cHPFull = 1000L;
+         GameScr.vCharInMap.addElement(boss);
+         CombatTrace.chr(Body.EVENT, boss, punch, T0, -1L);
+         CombatTrace.tick(T0 + 40L);
+         boss.cHP = 700L; // ours: 120 ms after the send
+         CombatTrace.tick(T0 + 120L);
+         boss.cHP = 600L; // a second drop: someone else's, the packet has its drop
+         CombatTrace.tick(T0 + 200L);
+         CombatTrace.chr(Body.EVENT, boss, punch, T0 + 510L, T0);
+         boss.cHP = 500L; // 600 ms after the first send, 90 after the second: the second's
+         CombatTrace.tick(T0 + 600L);
+         CombatTrace.chr(Body.EVENT, boss, punch, T0 + 1020L, T0 + 510L);
+         boss.cHP = 0L; // the killing drop, ours
+         CombatTrace.tick(T0 + 1130L);
+         CombatTrace.tick(T0 + 3000L);
+         List<String[]> a = new ArrayList<String[]>();
+         for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("A,")) a.add(lines.get(i).split(","));
+         }
+
+         assertEquals(3, a.size());
+         assertEquals("evhunt", a.get(0)[2]);
+         assertEquals("LANDED", a.get(0)[24]);
+         assertEquals("120", a.get(0)[18]);
+         assertEquals("0", a.get(0)[22]);
+         assertEquals("LANDED", a.get(1)[24]);
+         assertEquals("90", a.get(1)[18]);
+         assertEquals("LANDED", a.get(2)[24]);
+         assertEquals("died 110 ms after the last send", "110", a.get(2)[21]);
+         assertEquals("our last hit", "1", a.get(2)[22]);
+         assertEquals("the older packet saw the death, not as its hit", "0", a.get(1)[22]);
+      } finally {
+         CombatTrace.enable(false, null);
+      }
+   }
+
+   /** A Zombie leaves the map as it blows up (5 % HP or less): a death; another player's drop before it: not ours. */
+   @Test
+   public void aCharThatLeavesAtLowHpDiedAndTheLastHitWasTheOthers() {
+      final List<String> lines = new ArrayList<String>();
+      CombatTrace.enable(true, new CombatTrace.Sink() {
+         public void line(String s) {
+            lines.add(s);
+         }
+      });
+      try {
+         Char boss = new Char();
+         boss.cHP = 100L;
+         boss.cHPFull = 1000L;
+         GameScr.vCharInMap.addElement(boss);
+         CombatTrace.chr(Body.EVENT, boss, punch, T0, -1L);
+         boss.cHP = 60L; // ours
+         CombatTrace.tick(T0 + 100L);
+         boss.cHP = 40L; // the others', 500 ms after the send
+         CombatTrace.tick(T0 + 500L);
+         GameScr.vCharInMap.removeElement(boss);
+         CombatTrace.tick(T0 + 540L);
+         CombatTrace.tick(T0 + 3000L);
+         String[] a = null;
+         for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("A,")) a = lines.get(i).split(",");
+         }
+
+         assertEquals("LANDED", a[24]);
+         assertEquals("540", a[21]);
+         assertEquals("0", a[22]);
+      } finally {
+         CombatTrace.enable(false, null);
+      }
+   }
+
    @Test
    public void syncsCountsTheCorrectionsAppliedOnly() {
       me.vSkill.removeAllElements();

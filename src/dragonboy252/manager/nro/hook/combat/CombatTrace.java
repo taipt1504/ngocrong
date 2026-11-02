@@ -1,6 +1,7 @@
 package nro.hook.combat;
 
 import nro.hook.core.Body;
+import nro.map.TileMap;
 import nro.model.Char;
 import nro.model.Mob;
 import nro.model.Skill;
@@ -23,14 +24,17 @@ import nro.screen.GameScr;
  * (-1 none); comp: other players within COMPETE_PX of the target; aliveMobs, players: in the zone; hpMs, expMs,
  * diedMs: ms from the send to the first HP drop of that mob, to the exp given to this packet, to the mob's death (-1
  * none in the window); exp: its amount (own exp only: a -3 of any type with an HP drop of the target within HP_EXP_MS,
- * either order); killExp: 1 when it died within KILL_EXP_MS of our
- * exp (our last hit, likely); cdsync: 1 when the server corrected the cooldown of that skill after it (refused as too
- * early); class: see classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used);
+ * either order); killExp: 1 when it died within KILL_EXP_MS of our exp (our last hit, likely; a char: see below);
+ * cdsync: 1 when the server corrected the cooldown of that skill after it (refused as too early); class: see classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used);
  * otherExp: exp without an HP drop of the target beside it (the pet's, the egg's, a clan share, a quest) that came
  * while this was our newest packet or was given to it and never met a drop, never counted as ours; capped: 1 when
  * LANDED stands on the HP drop alone (no -3 of any type for CAPPED_MS while we attack: a character at the power limit
  * gets none; also needs CAPPED_STREAK such packets since the last own exp). A char target (boss) has no -9: its HP
  * drop is read from the char every frame. A mob's death (-12) is an HP drop too: the killing hit comes with no -9.
+ * A char packet is also LANDED on an HP drop alone (event creatures give no exp: run E1 of bench-2026-11-02.md): each
+ * drop goes to the oldest pending packet at that char sent at most HitRates.DROP_LAND_MS before it and not given one
+ * yet. A char dies at HP 0, or when it leaves the map at 5 % HP or less while we stay in the map and zone (a Zombie
+ * blows up); killExp is then 1 for the packet whose drop was its last (our last hit).
  *
  * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs,phaseMs" (phaseMs = delayMs mod 1000: a respawn timer
  * checked on a ~1 s server loop shares one phase per zone) for each mob that comes alive again in the zone it died in
@@ -115,6 +119,13 @@ public final class CombatTrace {
       /** A char target (no -9 for chars): its HP is read every frame (tick) instead; null for a mob. */
       Char chr;
       long chrHp;
+      /** A char target: the drop given to this packet (-1 none), its char's latest drop, the map and zone at send. */
+      long landAt;
+      long charDropAt;
+      boolean dropNow;
+      boolean lastHit;
+      int map;
+      int zone;
    }
 
    private static boolean on = "true".equals(System.getProperty("nro.combattrace"));
@@ -355,6 +366,12 @@ public final class CombatTrace {
       r.otherExp = 0L;
       r.hpNearExp = false;
       r.chr = null;
+      r.landAt = -1L;
+      r.charDropAt = -1L;
+      r.dropNow = false;
+      r.lastHit = false;
+      r.map = TileMap.mapID;
+      r.zone = TileMap.zoneID;
       if (mob >= 0 && mob < 256) {
          mobHp[mob] = hp;
       }
@@ -501,17 +518,56 @@ public final class CombatTrace {
 
       for (int i = 0; i < RING; i++) {
          Rec r = ring[i];
-         if (r.used && r.chr != null && r.chr.cHP < r.chrHp) {
+         r.dropNow = r.used && r.chr != null && r.chr.cHP < r.chrHp;
+         if (r.dropNow) {
             hpDrop(r, now);
+            r.charDropAt = now;
          }
+      }
 
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.dropNow) {
+            landOldest(r.chr, now);
+         }
+      }
+
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
          if (r.used && r.chr != null) {
+            boolean left = !GameScr.vCharInMap.contains(r.chr) && TileMap.mapID == r.map && TileMap.zoneID == r.zone
+               && r.chr.cHP * 20L <= r.chr.cHPFull;
+            if (r.diedAt < 0L && r.aliveAtSend && (r.chr.cHP <= 0L && r.chrHp > 0L || left)) {
+               r.diedAt = now;
+               r.lastHit = r.landAt >= 0L && r.landAt == r.charDropAt;
+            }
+
             r.chrHp = r.chr.cHP;
          }
 
          if (r.used && now - r.sent >= RESOLVE_MS) {
             resolve(r);
          }
+      }
+   }
+
+   /** A drop of c now: to the oldest pending packet at c sent within DROP_LAND_MS that has none yet. */
+   private static void landOldest(Char c, long now) {
+      Rec best = null;
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && r.chr == c && r.landAt < 0L && r.sent <= now && now - r.sent <= HitRates.DROP_LAND_MS
+            && (best == null || r.sent < best.sent)) {
+            best = r;
+         }
+      }
+
+      if (best != null) {
+         best.landAt = now;
+      }
+
+      for (int i = 0; i < RING; i++) {
+         if (ring[i].chr == c) ring[i].dropNow = false; // one drop, one packet
       }
    }
 
@@ -550,7 +606,7 @@ public final class CombatTrace {
       boolean dropOnly = r.kind == 'm' && r.expAt < 0L && r.hpAt >= 0L && r.hpAt - r.sent <= rtt + STOLEN_SLACK_MS;
       boolean capped = dropOnly && dropNoExp >= CAPPED_STREAK
          && r.sent - (anyExpAt >= 0L ? anyExpAt : firstSent) > CAPPED_MS;
-      if (capped) {
+      if (capped || r.kind == 'c' && r.landAt >= 0L) {
          cls = LANDED;
       }
 
@@ -558,7 +614,8 @@ public final class CombatTrace {
          dropNoExp++; // back to 0 at the next own exp (own)
       }
 
-      boolean killExp = r.expAt >= 0L && r.diedAt >= 0L && Math.abs(r.diedAt - r.expAt) <= KILL_EXP_MS;
+      boolean killExp = r.kind == 'c' ? r.lastHit
+         : r.expAt >= 0L && r.diedAt >= 0L && Math.abs(r.diedAt - r.expAt) <= KILL_EXP_MS;
       sink.line("A," + r.sent + "," + r.owner + "," + r.variant + "," + r.kind + "," + r.mob + "," + r.tpl + "," + r.hp
          + "," + (r.maxHp > 0L ? r.hp * 100L / r.maxHp : -1L) + "," + r.dx + "," + r.dy + "," + r.skill + "," + r.lvl + ","
          + r.cdLeft + "," + r.since + "," + r.comp + "," + r.aliveMobs + "," + r.players + "," + ago(r.hpAt, r.sent) + ","
