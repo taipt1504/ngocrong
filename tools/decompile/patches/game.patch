@@ -6066,7 +6066,7 @@ index adc4ab6..3fa0ada 100644
        if (mapName != null && !mapName.equals("")) {
           String s = mapName.toLowerCase().trim();
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-index 74dea94..149a1d2 100644
+index 74dea94..6781eaf 100644
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
 +++ a/src/dragonboy252/java/nro/mod/auto/GoBack.java
 @@ -3,6 +3,7 @@ package nro.mod.auto;
@@ -6096,10 +6096,10 @@ index 74dea94..149a1d2 100644
              isGoingBack = true;
              lastActionTime = System.currentTimeMillis();
           }
-+      } else if (walkBack) {
-+         walkBackStep(System.currentTimeMillis());
 +      } else if (nro.hook.core.Body.takenAbove(nro.hook.core.Body.TRIP)) { // HomeHeal picking the chicken
 +         lastXmapTime = System.currentTimeMillis(); // the chicken at home first, then the walk back
++      } else if (walkBack) {
++         walkBackStep(System.currentTimeMillis());
        } else if (!XMap.isRunning) {
           if (savedMapId != -1
              && TileMap.mapID != savedMapId
@@ -9659,7 +9659,7 @@ index 5018129..91ba014 100644
              }
  
 diff --git b/src/dragonboy252/java/nro/net/Service.java a/src/dragonboy252/java/nro/net/Service.java
-index 309f79a..d77d36c 100644
+index f4dbc2c..14a2d96 100644
 --- b/src/dragonboy252/java/nro/net/Service.java
 +++ a/src/dragonboy252/java/nro/net/Service.java
 @@ -55,7 +55,8 @@ public final class Service {
@@ -9728,7 +9728,7 @@ index 309f79a..d77d36c 100644
        Message message = null;
  
        try {
-@@ -1144,6 +1160,7 @@ public final class Service {
+@@ -1148,6 +1164,7 @@ public final class Service {
        try {
           message.writer().writeByte(zoneId);
           this.session.sendMessage(message);
