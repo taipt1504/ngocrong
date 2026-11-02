@@ -6,7 +6,10 @@ package nro.hook.combat;
  * (median of the last samples), any other drop is the other players' (an exponentially decayed rate, TAU_MS). The
  * drop and the exp come in either order within a frame or two (as CombatCore's trace found): a drop booked to the
  * others is moved to ours when an own exp follows within SAME_FRAME_MS. Also
- * the round trip of our hits (send to own exp). Pure: the caller passes the values. Game thread only.
+ * the round trip of our hits (send to own exp). A target that never gives exp (the event creatures: run E1 of
+ * bench-2026-11-02.md had no -3 in 40 min of hits; target(hp, true)): the first drop within DROP_LAND_MS of our send,
+ * one per send, is our hit instead (another player's hit in that window is taken for ours: the median damage keeps
+ * the error small). Pure: the caller passes the values. Game thread only.
  */
 public final class HitRates {
    /** The other players' rate forgets a drop with this time constant. */
@@ -15,6 +18,11 @@ public final class HitRates {
    /** The own exp and the HP drop of our hit come in the same frame; a frame is at most this long. */
    static final long SAME_FRAME_MS = 100L;
    static final long DEFAULT_RTT_MS = 200L;
+   /**
+    * A target without exp: an HP drop this soon after our send is our hit. E1 (Zombie, a send every 510 ms): the send
+    * to the first drop was 0-399 ms for 406 of 556 packets, then fewer (29 at 400-499 ms).
+    */
+   public static final long DROP_LAND_MS = 400L;
 
    private long lastHp = -1L;
    private double otherAcc;
@@ -28,9 +36,21 @@ public final class HitRates {
    /** The last drop booked to the others and when, until an own exp within SAME_FRAME_MS claims it. */
    private long pendingDrop;
    private long pendingAt = -1L;
+   /** The target gives no exp: our hits are told by the drop alone; the send whose drop was taken; the last drop's. */
+   private boolean dropOnly;
+   private long claimedSent = -1L;
+   private boolean lastOurs;
 
    /** A new target: everything about the old one is forgotten (our damage and round trip stay). */
    public void target(long hp) {
+      target(hp, false);
+   }
+
+   /** A new target; dropOnly: it never gives exp (our hit is the first drop within DROP_LAND_MS of our send). */
+   public void target(long hp, boolean dropOnly) {
+      this.dropOnly = dropOnly;
+      claimedSent = -1L;
+      lastOurs = false;
       lastHp = hp;
       otherAcc = 0.0;
       otherAt = 0L;
@@ -61,12 +81,21 @@ public final class HitRates {
          otherAcc = Math.max(0.0, decayed(now) - pendingDrop * Math.exp(-(now - pendingAt) / TAU_MS));
          otherAt = now;
          pendingAt = -1L;
+         lastOurs = true;
       }
 
       if (dropped) {
          long d = lastHp - hp;
-         if (ownNow) {
-            dmg[dmgCount++ % dmg.length] = d;
+         boolean byDrop = dropOnly && sentAt >= 0L && sentAt != claimedSent && now >= sentAt
+            && now - sentAt <= DROP_LAND_MS;
+         lastOurs = ownNow || byDrop;
+         if (byDrop) {
+            claimedSent = sentAt;
+            rtt[rttCount++ % rtt.length] = now - sentAt;
+         }
+
+         if (ownNow || byDrop) {
+            if (hp > 0L) dmg[dmgCount++ % dmg.length] = d; // the killing drop is only what was left
             pendingAt = -1L;
          } else {
             otherAcc = decayed(now) + d;
@@ -77,6 +106,11 @@ public final class HitRates {
       }
 
       lastHp = hp;
+   }
+
+   /** Whether the target's last HP drop was our hit (its killing one, read on the frame it died or left). */
+   public boolean lastDropOurs() {
+      return lastOurs;
    }
 
    private double decayed(long now) {

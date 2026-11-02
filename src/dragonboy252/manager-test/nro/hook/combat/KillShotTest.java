@@ -55,6 +55,37 @@ public class KillShotTest {
       assertTrue(r.others(2300L) > 0.0);
    }
 
+   /** E1: an event creature gives no exp, so damage() stayed -1 and ks never held. */
+   @Test
+   public void withoutExpTheFirstDropSoonAfterOurSendIsOurs() {
+      HitRates r = new HitRates();
+      r.target(10000L, true);
+      r.observe(10000L, 900L, -1L);
+      r.observe(9800L, 950L, -1L); // before any send: the others'
+      assertEquals(-1L, r.damage());
+      assertFalse(r.lastDropOurs());
+      r.sent(1000L);
+      r.observe(9300L, 1120L, -1L); // 120 ms after: ours
+      assertEquals(500L, r.damage());
+      assertEquals(120L, r.rtt());
+      assertTrue(r.lastDropOurs());
+      r.observe(9100L, 1200L, -1L); // a second drop for the same send: the others'
+      assertEquals(500L, r.damage());
+      assertFalse(r.lastDropOurs());
+      r.sent(1510L);
+      r.observe(8900L, 1510L + HitRates.DROP_LAND_MS + 1L, -1L); // too late for that send
+      assertEquals(500L, r.damage());
+      assertFalse(r.lastDropOurs());
+      r.sent(2020L);
+      r.observe(0L, 2100L, -1L); // the killing drop is ours
+      assertTrue(r.lastDropOurs());
+      r.target(5000L);
+      r.sent(3000L);
+      r.observe(4000L, 3050L, -1L); // a target with exp: no own exp, not ours
+      assertFalse(r.lastDropOurs());
+      assertEquals("our damage stays", 500L, r.damage());
+   }
+
    @Test
    public void theOwnersHoldOnlyInVariantKs() throws Exception {
       String akb = new String(java.nio.file.Files.readAllBytes(new java.io.File("manager/nro/hook/combat/BossAttack.java").toPath()), "UTF-8");
@@ -62,5 +93,9 @@ public class KillShotTest {
       assertTrue(akb.contains("if (!CombatCore.ready(s, now) || holdForLastHit(c, s, now))"));
       assertTrue(akb.contains("CombatCore.has(\"ks\")"));
       assertTrue(ev.contains("if (ready && CombatCore.has(\"ks\"))"));
+      // E1: no exp from event creatures, so ks needs the drop-only damage; their kills and last hits reach the bench
+      assertTrue(ev.contains("rates.target(c.cHP, true)"));
+      assertTrue(ev.contains("if (rates.lastDropOurs()) lastHits++;"));
+      assertTrue(ev.contains("h.put(\"event.lastHits\""));
    }
 }

@@ -600,6 +600,11 @@ public final class CombatCore {
       sends++;
    }
 
+   /** When the client's last attack packet of any kind left (attackPacket), -1 none. */
+   public static long lastPacketAt() {
+      return lastPacket;
+   }
+
    /** Attack packets CombatCore sent so far: an owner books a send of its own when this moves (sendLevel). */
    public static int sends() {
       return sends;

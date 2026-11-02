@@ -84,6 +84,14 @@ public final class EventHunter {
    private static long heldSince = -1L;
    private static final Hashtable skipped = new Hashtable();
    private static final int[] kills = new int[NAMES.length];
+   /**
+    * Bench counters since the start: creatures found (a new target), zones entered while scanning, kills whose last
+    * HP drop was our hit (HitRates: these creatures give no exp, our hit is the first drop within DROP_LAND_MS of our
+    * packet), picks confirmed in a kill's loot window; the last target found and the attack packet seen last.
+    */
+   private static int found, zonesSeen, lastHits, drops;
+   private static int foundId;
+   private static long packetSeen = -1L;
    private static long startedAt;
    private static int lootType = -1;
    private static long lootUntil;
@@ -301,7 +309,13 @@ public final class EventHunter {
       castSeenAt = now;
       hpSeen = c.cHP;
       heldSince = -1L;
-      rates.target(c.cHP);
+      rates.target(c.cHP, true); // no exp from these: our hits are told by the HP drop after our packet
+      packetSeen = CombatCore.lastPacketAt();
+      if (c.charID != foundId) {
+         foundId = c.charID;
+         found++;
+      }
+
       CombatCore.rearm();
       remember(TileMap.mapID, TileMap.zoneID);
    }
@@ -310,11 +324,19 @@ public final class EventHunter {
    private static void follow(Char me, long now) {
       Char c = target;
       boolean gone = !GameScr.vCharInMap.contains(c);
+      long lp = CombatCore.lastPacketAt();
+      if (lp != packetSeen) {
+         packetSeen = lp; // an attack packet at the focus: ours (quickHit) or the stock fire's
+         if (me.charFocus == c) rates.sent(lp);
+      }
+
+      rates.observe(c.cHP, now, CombatCore.ownExpAt()); // every frame, the one it dies in too (its last drop)
       if (gone || c.cHP <= 0L) {
          // a Zombie may leave the map as it blows up, before its HP 0 arrives: gone at 5 % or less counts as a kill
          if (c.cHP <= 0L || gone && EXPLODES[targetType] && c.cHP * 20L <= c.cHPFull) {
             settleLoot(Long.MAX_VALUE); // the previous kill's window, if still open
             kills[targetType]++;
+            if (rates.lastDropOurs()) lastHits++;
             lootType = targetType;
             lootUntil = now + LOOT_MS;
             bagAtKill = bag();
@@ -398,7 +420,6 @@ public final class EventHunter {
    private static void quickHit(Char me, Char c, Skill s, long now) {
       CombatCore.holdFire(); // the stock auto-fire would cast at it too
       me.currentMovePoint = null;
-      rates.observe(c.cHP, now, CombatCore.ownExpAt());
       boolean ready = CombatCore.ready(s, now); // the gate of every attack owner (E3)
       if (ready && CombatCore.has("ks")) {
          // variant ks: the last hit on a shared creature (KillShot): the hit waits, at most one cadence
@@ -519,6 +540,7 @@ public final class EventHunter {
 
       if (scanZone != TileMap.zoneID) {
          scanZone = TileMap.zoneID;
+         zonesSeen++;
          visited.put(new Integer(TileMap.zoneID), Boolean.TRUE);
          zoneAt = now;
       }
@@ -678,6 +700,7 @@ public final class EventHunter {
    /** A pick the server confirmed (ManagerHook.onPick): not a gift straight to the bag. */
    public static void onPick(int templateId, int quantity) {
       if (bagAtKill == null) return;
+      drops++;
       Integer k = new Integer(templateId);
       Integer had = (Integer)pickedSinceKill.get(k);
       pickedSinceKill.put(k, new Integer((had != null ? had.intValue() : 0) + Math.max(1, quantity)));
@@ -733,6 +756,10 @@ public final class EventHunter {
       }
 
       h.put("event.kills", b.toString());
+      h.put("event.found", String.valueOf(found));
+      h.put("event.zones", String.valueOf(zonesSeen));
+      h.put("event.lastHits", String.valueOf(lastHits));
+      h.put("event.drops", String.valueOf(drops));
       h.put("event.since", String.valueOf(startedAt));
       h.put("event.warn", enabled ? warning() : "");
       budget.report(h, "event");
