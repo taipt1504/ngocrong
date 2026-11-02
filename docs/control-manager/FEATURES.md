@@ -617,6 +617,12 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 - Giữ (`SlotController.recordPicks`, nguồn `ManagerHook.onPick`, `PickLog`). Thêm **lịch sử diệt boss** (C4) không key riêng:
   khi một boss mà chủ "boss" hoặc Săn boss sự kiện đang đánh biến mất với HP về 0 hoặc có thông báo "vừa tiêu diệt", ghi tên,
   map, khu, giờ và các món nhặt trong 30 s sau đó (cơ chế ghi nguồn của Săn boss sự kiện đã có). Xem ở tab Tài khoản.
+  **Đã làm (P2.7, 2026-11-03):** `H/combat/BossKills` (vòng 50 dòng `seq|ms|boss|map|khu|của mình`, khoá `kills` của snapshot chậm)
+  ghi khi mục tiêu của `akb` (cả khi Đi săn boss giao cho nó) hết là mục tiêu mà HP về 0, hoặc rời danh sách ở ≤ 5 % HP trong lúc mình
+  còn ở đúng map, khu đó, còn sống và không đổi map; Săn boss sự kiện ghi ở chỗ nó đã đếm con hạ. "Của mình" = lần tụt HP cuối là đòn
+  của mình (`HitRates.lastDropOurs`). Manager ghi nhật ký "hạ boss …" và nối vào `accounts/<id>/bosskills.csv` (tắt cùng
+  `pickhist`), xem ở ngăn chi tiết → Lịch sử nhặt → Diệt boss. Chỉ lưu tên boss của server, không tên người chơi. Chưa làm: món
+  nhặt trong 30 s sau và thông báo "vừa bị tiêu diệt" (nhặt vẫn ở Lịch sử nhặt theo giờ).
 
 ### 2.14 Săn boss sự kiện
 
@@ -1118,7 +1124,7 @@ của mình), nên để sau.
 | P2.4 Né boss lạ cho mọi chủ đứng một chỗ | C7 | S | thấp | test đơn vị điều kiện; quan sát thụ động |
 | P2.5 Bỏ cảnh tàu vũ trụ (**không làm**, 2026-11-03: client đã bỏ phần bay, còn khoảng 0,4–1 s; mục 2.15) | C8 | S | vừa (phải giữ đúng gói gốc) | kiểm offline bắt gói khi đổi hành tinh, so trước và sau |
 | P2.6 Chế độ riêng tư, bảng tổng hợp nhóm | C26, C30 | S, M | thấp | test UI của manager |
-| P2.7 Lịch sử diệt boss | C4 | S | thấp | test ghi nhận khi boss biến mất với HP 0 |
+| P2.7 Lịch sử diệt boss (**code xong 2026-11-03**, mục 2.13) | C4 | S | thấp | test ghi nhận khi boss biến mất với HP 0 |
 | P2.8 Nhớ trần khu qua lần đăng nhập cho `farmhop` | `farm-strategy.md` mục 19.3 | S | thấp | test lưu và đọc; benchmark B5 |
 
 ### P3: sau, cần nghiên cứu thêm

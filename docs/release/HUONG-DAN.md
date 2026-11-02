@@ -184,7 +184,7 @@ item chỉ có nhãn, không hỏi.
 | Auto up đệ | Trạng thái đệ (cả trạng thái khi đệ đạt sức mạnh), đánh quái khi đệ gọi, chống mất kết nối, Cờ khi bị đánh (tắt cờ, bật lại sau), Bùa x2 đệ |
 | Auto login | Tự đăng nhập lại |
 | Auto chat | Chat tự động theo danh sách câu |
-| Lịch sử nhặt | Ghi lại các món server xác nhận đã nhặt |
+| Lịch sử nhặt | Ghi lại các món server xác nhận đã nhặt, và các boss bị hạ khi mod đang đánh (Boss cần auto đánh, Đi săn boss, Săn boss sự kiện) với map, khu, giờ và đòn cuối có phải của mình không: ngăn chi tiết của tài khoản → Lịch sử nhặt → Diệt boss |
 | Săn boss sự kiện | Săn sinh vật Halloween (mục 5) |
 
 Một số cơ chế mod tự làm, không có ô cài đặt. Ví dụ: khi chết rồi về nhà, nhân vật ăn đùi gà trên sàn cho đầy HP và

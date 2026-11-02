@@ -5,6 +5,7 @@ import java.util.Hashtable;
 import nro.hook.core.Body;
 import nro.hook.core.Clock;
 import nro.hook.farm.FarmEngine;
+import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.auto.BossInfo;
 import nro.model.Char;
@@ -48,6 +49,9 @@ public final class BossAttack {
    private static Skill before;
    /** charID -> Long: until when a boss is left alone. */
    private static final Hashtable skipped = new Hashtable();
+   /** The map and zone we started on the target in (BossKills: a boss that leaves after we moved did not die). */
+   private static int targetMap = -1;
+   private static int targetZone = -1;
    /** The boss scan of the last ms it ran in: wants() is asked many times a frame. */
    private static Char found;
    private static long foundAt = -1L;
@@ -155,6 +159,10 @@ public final class BossAttack {
       Char me = Char.myCharz();
       long now = Clock.now();
       Char c = boss();
+      if (target != null && c != target) {
+         ended(target, now); // Lịch sử diệt boss: did it die, and was the last hit ours
+      }
+
       if (c == null) {
          letGo(); // dead or gone: never a packet at it, and the stock fire lets it go too
          return;
@@ -162,6 +170,8 @@ public final class BossAttack {
 
       if (c != target) {
          target = c;
+         targetMap = TileMap.mapID;
+         targetZone = TileMap.zoneID;
          resets = 0;
          hpSeen = c.cHP;
          progressAt = now;
@@ -307,6 +317,16 @@ public final class BossAttack {
       }
 
       return false;
+   }
+
+   /** The target is no longer the one to attack: a kill goes to BossKills (its final HP drop observed first). */
+   private static void ended(Char t, long now) {
+      rates.observe(t.cHP, now, CombatCore.ownExpAt()); // the frame it dies in: its last drop
+      boolean gone = GameScr.vCharInMap == null || !GameScr.vCharInMap.contains(t);
+      boolean same = TileMap.mapID == targetMap && TileMap.zoneID == targetZone;
+      if (BossKills.died(t.cHP, t.cHPFull, gone, same, TaiptMod.isMeDead(), Char.isLoadingMap || Char.ischangingMap)) {
+         BossKills.add(t.cName, targetMap, targetZone, System.currentTimeMillis(), rates.lastDropOurs());
+      }
    }
 
    private static void skip(Char c, long now) {

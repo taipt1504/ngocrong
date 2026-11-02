@@ -1,0 +1,47 @@
+package dev.taipt.manager.store;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+/** Lịch sử diệt boss (FEATURES.md 2.13, P2.7): the hook's lines read once each, and the account's file. */
+public class BossKillsTest {
+    @Rule
+    public TemporaryFolder tmp = new TemporaryFolder();
+
+    @Test
+    public void newKillsAreTakenOnceAndAReloadStartsOver() {
+        int[] last = {0};
+        List<BossKills.Kill> k = BossKills.newKills("1|1000|Broly|5|3|1\n2|2000|Cooler|19|0|0", last);
+        assertEquals(2, k.size());
+        assertEquals("Broly", k.get(0).boss);
+        assertEquals(5, k.get(0).map);
+        assertEquals(3, k.get(0).zone);
+        assertTrue(k.get(0).ours);
+        assertFalse(k.get(1).ours);
+        assertEquals(2, last[0]);
+        assertEquals(0, BossKills.newKills("1|1000|Broly|5|3|1\n2|2000|Cooler|19|0|0", last).size());
+        assertEquals(1, BossKills.newKills("1|3000|Fide|80|1|1", last).size()); // the game was loaded again
+    }
+
+    @Test
+    public void theFileKeepsEveryKillInOrder() throws Exception {
+        Path f = BossKills.file(tmp.getRoot().toPath(), "acc");
+        BossKills.append(f, BossKills.newKills("1|1000|Broly;x|5|3|1", new int[] {0}));
+        BossKills.append(f, BossKills.newKills("1|2000|Cooler|19|0|0", new int[] {0}));
+        List<BossKills.Kill> all = BossKills.read(f);
+        assertEquals(2, all.size());
+        assertEquals("Broly,x", all.get(0).boss);
+        assertEquals(1000L, all.get(0).at);
+        assertTrue(all.get(0).ours);
+        assertEquals("Cooler", all.get(1).boss);
+        assertEquals(19, all.get(1).map);
+    }
+}

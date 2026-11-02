@@ -133,6 +133,8 @@ public final class SlotController implements LoginTarget {
         int zone = -1;
         /** Lịch sử nhặt: the last pick sequence of this game load already written. */
         final int[] pickSeq = {0};
+        /** Lịch sử diệt boss: the last kill sequence of this game load already written. */
+        final int[] killSeq = {0};
         /** Săn boss sự kiện: the hunter's last warning, logged once each time it changes. */
         String eventWarn = "";
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
@@ -1324,6 +1326,7 @@ public final class SlotController implements LoginTarget {
                     }
                     travelProgress(s, slot);
                     recordPicks(s, slot);
+                    recordKills(s, slot);
                     String warn = slot.event.getOrDefault("warn", "");
                     if (!warn.equals(s.eventWarn)) {
                         s.eventWarn = warn;
@@ -1608,6 +1611,34 @@ public final class SlotController implements LoginTarget {
                 ManagerLog.warn(a, "không ghi được lịch sử nhặt: " + e);
             }
         });
+    }
+
+    /**
+     * Lịch sử diệt boss (FEATURES.md 2.13, P2.7): logs and appends the account's new boss kills unless its group turned
+     * the pick history off (one card, "Ghi lịch sử nhặt").
+     */
+    private void recordKills(Session s, SlotInfo slot) {
+        List<dev.taipt.manager.store.BossKills.Kill> kills = dev.taipt.manager.store.BossKills.newKills(slot.kills, s.killSeq);
+        if (kills.isEmpty()) return;
+        for (dev.taipt.manager.store.BossKills.Kill k : kills) {
+            ManagerLog.info(s.account, "hạ boss " + k.boss + " ở " + MapNames.label(k.map) + " khu " + k.zone
+                + (k.ours ? " (đòn cuối của mình)." : "."));
+        }
+        if ("0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
+        Path f = killFile(s.account.id);
+        Account a = s.account;
+        StoreWriter.shared().execute(() -> { // appends keep their order on manager-io
+            try {
+                dev.taipt.manager.store.BossKills.append(f, kills);
+            } catch (IOException e) {
+                ManagerLog.warn(a, "không ghi được lịch sử diệt boss: " + e);
+            }
+        });
+    }
+
+    /** The account's boss kill history file (store.BossKills). */
+    public Path killFile(String accountId) {
+        return dev.taipt.manager.store.BossKills.file(accountDataDir, accountId);
     }
 
     /** The last snapshot of the account's game, or null when it is not in game (quick view). */

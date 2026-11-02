@@ -1130,6 +1130,7 @@ public final class ManagerHook {
       h.put("ground", ItemCatalog.ground());
       h.put("pickers", String.valueOf(nro.net.Service.pickCallers));
       h.put("picks", nro.hook.item.PickLog.text());
+      h.put("kills", nro.hook.combat.BossKills.text()); // Lịch sử diệt boss (FEATURES.md 2.13)
       h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
          + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size() + ", sent " + nro.net.Service.iconRequests
          + ", cmd-67 " + nro.net.Controller.cmdCount[0xBD] + ", cmd66 " + nro.net.Controller.cmdCount[66] + ", cmd-74 "

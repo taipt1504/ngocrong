@@ -456,6 +456,7 @@ public final class EventHunter {
             m[DIED] = now;
             m[LOOKED] = now;
             if (rates.lastDropOurs()) lastHits++;
+            nro.hook.combat.BossKills.add(c.cName, TileMap.mapID, TileMap.zoneID, System.currentTimeMillis(), rates.lastDropOurs());
             lootType = targetType;
             lootUntil = now + LOOT_MS;
             bagAtKill = bag();
