@@ -463,6 +463,11 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 - **Hành vi mới không có setting (C1, về nhà hồi phục):** khi đang có tính năng đánh, HP hoặc KI dưới `eatpct`, túi hết đậu và
   không có yêu cầu xin đậu nào sắp được cho, mod về nhà (capsule nếu thẻ Phương tiện cho phép, không thì đi bộ), để HomeHeal
   ăn đùi gà, rồi Go back. Tối đa 1 lần/10 phút; nếu vẫn hết đậu thì lần sau chỉ báo manager.
+  **Đã làm (P1.10, `HomeRest`, chạy từ `BeanKeeper.tick`):** "hết đậu" là túi ≤ `beanreserve` (đúng lúc BeanKeeper báo hết đậu,
+  không ăn nữa); "có tính năng đánh" là Tàn sát, `akb` hoặc săn sự kiện xin thân. Chuyến về là chủ mức TRIP (`homerest`): Travel
+  về nhà, HomeHeal (mức HOME) ăn đùi gà, cho thu đậu trong lúc ở nhà; ở nhà tới khi đầy HP/KI hoặc 15 s không có gì hồi; rồi
+  Travel về map cũ, `ZoneKeeper.join` khu cũ, MoveCore tới chỗ cũ. Go back cũ không dùng ở đây (nó bị xoá mốc khi có chuyến đi).
+  Dừng ngay khi tắt `eatbean` (kể cả Dừng tất cả) hoặc chết; hết chuyến mà không còn chủ đánh nào thì ở lại nhà. Test: `HomeRestTest`.
 - **Gói:** `-43` (ăn đậu theo template), `-114`, `-34`, `22`, `-51` type 1, `-54`.
 
 ### 2.7 Cấu hình đồ hoạ
@@ -639,8 +644,8 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 | HomeHeal (ăn đùi gà ở nhà) | sửa | Giữ (`H/hook/supply/HomeHeal.java`, đã chạy thật). Bỏ dịch chuyển tới đùi gà khi có TDLT (E9: đùi gà không phải mục tiêu đánh); luôn đi bộ (`MovePoint`), nhặt trong 40 px qua PickCore (đồng hồ 1 s chung). Chờ 5 s khi tới đổi thành chờ thấy ItemMap template 74 trong `vItemMap`, tối đa 5 s. | `-7` do `Char` gốc, `-20` (id −1) |
 | Leo tường khi không TDLT (Tàn sát, săn boss) | giữ | Chạm một điểm phía trên rồi sang ngang (`MovePoint`), ≤ 4 lần, ≤ 12 ô. | `-7` do `Char` gốc |
 | Rời khu khi có boss lạ (Tàn sát) | sửa | Mở rộng (C7): áp cho mọi chủ đứng một chỗ lâu trong khu (Tàn sát, Up đệ Kaioken, Chống mất kết nối, Đánh quái khi đệ gọi), không áp khi `bossscan`, `bosshunt`, `evhunt` hay Go back mode 2 đang giữ khu. Qua ZoneCore (E14). Không key, vì người dùng đã bỏ `nb` dạng setting và chọn "Tàn sát tự rời khu". | `29`, `21` |
-| Phản ứng khi bị người chơi đánh (C21) | mới | Như auto gốc (`Controller.java:3407-3410`): khi đang có chủ đánh mà nhận `-60` có mình là mục tiêu từ một người chơi (`charID > 0`), đúng **một** đường gửi `requestChangeZone(-1)`: nếu auto gốc đang chạy (không chủ nào của mod giữ thân) thì để client gốc tự gửi như hiện có; nếu mod đang giữ thân (auto gốc bị tạm dừng, mục 4.2) thì ZoneCore gửi một gói, chỉ khi mốc đổi khu chung (mục 4.5) đã qua 5 s (E14). Báo manager tên người đánh. | `21` |
-| Về nhà hồi phục khi hết đậu (C1) | mới | Mô tả ở thẻ Đậu thần. | như Go back |
+| Phản ứng khi bị người chơi đánh (C21) | mới | **Đã làm (P1.10):** `ZoneKeeper` nghe `-60`, chủ của mod giữ thân (`Body.attackOwnerAbove(AK)`) thì `escape` (đi xa trong lúc chờ 5 s, đúng một `-1`), một lần mỗi lần vào khu (đặt lại ở `MAP_READY`); không đặt `isAutoPlaySuspended` (nó tắt dịch chuyển của Tàn sát), không đánh trả; báo `zone.attackedby`, `zone.attackedat` (cảnh báo phía manager còn chờ). Như auto gốc (`Controller.java:3407-3410`): khi đang có chủ đánh mà nhận `-60` có mình là mục tiêu từ một người chơi (`charID > 0`), đúng **một** đường gửi `requestChangeZone(-1)`: nếu auto gốc đang chạy (không chủ nào của mod giữ thân) thì để client gốc tự gửi như hiện có; nếu mod đang giữ thân (auto gốc bị tạm dừng, mục 4.2) thì ZoneCore gửi một gói, chỉ khi mốc đổi khu chung (mục 4.5) đã qua 5 s (E14). Báo manager tên người đánh. | `21` |
+| Về nhà hồi phục khi hết đậu (C1) | mới | Mô tả ở thẻ Đậu thần. **Đã làm (P1.10):** `H/hook/supply/HomeRest`. | như Go back |
 | Bỏ cảnh tàu vũ trụ khi đổi hành tinh (C8) | mới | Chỉ bỏ phần vẽ (`Teleport`, `isTeleport`); trước khi làm, kiểm offline xem client gốc gửi gói nào khi cảnh kết thúc và giữ đúng gói đó, đúng thứ tự. | gói gốc, không thêm |
 | Giới hạn số lần thử nhặt (C12) | mới | Trong PickCore: 3 lần mỗi món, bỏ món sau 5 s. | bớt `-20` |
 | Chống thoát vì không bấm phím (`ManagerHook.guard`), ngắt khi kết nối im lặng 60 s (`STALL_MS`) | giữ | Không gửi gói. | không |
@@ -651,7 +656,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 
 | Tính năng | Trạng thái | Thiết kế |
 |---|---|---|
-| Nút dừng khẩn cấp (C24) | mới | Nút trên thanh công cụ và menu chuột phải: gửi lệnh `stop` cho một slot hoặc cả nhóm; hook nhả mọi chủ của Body, tắt mọi key bật/tắt trong phiên (không ghi đè nhóm), dừng TripLock. Không phím tắt trong game (nguyên tắc 6). |
+| Nút dừng khẩn cấp (C24) | **xong** (StopSwitch, lệnh `stop`, `ModCatalogTest`; kiểm lại 2026-11-03) | Nút trên thanh công cụ và menu chuột phải: gửi lệnh `stop` cho một slot hoặc cả nhóm; hook nhả mọi chủ của Body, tắt mọi key bật/tắt trong phiên (không ghi đè nhóm), dừng TripLock. Không phím tắt trong game (nguyên tắc 6). |
 | Chế độ riêng tư (C26) | mới | Cài đặt của manager (không phải key mod): che tên tài khoản và tên nhân vật trong bảng, nhật ký và tiêu đề cửa sổ. |
 | Bảng tổng hợp nhóm (C30) | mới | TN/giờ, vàng/giờ, sức mạnh đệ, trạng thái mod của mọi slot trên một bảng, từ snapshot sẵn có. |
 | Bảng hiệu năng slot (C19) | mới | FPS, thời gian khung, RAM của emulator; chỉ số đo phía emulator. |
@@ -725,18 +730,18 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X15 | `PetHelper.nudgeCharMove` gửi `charMove` (cy − 1) vô điều kiện mỗi lần vào map | 1.12 | Bỏ | E13 | P0 |
 | X16 | Dịch chuyển tới thứ không phải mục tiêu đánh: Tàn sát tới đồ rơi (`pickUp` → `teleportTo`), HomeHeal tới đùi gà, Travel bước "dịch chuyển tới cổng" (`XmapStep` type 1) | 3.2; MODS.md mục 5 dòng `move` | HomeHeal và Travel: đi bộ (P0, không cần benchmark vì chỉ đổi thời gian, không đổi kết quả người chơi muốn; B7 đo để biết giá). Travel, Xmap và Go back: người dùng quyết lại 2026-11-02, dịch chuyển hay đi bộ theo `mapmove` (mục 2.3). Tàn sát tới đồ: đi bộ sau khi B3 cho thấy không mất quá mức nhiễu; nếu mất nhiều, ghi câu hỏi ở mục 6 trước khi quyết | E9 | P0, P1 |
 | X17 | `farmhop` đọc danh sách khu ngầm (≤ 1 lần/15 s trong 10 s cuối bucket); mô tả thẻ cũ ("sang khu ít người nhất") | 1.1, 3.1 | `29` chỉ ngay trước khi chọn khu đích; sửa mô tả thẻ | E15 | P0 (mô tả), P1 (ZoneCore, B5) |
-| X18 | `petInfo` mỗi 60 s khi có tính năng đệ (`view4`, `petgoal`) | 1.7, 1.9, 3.1 | Nguồn thông tin đệ chung, tối đa 1 lần/5 phút khi có tính năng cần, cộng một lần sau khi mod đổi trạng thái đệ | E16 | P1 |
+| X18 | `petInfo` mỗi 60 s khi có tính năng đệ (`view4`, `petgoal`) | 1.7, 1.9, 3.1 | Nguồn thông tin đệ chung, tối đa 1 lần/5 phút khi có tính năng cần, cộng một lần sau khi mod đổi trạng thái đệ. **Xong (P1.6):** `PetInfoSource`. | E16 | P1 |
 | X19 | `atcmode = 1` không gửi kênh thế giới; `atcdelay` cho phép 1 s; chạy trên `AutoThread` | 1.10, 3.4.4 | Gói `-71` thật; mức dưới 5 s / 30 s; luồng game | E24, E25 | P0 |
 | X20 | `BossNotify` dùng `% 3660`; `view1` và `bossnotice` là hai BOOL cho một thông báo; `bossnames` ba tác dụng; `BossInfo.isBossChar` lỏng | 1.7, 2.4.5, 2.4.6, 3.4.7 | `% 3600`; enum trên `view1`; giữ một danh sách `bossnames` với mô tả đủ ba tác dụng; nhận diện boss bằng `charID < 0` | — | P0 (lỗi), P1 (enum) |
 | X21 | `BeanKeeper.eats()` không ai gọi, nhánh `if` rỗng; auto gốc có TDLT ăn và `requestPean` song song với BeanKeeper; đậu ăn qua `petbean` không tính vào `beanmax`; ba công tắc cho đệ ăn ở hai nhóm | 1.6, 1.9, 2.4.4 | Dọn code chết; `beanmax` đếm theo số đậu giảm trong túi; không gửi `requestPean` khi auto gốc đang chạy; `petbean` vào thẻ Đậu thần | E22 | P0 (dọn, `requestPean`), P1 (gộp thẻ) |
-| X22 | Timer `itemuse` không chạy lại khi id còn trong danh sách; capsule kì bí mở 300 ms/viên (khoảng 200 gói/phút) trên luồng phụ | 1.8, 3.2 | `reset()` khi áp lại nhóm hoặc item xuất hiện lại; capsule mở theo phản hồi server, 1–2 s một viên, luồng game | E24 | P0 |
+| X22 | Timer `itemuse` không chạy lại khi id còn trong danh sách; capsule kì bí mở 300 ms/viên (khoảng 200 gói/phút) trên luồng phụ | 1.8, 3.2 | `reset()` khi áp lại nhóm hoặc item xuất hiện lại; capsule mở theo phản hồi server, 1–2 s một viên, luồng game. **Xong:** reset/hồi sinh timer và capsule theo phản hồi ở P0; ItemCore (P1.6) thêm đồng hồ chung. | E24 | P0 |
 | X23 | Bộ đếm hỏng của `petmode` và `tdlt` kẹt sau 3 lần, bật tắt lại không reset | 1.9, 3.4.9 | Đặt lại khi áp lại nhóm hoặc bật lại | — | P0 |
 | X24 | Code chết: TdltKeeper mua ở Santa + `ShopVisit`; `TargetKeeper` keep/rotate | 1.9, 3.4.8 | Xoá | — | P0 |
-| X25 | `flagoff` coi mọi lần HP giảm là bị đánh | 1.9 | Chỉ tính `-11` và `-60` có mình là mục tiêu | — | P1 |
+| X25 | `flagoff` coi mọi lần HP giảm là bị đánh | 1.9 | Chỉ tính `-11` và `-60` có mình là mục tiêu. **Xong (P1.11):** nghe `-11`, `-60` qua EventBus; cờ chạy cả khi không có đệ (`FlagTest`). | — | P1 |
 | X26 | Nhóm đệ (trừ `antiidle`) không kiểm TripLock | 1.9 | Mọi chủ xin thân qua Body (mục 4.2), Body biết chuyến đi đang chạy | — | P1 (Body đã có; đổi hành vi còn chờ, mục 4.2) |
 | X27 | `tdlt` nằm trong thẻ "Item cho đệ" | 2.4.9 | Thẻ "TDLT" trong nhóm Auto item | — | P1 |
-| X28 | `xdh` che `bgcolor`; `bg` và `bgcolor` hai công tắc | 1.7, 2.4.12 | `xdh` dùng `bgcolor` nếu đã đặt. Giữ `bg` riêng vì ảnh nền và màu nền là hai lựa chọn khác nhau | — | P1 |
-| X29 | Bật `view5` thì reset `FarmStats` | 1.7 | Không reset khi bật; thêm thao tác "đặt lại số đo" trong manager nếu cần | — | P1 |
+| X28 | `xdh` che `bgcolor`; `bg` và `bgcolor` hai công tắc | 1.7, 2.4.12 | `xdh` dùng `bgcolor` nếu đã đặt. Giữ `bg` riêng vì ảnh nền và màu nền là hai lựa chọn khác nhau. **Xong (P1.11):** `GameCanvas.paintBGGameScr` (`UpInfoTest`). | — | P1 |
+| X29 | Bật `view5` thì reset `FarmStats` | 1.7 | Không reset khi bật; thêm thao tác "đặt lại số đo" trong manager nếu cần. **Xong (P1.11):** `ModFlags.setView` (`UpInfoTest`); chưa có nút đặt lại số đo. | — | P1 |
 | X30 | Nhịp nhảy 400 ms (`TELE_GAP_MS`) nhanh gấp đôi auto gốc (khoảng 0,8 s); chuỗi bước 150 px ngoài khuôn gốc | 3.2; KB-S 3.1 | Chuỗi bước đã bỏ: có TDLT thì một bước, không giới hạn khoảng cách (người dùng xác nhận 2026-11-02); nhịp 400 ms giữ tạm, quyết sau B4 | E10 | P1 |
 | X31 | `petunfuse` ngược với MODS.md mục 5.2 F33 ("giữ hợp thể") | 2.1 | Giữ `petunfuse` theo enhance-plan mục 4c; MODS.md mục 5.2 chỉ còn giá trị lịch sử | — | — |
 | X32 | DropQueue ẩn hộp thoại và tự xác nhận | 3.2 | Giữ: đúng E19, E20 (chỉ câu hỏi của ô mod vừa vứt, gói "Có" gốc, trễ người bấm) | E19, E20 | — |
@@ -789,7 +794,7 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   bóng chat cho PetKeeper (`CHAT`, cũng trước chạy trên luồng mạng), `act uppoint` đếm `-42` qua `EventBus.count` thay cho
   `Controller.cmdCount`. **Giữ nguyên có chủ ý:** dấu thời gian đổi khu (`ZoneKeeper.sent` trong `Service.requestChangeZone`,
   ghi một `long volatile`): hoãn tới lần drain sau sẽ mở một khung hở để gói `21` của luồng game đi sớm hơn 5 s sau `-1` của
-  auto gốc (E14). **Chưa làm:** `post` cho `-75`, `-85`, `-68`, `-11`, `-60` (thêm khi có bên nhận, P1.4–P1.6); Scheduler
+  auto gốc (E14). **Chưa làm:** `post` cho `-75`, `-85`, `-68` (thêm khi có bên nhận); `-11` và `-60` (có mình là mục tiêu, `a` = id người đánh, `obj` = Char người đánh) đã thêm ở P1.10/P1.11; Scheduler
   chưa có bên dùng, các chỗ chờ của mục 4.8 chuyển dần ở P1.4–P1.6. **Đã chuyển ở P1.3:** hồi chiêu `-94`
   (`UPDATE_COOLDOWN`). `Controller.cooldownSyncAt/Left` đã xoá; `apply_hooks.py` chèn `post(-94, skillId, left)` và chính
   việc dời mốc `lastTimeUseThisSkill` của code gốc chạy trên luồng game (`CombatCore.onCooldown`, trễ tối đa một khung, tức
@@ -968,6 +973,16 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
 - **Nguồn thông tin đệ** (`PetInfoSource`): giữ bản thông tin đệ gần nhất từ `-107`; chỉ gửi `-107` khi có tính năng cần
   (`view4`, `petgoal`) và bản cũ hơn 5 phút, hoặc một lần sau khi mod gửi `-108`; dữ liệu thấy được từ Char của đệ trong map dùng
   trước khi cần hỏi.
+- **Đã làm (P1.6, 2026-11-03).** `H/hook/item/ItemCore`: không xếp hàng bất đồng bộ mà là một cổng đồng bộ (`free`, `want`,
+  `use`), vì `BuffTimer` bắt đầu 15 s chờ xác nhận ngay khi được phép dùng. Mốc dùng item đặt ở chính `Service.useItem` (type 0,
+  mọi nguồn: bean của client gốc, capsule bay của Travel, `act capsule`, người chơi bấm tay); lần sau phải cách ≥ 1,5 s và đã
+  thấy phản hồi (`BAG`, `ITEM_TIME`, `AUTOPLAY` đếm qua `EventBus.count`), tối đa chờ 5 s. Ưu tiên khi nhiều bên cùng chờ:
+  TDLT > buff `itemuse` > item đệ (`petx2`, bông tai) > capsule kì bí 380 (test: một chuỗi capsule không làm TDLT chờ quá 1,5 s).
+  `BuffScheduler` (timer và 380), `TdltKeeper`, `PetKeeper` dùng nó. Chỉ dùng mốc chung, không đi qua cổng: Travel (capsule
+  bay), `Actions` (`act capsule`, `act earring`), DropQueue (gói "Có" phải theo đúng câu hỏi). `H/hook/pet/PetInfoSource`: mọi
+  `-107` tới đều tính là bản mới (bảng đệ của client gốc, server tự đẩy); mod hỏi khi `view4`, `petgoal`, `petmode` hoặc tính
+  năng đệ của mod cần, tối đa 1 lần/5 phút tính từ cả lần hỏi lẫn bản tới cuối; thêm đúng một lần 2 s sau `-108` của mod, bỏ
+  nếu đã có bản tới. Test: `ItemCoreTest`, `PetInfoSourceTest`.
 
 ### 4.7 Từ key tới lõi
 
@@ -1050,12 +1065,12 @@ Kiểm:
 | P1.3 CombatCore; chuyển Tàn sát, săn sự kiện, `akb`, `ak`, `petcall`, `autoskill` sang (**code xong 2026-11-02**, mục 4.3; B1 chưa chạy) | X2, X3, X7 | L | cao (chạm lõi Tàn sát đã tối ưu) | `CombatCoreTest` (E1–E6 với đồng hồ giả và `Service` giả); benchmark B1, B6, B8, B10 |
 | P1.4 PickCore; xoá `AutoPick`, bộ nhặt riêng của farm (**code xong 2026-11-03**, mục 4.4; B3 chưa chạy) | X1, X8 | M | vừa | `PickCoreTest` (hộp 40 px, 1 s chung, 3 lần, bỏ sau 5 s, đồ của mình trước, túi đầy, không nhặt khi chủ khác giữ thân); benchmark B3 |
 | P1.5 MoveCore và ZoneCore (thay ZoneKeeper, `29` chỉ trước quyết định, quyền chọn khu) | X11, X17, X16 | M | vừa | `MoveCoreTest` (chỉ nhảy khi TDLT, < 200 px, chặn sau `46`), `ZoneCoreTest`; benchmark B5 |
-| P1.6 ItemCore và nguồn thông tin đệ | X18, X22 | M | thấp | `BuffTimerTest` mở rộng; test đếm `-107` ≤ 1/5 phút |
+| P1.6 ItemCore và nguồn thông tin đệ (**xong 2026-11-03**, mục 4.6) | X18, X22 | M | thấp | `BuffTimerTest` mở rộng; test đếm `-107` ≤ 1/5 phút |
 | P1.7 Go back một cài đặt (`GoBackTask`), manager bỏ `walkBack`/`zoneBack`; xoá XMap, `GoBack.java` | X9 | M | vừa (đăng nhập lại là đường hay dùng) | `GoBackTest` mở rộng (ba tình huống); kiểm offline: thoát rồi đăng nhập lại, chết rồi về |
 | P1.8 Manager: gộp thẻ, tách TDLT, enum `view1`, bỏ `bossnotice`, `gb` 3 → 1, kẹp `atcdelay`, `speed` 0; `ModCatalogTest` (**xong 2026-11-02**: 39 thẻ, chưa có 2 thẻ mới của P2; `kẹp atcdelay` và `speed` 0 đã xong ở P0.10, P0.6; hook tự nhận `farmhop`/`evhunt`, manager nhận thêm `bossscan` khi đăng nhập lại) | X20, X21, X27, X34, mục 2.16 | M | thấp | test round-trip nhóm cũ → nhóm mới, test tên nhóm và thẻ |
 | P1.9 Xoá hẳn class mod cũ và `neutral()` (**xong 2026-11-03**, trừ phần còn được đọc, ghi dưới bảng) | X10 | S | thấp | build; grep không còn tham chiếu |
-| P1.10 Nút dừng khẩn cấp (C24), phản ứng bị người chơi đánh (C21), về nhà hồi phục khi hết đậu (C1) | mới | M | thấp | test đơn vị điều kiện kích hoạt; kiểm offline nút dừng |
-| P1.11 `flagoff` theo gói tấn công; `xdh` và `bgcolor`; `view5` không reset | X25, X28, X29 | S | thấp | test đơn vị, kiểm offline |
+| P1.10 Nút dừng khẩn cấp (C24), phản ứng bị người chơi đánh (C21), về nhà hồi phục khi hết đậu (C1) (**code xong 2026-11-03**, mục 2.15; kiểm offline còn chờ) | mới | M | thấp | test đơn vị điều kiện kích hoạt; kiểm offline nút dừng |
+| P1.11 `flagoff` theo gói tấn công; `xdh` và `bgcolor`; `view5` không reset (**code xong 2026-11-03**) | X25, X28, X29 | S | thấp | test đơn vị, kiểm offline |
 | P1.12 Quyết định chuỗi bước nhảy và nhịp nhảy theo B2, B4; quyết định Tàn sát nhặt đi bộ theo B3 | X16, X30 | S (sau khi có số đo) | vừa | benchmark |
 
 **P1.9, đã xoá (2026-11-03):** `AvoidBoss`, `BossZoneScanner` (cùng lượt hỏi danh sách khu 30 s/lần của nó trong
