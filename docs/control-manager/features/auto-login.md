@@ -32,6 +32,7 @@ Kiểm thật với tính năng đã làm (2026-10-23, Vũ trụ 15):
 | Hết hạn chờ, quá 45 s mà kết nối vẫn ổn, nạp game lỗi, hộp thoại lỗi lạ | Đóng slot, chờ rồi thử lại từ đầu |
 | Đang trong game thì mất kết nối (server kick, bảo trì, rớt mạng) | Ghi lại map đang đứng. Đóng slot, 20 s sau đăng nhập lại. Vào game xong thì áp lại nhóm mod và tự đi về map cũ. |
 | Lý do có chữ "bảo trì" | Không thử lại sớm hơn 5 phút |
+| Quá 45 s chưa vào game, server không trả lời gì (không báo sai mật khẩu, quá tải hay kick) | Chờ tăng dần: 45 s, 2, 5, 10, 20 phút (tối đa 30 phút). 6 lần liền không trả lời thì dừng tự đăng nhập, trạng thái ghi "Server không trả lời đăng nhập — đã dừng tự đăng nhập; bấm Đăng nhập để thử lại." (mục 7) |
 | Sai mật khẩu, tài khoản không tồn tại hoặc bị khoá, có người đăng nhập ở nơi khác, lỗi cài đặt (proxy, hết slot, thiếu file game, server không có trong danh sách) | Dừng, không thử lại. Đăng nhập ở nơi khác thường là chủ tài khoản: không giành lại. |
 | Người dùng bấm Thoát, xoá tài khoản hoặc tự đóng slot | Dừng hẳn |
 | Đệ đạt mục tiêu sức mạnh (`petgoalm`) | Thoát và không đăng nhập lại, như trước |
@@ -108,3 +109,16 @@ Một lần đăng nhập vào server đông phải qua hai cửa:
   (5 s chờ hộp thoại, 5 s nghỉ, gọi và đăng nhập) khoảng 11 s, trước đây khoảng 37 s.
 - "Vui lòng chờ một lát nữa [N]" có vẻ là giới hạn tần suất của server, nên vẫn chờ 30 s.
 - Mỗi lần thử là một thông báo đăng nhập trên Telegram: khoảng 5–6 thông báo mỗi phút khi server quá tải.
+
+## 7. Server không trả lời đăng nhập (2026-11-02)
+
+Vũ trụ 4, chạy thật: trong 4 giờ manager gửi đăng nhập 188 lần, cứ khoảng 77 s một lần ("Quá 45 s chưa vào game. Tự
+đăng nhập lại … (lần N/500)"). Server không trả lời gì: không sai mật khẩu, không quá tải, không kick. Trạng thái chỉ
+đi qua lại giữa đăng nhập và màn chọn server. Quá nhiều lần đăng nhập cho một tài khoản thật.
+
+- Chỉ lý do "Quá 45 s chưa vào game." (kết nối vẫn giữ, không có hộp thoại) được tính là không trả lời
+  (`AutoLogin.silent`). "Server đông" (kết nối cứ rớt, chờ tới 20 phút), quá tải, bảo trì vẫn theo bảng mục 2.
+- Khoảng chờ sau lần không trả lời thứ N: 45 s, 2, 5, 10, 20 phút, từ lần 6 trở đi 30 phút (`AutoLogin.silentDelayMs`).
+- Lần thứ 6 liền (`AutoLogin.MAX_SILENT`, khoảng 42 phút tính cả 6 lần chờ 45 s) thì dừng: ghi WARN, trạng thái
+  tài khoản là `AutoLogin.SILENT_STOP`, game về màn chọn server và không tự gọi server.
+- Bộ đếm về 0 khi vào game, khi bấm **Đăng nhập** hoặc **Thoát**. Lỗi khác xen giữa không xoá bộ đếm.

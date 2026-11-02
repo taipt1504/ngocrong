@@ -52,4 +52,36 @@ public class AutoLoginTest {
         assertEquals(30_000L, AutoLogin.delayMs(2, "Mất kết nối.", true));
         assertEquals(300_000L, AutoLogin.delayMs(1, "Mất kết nối (game báo: Server bảo trì).", true));
     }
+
+    @Test
+    public void onlyTheUnansweredLoginCountsAsSilent() {
+        assertTrue(AutoLogin.silent("Quá 45 s chưa vào game."));
+        assertFalse(AutoLogin.silent("Server đông: 3 phút vẫn chưa vào được."));
+        assertFalse(AutoLogin.silent("Game báo: Hệ thống đang quá tải, vui lòng thử lại sau ít phút."));
+        assertFalse(AutoLogin.silent("Quá 60 s chưa tới màn chọn server."));
+        assertFalse(AutoLogin.silent("Mất kết nối."));
+    }
+
+    @Test
+    public void silentLoginsWaitLongerEachTimeUpTo30Minutes() {
+        long[] want = {45_000L, 120_000L, 300_000L, 600_000L, 1_200_000L, 1_800_000L, 1_800_000L, 1_800_000L};
+        for (int n = 1; n <= want.length; n++) {
+            assertEquals("pause after silent login " + n, want[n - 1], AutoLogin.silentDelayMs(n));
+        }
+    }
+
+    @Test
+    public void autoLoginStopsAfterSixSilentLoginsInARow() {
+        for (int n = 1; n < 6; n++) {
+            assertFalse(AutoLogin.silentGiveUp(n));
+        }
+        assertTrue(AutoLogin.silentGiveUp(6));
+        assertTrue(AutoLogin.SILENT_STOP.contains("bấm Đăng nhập"));
+        long waited = 0;
+        for (int n = 1; n < AutoLogin.MAX_SILENT; n++) {
+            waited += 45_000L + AutoLogin.silentDelayMs(n); // the 45 s attempt, then its pause
+        }
+        waited += 45_000L; // the last attempt
+        assertTrue("about 40 min before it stops: " + waited, waited > 35 * 60_000L && waited < 60 * 60_000L);
+    }
 }

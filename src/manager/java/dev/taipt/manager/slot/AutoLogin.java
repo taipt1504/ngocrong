@@ -34,6 +34,16 @@ public final class AutoLogin {
     private static final long MAINTENANCE_MS = 300_000L;
     /** Attempts in a row before giving up (about four hours at 30 s). */
     static final int MAX_RETRIES = 500;
+    /**
+     * The server sent no answer at all to a login ("Quá 45 s chưa vào game.": no wrong password, no overload, no kick).
+     * Vũ trụ 4, 2026-11-01: 188 logins in 4 hours at a flat ~77 s, states cycling login and server list. Such a login
+     * waits longer each time and stops after MAX_SILENT in a row; the count only resets in game or on a login by hand.
+     */
+    private static final long[] SILENT_PAUSE_MS = {45_000L, 120_000L, 300_000L, 600_000L, 1_200_000L, 1_800_000L};
+    /** Logins in a row without an answer before auto login stops for the account (about 40 minutes). */
+    static final int MAX_SILENT = 6;
+    /** The account's status after MAX_SILENT logins without an answer. */
+    static final String SILENT_STOP = "Server không trả lời đăng nhập — đã dừng tự đăng nhập; bấm Đăng nhập để thử lại.";
     /** In game this long without a drop: the next drop starts the backoff again from the first pause. */
     static final long STABLE_MS = 10 * 60_000L;
 
@@ -68,6 +78,22 @@ public final class AutoLogin {
             }
         }
         return r.contains("qua tai") ? OVERLOAD_RETRY_MS : d;
+    }
+
+    /** Whether the login ended with no answer from the server (the 45 s time-out while the connection held). */
+    static boolean silent(String reason) {
+        String r = fold(reason);
+        return r.startsWith("qua ") && r.contains("chua vao game");
+    }
+
+    /** Pause after the {@code n}-th login in a row with no answer (1 = first): 45 s, 2, 5, 10, 20, then 30 min. */
+    static long silentDelayMs(int n) {
+        return SILENT_PAUSE_MS[Math.max(0, Math.min(n, SILENT_PAUSE_MS.length) - 1)];
+    }
+
+    /** Whether auto login stops after {@code n} logins in a row with no answer. */
+    static boolean silentGiveUp(int n) {
+        return n >= MAX_SILENT;
     }
 
     /** Lower case, accents and đ removed: server texts come with and without diacritics. */

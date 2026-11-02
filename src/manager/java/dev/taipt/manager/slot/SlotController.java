@@ -204,6 +204,8 @@ public final class SlotController implements LoginTarget {
     private final Map<String, Integer> attempts = new ConcurrentHashMap<>();
     /** Auto login, poll thread only: attempts in a row per account, and the map to walk back to after a drop. */
     private final Map<String, Integer> retries = new HashMap<>();
+    /** Auto login, poll thread only: logins in a row the server did not answer at all (AutoLogin.silent). */
+    private final Map<String, Integer> silent = new HashMap<>();
     private final Map<String, Integer> returnMap = new HashMap<>();
     /** Go back: the map and zone the account held when it dropped, poll thread only. */
     private final Map<String, int[]> returnZone = new HashMap<>();
@@ -508,6 +510,7 @@ public final class SlotController implements LoginTarget {
     public void login(Account a) {
         worker.execute(() -> safely(() -> {
             retries.remove(a.id);
+            silent.remove(a.id);
             returnMap.remove(a.id);
             returnZone.remove(a.id);
             returnPos.remove(a.id);
@@ -663,6 +666,7 @@ public final class SlotController implements LoginTarget {
 
     private void doLogout(String accountId) throws Exception {
         retries.remove(accountId);
+        silent.remove(accountId);
         returnMap.remove(accountId);
         returnZone.remove(accountId);
         Session s = sessions.remove(accountId);
@@ -1185,6 +1189,7 @@ public final class SlotController implements LoginTarget {
                     s.map = slot.map;
                     s.mapId = slot.mapId;
                     s.inGameSince = now;
+                    silent.remove(s.account.id);
                     dev.taipt.manager.store.ItemIcons.retryAbsent();
                     ManagerLog.ok(s.account, "vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
                         + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
@@ -1607,12 +1612,14 @@ public final class SlotController implements LoginTarget {
             }
         }
         long now = System.currentTimeMillis();
-        s.retryAt = now + AutoLogin.delayMs(n, why, dropped);
+        int quiet = AutoLogin.silent(why) ? silent.getOrDefault(s.account.id, 0) : 0;
+        s.retryAt = now + (quiet > 0 ? AutoLogin.silentDelayMs(quiet) : AutoLogin.delayMs(n, why, dropped));
         String at = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date(s.retryAt));
         s.state = AccountSession.State.WAITING;
         s.error = why + " Thử lại lúc " + at + " (lần " + n + ").";
         ManagerLog.warn(s.account, why + " Tự đăng nhập lại lúc " + at + " (lần " + n + "/"
-            + AutoLogin.MAX_RETRIES + ").");
+            + AutoLogin.MAX_RETRIES + (quiet > 0 ? ", server không trả lời " + quiet + "/" + AutoLogin.MAX_SILENT : "")
+            + ").");
         return true;
     }
 
@@ -1653,6 +1660,20 @@ public final class SlotController implements LoginTarget {
     }
 
     private void fail(Session s, String why) throws Exception {
+        if (autoLogin(s.account) && AutoLogin.silent(why)
+            && AutoLogin.silentGiveUp(silent.merge(s.account.id, 1, Integer::sum))) {
+            silent.remove(s.account.id);
+            retries.remove(s.account.id);
+            if (s.slotId > 0) {
+                hook(s.slotId).cancel();
+                hook(s.slotId).post("offline"); // back to the server list, quiet: no more dialing on its own
+            }
+            s.state = AccountSession.State.FAILED;
+            s.error = AutoLogin.SILENT_STOP;
+            ManagerLog.warn(s.account, why + " " + AutoLogin.MAX_SILENT + " lần đăng nhập liền server không trả lời. "
+                + AutoLogin.SILENT_STOP);
+            return;
+        }
         if (scheduleRetry(s, why, false)) {
             return;
         }
