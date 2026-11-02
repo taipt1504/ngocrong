@@ -20,7 +20,7 @@ import nro.screen.GameScr;
  * - one chooser decides the zone (FEATURES.md 4.5): the manager's act zone (Rà boss, a player's command) above the
  *   hunters (evhunt, bosshunt) above Tự đổi khu (farmhop) above the rest (Go back, Về nhà hồi phục), which only ask:
  *   their join is refused while a higher chooser is on. Leaving for safety (escape: a Zombie blowing up, a player's
- *   attack C21, an unlisted boss C7) is never refused.
+ *   attack C21, an unlisted boss C7 through BossDodge) is never refused.
  * Game thread only, but for sent.
  */
 public final class ZoneCore {
@@ -202,6 +202,7 @@ public final class ZoneCore {
 
       long now = System.currentTimeMillis();
       if (target == -1) {
+         BossDodge.tick(now); // C7: an unlisted boss makes the owners that stand still leave
          return;
       }
 
@@ -426,6 +427,7 @@ public final class ZoneCore {
       EventBus.listen(EventBus.MAP_READY, new EventBus.Listener() {
          public void on(EventBus.Event e) {
             reacted = false; // a new map or zone: the stock auto-play's suspension ends there too
+            BossDodge.newZone();
          }
       });
       EventBus.listen(nro.net.Cmd.OPEN_UI_ZONE, new EventBus.Listener() {
@@ -447,12 +449,14 @@ public final class ZoneCore {
       return attackerId > 0 && modHoldsBody && !reactedHere && !zoneBusy;
    }
 
-   /** For the manager: who attacked us last and made us leave, with when ("" none). */
+   /** For the manager: who attacked us last and made us leave, with when ("" none); the boss we left for (C7). */
    public static void report(java.util.Hashtable h) {
       if (attacker.length() > 0) {
          h.put("zone.attackedby", attacker);
          h.put("zone.attackedat", String.valueOf(attackedAt));
       }
+
+      BossDodge.report(h);
    }
 
    private static void finish(String result) {

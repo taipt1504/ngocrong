@@ -1176,17 +1176,13 @@ public final class FarmEngine {
       return seen.isEmpty() ? "" : b.toString();
    }
 
-   /** A boss (named non-player char that is not a pet) in the zone, or null: "Boss cần auto đánh" stands back while Tàn sát runs. */
+   /**
+    * A boss not in bossnames in the zone (FEATURES.md 2.1, C7: Tàn sát leaves for it; a listed one is akb's, it takes
+    * the body above Tàn sát), or null. The one check of BossDodge.
+    */
    private static String bossInZone() {
-      for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
-         Char c = (Char)GameScr.vCharInMap.elementAt(i);
-         if (c != null && c.charID <= 0 && !c.isPet && !c.isMiniPet && c.cName != null && c.cName.trim().length() > 0
-            && c.cName.charAt(0) != '$' && c.cName.charAt(0) != '#' && !c.cName.startsWith("Đệ tử")) {
-            return c.cName.trim();
-         }
-      }
-
-      return null;
+      Char c = nro.hook.core.BossDodge.unlisted();
+      return c != null ? c.cName.trim() : null;
    }
 
    private static void countWasted() {
