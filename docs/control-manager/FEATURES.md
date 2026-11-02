@@ -505,6 +505,11 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 - `view7` (**mới**, "Đồng hồ hiệu ứng"): thời gian còn lại của hiệu ứng trên mình và trên mục tiêu (TDHS, thôi miên, trói, hoá
   đá, khiên, socola), hồi chiêu mọi skill, buff/item đang chạy (C18, proposals 1.2). Chỉ đọc `Char.isFreez`,
   `freezSeconds`, `-124`, `-106`, `Skill.lastTimeUseThisSkill`. Không gói.
+  **Đã làm (P2.3, 2026-11-03):** `H/ui/EffectClock` thêm các dòng "Bạn:", "Mục tiêu:" (Char hoặc quái đang chọn), "Hồi chiêu:",
+  "Buff:" (tên item theo icon) vào `ModStrip`. Thôi miên, choáng, khiên, khỉ, huýt sáo, TDHS lấy số giây client gốc tự đếm; bị trói
+  và mọi hiệu ứng trên quái không có số giây trong client nên chỉ hiện tên; trói của mình có `holdSeconds`; hoá đá đếm từ lúc mod thấy
+  (client không có đồng hồ). Socola không có cờ riêng trong client 2.5.2, chưa hiện. `view3` thêm HP, KI dạng số/tối đa và
+  "Cấp N +x,yz%"; `view5` thêm "TN Sư phụ" (chỉ cộng phần TN tăng, cộng điểm không trừ) và TN/giờ, đặt lại cùng `FarmStats`.
 
 #### Thông báo boss: `view1` (0 tắt, 1 mọi boss, 2 chỉ boss trong `bossnames`; mặc định 0) · an toàn · sửa (nhận `bossnotice`)
 
@@ -1109,7 +1114,7 @@ của mình), nên để sau.
 |---|---|---|---|---|
 | P2.1 Đi săn boss được thông báo (`bosshunt`) | C6, proposals 2.3 | M | vừa (đi xa, đổi khu nhiều) | test đơn vị phân tích thông báo `93`, chọn map; benchmark B9 |
 | P2.2 Cất đồ vào rương khi đầy túi (`stashfull`) | C9 | M | thấp | `ItemGuardTest` mở rộng; một lượt quan sát thật |
-| P2.3 `view7` đồng hồ hiệu ứng; HP/KI chính xác, % cấp, TN/giờ trong `view3`, `view5` | C18, proposals 1.1–1.3 | S | thấp | kiểm offline |
+| P2.3 `view7` đồng hồ hiệu ứng; HP/KI chính xác, % cấp, TN/giờ trong `view3`, `view5` (**code xong 2026-11-03**: `H/ui/EffectClock` trong `ModStrip`; kiểm offline còn chờ) | C18, proposals 1.1–1.3 | S | thấp | kiểm offline |
 | P2.4 Né boss lạ cho mọi chủ đứng một chỗ | C7 | S | thấp | test đơn vị điều kiện; quan sát thụ động |
 | P2.5 Bỏ cảnh tàu vũ trụ (**không làm**, 2026-11-03: client đã bỏ phần bay, còn khoảng 0,4–1 s; mục 2.15) | C8 | S | vừa (phải giữ đúng gói gốc) | kiểm offline bắt gói khi đổi hành tinh, so trước và sau |
 | P2.6 Chế độ riêng tư, bảng tổng hợp nhóm | C26, C30 | S, M | thấp | test UI của manager |

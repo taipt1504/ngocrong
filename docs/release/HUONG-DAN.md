@@ -179,7 +179,7 @@ item chỉ có nhãn, không hỏi.
 | Auto đậu thần | Thẻ Đậu thần: ăn đậu theo % HP/KI, cho đệ ăn khi đệ xin, thu hoạch, xin và cho đậu trong bang |
 | Auto skill | Tự dùng skill khi hồi xong, khoá skill không cho bấm nhầm |
 | Cấu hình đồ hoạ | Bớt đồ hoạ, ẩn quái, ẩn người, tốc game. Nên bật khi chạy nhiều slot |
-| Cấu hình hiển thị | Bảng thông tin; Thông báo boss: tắt, mọi boss, hoặc chỉ boss có tên trong danh sách của Auto boss |
+| Cấu hình hiển thị | Bảng thông tin (Thông tin sư phụ có HP, KI đúng số trên số tối đa và % cấp; Thông tin up có TN nhận được và TN/giờ, không trừ phần đã cộng điểm; **Đồng hồ hiệu ứng**: thời gian còn lại của TDHS, thôi miên, choáng, trói, khiên, khỉ trên mình và mục tiêu, hồi chiêu các skill, buff đang chạy); Thông báo boss: tắt, mọi boss, hoặc chỉ boss có tên trong danh sách của Auto boss |
 | Auto item | Tự dùng lại các item có thời hạn khi hết hiệu lực; thẻ TDLT (tự động luyện tập) |
 | Auto up đệ | Trạng thái đệ (cả trạng thái khi đệ đạt sức mạnh), đánh quái khi đệ gọi, chống mất kết nối, Cờ khi bị đánh (tắt cờ, bật lại sau), Bùa x2 đệ |
 | Auto login | Tự đăng nhập lại |

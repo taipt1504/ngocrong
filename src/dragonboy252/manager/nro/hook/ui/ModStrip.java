@@ -25,7 +25,8 @@ import nro.util.NinjaUtil;
 
 /**
  * The mod's read-only status block (docs/design/client-ui.md 3.6), in place of ModInfoOverlay.paintModInfo: the same
- * blocks behind the same switches (view1..view6: boss notices, chars in the map, master, pet, gains, checks) plus a
+ * blocks behind the same switches (view1..view7: boss notices, chars in the map, master, pet, gains, checks, effect
+ * timers) plus a
  * line per running engine (Tàn sát, săn sự kiện), as one block anchored top right under the chat button and above
  * the touch bar, on the surface colour. It registers no touch area: a tap on it reaches the game as before. The text
  * is built at most twice a second, not per frame; per frame it only draws the cached lines and the world-space marks
@@ -122,6 +123,12 @@ public final class ModStrip {
       add(s, color, -1);
    }
 
+   private static final EffectClock.Lines SINK = new EffectClock.Lines() {
+      public void add(String s, int color) {
+         ModStrip.add(s, color);
+      }
+   };
+
    private static void add(String s, int color, int dot) {
       if (count < MAX_LINES) {
          lines[count] = s;
@@ -155,10 +162,15 @@ public final class ModStrip {
 
       if (ModInfoOverlay.showMasterInfo) {
          figures("[Sư phụ]", me);
+         add("Cấp " + me.clevel + " +" + UiFormat.percent2(me.cLevelPercent), UiTheme.TEXT); // the level bar's percent (proposals 1.1)
       }
 
       if (ModInfoOverlay.showPetInfo && me.havePet) {
          figures("[Đệ tử]", Char.myPetz());
+      }
+
+      if (EffectClock.on) {
+         EffectClock.lines(me, now, SINK);
       }
 
       if (ModInfoOverlay.showCheckInfo) {
@@ -227,6 +239,15 @@ public final class ModStrip {
          add("TimeUp: " + FarmStats.formatDuration(secs), UiTheme.ACCENT);
          add("SM Sư phụ: +" + NinjaUtil.getMoneys(power) + " (Avg/h: " + NinjaUtil.getMoneys(power * 3600L / secs) + ")", UiTheme.ACCENT);
          add("Vàng nhặt: +" + NinjaUtil.getMoneys(gold) + " (Avg/h: " + NinjaUtil.getMoneys(gold * 3600L / secs) + ")", UiTheme.ACCENT);
+         if (tnSince != FarmStats.startTime) { // the gains started over (FarmStats.reset): so does the potential
+            tnSince = FarmStats.startTime;
+            tnGained = 0L;
+            tnLast = me.cTiemNang;
+         }
+
+         tnGained += tnGain(tnLast, me.cTiemNang);
+         tnLast = me.cTiemNang;
+         add("TN Sư phụ: +" + NinjaUtil.getMoneys(tnGained) + " (Avg/h: " + NinjaUtil.getMoneys(tnGained * 3600L / secs) + ")", UiTheme.ACCENT);
          Char pet = Char.myPetz();
          if (me.havePet && pet != null) {
             if (FarmStats.startPetPower == -1L || FarmStats.startPetPower == 0L) {
@@ -245,12 +266,23 @@ public final class ModStrip {
       }
    }
 
+   /** The potential gained since the gains started (view5): what the server added, never what was spent on points. */
+   private static long tnSince = -2L;
+   private static long tnGained;
+   private static long tnLast;
+
+   /** The potential gained between two looks: a drop is points spent (cộng điểm), not a gain. Pure. */
+   static long tnGain(long before, long now) {
+      return now > before ? now - before : 0L;
+   }
+
    private static void figures(String title, Char c) {
       add(title, UiTheme.ACCENT);
       add("SM: " + NinjaUtil.getMoneys(c.cPower), UiTheme.TEXT);
       add("TN: " + NinjaUtil.getMoneys(c.cTiemNang), UiTheme.TEXT);
-      add("HP: " + NinjaUtil.getMoneys(c.cHP) + " (" + pct(c.cHP, c.cHPFull) + "%)", UiTheme.TEXT);
-      add("KI: " + NinjaUtil.getMoneys(c.cMP) + " (" + pct(c.cMP, c.cMPFull) + "%)", UiTheme.TEXT);
+      // the exact HP and KI against their full values (proposals 1.1)
+      add("HP: " + NinjaUtil.getMoneys(c.cHP) + "/" + NinjaUtil.getMoneys(c.cHPFull) + " (" + pct(c.cHP, c.cHPFull) + "%)", UiTheme.TEXT);
+      add("KI: " + NinjaUtil.getMoneys(c.cMP) + "/" + NinjaUtil.getMoneys(c.cMPFull) + " (" + pct(c.cMP, c.cMPFull) + "%)", UiTheme.TEXT);
       add("SĐ: " + NinjaUtil.getMoneys(c.cDamFull), UiTheme.TEXT);
       add("TL: " + pct(c.cStamina, c.cMaxStamina) + "%", UiTheme.TEXT);
    }

@@ -21,7 +21,7 @@ final class ModFlags {
       "view1", "akb",
       "anhat",
       "gb", "speed", "tg", "mapmove",
-      "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "dbq"
+      "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "view7", "dbq"
    };
 
    /** The key an older manager sent with view1 ("only listed bosses"); taken but not reported (FEATURES.md 2.16). */
@@ -71,6 +71,7 @@ final class ModFlags {
       if (key.equals("view4")) return Values.bool(ModInfoOverlay.showPetInfo);
       if (key.equals("view5")) return Values.bool(ModInfoOverlay.showUpInfo);
       if (key.equals("view6")) return Values.bool(ModInfoOverlay.showCheckInfo);
+      if (key.equals("view7")) return Values.bool(nro.hook.ui.EffectClock.on);
       return "";
    }
 
@@ -158,6 +159,7 @@ final class ModFlags {
             Rms.saveRMSInt("InfoUp", on ? 1 : 0);
             break;
          case 6: ModInfoOverlay.showCheckInfo = on; Rms.saveRMSInt("CheckInfo", on ? 1 : 0); break;
+         case 7: nro.hook.ui.EffectClock.on = on; break; // Đồng hồ hiệu ứng: hook only, the manager applies it again
          default: return "err:unknown key";
       }
 
