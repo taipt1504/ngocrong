@@ -209,6 +209,13 @@ public final class ModStrip {
       }
 
       report.clear();
+      nro.hook.farm.BossHunt.report(report);
+      String hunt = (String)report.get("bosshunt.state");
+      if (hunt != null && hunt.length() > 0) {
+         add("Săn boss - " + hunt, UiTheme.TEXT, UiTheme.OK);
+      }
+
+      report.clear();
       EventHunter.report(report);
       String ev = (String)report.get("event.state");
       if (ev != null && !"off".equals(ev)) {

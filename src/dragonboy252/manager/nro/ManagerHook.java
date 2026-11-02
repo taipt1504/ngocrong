@@ -380,6 +380,7 @@ public final class ManagerHook {
             ZoneCore.tick();
             FarmEngine.tick();
             nro.hook.farm.EventHunter.tick();
+            nro.hook.farm.BossHunt.tick(); // Đi săn boss được thông báo (bosshunt)
          } catch (Throwable t) {
             error = "farm: " + t;
          }
@@ -1045,6 +1046,7 @@ public final class ManagerHook {
          h.put("map", TileMap.mapName != null ? TileMap.mapName : "");
          FarmEngine.report(h);
          nro.hook.farm.EventHunter.report(h);
+         nro.hook.farm.BossHunt.report(h);
          BuffScheduler.report(h);
          PetKeeper.report(h);
          BeanKeeper.report(h);

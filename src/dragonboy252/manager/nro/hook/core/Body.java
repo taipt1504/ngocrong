@@ -21,6 +21,11 @@ public final class Body {
    public static final int TRIP = 60;
    /** Săn boss sự kiện (evhunt). */
    public static final int EVENT = 50;
+   /**
+    * Đi săn boss được thông báo (bosshunt) while it scans zones or picks: below the event hunter, above akb, which
+    * fights the boss it finds (BossHunt wants no body then).
+    */
+   public static final int BOSSHUNT = 48;
    /** Tàn sát (farm). */
    public static final int FARM = 40;
    /** Boss cần auto đánh (akb), while a boss to attack is in the zone: above Tàn sát (BossAttack). */

@@ -26,6 +26,8 @@ import nro.util.MyVector;
 public final class BossAttack {
    /** akb: on, with a boss list (ModFlags). */
    public static boolean enabled;
+   /** Đi săn boss (BossHunt) runs a hunt: the listed boss it finds is fought as by akb, akb on or not. */
+   public static boolean hunt;
    /** After the server pulled us back (FarmEngine.ST_RESET), no teleport for this long (E9). */
    private static final long RESET_BACKOFF_MS = 2000L;
    static final int RESET_GIVE_UP = 3;
@@ -63,7 +65,7 @@ public final class BossAttack {
    static {
       Body.claim("akb", Body.AKB, new Body.Owner() {
          public boolean wants() {
-            return enabled && boss() != null;
+            return (enabled || hunt) && boss() != null;
          }
 
          public void onPreempt(String by) {
@@ -88,6 +90,11 @@ public final class BossAttack {
    /** akb holds the body with a boss as its target: its hits go out from the cast paint like Tàn sát's. */
    public static boolean holdingTarget() {
       return target != null && Body.holds("akb");
+   }
+
+   /** The listed boss akb would attack in this zone now, or null (BossHunt). */
+   public static Char bossInZone() {
+      return boss();
    }
 
    /** The boss to attack now, or null; scanned once per ms. */
@@ -147,7 +154,7 @@ public final class BossAttack {
    }
 
    public static void tick() {
-      if (!enabled || standsAside() || TaiptMod.isMeDead()) {
+      if (!enabled && !hunt || standsAside() || TaiptMod.isMeDead()) {
          return;
       }
 

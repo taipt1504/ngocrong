@@ -251,6 +251,10 @@ public final class ModCatalog {
             "0|Tắt", "1|Mọi boss", "2|Chỉ boss có tên trong danh sách"));
         l.add(bool("akb", "Auto boss", "Boss cần auto đánh", Tier.SAFE, false,
             "Đánh boss có tên trong danh sách khi nó xuất hiện trong khu và khoá mục tiêu vào boss đó"));
+        l.add(bool("bosshunt", "Auto boss", "Đi săn boss được thông báo", Tier.SAFE, false,
+            "Server báo boss trong danh sách Boss cần auto đánh xuất hiện ở map nào thì đi tới map đó, dò từng khu (5 s một"
+                + " khu, tối đa 15 khu), gặp thì đánh như Boss cần auto đánh (kể cả khi thẻ đó tắt), nhặt đồ của mình rồi để Go back"
+                + " đưa về chỗ cũ. Tối đa 10 phút một chuyến; không đi khi Săn boss sự kiện chạy"));
         l.add(bool("anhat", "Auto nhặt", "Auto nhặt", Tier.SAFE, false,
             "Không chạy khi Tàn sát bật (Tàn sát tự nhặt đồ của mình)"));
         l.add(bool("xdh", "Cấu hình đồ hoạ", "Xoá đồ hoạ", Tier.SAFE, false, "Nên bật khi chạy nhiều slot"));
@@ -383,6 +387,9 @@ public final class ModCatalog {
         new Component("bossscan", "Auto boss", "Rà boss", "bossscan",
             "Các tài khoản của nhóm đứng mỗi người một khu; boss trong danh sách (trống = mọi boss) xuất hiện ở khu nào thì"
                 + " các tài khoản khác cùng map xin vào khu đó. Nên tắt \"Tự động đổi khu khi hết quái\".", "bossscan"),
+        new Component("bosshunt", "Auto boss", "Đi săn boss được thông báo", "bosshunt",
+            "Boss lấy từ danh sách của Boss cần auto đánh; thiếu danh sách thì không chạy. Đi bằng Phương tiện của Auto map.",
+            "bosshunt"),
         new Component("bossskill", "Auto boss", "Skill săn boss", null,
             "Khi Boss cần auto đánh đang đánh một boss.", "bossskill0", "bossskill1", "bossskill2"),
         new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "anhat", "pickids"),
@@ -469,7 +476,7 @@ public final class ModCatalog {
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
         "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
-        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse", "stashfull"));
+        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse", "stashfull", "bosshunt"));
 
     /** The value of a STOP_KEYS key that turns it off. */
     public static String stopOff(String key) {

@@ -415,6 +415,19 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   Không đi khi `evhunt` đang chạy. Nhặt đồ của mình bằng PickCore.
 - **Gói:** như Auto map, Đổi khu và Boss cần auto đánh. Không gói mới.
 - **Benchmark:** B9 (số boss trong danh sách hạ được mỗi giờ khi treo, so với không bật; số lần đi mà không tới kịp).
+- **Đã làm (P2.1, 2026-11-03; B9 chưa chạy, luôn mặc định tắt):** `H/farm/BossHunt`. Đọc `93` (CHAT_VIP, đã có trong EventBus) và
+  thông báo `-25`/`94`: "BOSS X vừa xuất hiện tại Y" (không phân biệt hoa thường, bỏ "!" đầu, khoảng trắng thừa, dấu câu và
+  "khu (vực) N" cuối); boss phải khớp `bossnames` (danh sách trống thì `bosshunt` không bật, như `akb`). Map: tên trùng khít
+  (`TileMap.mapNames`), không thì tên map dài nhất (≥ 4 chữ) nằm trong chữ thông báo. Đi bằng Travel dưới Body `TRIP`
+  (`bosshunt.go`; Travel trả `need:` khi map chưa mở theo nhiệm vụ thì dừng). Trong map: Body mức mới `BOSSHUNT` = 48 (dưới
+  săn sự kiện 50, trên `akb` 45 và Tàn sát 40), chỉ muốn thân khi đang dò khu hoặc nhặt, không bao giờ khi boss trong danh sách
+  có trong khu: lúc đó `BossAttack` (chủ `akb`, cả khi `akb` tắt nhờ cờ `BossAttack.hunt`) đánh. Dò khu qua ZoneCore hạng
+  HUNT (`ModControl` đưa `BossHunt.hunting()` vào `choosers`): `29` ngay trước lựa chọn, ≥ 5 s giữa hai `21`, bỏ khu đầy, khu
+  từ chối, tối đa 15 khu, lắng 1,5 s mỗi khu. Boss chết (HP 0 hoặc rời ở ≤ 5 %) thì nhặt đồ của mình 4 s (PickCore, theo
+  `pickids`), rồi Go back: `GoBackTask.resume(map, khu, chỗ)` lúc bắt đầu (theo `gb`; `gb` = 0 thì đứng lại). Dừng khi có
+  thông báo "… tiêu diệt" có tên boss, dò hết khu, quá 10 phút, rời map, chết (Go back và đường về nhà gốc lo), `evhunt` bật,
+  tắt `bosshunt` (cả Dừng tất cả). Chưa làm: "khu từng gặp boss xem trước" (chưa có bộ nhớ khu cho boss thường). Test:
+  `BossHuntTest` (các dạng chữ `93`, thông báo tiêu diệt, chọn map).
 
 ### 2.5 Auto nhặt
 
@@ -1138,7 +1151,7 @@ của mình), nên để sau.
 
 | Việc | Nguồn | Công sức | Rủi ro | Kiểm |
 |---|---|---|---|---|
-| P2.1 Đi săn boss được thông báo (`bosshunt`) | C6, proposals 2.3 | M | vừa (đi xa, đổi khu nhiều) | test đơn vị phân tích thông báo `93`, chọn map; benchmark B9 |
+| P2.1 Đi săn boss được thông báo (`bosshunt`) (**code xong 2026-11-03**, mục 2.4; B9 chưa chạy) | C6, proposals 2.3 | M | vừa (đi xa, đổi khu nhiều) | test đơn vị phân tích thông báo `93`, chọn map; benchmark B9 |
 | P2.2 Cất đồ vào rương khi đầy túi (`stashfull`) (**code xong 2026-11-03**, mục 2.5; lượt quan sát thật còn chờ) | C9 | M | thấp | `ItemGuardTest` mở rộng; một lượt quan sát thật |
 | P2.3 `view7` đồng hồ hiệu ứng; HP/KI chính xác, % cấp, TN/giờ trong `view3`, `view5` (**code xong 2026-11-03**: `H/ui/EffectClock` trong `ModStrip`; kiểm offline còn chờ) | C18, proposals 1.1–1.3 | S | thấp | kiểm offline |
 | P2.4 Né boss lạ cho mọi chủ đứng một chỗ | C7 | S | thấp | test đơn vị điều kiện; quan sát thụ động |

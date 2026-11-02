@@ -24,7 +24,7 @@ public final class ModControl {
    /** Every key the hook implements, reported to the manager as "modKeys". */
    public static final String[] KEYS = concat(new String[][] {
       FarmEngine.KEYS, nro.hook.farm.EventHunter.KEYS, SkillKeeper.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
-      nro.hook.item.StashTrip.KEYS,
+      nro.hook.item.StashTrip.KEYS, nro.hook.farm.BossHunt.KEYS,
       DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS, nro.hook.ui.UiFlags.KEYS});
 
    private ModControl() {
@@ -45,6 +45,7 @@ public final class ModControl {
       if (Values.contains(TargetKeeper.KEYS, k)) return TargetKeeper.get(key);
       if (Values.contains(TdltKeeper.KEYS, k)) return TdltKeeper.get(key);
       if (Values.contains(nro.hook.item.StashTrip.KEYS, k)) return nro.hook.item.StashTrip.get(key);
+      if (Values.contains(nro.hook.farm.BossHunt.KEYS, k)) return nro.hook.farm.BossHunt.get(key);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.get(key);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.get(key);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.get(key);
@@ -63,6 +64,7 @@ public final class ModControl {
       if (Values.contains(TargetKeeper.KEYS, k)) return TargetKeeper.set(key, value);
       if (Values.contains(TdltKeeper.KEYS, k)) return TdltKeeper.set(key, value);
       if (Values.contains(nro.hook.item.StashTrip.KEYS, k)) return nro.hook.item.StashTrip.set(key, value);
+      if (Values.contains(nro.hook.farm.BossHunt.KEYS, k)) return nro.hook.farm.BossHunt.set(key, value);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.set(key, value);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.set(key, value);
       if (Values.contains(ModFlags.KEYS, k)) return ModFlags.set(key, value);
@@ -81,9 +83,10 @@ public final class ModControl {
 
    /** Per-frame work of the mod settings (game thread, in game). */
    public static void tick() {
-      // who decides the zone (FEATURES.md 4.5): Tự đổi khu, Săn boss sự kiện; Go back and the others only ask
+      // who decides the zone (FEATURES.md 4.5): Tự đổi khu, Săn boss sự kiện, Đi săn boss while it hunts; Go back and
+      // the others only ask
       nro.hook.core.ZoneCore.choosers(Values.on(FarmEngine.get("farmhop")),
-         Values.on(nro.hook.farm.EventHunter.get("evhunt")));
+         Values.on(nro.hook.farm.EventHunter.get("evhunt")) || nro.hook.farm.BossHunt.hunting());
       long now = System.currentTimeMillis();
       nro.hook.core.MoveCore.tick(now); // a trip leg (Auto map, Go back) goes on between its steps
       if (modPace.due(now)) {
