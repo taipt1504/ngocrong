@@ -214,6 +214,8 @@ public final class FarmEngine {
       long landedAt = -1L;
       /** When this spawn came alive, and whether we cast at it since. */
       long aliveAt = -1L;
+      /** When the mob was first seen in this zone (alive or not). */
+      long seenAt = -1L;
       boolean castAt;
       /** Re-arms of the stock auto-fire on it without a cast in between, and how long it is skipped after too many. */
       int clicksNoFire;
@@ -877,6 +879,7 @@ public final class FarmEngine {
          }
       }
 
+      FarmPlanner.Params fp = params(mc);
       for (int i = 0; i < GameScr.vMob.size(); i++) {
          Mob m = (Mob)GameScr.vMob.elementAt(i);
          Integer key = new Integer(m.mobId);
@@ -885,12 +888,16 @@ public final class FarmEngine {
             t = new Track();
             t.alive = alive(m);
             t.lastHp = m.hp;
+            t.seenAt = now;
             tracks.put(key, t);
             continue;
          }
 
          boolean nowAlive = alive(m);
-         if (nowAlive && !m.isMobMe) {
+         // the zone's numbers (live mobs, deaths, spawns) count only the mobs Tàn sát would attack (combat audit bug 5:
+         // a zone of mobs the filter leaves out never looked dead, and their deaths pulled its ceiling down)
+         boolean ours = attackable(m, t, now, fp);
+         if (nowAlive && ours) {
             ZoneHop.mobAlive(now);
          }
 
@@ -901,7 +908,12 @@ public final class FarmEngine {
          if (t.alive && !nowAlive) {
             t.diedAt = now;
             if (TRACE) trace(now, "DIE mob=" + m.mobId);
-            ZoneHop.died(t.tagged || t.aliveAt > 0L && now - t.aliveAt > leadMs());
+            if (ours) {
+               // a mob alive when we came into the zone counts from when we first saw it (combat audit bug 8: with no
+               // spawn time, every such death was "not winnable" and the first bucket in a zone came out too low)
+               ZoneHop.died(t.tagged || now - (t.aliveAt > 0L ? t.aliveAt : t.seenAt) > leadMs());
+            }
+
             if (t.hitByUs) {
                kills++; // we took part; the last hit (and the drop) may still be someone else's: see "drops"
             }
@@ -915,7 +927,10 @@ public final class FarmEngine {
             }
          } else if (!t.alive && nowAlive) {
             if (TRACE) trace(now, "LIVE mob=" + m.mobId + " hp=" + m.hp + " at=" + m.xFirst + "," + m.yFirst);
-            ZoneHop.spawned();
+            if (ours) {
+               ZoneHop.spawned();
+            }
+
             t.hitByUs = false;
             t.tagged = false;
             t.aliveAt = now;
@@ -995,7 +1010,7 @@ public final class FarmEngine {
          if (!et.tagged) {
             et.tagged = true;
             tags++;
-            ZoneHop.tagged();
+            ZoneHop.tagged(); // the zone's spawns count only the mobs we attack: so does this
          }
       }
 
@@ -1133,6 +1148,18 @@ public final class FarmEngine {
 
       mobCounts = GameScr.vMob.size() + "/" + v.size() + "/" + blocked + "/" + atExit;
       return v;
+   }
+
+   /** A mob Tàn sát would attack: the filter of views (not ours, attackable, unblocked, wanted, not at an exit) and eligible. */
+   private static boolean attackable(Mob m, Track t, long now, FarmPlanner.Params p) {
+      if (m.isMobMe || !GameScr.isMeCanAttackMob(m) || t != null && t.blockedUntil > now || !wantedMob(m)
+         || nearWaypoint(m.xFirst, m.yFirst)) {
+         return false;
+      }
+
+      FarmPlanner.MobView v = new FarmPlanner.MobView(m.mobId, m.xFirst, m.yFirst, m.hp, m.maxHp, true);
+      v.superMob = m.levelBoss > 0;
+      return FarmPlanner.eligible(v, p);
    }
 
    static boolean nearWaypoint(int x, int y) {
