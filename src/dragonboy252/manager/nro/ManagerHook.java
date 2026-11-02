@@ -28,12 +28,9 @@ import nro.map.TileMap;
 import nro.mod.ModInfoOverlay;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoKaioken;
-import nro.mod.auto.BossZoneScanner;
-import nro.mod.auto.PetHelper;
 import nro.model.Char;
 import nro.model.Item;
 import nro.model.ItemMap;
-import nro.net.Service;
 import nro.net.Session_ME;
 import nro.screen.GameScr;
 import nro.screen.LoginScr;
@@ -525,7 +522,6 @@ public final class ManagerHook {
    /** The manager says this slot is not on screen: paint about once a second instead of every frame. */
    private static volatile boolean hidden;
    private static long lastPaint;
-   private static long lastZonePoll;
 
    /** From Char.addInfo (patched by tools/manager/apply_hooks.py): chat bubbles of every char in the map. */
    /** The small image of a char's head, as the panel paints our own; -1 when its part is unknown. */
@@ -666,17 +662,12 @@ public final class ManagerHook {
    /**
     * Replaces the mod's unconditional polling in TaiptMod.update (zone list and pet info every ~0.8 s, pickItem(-1) at
     * home every ~0.4 s: 56 % of client traffic in docs/research/capture.md; features/display-perf-misc.md F69/F28).
-    * Asks only when a feature uses the answer, at most every 30 s (zones) / 60 s (pet), like a player opening the
-    * panel. The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
+    * Asks only when a feature uses the answer (the pet's info, PetKeeper.pollPetInfo), like a player opening the
+    * panel; the zone list only right before a zone choice (E15). The home pick-up of the mod is dropped: the stock client never sends pickItem(-1).
     */
    public static void periodicRequests() {
       long now = System.currentTimeMillis();
-      if (BossZoneScanner.isEnabled && now - lastZonePoll >= 30000L) {
-         lastZonePoll = now;
-         Service.gI().openUIZone();
-      }
-
-      boolean modPetFeature = AutoKaioken.autoKaioken || PetHelper.isAttackOnPetCall || ModInfoOverlay.showPetInfo || BeanKeeper.wantsPetHp();
+      boolean modPetFeature = AutoKaioken.autoKaioken || ModInfoOverlay.showPetInfo || BeanKeeper.wantsPetHp();
       PetKeeper.pollPetInfo(now, modPetFeature);
    }
 

@@ -59,15 +59,11 @@ public class FarmPlannerTest {
    }
 
    @Test
-   public void skipsSuperMobsAndMobsOutsideTheRadius() {
+   public void skipsSuperMobs() {
       FarmPlanner.MobView sup = mob(1, 110, 1000);
       sup.superMob = true;
       Vector ms = list(sup, mob(2, 2000, 1000), mob(3, 400, 1000));
-      FarmPlanner.Params p = params();
-      p.radius = 500;
-      p.centerX = 100;
-      p.centerY = 300;
-      assertEquals(3, FarmPlanner.chooseTarget(ms, 100, 300, -1, p));
+      assertEquals(3, FarmPlanner.chooseTarget(ms, 100, 300, -1, params()));
    }
 
    @Test

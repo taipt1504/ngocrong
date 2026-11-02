@@ -69,9 +69,6 @@ public final class ModControl {
       return "err:unknown key";
    }
 
-   /** Set once neutral() has run: nothing in game turns those features back on (no menu, no chat command). */
-   private static boolean neutralDone;
-
    /**
     * The mod's own work that ran on its AutoThread every 100 ms (removed: packets leave from the game thread only,
     * FEATURES.md X12), kept at that pace of real time: the run speed check (speed), auto chat (atc*). akb runs every frame.
@@ -81,11 +78,6 @@ public final class ModControl {
 
    /** Per-frame work of the mod settings (game thread, in game). */
    public static void tick() {
-      if (!neutralDone) {
-         neutral();
-         neutralDone = true;
-      }
-
       // Go back to the map only while a feature picks the zone itself: Tự đổi khu, Săn boss sự kiện (FEATURES.md 2.1)
       nro.mod.auto.GoBack.mapOnly = zoneChosenByMod(Values.on(FarmEngine.get("farmhop")),
          Values.on(nro.hook.farm.EventHunter.get("evhunt")));
@@ -145,37 +137,6 @@ public final class ModControl {
       }
 
       return out;
-   }
-
-   /**
-    * Puts the mod features the manager no longer offers (removed in docs/control-manager/enhance-plan.md) in their
-    * neutral state once, over whatever the mod read from RMS at start: tàn sát radius, avoid boss, one-account boss
-    * zone scan, follow a char, pet call attack and position lock, anti-PK flag, the mod's own TTNL and Namek heal. Strategy that is now the mod's own:
-    * Kaioken jumps in place, pick walks, TTNL and Namek heal when their cooldown ends,
-    * bosses attacked by name.
-    */
-   private static void neutral() {
-      if (nro.mod.TaiptMod.tanSatRange != -1) {
-         nro.mod.TaiptMod.tanSatRange = -1;
-         nro.util.Rms.saveRMSString("RangeTanSat", "-1");
-      }
-
-      nro.mod.auto.AvoidBoss.isEnabled = false;
-      nro.mod.auto.BossZoneScanner.isEnabled = false;
-      nro.mod.auto.LockPlayer.enabled = false;
-      nro.mod.auto.PetHelper.isAttackOnPetCall = false;
-      nro.mod.auto.PetHelper.isLockPosition = false;
-      nro.mod.auto.AutoFlag.isEnabled = false;
-      nro.mod.auto.AutoSkillExecutor.isAutoTtnl = false; // TTNL and Trị thương are Auto skill's (SkillKeeper)
-      nro.mod.auto.AutoHealNamek.isEnabled = false;
-      nro.mod.TaiptMod.kaiokenMode = 0;
-      nro.mod.TaiptMod.kaiokenTargetMode = 0;
-      nro.mod.TaiptMod.ttnlMode = 0;
-      nro.mod.TaiptMod.namekReviveMode = 0;
-      nro.mod.TaiptMod.attackBossMode = 1;
-      nro.mod.TaiptMod.bossHpLimit = Integer.MAX_VALUE; // "Boss cần auto đánh": the listed bosses at any HP
-      nro.mod.auto.AutoUseBuffItems.itemConfigList = ""; // the mod's "id-icon" list: Auto item's own list now
-      nro.mod.TaiptMod.xmapDelay = 1000; // pause between two map steps: the mod's default
    }
 
    private static String base(String key) {

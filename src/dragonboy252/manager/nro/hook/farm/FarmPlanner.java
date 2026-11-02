@@ -46,10 +46,6 @@ public final class FarmPlanner {
       /** Measured damage per hit, or <= 0 when not known yet. */
       public long dmgPerHit = -1L;
       public boolean skipSuper = true;
-      /** Only mobs within this distance of (centerX, centerY); <= 0 for the whole zone. */
-      public int radius = -1;
-      public int centerX;
-      public int centerY;
       /** "Ngưỡng HP quái cần tấn công": only mobs whose full HP is at least hpMin and at most hpMax; 0 = no bound. */
       public long hpMin;
       public long hpMax;
@@ -144,14 +140,6 @@ public final class FarmPlanner {
 
       if (p.hpMin > 0L && m.maxHp < p.hpMin || p.hpMax > 0L && m.maxHp > p.hpMax) {
          return false;
-      }
-
-      if (p.radius > 0) {
-         long ddx = m.x - p.centerX;
-         long ddy = m.y - p.centerY;
-         if (ddx * ddx + ddy * ddy > (long)p.radius * p.radius) {
-            return false;
-         }
       }
 
       return true;

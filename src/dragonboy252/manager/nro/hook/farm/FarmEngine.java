@@ -812,9 +812,6 @@ public final class FarmEngine {
       p.speed = Math.max(1, me.cspeed) / (double)Math.max(1L, TaiptMod.gameSpeedDelay);
       p.dmgPerHit = median(dmgSamples, dmgCount);
       p.skipSuper = !attackSuper;
-      p.radius = TaiptMod.tanSatRange;
-      p.centerX = TaiptMod.tanSatCenterX;
-      p.centerY = TaiptMod.tanSatCenterY;
       p.hpMin = hpMin;
       p.hpMax = hpMax;
       // kt: the real gate, the jump instead of the walk under TDLT, the wait for the gate and our half round trip

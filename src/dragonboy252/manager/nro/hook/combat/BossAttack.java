@@ -103,8 +103,8 @@ public final class BossAttack {
          return false;
       }
 
-      // listed bosses only, whatever the mod's old attackBossMode (0 = any boss) says before ModControl.neutral()
-      // sets it: a boss off the list must never take the body from Tàn sát
+      // listed bosses only (the mod's old attackBossMode, 0 = any boss, is gone): a boss off the list must never take
+      // the body from Tàn sát
       if (!BossInfo.isWatchedBoss(c.cName) || c.cHP > TaiptMod.bossHpLimit) {
          return false;
       }

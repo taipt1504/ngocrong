@@ -30,7 +30,6 @@ import nro.map.Waypoint;
 import nro.mod.auto.HideObjects;
 import nro.mod.auto.KeepTarget;
 import nro.mod.auto.PetFollow;
-import nro.mod.auto.PetHelper;
 import nro.mod.auto.ReduceGraphics;
 import nro.net.Service;
 import nro.screen.GameScr;
@@ -6091,10 +6090,6 @@ public class Char implements IMapObject {
 
    public final void addInfo(String info) {
       nro.ManagerHook.onChat(this, info);
-      if (PetHelper.isAttackOnPetCall && info.toLowerCase().startsWith("sao sư phụ")) {
-         PetHelper.isPetCalled = true;
-      }
-
       if (this.chatInfo == null) {
          this.chatInfo = new Info();
       }

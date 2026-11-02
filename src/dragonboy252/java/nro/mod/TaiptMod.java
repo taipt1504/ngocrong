@@ -1,31 +1,15 @@
 package nro.mod;
 
 import nro.GameCanvas;
-import nro.map.TileMap;
-import nro.mod.auto.AutoChat;
-import nro.mod.auto.AutoFlag;
-import nro.mod.auto.AutoHealNamek;
 import nro.mod.auto.AutoKaioken;
-import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
-import nro.mod.auto.AvoidBoss;
-import nro.mod.auto.BossZoneScanner;
 import nro.mod.auto.GoBack;
 import nro.mod.auto.KeepTarget;
-import nro.mod.auto.LockPlayer;
-import nro.mod.auto.PetHelper;
-import nro.mod.auto.ReduceGraphics;
 import nro.mod.xmap.XMap;
 import nro.model.Char;
-import nro.model.Item;
-import nro.model.Skill;
-import nro.net.Service;
-import nro.screen.GameScr;
-import nro.util.NinjaUtil;
 import nro.util.Rms;
 
 public class TaiptMod {
-   public static int tanSatRange = -1;
    public static int backgroundColor = -1;
    /**
     * Tốc chạy (key speed): 0 uses the speed the server sends (ME_LOAD_POINT), 1..8 is the player's override, written
@@ -41,27 +25,19 @@ public class TaiptMod {
    public static boolean freezeMobs;
    public static long xmapDelay = 1000L;
    public static int autoPickDistance = 150;
-   public static int namekReviveHpMpPercent = 50;
-   public static boolean autoRevive;
    public static String autoChatContent = "";
    public static String backgroundImagePath = "";
    public static byte quickCapsuleMode = 1;
    public static byte backgroundMode = 1;
    public static TaiptMod instance;
-   public static int tanSatCenterY;
    public static byte autoChatType;
-   public static byte bossZoneOrder;
-   public static int tanSatCenterX;
-   public static byte attackBossMode;
    public static int autoChatDelay = 6000;
    public static String bossNames = "";
-   public static byte ttnlMode;
-   public static int bossHpLimit = 1;
+   /** "Boss cần auto đánh": the listed bosses at any HP (BossAttack). */
+   public static int bossHpLimit = Integer.MAX_VALUE;
    public static byte kaiokenTargetMode;
-   public static byte namekReviveMode;
    public static byte kaiokenMode;
    public static byte filterBossNoticeMode = 1;
-   public static int ttnlHpMpPercent = 50;
 
    public static TaiptMod getInstance() {
       if (instance == null) {
@@ -78,11 +54,6 @@ public class TaiptMod {
 
    public static void loadSettings() {
       try {
-         String s1 = Rms.loadRMSString("RangeTanSat");
-         if (s1 != null) {
-            tanSatRange = Integer.parseInt(s1);
-         }
-
          if (Rms.loadRMSString("DistanceAutoPick") != null) {
             autoPickDistance = Integer.parseInt(Rms.loadRMSString("DistanceAutoPick"));
          }
@@ -120,10 +91,5 @@ public class TaiptMod {
       }
 
       nro.ManagerHook.periodicRequests();
-
-      if (autoRevive && isMeDead() && Char.myCharz().checkLuong() >= 1 && GameCanvas.gameTick % 20 == 0) {
-         Service.gI().wakeUpFromDead();
-      }
-
    }
 }
