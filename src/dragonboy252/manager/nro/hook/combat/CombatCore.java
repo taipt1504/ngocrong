@@ -429,7 +429,7 @@ public final class CombatCore {
 
          long hp = hpOf(t);
          if (hp < wHp[i] && !wHit[i]) {
-            if (pendExpAt >= 0L && now - pendExpAt <= HP_EXP_MS) {
+            if (pendExpAt >= wSent[i] && now - pendExpAt <= HP_EXP_MS) { // an exp never comes before its packet
                own(i, now, pendExpAmount);
                pendExpAt = -1L;
             } else {
