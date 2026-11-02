@@ -22,6 +22,8 @@ public final class FarmPlanner {
       /** Predicted respawn time (ms) of a dead mob, or -1 when unknown. */
       public long respawnAt = -1L;
       public boolean superMob;
+      /** The other players' damage rate on it now, HP per ms (HitRates-style decayed sum of drops not ours). */
+      public double otherRate;
 
       public MobView(int id, int x, int y, long hp, long maxHp, boolean alive) {
          this.id = id;
@@ -51,6 +53,64 @@ public final class FarmPlanner {
       /** "Ngưỡng HP quái cần tấn công": only mobs whose full HP is at least hpMin and at most hpMax; 0 = no bound. */
       public long hpMin;
       public long hpMax;
+      /** Variant "kt": choose a new target by expected pay and last-hit chance (scoreKt) instead of travel + kill time. */
+      public boolean kt;
+      /** kt: under TDLT the way to any mob is one jump: travel is the wait for the teleport gap, not the distance. */
+      public boolean teleport;
+      public long teleWaitMs;
+      /** kt: ms until the attack gate opens, and from our send to the server handling it (half the round trip). */
+      public long gateMs;
+      public long oneWayMs = 100L;
+      /** kt: ms between two of our hits at the real gate: max(cooldown + 30, 500). */
+      public long gateCadenceMs = 500L;
+   }
+
+   /**
+    * A last hit (the drop, server-combat.md section 6) is worth this many full hits of pay in the kt score: the
+    * default goal of Tàn sát is potential and its own drops (combat-deep-dive.md section 1).
+    */
+   public static final double DROP_HITS = 1.0;
+   /** The other players' rate forgets a drop with this time constant (ms), as HitRates. */
+   public static final double TAU_MS = 2000.0;
+
+   /** A decayed sum of drops (acc, last updated at, 0 never) as it stands at now. Pure. */
+   public static double decay(double acc, long at, long now) {
+      return at == 0L ? 0.0 : acc * Math.exp(-(now - at) / TAU_MS);
+   }
+
+   /**
+    * Variant kt, pure: what attacking m next is worth per ms, in hits of pay. Our first hit lands after A = travel +
+    * gate + one way; the others take otherRate HP per ms meanwhile. P(alive when it lands) = exp(-others' HP in A /
+    * HP); our share of the remaining HP is our rate over the total rate (we keep hitting until it dies: kill through).
+    * Pay: exp is min(damage, HP left) per hit (server-combat.md section 4), so the HP we take, in hits of our damage;
+    * a full-HP mob alone needs two hits (the first is capped to hp - 1). Last hit: alive and our share of the race.
+    * Value = (pay + DROP_HITS x P(last hit)) / (A + our hits x cadence).
+    */
+   public static double scoreKt(MobView m, int myX, int myY, Params p) {
+      long a = p.gateMs + p.oneWayMs;
+      if (p.teleport) {
+         a += p.teleWaitMs;
+      } else {
+         int[] s = standPoint(m, myX, p.dx);
+         a += travelMs(myX, myY, s[0], s[1], p.speed);
+      }
+
+      double c = Math.max(1L, p.gateCadenceMs);
+      double d = p.dmgPerHit > 0L ? p.dmgPerHit : Math.max(1L, m.maxHp / UNKNOWN_HITS);
+      double r = Math.max(0.0, m.otherRate);
+      double hp = Math.max(1L, m.hp);
+      double alive = r <= 0.0 ? 1.0 : Math.exp(-r * a / hp);
+      double left = Math.max(1.0, hp - r * a);
+      double ours = d / c;
+      double share = ours / (ours + r);
+      double hits = Math.max(1.0, Math.ceil(share * left / d));
+      if (r <= 0.0 && m.hp >= m.maxHp && d >= hp && m.maxHp > 1L) {
+         hits = 2.0; // the first hit on a full-HP mob is capped to hp - 1: the second one kills
+      }
+
+      double pay = alive * Math.max(Math.min(d, left), share * left) / d;
+      double last = alive * share;
+      return (pay + DROP_HITS * last) / (a + hits * c);
    }
 
    private FarmPlanner() {
@@ -116,6 +176,20 @@ public final class FarmPlanner {
 
       if (live.isEmpty()) {
          return -1;
+      }
+
+      if (p.kt) {
+         int bestKt = 0;
+         double bestScore = -1.0;
+         for (int i = 0; i < live.size(); i++) {
+            double v = scoreKt((MobView)live.elementAt(i), myX, myY, p);
+            if (v > bestScore) {
+               bestScore = v;
+               bestKt = i;
+            }
+         }
+
+         return ((MobView)live.elementAt(bestKt)).id;
       }
 
       // first step cost for every candidate

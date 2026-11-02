@@ -337,15 +337,24 @@ public class CombatCoreTest {
 
    @Test
    public void variantOnlyInABenchRunAndOnlyASafeName() {
-      assertEquals("base", CombatCore.variant());
+      assertEquals("the new strategies by default", "kt-ks-st", CombatCore.variant());
+      assertTrue(CombatCore.has("kt") && CombatCore.has("ks") && CombatCore.has("st"));
       assertFalse(CombatCore.setVariant("b", false));
-      assertEquals("base", CombatCore.variant());
+      assertEquals(CombatCore.DEFAULT_VARIANT, CombatCore.variant());
       assertFalse(CombatCore.setVariant("a b", true));
       assertFalse(CombatCore.setVariant("x,y", true));
       assertFalse(CombatCore.setVariant("", true));
       assertFalse(CombatCore.setVariant("abcdefghijklmnopq", true));
       assertTrue(CombatCore.setVariant("near-2", true));
       assertEquals("near-2", CombatCore.variant());
+      assertTrue(CombatCore.setVariant("base", true));
+      assertFalse("base: the behaviour before", CombatCore.has("kt") || CombatCore.has("ks") || CombatCore.has("st"));
+      assertTrue(CombatCore.setVariant("ks", true));
+      assertTrue(CombatCore.has("ks"));
+      assertFalse(CombatCore.has("k"));
+      assertFalse(CombatCore.has("kt"));
+      assertTrue(CombatCore.hasTag("kt-st", "st"));
+      assertFalse(CombatCore.hasTag("kts", "kt"));
    }
 
    @Test
@@ -366,7 +375,7 @@ public class CombatCoreTest {
          clock.t = T0 + 1500;
          CombatCore.tick();
          assertEquals(2, lines.size());
-         assertEquals("A," + T0 + ",farm,base,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
+         assertEquals("A," + T0 + ",farm,kt-ks-st,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
             lines.get(1));
       } finally {
          CombatTrace.enable(false, null);

@@ -3,6 +3,7 @@ package nro.hook.farm;
 import java.util.Hashtable;
 import java.util.Vector;
 import nro.hook.combat.CombatCore;
+import nro.hook.combat.KillShot;
 import nro.hook.combat.CombatTrace;
 import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
@@ -78,6 +79,9 @@ public final class EventHunter {
    private static final long RESET_BACKOFF_MS = 2000L;
    private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
    private static int stalls;
+   /** Variant ks: who takes the target's HP, and since when the hit the gate allows has been held (-1 none). */
+   private static final nro.hook.combat.HitRates rates = new nro.hook.combat.HitRates();
+   private static long heldSince = -1L;
    private static final Hashtable skipped = new Hashtable();
    private static final int[] kills = new int[NAMES.length];
    private static long startedAt;
@@ -296,6 +300,8 @@ public final class EventHunter {
       castSeen = me.myskill != null ? me.myskill.lastTimeUseThisSkill : 0L;
       castSeenAt = now;
       hpSeen = c.cHP;
+      heldSince = -1L;
+      rates.target(c.cHP);
       CombatCore.rearm();
       remember(TileMap.mapID, TileMap.zoneID);
    }
@@ -392,7 +398,14 @@ public final class EventHunter {
    private static void quickHit(Char me, Char c, Skill s, long now) {
       CombatCore.holdFire(); // the stock auto-fire would cast at it too
       me.currentMovePoint = null;
+      rates.observe(c.cHP, now, CombatCore.ownExpAt());
       boolean ready = CombatCore.ready(s, now); // the gate of every attack owner (E3)
+      if (ready && CombatCore.has("ks")) {
+         // variant ks: the last hit on a shared creature (KillShot): the hit waits, at most one cadence
+         if (heldSince < 0L) heldSince = now;
+         long cadence = Math.max(s.coolDown + CombatCore.MARGIN_MS, CombatCore.MIN_GAP_MS);
+         ready = !KillShot.hold(c.cHP, rates.damage(), rates.others(now), cadence, rates.rtt() / 2L, now - heldSince);
+      }
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
       if (me.statusMe == FarmEngine.ST_RESET) {
          // the server refused a teleport and pulls us back: a teleport during it is refused again (hunt run 2: 20 s
@@ -430,7 +443,10 @@ public final class EventHunter {
       }
 
       if (!ready) return;
-      CombatCore.hitChar(Body.EVENT, c, s, now); // the stock packet for a char focus, this one char (E1)
+      if (CombatCore.hitChar(Body.EVENT, c, s, now) == CombatCore.SENT) { // the stock packet for a char focus, this one char (E1)
+         rates.sent(now);
+         heldSince = -1L;
+      }
    }
 
    private static boolean offMap(Char c) {

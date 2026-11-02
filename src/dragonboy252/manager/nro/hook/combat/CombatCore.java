@@ -161,10 +161,17 @@ public final class CombatCore {
    private static boolean autoPlayHeld;
    private static boolean autoPlayWas;
    /**
-    * The in-session A/B variant of the attack owners (bench runs only: -Dnro.bench=true and the manager's
-    * "act variant <name>"; never a setting). Only "base" exists yet; CombatTrace prints it on every attack line.
+    * The strategy choices of the attack owners in force by default (docs/control-manager/research/combat-deep-dive.md
+    * section A/B): "kt" Tàn sát's target choice by expected pay and last-hit chance, "ks" the last hit on a shared
+    * boss (akb, the event hunter), "st" the stuck walk of Tàn sát without TDLT. Bug fixes are never variants.
     */
-   private static String variant = "base";
+   public static final String DEFAULT_VARIANT = "kt-ks-st";
+   /**
+    * The in-session A/B variant of the attack owners (bench runs only: -Dnro.bench=true and the manager's
+    * "act variant <name>"; never a setting): tags joined by '-' (has), "base" none of them (the behaviour before
+    * combat-deep-dive.md). CombatTrace prints it on every attack line.
+    */
+   private static String variant = DEFAULT_VARIANT;
 
    private CombatCore() {
    }
@@ -191,7 +198,7 @@ public final class CombatCore {
       ownExps = 0;
       ownExpAt = -1L;
       ownExpAmount = 0L;
-      variant = "base";
+      variant = DEFAULT_VARIANT;
    }
 
    /**
@@ -553,9 +560,27 @@ public final class CombatCore {
       return ownExpAmount;
    }
 
-   /** The A/B variant in force ("base" unless a bench run set another). */
+   /** The A/B variant in force (DEFAULT_VARIANT unless a bench run set another). */
    public static String variant() {
       return variant;
+   }
+
+   /** Whether the variant in force has this strategy tag ("kt", "ks", "st"). */
+   public static boolean has(String tag) {
+      return hasTag(variant, tag);
+   }
+
+   /** Pure part of has: tag is one of the '-'-separated parts of name. */
+   static boolean hasTag(String name, String tag) {
+      int from = 0;
+      while (from <= name.length()) {
+         int end = name.indexOf('-', from);
+         if (end < 0) end = name.length();
+         if (name.substring(from, end).equals(tag)) return true;
+         from = end + 1;
+      }
+
+      return false;
    }
 
    /**

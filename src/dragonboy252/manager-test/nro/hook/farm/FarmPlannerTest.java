@@ -117,4 +117,59 @@ public class FarmPlannerTest {
       ours.alive = false; // dead: the next one
       assertEquals(2, FarmPlanner.chooseTarget(list(fresh, ours), 100, 300, 1, params()));
    }
+
+   private static FarmPlanner.Params kt() {
+      FarmPlanner.Params p = params();
+      p.kt = true;
+      p.teleport = true;
+      p.gateCadenceMs = 500L;
+      p.oneWayMs = 100L;
+      return p;
+   }
+
+   @Test
+   public void ktLeavesALowMobOthersAreKillingForAFreshOne() {
+      FarmPlanner.MobView fresh = mob(1, 300, 1000);
+      FarmPlanner.MobView contested = mob(2, 700, 200);
+      contested.otherRate = 2.0; // others take 2 HP a ms: dead in ~100 ms, before our hit lands
+      // base (bug 6 of the combat audit): the low one, the fewest hits left
+      assertEquals(2, FarmPlanner.chooseTarget(list(fresh, contested), 500, 300, -1, params()));
+      assertEquals(1, FarmPlanner.chooseTarget(list(fresh, contested), 500, 300, -1, kt()));
+   }
+
+   @Test
+   public void ktTakesAnUncontestedLastHitAndKeepsTheTarget() {
+      FarmPlanner.MobView fresh = mob(1, 300, 1000);
+      FarmPlanner.MobView low = mob(2, 700, 200); // nobody else on it: one hit, its drop is ours
+      assertEquals(2, FarmPlanner.chooseTarget(list(fresh, low), 500, 300, -1, kt()));
+      low.otherRate = 2.0;
+      assertEquals("kill through whatever the score", 2, FarmPlanner.chooseTarget(list(fresh, low), 500, 300, 2, kt()));
+   }
+
+   @Test
+   public void ktUnderTdltIgnoresTheDistance() {
+      FarmPlanner.MobView far = mob(1, 3000, 1000);
+      FarmPlanner.MobView near = mob(2, 520, 1000);
+      FarmPlanner.Params p = kt();
+      assertEquals(FarmPlanner.scoreKt(far, 500, 300, p), FarmPlanner.scoreKt(near, 500, 300, p), 1e-12);
+      p.teleport = false; // walking: the near one
+      assertEquals(2, FarmPlanner.chooseTarget(list(far, near), 500, 300, -1, p));
+   }
+
+   @Test
+   public void ktAFreshMobAloneNeedsTwoHits() {
+      FarmPlanner.Params p = kt();
+      p.dmgPerHit = 5000L; // more than its HP: the first hit is capped to hp - 1
+      FarmPlanner.MobView fresh = mob(1, 300, 1000);
+      double v = FarmPlanner.scoreKt(fresh, 300, 300, p);
+      // pay 1000/5000 = 0.2 hit, the last hit 1: over one way 100 + two hits of 500
+      assertEquals((0.2 + FarmPlanner.DROP_HITS) / 1100.0, v, 1e-12);
+   }
+
+   @Test
+   public void theOtherPlayersRateDecays() {
+      assertEquals(0.0, FarmPlanner.decay(500.0, 0L, 1000L), 0.0);
+      assertEquals(500.0, FarmPlanner.decay(500.0, 1000L, 1000L), 1e-9);
+      assertEquals(500.0 * Math.exp(-1.0), FarmPlanner.decay(500.0, 1000L, 1000L + (long)FarmPlanner.TAU_MS), 1e-9);
+   }
 }

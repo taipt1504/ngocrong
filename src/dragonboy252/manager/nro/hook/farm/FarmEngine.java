@@ -106,6 +106,8 @@ public final class FarmEngine {
    private static final int[][] planetSkills = {new int[0], new int[]{17}, new int[0]}; // Namek: Liên hoàn
 
    private static final Hashtable tracks = new Hashtable();
+   /** Variant st: the stuck walk without TDLT. */
+   private static final Stuck stuck = new Stuck();
    /** E9 back-off of the jumps (combat audit bug 1). */
    private static final PullBack pull = new PullBack();
    private static long lastDecide;
@@ -207,6 +209,9 @@ public final class FarmEngine {
       long diedAt = -1L;
       long lastHp = -1L;
       long otherHitAt = -1L;
+      /** The other players' HP drops on this spawn, decayed (FarmPlanner.decay), and when the sum was last updated. */
+      double otherAcc;
+      long otherAt;
       /** We damaged it since it last spawned. */
       boolean hitByUs;
       /** An exp-confirmed hit of ours landed on this spawn, and when the last one did. */
@@ -598,6 +603,14 @@ public final class FarmEngine {
          return;
       }
 
+      if (!teleporting() && !inReach(me, mob) && CombatCore.has("st")) {
+         if (unstick(me, mob, now)) {
+            return;
+         }
+      } else {
+         stuck.clear();
+      }
+
       if (me.mobFocus != mob || GameScr.gI().auto <= 0) {
          Track t = (Track)tracks.get(new Integer(mob.mobId));
          if (t != null && ++t.clicksNoFire > UNREACHABLE_CLICKS) {
@@ -685,6 +698,44 @@ public final class FarmEngine {
       return true;
    }
 
+   /**
+    * Variant st: the stock walk to mob gets no closer (Stuck): the stock jump or climb, then the approach from its other
+    * side, then it is left as unreachable. Stock input only (a tap on a point, moveTo); true when this step acted.
+    * TODO(MoveCore): MoveCore (hook/core) has the same recovery for trip legs; share it once it takes attack targets.
+    */
+   private static boolean unstick(Char me, Mob mob, long now) {
+      int dist = Math.abs(me.cx - mob.xFirst) + Math.abs(me.cy - mob.yFirst);
+      int a = stuck.step(mob.mobId, dist, now);
+      if (a == Stuck.NONE) {
+         return false;
+      }
+
+      int d = mob.xFirst > me.cx ? 1 : -1;
+      if (TRACE) trace(now, "STUCK " + a + " mob=" + mob.mobId + " me=" + me.cx + "," + me.cy + " dist=" + dist);
+      if (a == Stuck.JUMP) {
+         if (!climbWall(me, mob.xFirst, mob.mobId, now)) {
+            moveTo(me, new MovePoint(me.cx, Math.max(0, me.cy - 3 * TileMap.size)), d, now); // the stock jump: a tap above
+         }
+
+         state = "stuck-jump:" + mob.mobId;
+         return true;
+      }
+
+      if (a == Stuck.OTHER_SIDE) {
+         int off = Math.max(24, (me.myskill != null ? me.myskill.dx : 40) - 20);
+         int x = mob.xFirst + (me.cx < mob.xFirst ? off : -off); // the far side of the mob
+         int g = ground(x, mob.yFirst, TileMap.size * 2);
+         moveTo(me, new MovePoint(x, g >= 0 ? g : mob.yFirst), x > me.cx ? 1 : -1, now);
+         state = "stuck-around:" + mob.mobId;
+         return true;
+      }
+
+      stuck.clear();
+      block(mob.mobId, now + UNREACHABLE_MS); // unreachable: kill through lets it go
+      state = "skip:" + mob.mobId;
+      return true;
+   }
+
    /** A tap on a point (GameScr's tap to move): the stock walk and flight take the character there. */
    private static void moveTo(Char me, MovePoint p, int d, long now) {
       climb = p;
@@ -750,6 +801,21 @@ public final class FarmEngine {
       p.centerY = TaiptMod.tanSatCenterY;
       p.hpMin = hpMin;
       p.hpMax = hpMax;
+      // kt: the real gate, the jump instead of the walk under TDLT, the wait for the gate and our half round trip
+      p.kt = CombatCore.has("kt");
+      long now = Clock.now();
+      if (s != null) {
+         p.gateCadenceMs = Math.max(s.coolDown + CombatCore.MARGIN_MS, CombatCore.MIN_GAP_MS);
+         p.gateMs = Math.max(0L, s.coolDown + CombatCore.MARGIN_MS - (now - s.lastTimeUseThisSkill));
+         if (CombatCore.lastSend() > 0L) {
+            p.gateMs = Math.max(p.gateMs, CombatCore.MIN_GAP_MS - (now - CombatCore.lastSend()));
+         }
+      }
+
+      p.teleport = teleporting();
+      p.teleWaitMs = Math.max(0L, TELE_GAP_MS - (now - lastTeleport));
+      long rtt = median(rttSamples, rttCount);
+      p.oneWayMs = rtt > 0L ? rtt / 2L : 100L;
       return p;
    }
 
@@ -932,6 +998,8 @@ public final class FarmEngine {
             }
 
             t.hitByUs = false;
+            t.otherAcc = 0.0;
+            t.otherAt = 0L;
             t.tagged = false;
             t.aliveAt = now;
             t.castAt = false;
@@ -957,6 +1025,10 @@ public final class FarmEngine {
                if (m.mobId != targetId) {
                   t.otherHitAt = now;
                }
+
+               // the other players' damage rate on it (kt), our target too: a drop we did not just cause
+               t.otherAcc = FarmPlanner.decay(t.otherAcc, t.otherAt, now) + d;
+               t.otherAt = now;
             }
          }
 
@@ -1138,6 +1210,7 @@ public final class FarmEngine {
          FarmPlanner.MobView mv = new FarmPlanner.MobView(m.mobId, m.xFirst, m.yFirst, m.hp, m.maxHp, alive(m));
          mv.superMob = m.levelBoss > 0;
          if (t != null) {
+            mv.otherRate = FarmPlanner.decay(t.otherAcc, t.otherAt, now) / FarmPlanner.TAU_MS;
             if (!mv.alive && t.diedAt > 0L && respawn > 0L) {
                mv.respawnAt = t.diedAt + respawn;
             }

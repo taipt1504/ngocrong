@@ -37,6 +37,9 @@ public final class BossAttack {
    private static int resets;
    private static long hpSeen;
    private static long progressAt;
+   /** Variant ks: who takes the boss's HP, and since when the hit the gate allows has been held (-1 none). */
+   private static final HitRates rates = new HitRates();
+   private static long heldSince = -1L;
    /** charID -> Long: until when a boss is left alone. */
    private static final Hashtable skipped = new Hashtable();
    /** The boss scan of the last ms it ran in: wants() is asked many times a frame. */
@@ -151,8 +154,12 @@ public final class BossAttack {
          resets = 0;
          hpSeen = c.cHP;
          progressAt = now;
+         heldSince = -1L;
+         rates.target(c.cHP);
          CombatCore.rearm();
       }
+
+      rates.observe(c.cHP, now, CombatCore.ownExpAt());
 
       if (c.cHP < hpSeen) {
          hpSeen = c.cHP;
@@ -203,7 +210,7 @@ public final class BossAttack {
       }
 
       inReset = false;
-      if (!CombatCore.ready(s, now)) {
+      if (!CombatCore.ready(s, now) || holdForLastHit(c, s, now)) {
          return;
       }
 
@@ -216,7 +223,27 @@ public final class BossAttack {
          FarmEngine.teleportToward(me, c.cx, gy, now);
       }
 
-      CombatCore.hitChar(Body.AKB, c, s, now); // FAR when it landed off its reach (a step top): the next slot
+      if (CombatCore.hitChar(Body.AKB, c, s, now) == CombatCore.SENT) { // FAR when it landed off its reach (a step top): the next slot
+         rates.sent(now);
+         heldSince = -1L;
+      }
+   }
+
+   /**
+    * Variant ks: the hit the gate allows now waits for the boss's HP to come within our damage when the other players
+    * will finish it before our next hit (KillShot); at most one cadence.
+    */
+   private static boolean holdForLastHit(Char c, Skill s, long now) {
+      if (!CombatCore.has("ks")) {
+         return false;
+      }
+
+      if (heldSince < 0L) {
+         heldSince = now;
+      }
+
+      long cadence = Math.max(s.coolDown + CombatCore.MARGIN_MS, CombatCore.MIN_GAP_MS);
+      return KillShot.hold(c.cHP, rates.damage(), rates.others(now), cadence, rates.rtt() / 2L, now - heldSince);
    }
 
    private static void skip(Char c, long now) {

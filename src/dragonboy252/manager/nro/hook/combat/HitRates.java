@@ -1,0 +1,91 @@
+package nro.hook.combat;
+
+/**
+ * Who takes a target's HP, from its HP each frame (a char, a boss: no MOB_HP for chars, so read every frame): a drop
+ * in the frame of an own exp (PLAYER_UP_EXP type 0, CombatCore.ownExpAt) within LAND_MS of our send is our damage
+ * (median of the last samples), any other drop is the other players' (an exponentially decayed rate, TAU_MS). Also
+ * the round trip of our hits (send to own exp). Pure: the caller passes the values. Game thread only.
+ */
+public final class HitRates {
+   /** The other players' rate forgets a drop with this time constant. */
+   public static final double TAU_MS = 2000.0;
+   static final long LAND_MS = 800L;
+   /** The own exp and the HP drop of our hit come in the same frame; a frame is at most this long. */
+   static final long SAME_FRAME_MS = 100L;
+   static final long DEFAULT_RTT_MS = 200L;
+
+   private long lastHp = -1L;
+   private double otherAcc;
+   private long otherAt;
+   private final long[] dmg = new long[8];
+   private int dmgCount;
+   private final long[] rtt = new long[8];
+   private int rttCount;
+   private long sentAt = -1L;
+   private long ownSeen = -1L;
+
+   /** A new target: everything about the old one is forgotten (our damage and round trip stay). */
+   public void target(long hp) {
+      lastHp = hp;
+      otherAcc = 0.0;
+      otherAt = 0L;
+   }
+
+   /** We sent an attack packet at it. */
+   public void sent(long now) {
+      sentAt = now;
+   }
+
+   /**
+    * The target's HP this frame.
+    * @param ownExpAt when the last own exp came (CombatCore.ownExpAt), -1 none
+    */
+   public void observe(long hp, long now, long ownExpAt) {
+      boolean ownNow = ownExpAt >= 0L && ownExpAt != ownSeen && now - ownExpAt <= SAME_FRAME_MS && sentAt >= 0L
+         && ownExpAt - sentAt <= LAND_MS && ownExpAt >= sentAt;
+      if (ownNow) {
+         ownSeen = ownExpAt;
+         rtt[rttCount++ % rtt.length] = ownExpAt - sentAt;
+      }
+
+      if (lastHp >= 0L && hp < lastHp) {
+         long d = lastHp - hp;
+         if (ownNow) {
+            dmg[dmgCount++ % dmg.length] = d;
+         } else {
+            otherAcc = decayed(now) + d;
+            otherAt = now;
+         }
+      }
+
+      lastHp = hp;
+   }
+
+   private double decayed(long now) {
+      return otherAt == 0L ? 0.0 : otherAcc * Math.exp(-(now - otherAt) / TAU_MS);
+   }
+
+   /** The other players' damage rate now, HP per ms. */
+   public double others(long now) {
+      return decayed(now) / TAU_MS;
+   }
+
+   /** Our damage per hit, median of the last samples; -1 unknown. */
+   public long damage() {
+      return median(dmg, dmgCount, -1L);
+   }
+
+   /** Our send-to-exp round trip, median; DEFAULT_RTT_MS until measured. */
+   public long rtt() {
+      return median(rtt, rttCount, DEFAULT_RTT_MS);
+   }
+
+   private static long median(long[] ring, int count, long none) {
+      int n = Math.min(count, ring.length);
+      if (n == 0) return none;
+      long[] c = new long[n];
+      System.arraycopy(ring, 0, c, 0, n);
+      java.util.Arrays.sort(c);
+      return c[n / 2];
+   }
+}
