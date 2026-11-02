@@ -4380,10 +4380,10 @@ index d27599a..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoPick.java a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-index 7dbcaf6..e8c6f96 100644
+index 7dbcaf6..43b88c3 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoPick.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoPick.java
-@@ -1,22 +1,69 @@
+@@ -1,22 +1,86 @@
  package nro.mod.auto;
  
 +import java.util.Enumeration;
@@ -4416,6 +4416,8 @@ index 7dbcaf6..e8c6f96 100644
 +   static final int PICK = 1;
 +   static final int WAIT = 2;
 +   static final int LEAVE = 3;
++   /** An own pick the server confirms this soon after an Auto nhặt pick packet is counted as Auto nhặt's (picksGot). */
++   static final long GOT_MS = 3000L;
     public static ItemMap[] items = new ItemMap[100];
 -   public static int[] pickAttempts = new int[100];
     public static boolean isAutoPick;
@@ -4423,6 +4425,9 @@ index 7dbcaf6..e8c6f96 100644
     public static int returnY;
     public static int returnX;
     public static boolean isPicking;
++   /** Pick packets Auto nhặt sent, and own picks the server confirmed for them (bench pick.sent, pick.got). */
++   public static int picksSent;
++   public static int picksGot;
 +   /**
 +    * ItemMap -> picks sent, for the items still on the ground. Keyed by the object, not itemMapID: a new drop (a zone
 +    * change, an id the server reuses) is a new ItemMap and starts with no tries.
@@ -4452,10 +4457,22 @@ index 7dbcaf6..e8c6f96 100644
 +
 +      return sinceLastPick < GAP_MS ? WAIT : PICK;
 +   }
++
++   /** Whether an own pick the server confirmed sinceLastPick ms after Auto nhặt's last pick packet is Auto nhặt's. Pure. */
++   static boolean isOurs(long sinceLastPick, boolean aside) {
++      return !aside && sinceLastPick >= 0L && sinceLastPick <= GOT_MS;
++   }
++
++   /** Game thread (EventBus PICKED): counts the confirmed pick when it answers one of Auto nhặt's packets. */
++   public static void onPicked() {
++      if (lastPickAt > 0L && isOurs(System.currentTimeMillis() - lastPickAt, standsAside())) {
++         picksGot++;
++      }
++   }
  
     public static int countItemInBag(short itemId) {
        int i = 0;
-@@ -45,12 +92,29 @@ public class AutoPick {
+@@ -45,12 +109,29 @@ public class AutoPick {
     }
  
     public static void update() {
@@ -4486,7 +4503,7 @@ index 7dbcaf6..e8c6f96 100644
                 boolean flag = false;
                 if (TaiptMod.autoPickMode == 0) {
                    if ((itemmap.playerId == Char.myCharz().charID || itemmap.playerId == -1) && !Item.isInNoPickList(String.valueOf(itemmap.template.id))) {
-@@ -65,7 +129,6 @@ public class AutoPick {
+@@ -65,7 +146,6 @@ public class AutoPick {
  
                 if (flag) {
                    items[itemCount] = itemmap;
@@ -4494,7 +4511,7 @@ index 7dbcaf6..e8c6f96 100644
                    itemCount++;
                    if (itemCount >= 100) {
                       break;
-@@ -84,7 +147,7 @@ public class AutoPick {
+@@ -84,7 +164,7 @@ public class AutoPick {
  
        if (isPicking && itemCount > 0) {
           ItemMap itemmap1 = items[itemCount - 1];
@@ -4503,7 +4520,7 @@ index 7dbcaf6..e8c6f96 100644
              itemCount--;
              return;
           }
-@@ -94,34 +157,41 @@ public class AutoPick {
+@@ -94,34 +174,42 @@ public class AutoPick {
              return;
           }
  
@@ -4537,6 +4554,7 @@ index 7dbcaf6..e8c6f96 100644
 +            me.currentMovePoint = new MovePoint(itemmap1.x, itemmap1.y); // the stock walk, as a tap on the ground
 +         } else if (k == PICK) {
 +            Service.gI().pickItem(itemmap1.itemMapID);
++            picksSent++;
 +            lastPickAt = now;
 +            tries.put(itemmap1, new Integer(triesOf(itemmap1) + 1));
 +         }
@@ -9733,10 +9751,19 @@ index 309f79a..d77d36c 100644
        } catch (Exception exception) {
        }
 diff --git b/src/dragonboy252/java/nro/net/Session_ME.java a/src/dragonboy252/java/nro/net/Session_ME.java
-index 59f1397..ae9fd21 100644
+index 59f1397..b987248 100644
 --- b/src/dragonboy252/java/nro/net/Session_ME.java
 +++ a/src/dragonboy252/java/nro/net/Session_ME.java
-@@ -88,41 +88,32 @@ public final class Session_ME implements ISession {
+@@ -11,6 +11,8 @@ public final class Session_ME implements ISession {
+    public static Session_ME instance2 = new Session_ME();
+    public static boolean isCancel;
+    public static int sendMessageCount;
++   /** Messages handed to sendMessage, by command id (index command & 0xFF): the bench report's pkt.* counters. */
++   public static final int[] sentByCommand = new int[256];
+    public boolean isMainSession = true;
+    public final Sender sender = new Sender(this);
+    public byte[] key = null;
+@@ -88,41 +90,32 @@ public final class Session_ME implements ISession {
     }
  
     public synchronized void doSendMessage(Message msg) {
@@ -9795,12 +9822,13 @@ index 59f1397..ae9fd21 100644
           this.dos.flush();
        } catch (IOException ioexception) {
           ioexception.printStackTrace();
-@@ -131,8 +122,14 @@ public final class Session_ME implements ISession {
+@@ -131,8 +124,15 @@ public final class Session_ME implements ISession {
  
     public final void sendMessage(Message message) {
        sendMessageCount++;
 -      this.sender.addMessage(message);
 -      System.out.println("SEND MSG: " + message.command);
++      sentByCommand[message.command & 0xFF]++;
 +      // at once when nothing waits, instead of at the sender thread's next 10 ms poll; same order either way
 +      synchronized (this.sender.sendingMessage) {
 +         if (this.getKeyComplete && this.connected && this.sender.sendingMessage.isEmpty()) {
