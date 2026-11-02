@@ -2453,10 +2453,10 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..4ccc01b 100644
+index 739809e..a4130be 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
-@@ -1,852 +1,48 @@
+@@ -1,852 +1,45 @@
  package nro.mod;
  
  import nro.GameCanvas;
@@ -2479,7 +2479,7 @@ index 739809e..4ccc01b 100644
  import nro.mod.auto.AutoUseBuffItems;
 -import nro.mod.auto.AvoidBoss;
 -import nro.mod.auto.BossZoneScanner;
- import nro.mod.auto.GoBack;
+-import nro.mod.auto.GoBack;
 -import nro.mod.auto.HideObjects;
  import nro.mod.auto.KeepTarget;
 -import nro.mod.auto.LockPlayer;
@@ -2503,7 +2503,7 @@ index 739809e..4ccc01b 100644
 -import nro.mod.form.RemoteControlSetupForm;
 -import nro.mod.form.XmapSetupForm;
 -import nro.mod.xmap.AutoMove;
- import nro.mod.xmap.XMap;
+-import nro.mod.xmap.XMap;
  import nro.model.Char;
 -import nro.model.Item;
 -import nro.model.Skill;
@@ -2572,7 +2572,6 @@ index 739809e..4ccc01b 100644
 -   public static String proxyUser;
 +   public static String autoChatContent = "";
 +   public static String backgroundImagePath = "";
-+   public static byte quickCapsuleMode = 1;
 +   public static byte backgroundMode = 1;
     public static TaiptMod instance;
 -   public static int tanSatCenterY;
@@ -3329,7 +3328,7 @@ index 739809e..4ccc01b 100644
        }
  
        return instance;
-@@ -858,46 +54,14 @@ public class TaiptMod {
+@@ -858,46 +51,14 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3376,7 +3375,7 @@ index 739809e..4ccc01b 100644
        } catch (Exception exception) {
        }
     }
-@@ -910,121 +74,22 @@ public class TaiptMod {
+@@ -910,121 +71,17 @@ public class TaiptMod {
        return Rms.loadRMSInt(key) == 1;
     }
  
@@ -3387,7 +3386,7 @@ index 739809e..4ccc01b 100644
     public void update() {
 -      AutoMove.update();
 -      ModNotice.checkShowNotice();
-       XMap.update();
+-      XMap.update();
 -      AutoJoinZone.update();
        KeepTarget.update();
        AutoUseBuffItems.update();
@@ -3419,7 +3418,7 @@ index 739809e..4ccc01b 100644
 -         }
 +      // no wall climb of ours (it teleported over walls with charMove): the stock walk to a move point jumps them
  
-+      if (!XMap.isRunning && !GoBack.isGoingBack) {
++      if (!nro.hook.core.GoBackTask.busy()) { // Go back is the hook's (GoBackTask, from ManagerHook.tick)
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
@@ -3427,20 +3426,20 @@ index 739809e..4ccc01b 100644
 -         if (AutoPick.isAutoPick && !isMeDead() && TileMap.mapID != Char.myCharz().cgender + 21 && GameCanvas.gameTick % 10 == 0) {
 -            AutoPick.update();
 -         }
-       }
- 
-       if (GoBack.isEnabled && GameCanvas.gameTick % 30 == 0) {
-          GoBack.update();
-       }
- 
+-      }
+-
+-      if (GoBack.isEnabled && GameCanvas.gameTick % 30 == 0) {
+-         GoBack.update();
+-      }
+-
 -      if (AutoTDLT.isEnabled && GameCanvas.gameTick % 30 == 0) {
 -         AutoTDLT.update();
 -      }
 -
 -      if (filterItemEnabled && filterItemAction == 0 && GameCanvas.gameTick % 40 == 0) {
 -         AutoSellItems.update();
--      }
--
+       }
+ 
        nro.ManagerHook.periodicRequests();
 -
 -      if (HideObjects.hideChar && GameCanvas.gameTick % 5 == 0) {
@@ -6530,51 +6529,54 @@ index 2fd3547..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-index 74dea94..6781eaf 100644
+deleted file mode 100644
+index 74dea94..0000000
 --- b/src/dragonboy252/java/nro/mod/auto/GoBack.java
-+++ a/src/dragonboy252/java/nro/mod/auto/GoBack.java
-@@ -3,6 +3,7 @@ package nro.mod.auto;
- import nro.map.TileMap;
- import nro.mod.TaiptMod;
- import nro.mod.xmap.XMap;
-+import nro.model.Char;
- import nro.net.Service;
- 
- public class GoBack {
-@@ -17,6 +18,14 @@ public class GoBack {
-    public static int unusedInt;
-    public static long lastXmapTime;
-    public static boolean isEnabled;
-+   /** "Trở lại đúng vị trí": also walk back to where the character last stood in the saved map (x, y). */
-+   public static boolean exactPosition;
-+   /** "Trở lại map": back to the saved map only; the zone is left to the zone hop (Tự đổi khu khi hết quái). */
-+   public static boolean mapOnly;
-+   public static int savedX = -1;
-+   public static int savedY = -1;
-+   /** Our way back to the saved point (MoveCore: a teleport or the stock walk, as mapmove says) is under way. */
-+   private static boolean walkBack;
- 
-    public static void update() {
-       if (TaiptMod.isMeDead()) {
-@@ -30,38 +39,40 @@ public class GoBack {
-             isGoingBack = true;
-             lastActionTime = System.currentTimeMillis();
-          }
-+      } else if (nro.hook.core.Body.takenAbove(nro.hook.core.Body.TRIP)) { // HomeHeal picking the chicken
-+         lastXmapTime = System.currentTimeMillis(); // the chicken at home first, then the walk back
-+      } else if (walkBack) {
-+         walkBackStep(System.currentTimeMillis());
-       } else if (!XMap.isRunning) {
-          if (savedMapId != -1
-             && TileMap.mapID != savedMapId
++++ /dev/null
+@@ -1,76 +0,0 @@
+-package nro.mod.auto;
+-
+-import nro.map.TileMap;
+-import nro.mod.TaiptMod;
+-import nro.mod.xmap.XMap;
+-import nro.net.Service;
+-
+-public class GoBack {
+-   public static int savedMapId = -1;
+-   public static int savedZoneId = -1;
+-   public static long unusedTime1;
+-   public static boolean unusedFlag;
+-   public static long lastActionTime;
+-   public static boolean isGoingBack;
+-   public static long unusedTime2;
+-   public static long unusedTime3;
+-   public static int unusedInt;
+-   public static long lastXmapTime;
+-   public static boolean isEnabled;
+-
+-   public static void update() {
+-      if (TaiptMod.isMeDead()) {
+-         if (System.currentTimeMillis() - lastActionTime >= 5000L) {
+-            if (savedMapId == -1) {
+-               savedMapId = TileMap.mapID;
+-               savedZoneId = TileMap.zoneID;
+-            }
+-
+-            Service.gI().returnTownFromDead();
+-            isGoingBack = true;
+-            lastActionTime = System.currentTimeMillis();
+-         }
+-      } else if (!XMap.isRunning) {
+-         if (savedMapId != -1
+-            && TileMap.mapID != savedMapId
 -            && !AutoSellItems.isActive
 -            && !AutoTDLT.isRefilling
-             && System.currentTimeMillis() - lastXmapTime > 5000L) {
-             isGoingBack = true;
-             XMap.start(savedMapId);
-             lastXmapTime = System.currentTimeMillis();
-          }
- 
+-            && System.currentTimeMillis() - lastXmapTime > 5000L) {
+-            isGoingBack = true;
+-            XMap.start(savedMapId);
+-            lastXmapTime = System.currentTimeMillis();
+-         }
+-
 -         if (!isGoingBack && !AutoSellItems.isDone && !AutoTDLT.refillDone) {
 -            if (!AutoSellItems.isActive && !isGoingBack && !AutoTDLT.isRefilling) {
 -               if (savedMapId == -1) {
@@ -6585,77 +6587,29 @@ index 74dea94..6781eaf 100644
 -                  savedZoneId = TileMap.zoneID;
 -                  lastXmapTime = System.currentTimeMillis();
 -               }
-+         if (!isGoingBack) {
-+            if (savedMapId == -1) {
-+               savedMapId = TileMap.mapID;
-+               savedZoneId = TileMap.zoneID;
-+               lastXmapTime = System.currentTimeMillis();
-+               savePosition();
-+            } else if (TileMap.mapID == savedMapId) {
-+               savedZoneId = TileMap.zoneID;
-+               lastXmapTime = System.currentTimeMillis();
-+               savePosition();
-             }
-          } else {
-             if (TileMap.mapID == savedMapId) {
-                if (System.currentTimeMillis() - lastActionTime >= 1000L) {
+-            }
+-         } else {
+-            if (TileMap.mapID == savedMapId) {
+-               if (System.currentTimeMillis() - lastActionTime >= 1000L) {
 -                  if (TileMap.zoneID != savedZoneId) {
 -                     Service.gI().requestChangeZone(savedZoneId);
-+                  if (!zoneDone(TileMap.zoneID, savedZoneId, mapOnly)) {
-+                     if (nro.hook.core.ZoneKeeper.gapLeft(System.currentTimeMillis()) == 0L) { // 5 s since any zone change
-+                        Service.gI().requestChangeZone(savedZoneId);
-+                     }
-                   } else {
-                      isGoingBack = false;
+-                  } else {
+-                     isGoingBack = false;
 -                     AutoSellItems.isDone = false;
 -                     AutoSellItems.isActive = false;
 -                     AutoTDLT.refillDone = false;
-+                     walkToSavedPosition();
-                   }
- 
-                   lastActionTime = System.currentTimeMillis();
-@@ -73,4 +84,41 @@ public class GoBack {
-          }
-       }
-    }
-+
-+   /** In the saved map: the walk back ends in the saved zone, or in any zone under "Trở lại map". */
-+   static boolean zoneDone(int zone, int savedZone, boolean mapOnly) {
-+      return mapOnly || zone == savedZone;
-+   }
-+
-+   private static void savePosition() {
-+      if (!walkBack) { // not halfway along our own way back
-+         savedX = Char.myCharz().cx;
-+         savedY = Char.myCharz().cy;
-+      }
-+   }
-+
-+   /**
-+    * Back in the saved map and zone: to the saved point by MoveCore (one teleport onto its ground, or the stock walk
-+    * with the stuck recovery, as mapmove says); MoveCore goes on every frame, update asks again until it is there.
-+    */
-+   public static void walkToSavedPosition() {
-+      Char me = Char.myCharz();
-+      if (exactPosition && savedX >= 0 && (Math.abs(me.cx - savedX) > 24 || Math.abs(me.cy - savedY) > 24)) {
-+         walkBack = true;
-+         walkBackStep(System.currentTimeMillis());
-+      }
-+   }
-+
-+   private static void walkBackStep(long now) {
-+      if (TileMap.mapID != savedMapId || savedX < 0) {
-+         walkBack = false; // taken away again: the next update goes back from the start
-+         return;
-+      }
-+
-+      int r = nro.hook.core.MoveCore.go(savedX, savedY, 24, now);
-+      if (r != nro.hook.core.MoveCore.MOVING) {
-+         walkBack = false; // there, or no way there: it stands where it got to (the stuck walk is left alone)
-+         nro.hook.core.MoveCore.reset();
-+      }
-+   }
- }
+-                  }
+-
+-                  lastActionTime = System.currentTimeMillis();
+-               }
+-            } else if (!XMap.isRunning && System.currentTimeMillis() - lastActionTime >= 2000L) {
+-               XMap.start(savedMapId);
+-               lastActionTime = System.currentTimeMillis();
+-            }
+-         }
+-      }
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/auto/HideObjects.java a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
 index fc6f2e7..2b4db39 100644
 --- b/src/dragonboy252/java/nro/mod/auto/HideObjects.java
@@ -9507,49 +9461,166 @@ index b7806aa..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/xmap/XMap.java a/src/dragonboy252/java/nro/mod/xmap/XMap.java
-index c2fa361..5ad8625 100644
+index c2fa361..a32db48 100644
 --- b/src/dragonboy252/java/nro/mod/xmap/XMap.java
 +++ a/src/dragonboy252/java/nro/mod/xmap/XMap.java
-@@ -4,8 +4,8 @@ import java.util.Enumeration;
- import java.util.Hashtable;
- import java.util.Vector;
- import nro.GameCanvas;
-+import nro.map.MovePoint;
- import nro.map.TileMap;
+@@ -1,558 +1,8 @@
+ package nro.mod.xmap;
+ 
+-import java.util.Enumeration;
+-import java.util.Hashtable;
+-import java.util.Vector;
+-import nro.GameCanvas;
+-import nro.map.TileMap;
 -import nro.mod.TaiptMenu;
- import nro.mod.TaiptMod;
- import nro.model.Char;
- import nro.model.Item;
-@@ -15,7 +15,7 @@ import nro.screen.GameScr;
- import nro.ui.Command;
- import nro.ui.IActionListener;
- 
+-import nro.mod.TaiptMod;
+-import nro.model.Char;
+-import nro.model.Item;
+-import nro.net.Controller;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-import nro.ui.Command;
+-import nro.ui.IActionListener;
+-
 -public class XMap implements IActionListener {
-+public class XMap {
-    public static Hashtable mapLinks = new Hashtable();
-    public static Hashtable planetMaps = new Hashtable();
-    public static int[] unusedArr1 = new int[2];
-@@ -142,10 +142,12 @@ public class XMap implements IActionListener {
- 
-          int l = TileMap.mapID;
-          int j1 = aint[1];
+-   public static Hashtable mapLinks = new Hashtable();
+-   public static Hashtable planetMaps = new Hashtable();
+-   public static int[] unusedArr1 = new int[2];
+-   public static int[] unusedArr2 = new int[2];
+-   public static int[] unusedArr3 = new int[2];
+-   public static boolean unusedFlag = true;
+-   public static int[] mapsNamek = new int[]{22, 7, 8, 9, 11, 12, 13, 10, 31, 32, 33, 34, 43, 25};
+-   public static int[] mapsXayda = new int[]{23, 14, 15, 16, 17, 18, 20, 19, 35, 36, 37, 38, 44, 52, 26};
+-   public static int[] mapsTraiDat = new int[]{21, 0, 1, 2, 3, 4, 5, 6, 27, 28, 29, 30, 42, 47, 46, 45, 48, 50, 24};
+-   public static int[] mapsTuongLai = new int[]{92, 93, 94, 96, 97, 98, 99, 100, 102, 103};
+-   public static int[] mapsCold = new int[]{105, 106, 107, 108, 109, 110};
+-   public static int[] mapsFide = new int[]{63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83};
+-   public static int[] mapsNguHanhSon = new int[]{123, 124, 122};
+-   public static int[] mapsPotaufeu = new int[]{139, 140};
+-   public static int[] mapsYardart = new int[]{131, 132, 133};
+-   public static int[] mapsBangHoi = new int[]{153, 156, 157, 158, 159};
+-   public static long nextUpdateTime;
+-   public static boolean isRunning;
+-   public static long capsuleUseTime;
+-   public static boolean usedCapsule;
+-   public static XMap instance;
+-   public static boolean capsuleMapSelected;
+-   public static int targetMapId;
+-
+-   public static boolean containsColdMap(int[] path) {
+-      for (int i = 0; i < path.length; i++) {
+-         if (path[i] >= 105 && path[i] <= 110) {
+-            return true;
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   public static void initNpcLinks() {
+-      addNpcLink(153, 156, 47, 2);
+-      addNpcLink(45, 48, 19, 3);
+-      addNpcLinkMenus(48, 45, 20, new int[]{3, 0});
+-      addNpcLinkMenus(48, 50, 20, new int[]{3, 1});
+-      addNpcLink(50, 48, 44, 0);
+-      addNpcLinkMenus(5, 153, 13, new int[]{0, 2});
+-      addNpcLink(153, 5, 10, 1);
+-      addNpcLink(24, 139, 63, 0);
+-      addNpcLink(139, 24, 63, 0);
+-      addNpcLink(139, 25, 63, 1);
+-      addNpcLink(139, 26, 63, 2);
+-      addNpcLink(19, 68, 12, 1);
+-      addNpcLink(19, 109, 12, 0);
+-      addNpcLink(24, 25, 10, 0);
+-      addNpcLink(24, 26, 10, 1);
+-      addNpcLink(24, 84, 10, 2);
+-      addNpcLink(25, 24, 11, 0);
+-      addNpcLink(25, 26, 11, 1);
+-      addNpcLink(25, 84, 11, 2);
+-      addNpcLink(26, 24, 12, 0);
+-      addNpcLink(26, 25, 12, 1);
+-      addNpcLink(26, 84, 12, 2);
+-      addNpcLink(27, 102, 38, 1);
+-      addNpcLink(27, 53, 25, 0);
+-      addNpcLink(28, 102, 38, 1);
+-      addNpcLink(29, 102, 38, 1);
+-      addNpcLink(45, 46, 19, 3);
+-      addNpcLink(52, 127, 44, 0);
+-      addNpcLink(52, 129, 23, 3);
+-      addNpcLink(52, 113, 23, 2);
+-      addNpcLink(68, 19, 12, 0);
+-      addNpcLink(80, 131, 60, 0);
+-      addNpcLink(102, 27, 38, 1);
+-      addNpcLink(113, 52, 22, 4);
+-      addNpcLink(127, 52, 44, 2);
+-      addNpcLink(129, 52, 23, 3);
+-      addNpcLink(131, 80, 60, 1);
+-      addNpcLinkMenus(0, 123, 49, new int[]{0});
+-      addNpcLinkMenus(123, 0, 49, new int[]{0});
+-   }
+-
+-   public static void moveTowardMap(int mapId) {
+-      Integer integer = new Integer(84);
+-      if (mapLinks.containsKey(integer)) {
+-         mapLinks.remove(integer);
+-      }
+-
+-      Vector vector = new Vector();
+-      mapLinks.put(integer, vector);
+-      int i = 24 + Char.myCharz().cgender;
+-      vector.addElement(new XmapStep(i, 10, new int[]{Char.myCharz().cgender}));
+-      int[] aint = findPathFromCurrentMap(mapId);
+-      if (aint == null) {
+-         GameScr.info1.addInfo("Không thể tìm thấy đường đi", 0);
+-      } else {
+-         if (TaiptMod.quickCapsuleMode == 0) {
+-            if (!usedCapsule && aint.length > 3) {
+-               for (int j = 0; j < Char.myCharz().arrItemBag.length; j++) {
+-                  Item item = Char.myCharz().arrItemBag[j];
+-                  if (item != null && (item.template.id == 194 || item.template.id == 193 && item.quantity > 1)) {
+-                     usedCapsule = true;
+-                     capsuleMapSelected = false;
+-                     capsuleUseTime = System.currentTimeMillis();
+-                     GameCanvas.panel.mapNames = null;
+-                     Service.gI().useItem((byte)0, (byte)1, (byte)-1, item.template.id);
+-                     return;
+-                  }
+-               }
+-            }
+-
+-            if (usedCapsule && !capsuleMapSelected && (GameCanvas.panel.mapNames == null || System.currentTimeMillis() - capsuleUseTime < 500L)) {
+-               return;
+-            }
+-
+-            if (usedCapsule && !capsuleMapSelected) {
+-               for (int k = aint.length - 1; k >= 2; k--) {
+-                  for (int i1 = 0; i1 < GameCanvas.panel.mapNames.length; i1++) {
+-                     if (GameCanvas.panel.mapNames[i1].indexOf(TileMap.mapNames[aint[k]]) != -1) {
+-                        capsuleMapSelected = true;
+-                        Service.gI().requestMapSelect(i1);
+-                        return;
+-                     }
+-                  }
+-               }
+-
+-               capsuleMapSelected = true;
+-            }
+-         }
+-
+-         int l = TileMap.mapID;
+-         int j1 = aint[1];
 -         if (l == 45 && j1 == 46) {
 -            XmapStep.teleportTo(35, 500);
 -         } else if (l == 46 && j1 == 47) {
 -            XmapStep.teleportTo(35, 500);
-+         if (l == 45 && j1 == 46 || l == 46 && j1 == 47) {
-+            // down into the bottom band of the air map (cy >= pxh - 48), where the stock map change starts
-+            // (Char.isInWaypoint): the stock walk there, not a teleport
-+            if (Char.myCharz().currentMovePoint == null) {
-+               Char.myCharz().currentMovePoint = new MovePoint(35, TileMap.pxh - 24);
-+            }
-          } else {
-             if (l == aint[0] && !Char.ischangingMap && !Controller.isStopReadMessage) {
-                goToNextMap(j1);
-@@ -154,27 +156,6 @@ public class XMap implements IActionListener {
-       }
-    }
- 
+-         } else {
+-            if (l == aint[0] && !Char.ischangingMap && !Controller.isStopReadMessage) {
+-               goToNextMap(j1);
+-            }
+-         }
+-      }
+-   }
+-
 -   public void showPlanetMenu() {
 -      GameCanvas.panel.vPlayerMenu.removeAllElements();
 -      GameCanvas.panel.vPlayerMenu.addElement(new Command("< Quay lại", TaiptMenu.gI(), 51, null));
@@ -9571,13 +9642,15 @@ index c2fa361..5ad8625 100644
 -      GameCanvas.panel.show();
 -   }
 -
-    public static void addNpcLinkMenus(int fromMapId, int toMapId, int npcId, int[] menuSelects) {
-       Integer integer = new Integer(fromMapId);
-       if (!mapLinks.containsKey(integer)) {
-@@ -184,27 +165,6 @@ public class XMap implements IActionListener {
-       ((Vector)mapLinks.get(integer)).addElement(new XmapStep(toMapId, npcId, menuSelects));
-    }
- 
+-   public static void addNpcLinkMenus(int fromMapId, int toMapId, int npcId, int[] menuSelects) {
+-      Integer integer = new Integer(fromMapId);
+-      if (!mapLinks.containsKey(integer)) {
+-         mapLinks.put(integer, new Vector());
+-      }
+-
+-      ((Vector)mapLinks.get(integer)).addElement(new XmapStep(toMapId, npcId, menuSelects));
+-   }
+-
 -   public void showMapMenu(int[] mapIds) {
 -      GameCanvas.panel.vPlayerMenu.removeAllElements();
 -
@@ -9599,13 +9672,54 @@ index c2fa361..5ad8625 100644
 -      GameCanvas.panel.show();
 -   }
 -
-    public static int[] findPathSimple(int destMapId, int[] path) {
-       Vector vector = new Vector();
-       Vector vector1 = new Vector();
-@@ -253,25 +213,6 @@ public class XMap implements IActionListener {
-       return aint2;
-    }
- 
+-   public static int[] findPathSimple(int destMapId, int[] path) {
+-      Vector vector = new Vector();
+-      Vector vector1 = new Vector();
+-
+-      for (int i = 0; i < path.length; i++) {
+-         vector1.addElement(new Integer(path[i]));
+-      }
+-
+-      Integer integer = new Integer(path[path.length - 1]);
+-      Vector vector2 = (Vector)mapLinks.get(integer);
+-      if (vector2 != null) {
+-         for (int j = 0; j < vector2.size(); j++) {
+-            XmapStep xmapstep = (XmapStep)vector2.elementAt(j);
+-            if (destMapId == xmapstep.mapId) {
+-               int[] aint3 = new int[path.length + 1];
+-               System.arraycopy(path, 0, aint3, 0, path.length);
+-               aint3[aint3.length - 1] = destMapId;
+-               return aint3;
+-            }
+-
+-            if (!vector1.contains(new Integer(xmapstep.mapId))) {
+-               int[] aint = new int[path.length + 1];
+-               System.arraycopy(path, 0, aint, 0, path.length);
+-               aint[aint.length - 1] = xmapstep.mapId;
+-               int[] aint1 = findPath(destMapId, aint);
+-               if (aint1 != null) {
+-                  vector.addElement(aint1);
+-               }
+-            }
+-         }
+-      }
+-
+-      int k = 9999;
+-      int[] aint2 = null;
+-
+-      for (int l = 0; l < vector.size(); l++) {
+-         int[] aint4 = (int[])vector.elementAt(l);
+-         boolean flag = !isInvalidPath(aint4);
+-         boolean flag1 = Char.myCharz().taskMaint.taskId > 30 || !containsColdMap(aint4);
+-         if (flag && flag1 && aint4.length < k) {
+-            k = aint4.length;
+-            aint2 = aint4;
+-         }
+-      }
+-
+-      return aint2;
+-   }
+-
 -   public void showAllPlanetMenu() {
 -      GameCanvas.panel.vPlayerMenu.removeAllElements();
 -      GameCanvas.panel.vPlayerMenu.addElement(new Command("< Quay lại", TaiptMenu.gI(), 51, null));
@@ -9625,44 +9739,274 @@ index c2fa361..5ad8625 100644
 -      GameCanvas.panel.show();
 -   }
 -
-    public static XMap gI() {
-       if (instance == null) {
-          instance = new XMap();
-@@ -403,6 +344,13 @@ public class XMap implements IActionListener {
-             }
-          }
- 
-+         if (isRunning && nro.hook.core.MoveCore.stuck()) {
-+            // no way to the exit (walls, the server refusing the jumps): stop; Go back starts again later
-+            GameScr.info1.addInfo("Kẹt địa hình, không tới được cổng", 0);
-+            finish();
-+            return;
-+         }
-+
-          if (isRunning && System.currentTimeMillis() >= nextUpdateTime) {
-             nextUpdateTime = System.currentTimeMillis() + TaiptMod.xmapDelay;
-             boolean flag = false;
-@@ -518,14 +466,15 @@ public class XMap implements IActionListener {
-    }
- 
-    public static void finish() {
-+      nro.hook.core.MoveCore.reset();
-       isRunning = false;
-       usedCapsule = false;
-       capsuleMapSelected = false;
+-   public static XMap gI() {
+-      if (instance == null) {
+-         instance = new XMap();
+-      }
+-
+-      return instance;
+-   }
+-
+-   public static boolean hasDuplicateMap(int[] path) {
+-      for (int i = 0; i < path.length; i++) {
+-         for (int j = i + 1; j < path.length; j++) {
+-            if (path[i] == path[j]) {
+-               return true;
+-            }
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   static {
+-      initWaypointLinks();
+-      initNpcLinks();
+-      initPlanets();
+-   }
+-
+-   public static boolean isFutureMap(int mapId) {
+-      for (int i = 0; i < mapsTuongLai.length; i++) {
+-         if (mapsTuongLai[i] == mapId) {
+-            return true;
+-         }
+-      }
+-
+-      return false;
+-   }
+-
+-   public static int[] findPath(int destMapId, int[] path) {
+-      Vector vector = new Vector();
+-      Vector vector1 = new Vector();
+-
+-      for (int i = 0; i < path.length; i++) {
+-         vector1.addElement(new Integer(path[i]));
+-      }
+-
+-      Integer integer = new Integer(path[path.length - 1]);
+-      Vector vector2 = (Vector)mapLinks.get(integer);
+-      if (vector2 != null) {
+-         for (int j = 0; j < vector2.size(); j++) {
+-            XmapStep xmapstep = (XmapStep)vector2.elementAt(j);
+-            if (xmapstep.mapId == destMapId) {
+-               int[] aint = new int[path.length + 1];
+-               System.arraycopy(path, 0, aint, 0, path.length);
+-               aint[aint.length - 1] = destMapId;
+-               return aint;
+-            }
+-         }
+-
+-         for (int k = 0; k < vector2.size(); k++) {
+-            XmapStep xmapstep1 = (XmapStep)vector2.elementAt(k);
+-            if (!vector1.contains(new Integer(xmapstep1.mapId))) {
+-               int[] aint3 = new int[path.length + 1];
+-               System.arraycopy(path, 0, aint3, 0, path.length);
+-               aint3[aint3.length - 1] = xmapstep1.mapId;
+-               int[] aint1 = findPath(destMapId, aint3);
+-               if (aint1 != null) {
+-                  vector.addElement(aint1);
+-               }
+-            }
+-         }
+-      }
+-
+-      int l = 9999;
+-      int[] aint2 = null;
+-
+-      for (int i1 = 0; i1 < vector.size(); i1++) {
+-         int[] aint4 = (int[])vector.elementAt(i1);
+-         if (!hasDuplicateMap(aint4)) {
+-            boolean flag = !isInvalidPath(aint4);
+-            boolean flag1 = TileMap.mapID >= 105 && TileMap.mapID <= 110;
+-            boolean flag2 = destMapId >= 105 && destMapId <= 110;
+-            boolean flag3 = Char.myCharz().taskMaint.taskId > 30 || !containsColdMap(aint4) || flag1 || flag2;
+-            if (flag && flag3 && aint4.length < l) {
+-               l = aint4.length;
+-               aint2 = aint4;
+-            }
+-         }
+-      }
+-
+-      return aint2;
+-   }
+-
+-   public static void initPlanets() {
+-      planetMaps.put("Trái đất", mapsTraiDat);
+-      planetMaps.put("Namếc", mapsNamek);
+-      planetMaps.put("Xayda", mapsXayda);
+-      planetMaps.put("Fide", mapsFide);
+-      planetMaps.put("Tương lai", mapsTuongLai);
+-      planetMaps.put("Cold", mapsCold);
+-      planetMaps.put("Ngũ Hành Sơn", mapsNguHanhSon);
+-      planetMaps.put("Potaufeu", mapsPotaufeu);
+-      planetMaps.put("Yardart", mapsYardart);
+-      planetMaps.put("Bang hội", mapsBangHoi);
+-   }
+-
+-   public static void reloadCurrentMap() {
+-      Controller.loadCurrMap((byte)0);
+-      Service.gI().finishLoadMap();
+-      Char.isLoadingMap = false;
+-   }
+-
+-   public static void update() {
+-      if (TaiptMod.isMeDead()) {
+-         nextUpdateTime = System.currentTimeMillis() + 1000L;
+-      } else {
+-         if (isRunning) {
+-            if ((targetMapId == 84 || targetMapId == 104) && Char.myCharz().taskMaint.taskId <= 15
+-               || targetMapId >= 92 && targetMapId <= 103 && Char.myCharz().taskMaint.taskId <= 21
+-               || targetMapId >= 105 && targetMapId <= 110 && Char.myCharz().taskMaint.taskId <= 24
+-               || targetMapId >= 131 && targetMapId <= 133 && Char.myCharz().taskMaint.taskId <= 21) {
+-               GameScr.info1.addInfo("Hãy hoàn thành nhiệm vụ trước", 0);
+-               finish();
+-               return;
+-            }
+-
+-            if (TileMap.mapID == targetMapId) {
+-               GameScr.info1.addInfo("Đã đến: " + TileMap.mapNames[TileMap.mapID], 0);
+-               finish();
+-               return;
+-            }
+-         }
+-
+-         if (isRunning && System.currentTimeMillis() >= nextUpdateTime) {
+-            nextUpdateTime = System.currentTimeMillis() + TaiptMod.xmapDelay;
+-            boolean flag = false;
+-            if (isFutureMap(targetMapId) && !isFutureMap(TileMap.mapID) && GameScr.findNPCInMap((short)38) == null) {
+-               if (TileMap.mapID == 27 || TileMap.mapID == 29) {
+-                  moveTowardMap(28);
+-                  flag = true;
+-               } else if (TileMap.mapID == 28) {
+-                  if (Char.myCharz().cx < TileMap.pxw / 2) {
+-                     moveTowardMap(29);
+-                  } else {
+-                     moveTowardMap(27);
+-                  }
+-
+-                  flag = true;
+-               } else {
+-                  moveTowardMap(27);
+-                  flag = true;
+-               }
+-            }
+-
+-            if (!flag) {
+-               moveTowardMap(targetMapId);
+-            }
+-         }
+-      }
+-   }
+-
+-   public static void goToNextMap(int mapId) {
+-      Vector vector = (Vector)mapLinks.get(new Integer(TileMap.mapID));
+-      if (vector != null) {
+-         for (int i = 0; i < vector.size(); i++) {
+-            XmapStep xmapstep = (XmapStep)vector.elementAt(i);
+-            if (xmapstep.mapId == mapId) {
+-               xmapstep.process();
+-               return;
+-            }
+-         }
+-      }
+-
+-      GameScr.info1.addInfo("Không thể thực hiện", 0);
+-   }
+-
+-   public static void initWaypointLinks() {
+-      addWaypointChain(new int[]{21, 0});
+-      addWaypointChain(new int[]{1, 47});
+-      addWaypointChain(new int[]{47, 111});
+-      addWaypointChain(new int[]{2, 24});
+-      addWaypointChain(new int[]{5, 29});
+-      addWaypointChain(new int[]{22, 7});
+-      addWaypointChain(new int[]{9, 25});
+-      addWaypointChain(new int[]{13, 33});
+-      addWaypointChain(new int[]{23, 14});
+-      addWaypointChain(new int[]{16, 26});
+-      addWaypointChain(new int[]{20, 37});
+-      addWaypointChain(new int[]{39, 21});
+-      addWaypointChain(new int[]{40, 22});
+-      addWaypointChain(new int[]{41, 23});
+-      addWaypointChain(new int[]{109, 105});
+-      addWaypointChain(new int[]{109, 106});
+-      addWaypointChain(new int[]{106, 107});
+-      addWaypointChain(new int[]{108, 105});
+-      addWaypointChain(new int[]{80, 105});
+-      addWaypointChain(new int[]{109, 108, 107, 110, 106});
+-      addWaypointChain(new int[]{3, 27, 28, 29, 30});
+-      addWaypointChain(new int[]{47, 46, 45});
+-      addWaypointChain(new int[]{42, 0, 1, 2, 3, 4, 5, 6});
+-      addWaypointChain(new int[]{11, 31, 32, 33, 34});
+-      addWaypointChain(new int[]{43, 7, 8, 9, 11, 12, 13, 10});
+-      addWaypointChain(new int[]{17, 35, 36, 37, 38});
+-      addWaypointChain(new int[]{52, 44, 14, 15, 16, 17, 18, 20, 19});
+-      addWaypointChain(new int[]{131, 132, 133});
+-      addWaypointChain(new int[]{53, 58, 59, 60, 61, 62, 55, 56, 54, 57});
+-      addWaypointChain(new int[]{68, 69, 70, 71, 72, 64, 65, 63, 66, 67, 73, 74, 75, 76, 77, 81, 82, 83, 79, 80});
+-      addWaypointChain(new int[]{102, 92, 93, 94, 96, 97, 98, 99, 100, 103});
+-      addWaypointChain(new int[]{123, 124, 122});
+-      addWaypointChain(new int[]{139, 140});
+-      addWaypointChain(new int[]{156, 157, 158, 159});
+-   }
+-
+-   public static void addWaypointChain(int[] mapIds) {
+-      for (int i = 0; i < mapIds.length; i++) {
+-         Integer integer = new Integer(mapIds[i]);
+-         if (!mapLinks.containsKey(integer)) {
+-            mapLinks.put(integer, new Vector());
+-         }
+-
+-         Vector vector = (Vector)mapLinks.get(integer);
+-         if (i != 0) {
+-            vector.addElement(new XmapStep(mapIds[i - 1], -1, null, 1));
+-         }
+-
+-         if (i != mapIds.length - 1) {
+-            vector.addElement(new XmapStep(mapIds[i + 1], -1, null, 2));
+-         }
+-      }
+-   }
+-
+-   public static String getMapLabel(int mapId) {
+-      if (mapId == 129) {
+-         return TileMap.mapNames[mapId] + " 23\n[" + mapId + "]";
+-      } else {
+-         return mapId == 113 ? "Siêu hạng\n[" + mapId + "]" : TileMap.mapNames[mapId] + "\n[" + mapId + "]";
+-      }
+-   }
+-
+-   public static void addNpcLink(int fromMapId, int toMapId, int npcId, int menuSelect) {
+-      addNpcLinkMenus(fromMapId, toMapId, npcId, new int[]{menuSelect});
+-   }
+-
+-   public static int[] findPathFromCurrentMap(int destMapId) {
+-      return findPath(destMapId, new int[]{TileMap.mapID});
+-   }
+-
+-   public static void finish() {
+-      isRunning = false;
+-      usedCapsule = false;
+-      capsuleMapSelected = false;
 -      AutoMove.clearPath();
-       Char.myCharz().currentMovePoint = null;
-    }
- 
-    public static void start(int mapId) {
-+      nro.hook.core.MoveCore.reset();
-       isRunning = true;
-       targetMapId = mapId;
-    }
-@@ -540,19 +489,4 @@ public class XMap implements IActionListener {
-       return false;
-    }
- 
+-      Char.myCharz().currentMovePoint = null;
+-   }
+-
+-   public static void start(int mapId) {
+-      isRunning = true;
+-      targetMapId = mapId;
+-   }
+-
+-   public static boolean isInvalidPath(int[] path) {
+-      for (int i = 1; i < path.length - 1; i++) {
+-         if (path[i] == 102 && path[i + 1] == 24 && (path[i - 1] == 27 || path[i - 1] == 28 || path[i - 1] == 29)) {
+-            return true;
+-         }
+-      }
+-
+-      return false;
+-   }
+-
 -   public void perform(int idAction, Object p) {
 -      switch (idAction) {
 -         case 1:
@@ -9678,32 +10022,47 @@ index c2fa361..5ad8625 100644
 -            this.showPlanetMenu();
 -      }
 -   }
++/**
++ * Empty: the mod's map planner is gone (FEATURES.md P1.7, X9); its links are nro.hook.core.MapLinks. Kept only for an
++ * import in BossNotify; delete when that import goes.
++ */
++public class XMap {
  }
 diff --git b/src/dragonboy252/java/nro/mod/xmap/XmapStep.java a/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
-index eb46a17..5fa1859 100644
+deleted file mode 100644
+index eb46a17..0000000
 --- b/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
-+++ a/src/dragonboy252/java/nro/mod/xmap/XmapStep.java
-@@ -2,16 +2,12 @@ package nro.mod.xmap;
- 
- import nro.map.TileMap;
- import nro.map.Waypoint;
++++ /dev/null
+@@ -1,258 +0,0 @@
+-package nro.mod.xmap;
+-
+-import nro.map.TileMap;
+-import nro.map.Waypoint;
 -import nro.mod.TaiptMod;
- import nro.model.Char;
- import nro.net.Service;
- import nro.screen.GameScr;
- import nro.ui.PopUp;
- 
- public class XmapStep {
+-import nro.model.Char;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-import nro.ui.PopUp;
+-
+-public class XmapStep {
 -   public static int[] rightWaypointPos;
 -   public static int[] leftWaypointPos;
 -   public static int[] centerWaypointPos;
-    public int mapId;
-    public long lastMenuTime;
-    public int npcId;
-@@ -27,42 +23,6 @@ public class XmapStep {
-       this(targetMapId, targetNpcId, selects, 0);
-    }
- 
+-   public int mapId;
+-   public long lastMenuTime;
+-   public int npcId;
+-   public int[] menuSelects;
+-   public int waypointDir;
+-   public int menuIndex = 0;
+-
+-   public Waypoint findWaypoint() {
+-      return this.findWaypoint(0);
+-   }
+-
+-   public XmapStep(int targetMapId, int targetNpcId, int[] selects) {
+-      this(targetMapId, targetNpcId, selects, 0);
+-   }
+-
 -   public static void goLeft() {
 -      changeMapByDir(0);
 -   }
@@ -9740,13 +10099,45 @@ index eb46a17..5fa1859 100644
 -      }
 -   }
 -
-    public String getPopupText(PopUp popup) {
-       StringBuffer stringbuffer = new StringBuffer();
- 
-@@ -102,30 +62,23 @@ public class XmapStep {
-       return waypoint != null ? waypoint : waypoint1;
-    }
- 
+-   public String getPopupText(PopUp popup) {
+-      StringBuffer stringbuffer = new StringBuffer();
+-
+-      for (int i = 0; i < popup.says.length; i++) {
+-         stringbuffer.append(popup.says[i]).append(" ");
+-      }
+-
+-      return stringbuffer.toString().trim();
+-   }
+-
+-   public Waypoint findWaypoint(int dir) {
+-      String s = this.getMapName().toLowerCase().trim();
+-      Waypoint waypoint = null;
+-      Waypoint waypoint1 = null;
+-
+-      for (int i = 0; i < TileMap.vGo.size(); i++) {
+-         Waypoint waypoint2 = (Waypoint)TileMap.vGo.elementAt(i);
+-         String s1 = this.getPopupText(waypoint2.popup).toLowerCase().trim();
+-         boolean flag = s.equals(s1) || s1.indexOf(s) != -1 || s.indexOf(s1) != -1;
+-         boolean flag1 = dir == 0
+-            || dir == 1 && waypoint2.maxX < 60
+-            || dir == 2 && waypoint2.maxX > TileMap.pxw - 60
+-            || dir == 3 && waypoint2.maxX >= 60 && waypoint2.maxX <= TileMap.pxw - 60;
+-         if (flag && flag1) {
+-            return waypoint2;
+-         }
+-
+-         if (flag && waypoint == null) {
+-            waypoint = waypoint2;
+-         }
+-
+-         if (flag1 && waypoint1 == null) {
+-            waypoint1 = waypoint2;
+-         }
+-      }
+-
+-      return waypoint != null ? waypoint : waypoint1;
+-   }
+-
 -   public static void goRight() {
 -      changeMapByDir(1);
 -   }
@@ -9756,25 +10147,12 @@ index eb46a17..5fa1859 100644
 -      Char.myCharz().statusMe = 4;
 -   }
 -
-    public void process() {
-       if (this.menuSelects == null && this.npcId == -1) {
-          Waypoint waypoint = this.findWaypoint(this.waypointDir);
+-   public void process() {
+-      if (this.menuSelects == null && this.npcId == -1) {
+-         Waypoint waypoint = this.findWaypoint(this.waypointDir);
 -         if (waypoint != null) {
 -            if (TaiptMod.xmapMoveType == 0) {
-+         // into the exit by MoveCore (mapmove: one teleport onto its ground, or the stock walk with the stuck
-+         // recovery); inside it the stock map change starts by itself (Char.isInWaypoint). Then, and for doors, the
-+         // player's tap on the exit's name: the stock walk there and the stock map change on arrival (the door's
-+         // end-of-walk command). Tapped again only once the walk has ended, so the tap's one stock charMove does not
-+         // repeat on our clock. A stuck leg is left to the caller (Travel reports it) and to the stock tap.
-+         if (waypoint != null && waypoint.popup != null) {
-+            int[] p = inside(waypoint);
-+            int r = nro.hook.core.MoveCore.go(p[0], p[1], 12, System.currentTimeMillis());
-+            if (r == nro.hook.core.MoveCore.MOVING) {
-+               return;
-+            }
-+
-+            if (waypoint.popup.timeDelay == 0 && Char.myCharz().currentMovePoint == null) {
-                waypoint.popup.doClick(1);
+-               waypoint.popup.doClick(1);
 -            } else if (TaiptMod.xmapMoveType == 1) {
 -               this.goThroughWaypoint(waypoint);
 -            } else {
@@ -9784,13 +10162,25 @@ index eb46a17..5fa1859 100644
 -               if (Math.abs(Char.myCharz().cx - i) < 60 && Math.abs(Char.myCharz().cy - short1) < 60) {
 -                  this.goThroughWaypoint(waypoint);
 -               }
-             }
-          }
-       } else if (this.npcId != -1 && this.menuSelects != null && System.currentTimeMillis() - this.lastMenuTime >= 500L) {
-@@ -145,86 +98,13 @@ public class XmapStep {
-       }
-    }
- 
+-            }
+-         }
+-      } else if (this.npcId != -1 && this.menuSelects != null && System.currentTimeMillis() - this.lastMenuTime >= 500L) {
+-         if (this.menuIndex == 0) {
+-            Service.gI().openMenu(this.npcId);
+-         }
+-
+-         if (this.menuIndex < this.menuSelects.length) {
+-            Service.gI().confirmMenu((short)this.npcId, (byte)this.menuSelects[this.menuIndex]);
+-            GameScr.info1.addInfo("Select menu: " + this.menuSelects[this.menuIndex], 0);
+-            this.menuIndex++;
+-            this.lastMenuTime = System.currentTimeMillis();
+-         } else {
+-            this.menuIndex = 0;
+-            this.lastMenuTime = System.currentTimeMillis() + 2000L;
+-         }
+-      }
+-   }
+-
 -   public static void goCenter() {
 -      changeMapByDir(2);
 -   }
@@ -9871,20 +10261,19 @@ index eb46a17..5fa1859 100644
 -            rightWaypointPos[1] = waypoint1.maxY;
 -         }
 -      }
-+   /**
-+    * The point to stand on inside an exit: 5 px in from the map's edge for side exits (as the mod's old teleport), the
-+    * middle for the others; at its bottom (the ground under it is MoveCore's).
-+    */
-+   static int[] inside(Waypoint w) {
-+      int x = w.maxX < 60 ? w.maxX - 5 : w.minX > TileMap.pxw - 60 ? w.minX + 5 : (w.minX + w.maxX) / 2;
-+      return new int[]{Math.max(w.minX, Math.min(w.maxX, x)), w.maxY};
-    }
- 
-    public XmapStep(int targetMapId, int targetNpcId, int[] selects, int dir) {
-@@ -238,21 +118,4 @@ public class XmapStep {
-       return TileMap.mapNames[this.mapId];
-    }
- 
+-   }
+-
+-   public XmapStep(int targetMapId, int targetNpcId, int[] selects, int dir) {
+-      this.mapId = targetMapId;
+-      this.npcId = targetNpcId;
+-      this.menuSelects = selects;
+-      this.waypointDir = dir;
+-   }
+-
+-   public String getMapName() {
+-      return TileMap.mapNames[this.mapId];
+-   }
+-
 -   public static int findGroundY(int x) {
 -      int i = 50;
 -      int j = 0;
@@ -9902,7 +10291,7 @@ index eb46a17..5fa1859 100644
 -
 -      return i;
 -   }
- }
+-}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
 index f39a132..8095e66 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
@@ -10215,19 +10604,20 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 73d5cb4..4526550 100644
+index 73d5cb4..db6e6fe 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
-@@ -26,7 +26,7 @@ import nro.map.BgItem;
+@@ -26,8 +26,7 @@ import nro.map.BgItem;
  import nro.map.Teleport;
  import nro.map.TileMap;
  import nro.map.Waypoint;
 -import nro.mod.auto.PetHelper;
+-import nro.mod.xmap.XMap;
 +import nro.mod.auto.HideObjects;
- import nro.mod.xmap.XMap;
  import nro.model.Archivement;
  import nro.model.BachTuoc;
-@@ -92,6 +92,7 @@ public final class Controller implements IMessageHandler {
+ import nro.model.BigBoss;
+@@ -92,6 +91,7 @@ public final class Controller implements IMessageHandler {
     public static boolean isGetClientInfo = false;
     public static MyHashTable frameNewBoss = new MyHashTable("frame new boss");
     public static boolean isStopReadMessage;
@@ -10235,7 +10625,7 @@ index 73d5cb4..4526550 100644
     public static Controller me;
     public Message messWait;
     public float iconReceivedCount;
-@@ -327,13 +328,13 @@ public final class Controller implements IMessageHandler {
+@@ -327,13 +327,13 @@ public final class Controller implements IMessageHandler {
              message.writer().writeInt(GameCanvas.h);
              message.writer().writeBoolean(TField.isQwerty);
              message.writer().writeBoolean(GameCanvas.isTouch);
@@ -10251,7 +10641,16 @@ index 73d5cb4..4526550 100644
              }
  
              service.session = Session_ME.gI2();
-@@ -1303,7 +1304,6 @@ public final class Controller implements IMessageHandler {
+@@ -1297,13 +1297,14 @@ public final class Controller implements IMessageHandler {
+          GameCanvas.resetToLoginScr();
+          ServerListScreen.waitToLogin = true;
+          GameCanvas.endDlg();
+-         XMap.reloadCurrentMap();
++         loadCurrMap((byte)0);
++         Service.gI().finishLoadMap();
++         Char.isLoadingMap = false;
+       }
+ 
        GameCanvas.isLoading = false;
        Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
        nro.hook.core.EventBus.post(nro.hook.core.EventBus.MAP_READY, 0, 0, null); // Control Manager: event for the game thread
@@ -10259,7 +10658,7 @@ index 73d5cb4..4526550 100644
     }
  
     public final void onDisconnected(boolean isMain1) {
-@@ -1837,7 +1837,7 @@ public final class Controller implements IMessageHandler {
+@@ -1837,7 +1838,7 @@ public final class Controller implements IMessageHandler {
                    if ((c9 = GameScr.findCharInMap(i)) != null) {
                       Res.outz("type pk= " + c9.cTypePk);
                       c9.cTypePk = msg.reader().readByte();
@@ -10268,7 +10667,7 @@ index 73d5cb4..4526550 100644
                          Char.myCharz().charFocus = c9;
                       }
                    }
-@@ -2072,12 +2072,15 @@ public final class Controller implements IMessageHandler {
+@@ -2072,12 +2073,15 @@ public final class Controller implements IMessageHandler {
        }
     }
  
@@ -10285,7 +10684,7 @@ index 73d5cb4..4526550 100644
           Res.outz("cmd= " + msg.command);
           Controller2.readMessage(msg);
           label4972:
-@@ -2595,13 +2598,7 @@ public final class Controller implements IMessageHandler {
+@@ -2595,13 +2599,7 @@ public final class Controller implements IMessageHandler {
                    short short29 = msg.reader().readShort();
                    int k13 = msg.reader().readInt();
                    nro.hook.core.EventBus.post(Cmd.UPDATE_COOLDOWN, short29, k13, null); // Control Manager: event for the game thread
@@ -10300,7 +10699,7 @@ index 73d5cb4..4526550 100644
                 }
                 break;
              case Cmd.BGITEM_VERSION:
-@@ -3232,18 +3229,19 @@ public final class Controller implements IMessageHandler {
+@@ -3232,18 +3230,19 @@ public final class Controller implements IMessageHandler {
                 byte[] abyte2;
                 try {
                    abyte2 = NinjaUtil.readByteArray(msg);
@@ -10324,7 +10723,7 @@ index 73d5cb4..4526550 100644
                 }
                 break;
              case Cmd.GET_EFFDATA:
-@@ -4081,7 +4079,9 @@ public final class Controller implements IMessageHandler {
+@@ -4081,7 +4080,9 @@ public final class Controller implements IMessageHandler {
                 byte b29 = msg.reader().readByte();
                 byte b30 = msg.reader().readByte();
                 String s4 = msg.reader().readUTF();
@@ -10335,7 +10734,7 @@ index 73d5cb4..4526550 100644
                 break;
              case Cmd.ME_LOAD_POINT:
                 Char.myCharz().cHPGoc = msg.readInt();
-@@ -4541,6 +4541,10 @@ public final class Controller implements IMessageHandler {
+@@ -4541,6 +4542,10 @@ public final class Controller implements IMessageHandler {
                       } else if (s23.length() != 1) {
                          GameScr.info1.addInfo(s23, 0);
                       }
@@ -10346,7 +10745,7 @@ index 73d5cb4..4526550 100644
                       break label4972;
                    }
                 }
-@@ -5106,11 +5110,14 @@ public final class Controller implements IMessageHandler {
+@@ -5106,11 +5111,14 @@ public final class Controller implements IMessageHandler {
                 Char c8;
                 if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
                    c8.killCharId = Char.myCharz().charID;
@@ -10366,7 +10765,7 @@ index 73d5cb4..4526550 100644
                    GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
                 }
                 break;
-@@ -5120,6 +5127,10 @@ public final class Controller implements IMessageHandler {
+@@ -5120,6 +5128,10 @@ public final class Controller implements IMessageHandler {
                 Char.myCharz().mobFocus = null;
                 Char.myCharz().itemFocus = null;
                 Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
@@ -10377,7 +10776,7 @@ index 73d5cb4..4526550 100644
                 Char.isManualFocus = true;
                 break;
              case Cmd.CLEAR_CUU_SAT:
-@@ -5538,8 +5549,8 @@ public final class Controller implements IMessageHandler {
+@@ -5538,8 +5550,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
@@ -10679,10 +11078,10 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index 429a663..e5da798 100644
+index 429a663..52f639c 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
-@@ -37,8 +37,6 @@ import nro.map.Teleport;
+@@ -37,13 +37,10 @@ import nro.map.Teleport;
  import nro.map.TileMap;
  import nro.map.Waypoint;
  import nro.mod.ModInfoOverlay;
@@ -10691,7 +11090,12 @@ index 429a663..e5da798 100644
  import nro.mod.TaiptMod;
  import nro.mod.auto.BossNotify;
  import nro.mod.auto.HideObjects;
-@@ -693,7 +691,7 @@ public final class GameScr extends mScreen implements IChatable {
+ import nro.mod.auto.ReduceGraphics;
+-import nro.mod.xmap.XmapStep;
+ import nro.model.BigBoss;
+ import nro.model.BigBoss2;
+ import nro.model.Char;
+@@ -693,7 +690,7 @@ public final class GameScr extends mScreen implements IChatable {
  
           for (int l1 = 0; l1 < vCharInMap.size(); l1++) {
              Char c0;
@@ -10700,7 +11104,7 @@ index 429a663..e5da798 100644
                 c0.paintHead(g, c0.cx, c0.cy, 0);
              }
           }
-@@ -743,7 +741,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -743,7 +740,7 @@ public final class GameScr extends mScreen implements IChatable {
              } catch (Exception exception5) {
              }
  
@@ -10709,7 +11113,7 @@ index 429a663..e5da798 100644
                 c1.paintShadow(g);
              }
           }
-@@ -767,7 +765,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -767,7 +764,7 @@ public final class GameScr extends mScreen implements IChatable {
              } catch (Exception exception4) {
              }
  
@@ -10718,7 +11122,7 @@ index 429a663..e5da798 100644
                 c2.paint(g);
              }
           }
-@@ -790,6 +788,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -790,6 +787,7 @@ public final class GameScr extends mScreen implements IChatable {
  
              if (c3 != null
                 && (!GameCanvas.panel.isShow || !GameCanvas.panel.isTypeShop())
@@ -10726,7 +11130,7 @@ index 429a663..e5da798 100644
                 && c3.skillPaint != null
                 && c3.skillInfoPaint() != null
                 && c3.indexSkill < c3.skillInfoPaint().length) {
-@@ -869,7 +868,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -869,7 +867,7 @@ public final class GameScr extends mScreen implements IChatable {
              } catch (Exception exception2) {
              }
  
@@ -10735,7 +11139,7 @@ index 429a663..e5da798 100644
                 c4.chatInfo.paint(g, c4.cx, c4.cy - c4.ch, c4.cdir);
              }
           }
-@@ -1278,7 +1277,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -1278,7 +1276,7 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void onChatFromMe(String text, String to) {
        ChatTextField.gI().isShow = false;
@@ -10744,7 +11148,7 @@ index 429a663..e5da798 100644
           if (to.equals(mResources.chat_player)) {
              if (info2.playerID != Char.myCharz().charID) {
                 Service.gI().chatPlayer(text, info2.playerID);
-@@ -1323,6 +1322,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -1323,6 +1321,7 @@ public final class GameScr extends mScreen implements IChatable {
              IMapObject imapobject1;
              Mob mob;
              if (!(imapobject1 = (IMapObject)amyvector[j].elementAt(k)).isInvisible()
@@ -10752,7 +11156,7 @@ index 429a663..e5da798 100644
                 && (!(imapobject1 instanceof Mob) || !(mob = (Mob)imapobject1).isMobMe || !mob.equals(Char.myCharz().mobMe))) {
                 int l = imapobject1.getX();
                 int i1 = imapobject1.getY();
-@@ -2491,7 +2491,9 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2491,7 +2490,9 @@ public final class GameScr extends mScreen implements IChatable {
           return false;
        } else {
           Char c0;
@@ -10763,7 +11167,7 @@ index 429a663..e5da798 100644
              return true;
           } else {
              return c0.cTypePk == 5 ? true : Char.myCharz().isMeCanAttackOtherPlayer(c0);
-@@ -2833,7 +2835,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -2833,7 +2834,6 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void updateKey() {
        if (!Controller.isStopReadMessage && !Char.myCharz().isTeleport && !Char.myCharz().isSkillSpecial) {
@@ -10771,7 +11175,7 @@ index 429a663..e5da798 100644
           if (!InfoDlg.isLock) {
              label1129:
              if (GameCanvas.isTouch && !ChatTextField.gI().isShow && !GameCanvas.menu.showMenu && !this.isNotPaintTouchControl()) {
-@@ -3017,7 +3018,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3017,7 +3017,7 @@ public final class GameScr extends mScreen implements IChatable {
  
                          Skill skill;
                          if ((skill = onScreenSkill[this.selectedIndexSkill]) != null) {
@@ -10780,7 +11184,7 @@ index 429a663..e5da798 100644
                          }
                       }
                    }
-@@ -3190,94 +3191,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3190,94 +3190,6 @@ public final class GameScr extends mScreen implements IChatable {
                    GameCanvas.clearKeyPressed();
                 }
  
@@ -10875,7 +11279,7 @@ index 429a663..e5da798 100644
                 if (GameCanvas.keyPressed[10] && this.mobCapcha == null) {
                    GameCanvas.keyPressed[10] = false;
                    boolean flag1 = true;
-@@ -3714,70 +3627,68 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -3714,70 +3626,68 @@ public final class GameScr extends mScreen implements IChatable {
                          if (TField.isQwerty) {
                             if (GameCanvas.keyAsciiPress == 113) {
                                if (keySkill[0] != null) {
@@ -10961,7 +11365,7 @@ index 429a663..e5da798 100644
                             }
                          } else if (GameCanvas.keyAsciiPress == 48) {
                             ChatTextField.gI().startChat("");
-@@ -4116,7 +4027,6 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -4116,7 +4026,6 @@ public final class GameScr extends mScreen implements IChatable {
     }
  
     public final void onCancelChat() {
@@ -10969,7 +11373,7 @@ index 429a663..e5da798 100644
     }
  
     public void doFire(boolean isFireByShortCut, boolean skipWaypoint) {
-@@ -5255,7 +5165,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5255,7 +5164,7 @@ public final class GameScr extends mScreen implements IChatable {
           || Char.myCharz().isStandAndCharge
           || Char.myCharz().isWaitMonkey
           || this.isSuperPower
@@ -10978,7 +11382,7 @@ index 429a663..e5da798 100644
     }
  
     public static void paintCtTop(mGraphics g, int y) {
-@@ -5311,6 +5221,20 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5311,6 +5220,20 @@ public final class GameScr extends mScreen implements IChatable {
        super.keyPress(keyCode);
     }
  
@@ -10999,7 +11403,7 @@ index 429a663..e5da798 100644
     public void doSelectSkill(Skill skill, boolean isShortcut) {
        if (!Char.myCharz().isCreateDark && !this.isCharging() && Char.myCharz().taskMaint.taskId > 1) {
           Char.myCharz().myskill = skill;
-@@ -5529,14 +5453,15 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5529,14 +5452,15 @@ public final class GameScr extends mScreen implements IChatable {
           int i;
           int j;
           int k;
@@ -11203,21 +11607,26 @@ index 96d7c53..e1740f6 100644
        instance = this;
     }
 diff --git b/src/dragonboy252/java/nro/ui/InfoMe.java a/src/dragonboy252/java/nro/ui/InfoMe.java
-index 29d68cc..4f0d7be 100644
+index 29d68cc..e25f23f 100644
 --- b/src/dragonboy252/java/nro/ui/InfoMe.java
 +++ a/src/dragonboy252/java/nro/ui/InfoMe.java
-@@ -3,7 +3,6 @@ package nro.ui;
+@@ -3,8 +3,6 @@ package nro.ui;
  import nro.GameCanvas;
  import nro.gfx.SmallImage;
  import nro.gfx.mGraphics;
 -import nro.mod.auto.AutoOnOff;
- import nro.mod.xmap.XMap;
+-import nro.mod.xmap.XMap;
  import nro.model.Char;
  import nro.model.InfoItem;
-@@ -74,7 +73,6 @@ public final class InfoMe {
-             XMap.finish();
-          }
+ import nro.screen.CrackBallScr;
+@@ -70,11 +68,6 @@ public final class InfoMe {
  
+    public final void addInfo(String s, int Type) {
+       if (!s.startsWith("Chưa thể chuyển")) {
+-         if (s.indexOf("khu vực này") != -1) {
+-            XMap.finish();
+-         }
+-
 -         AutoOnOff.checkMaintenanceNotice(s);
           s = Res.changeString(s);
           if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
