@@ -15,8 +15,11 @@ import nro.model.Char;
  */
 public final class MapChange {
    static final long WAIT_MS = 20000L;
-   /** Not looked at for this long (no mod drove the character): the wait counts again from the next look. */
-   static final long LOOK_GAP_MS = 1000L;
+   /**
+    * Not looked at for this long (no mod drove the character): the wait counts again from the next look. The callers
+    * look every frame; 5 s rides out a slow frame and stays far below WAIT_MS.
+    */
+   static final long LOOK_GAP_MS = 5000L;
    private static final boolean TRACE = "true".equals(System.getProperty("nro.farmtrace"));
 
    /** Since when the client waits for a map change (-1 not), the last look, the hung changes cleared. */

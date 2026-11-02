@@ -319,7 +319,7 @@ public class Driver {
 
     /**
      * Closes the showing dialogs an earlier step left open that commit to nothing: the "Đi tới map" picker (closed is
-     * its Huỷ: no trip) and a plain JOptionPane message (its one OK). A logout once failed on the picker still open.
+     * its Huỷ: no trip) and a plain JOptionPane message (closed, never OK). A logout once failed on the picker still open.
      * Any other dialog (a confirmation, ConfirmSheet above all) stays open, unanswered, for the step to stop on.
      */
     static void dismissLingering() throws Exception {
@@ -336,7 +336,7 @@ public class Driver {
                         closed[0] = true;
                     } else if (p != null) {
                         System.out.println("[driver] close lingering message \"" + d.getTitle() + "\": " + labels(d.getContentPane()));
-                        p.setValue(JOptionPane.OK_OPTION); // the message's OK
+                        p.setValue(JOptionPane.CLOSED_OPTION); // closed, as its window's x: never an OK a caller could read as yes
                         closed[0] = true;
                     }
                 }

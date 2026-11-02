@@ -91,7 +91,8 @@ public class MapChangeTest {
       assertEquals(-1L, MapChange.since(5L, 0L, 100L, false));
       assertEquals(100L, MapChange.since(-1L, 0L, 100L, true));
       assertEquals(5L, MapChange.since(5L, 50L, 100L, true));
-      assertEquals(2000L, MapChange.since(5L, 50L, 2000L, true));
+      assertEquals(5L, MapChange.since(5L, 50L, 50L + MapChange.LOOK_GAP_MS, true));
+      assertEquals(51L + MapChange.LOOK_GAP_MS, MapChange.since(5L, 50L, 51L + MapChange.LOOK_GAP_MS, true));
       assertFalse(MapChange.hung(100000L, -1L));
       assertFalse(MapChange.hung(MapChange.WAIT_MS - 1L, 0L));
       assertTrue(MapChange.hung(MapChange.WAIT_MS, 0L));
