@@ -495,7 +495,7 @@ public final class FarmEngine {
       Vector views = views(now);
       // a drop waits while we hold a live target, or while a mob that came back after the pick started is there to hit:
       // its first hits are the race (bug 7 of the combat audit: a pick held the body for up to 5 s)
-      if (pickUp(me, now, true, held || spawnedSince(views, pickStartedAt, p))) {
+      if (pickUp(me, now, true, held || spawnedSince(views, pickStartedAt, p), true)) {
          ZoneHop.sample(now, false);
          return;
       }
@@ -1300,11 +1300,15 @@ public final class FarmEngine {
    /** Own (or free) drops near us are picked before the next mob; one item at a time, a few tries each. */
    /** @param useList false: every item of ours but the never-pick list (the event hunter's loot) */
    static boolean pickUp(Char me, long now, boolean useList) {
-      return pickUp(me, now, useList, false);
+      return pickUp(me, now, useList, false, false);
    }
 
-   /** @param yield a mob to hit comes first: no pick is started or carried on now (the one in progress is kept) */
-   private static boolean pickUp(Char me, long now, boolean useList, boolean yield) {
+   /**
+    * @param yield a mob to hit comes first: no pick is started or carried on now (the one in progress is kept)
+    * @param own Tàn sát's own decide: a live targetId (its kill through) blocks a new pick. Another caller (the event
+    *        hunter) ignores it: targetId is Tàn sát's and stays set while it is off or its body is taken.
+    */
+   private static boolean pickUp(Char me, long now, boolean useList, boolean yield, boolean own) {
       if (yield) {
          return false;
       }
@@ -1340,7 +1344,7 @@ public final class FarmEngine {
          }
       }
 
-      if (targetId >= 0 && findMob(targetId) != null && alive(findMob(targetId)) || !bagHasRoom(me)) {
+      if (own && targetId >= 0 && findMob(targetId) != null && alive(findMob(targetId)) || !bagHasRoom(me)) {
          return false; // finish the current mob first; never pick with a full bag
       }
 
