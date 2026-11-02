@@ -143,4 +143,196 @@ public class UiRenderTest {
             + us[100 + (n - 100) * 95 / 100 - 1] + "us max=" + us[n - 1] + "us");
       }
    }
+
+   /** Made-up HUD data: no game, no account (docs/design/client-ui.md 5). */
+   static void hudData(long now) {
+      UiFlags.hud = true;
+      HudData.hp = 1200000L;
+      HudData.hpFull = 1500000L;
+      HudData.hpLag = 1350000L;
+      HudData.ki = 820000L;
+      HudData.kiFull = 1100000L;
+      HudData.kiLag = 820000L;
+      HudData.level = 17;
+      HudData.expPct = 4532L;
+      HudData.head = -1;
+      int[] secs = {192, 45, 720, 8, 3600, 59, 1200};
+      HudData.buffs = secs.length;
+      for (int i = 0; i < secs.length; i++) {
+         HudData.buffIcon[i] = i;
+         HudData.buffSecs[i] = secs[i];
+      }
+
+      HudData.targetKind = HudData.TARGET_MOB;
+      HudData.targetName = "Khủng long đỏ";
+      HudData.targetBoss = true;
+      HudData.targetHp = 1900000L;
+      HudData.targetHpFull = 3000000L;
+      HudData.mapName = "Làng Aru";
+      HudData.mapId = 0;
+      HudData.zone = 5;
+      HudData.zoneWaitMs = 3200L;
+      int tw = 60;
+      int th = 20;
+      int[] t = new int[tw * th];
+      for (int y = 0; y < th; y++) {
+         for (int x = 0; x < tw; x++) {
+            boolean ground = y >= 16 || y == 10 && x > 8 && x < 22 || y == 7 && x > 34 && x < 50 || (x == 0 || x == tw - 1);
+            t[y * tw + x] = ground ? 1 : 0;
+         }
+      }
+
+      HudData.tiles = t;
+      HudData.tilesW = tw;
+      HudData.tilesH = th;
+      HudData.mapPxW = tw * 24;
+      HudData.mapPxH = th * 24;
+      HudData.tilesVersion++;
+      int n = 0;
+      int[][] d = {{60, 370, HudData.DOT_GATE}, {1380, 370, HudData.DOT_GATE}, {300, 370, HudData.DOT_MOB}, {420, 370, HudData.DOT_MOB},
+         {520, 230, HudData.DOT_MOB}, {700, 370, HudData.DOT_MOB}, {980, 160, HudData.DOT_MOB}, {1100, 370, HudData.DOT_CHAR},
+         {1200, 370, HudData.DOT_CHAR}, {1000, 160, HudData.DOT_BOSS}, {640, 370, HudData.DOT_ME}};
+      for (int i = 0; i < d.length; i++) {
+         HudData.dotX[n] = d[i][0];
+         HudData.dotY[n] = d[i][1];
+         HudData.dotKind[n] = d[i][2];
+         n++;
+      }
+
+      HudData.dots = n;
+      Toasts.clear();
+      Toasts.add("Boss Fide - Núi Paozu", UiTheme.BOSS, now - 1200L);
+      Toasts.add("Rơi: Ngọc rồng 4 sao", UiTheme.OK, now - 400L);
+      Toasts.add("HP thấp: 18%", UiTheme.DANGER, now - 60L);
+   }
+
+   /** Five stock-like skill slots along the bottom, with the ring in each state: ready, cooling, flashing, no KI. */
+   static void skills(Graphics g, int w, int h) {
+      int lh = UiText.height(UiText.SMALL);
+      int cell = w <= 320 ? 30 : 40;
+      int x0 = w <= 320 ? (w - 5 * cell) / 2 : 70;
+      int y = h - 40;
+      long[] remain = {0L, 4200L, 700L, 2500L, 0L};
+      boolean[] flash = {false, false, false, true, false};
+      boolean[] noKi = {false, false, false, false, true};
+      for (int i = 0; i < 5; i++) {
+         int cx = x0 + i * cell + 13;
+         int cy = y + 13;
+         g.setColor(0x2B2B2B);
+         g.fillRect(cx - 13, cy - 13, 27, 27);
+         g.setColor(0x7CC4FF);
+         g.fillRect(cx - 10, cy - 10, 20, 20); // the icon stand-in
+         HudSkillRing.render(g, cx, cy, remain[i], 5000, flash[i], noKi[i], lh, false);
+      }
+   }
+
+   private static BufferedImage hudFrame(int w, int h, int s, long now) {
+      J2SEMutableImage img = new J2SEMutableImage(w * s, h * s);
+      Graphics2D g2 = (Graphics2D)img.getImage().getGraphics();
+      g2.scale(s, s);
+      g2.setClip(0, 0, w, h);
+      Graphics g = new J2SEDisplayGraphics(g2, img);
+      g.setColor(0x6FB7E9);
+      g.fillRect(0, 0, w, h);
+      g.setColor(0x4E8C3A);
+      g.fillRect(0, h * 2 / 3, w, h / 3);
+      g.setColor(0xFF0000);
+      int[][] touch = UiLayout.touchAreas(w, h);
+      for (int i = 0; i < touch.length; i++) {
+         g.drawRect(touch[i][0], touch[i][1], touch[i][2] - 1, touch[i][3] - 1);
+      }
+
+      hudData(now);
+      int lh = UiText.height(UiText.SMALL);
+      Hud.render(g, UiLayout.hud(w, h, lh), lh, null, now, false);
+      g.setClip(0, 0, w, h);
+      ModStrip.render(g, LINES, colors(LINES.length), dots(LINES.length), LINES.length, w, h, false);
+      ModStrip.renderCenter(g, new String[] {"Đang khiên: 12 giây"}, 1, w, h, false);
+      Hud.renderDebug(g, 58, w, h, false);
+      skills(g, w, h);
+      return (BufferedImage)img.getImage();
+   }
+
+   @Test
+   public void rendersTheNewHudAtEveryScaleToPng() throws Exception {
+      long now = 1000000L;
+      try {
+         for (int[] sc : SCREENS) {
+            for (int s = 1; s <= 3; s++) {
+               BufferedImage shot = hudFrame(sc[0], sc[1], s, now);
+               assertTrue(ImageIO.write(shot, "png", new File(dir, "hud-" + sc[0] + "x" + sc[1] + "-s" + s + ".png")));
+               int[] bar = UiLayout.hud(sc[0], sc[1], UiText.height(UiText.SMALL))[UiLayout.HUD_BAR];
+               int px = shot.getRGB((bar[2] - 6) * s, (bar[1] + 4) * s) & 0xFFFFFF; // inside the HP bar
+               assertTrue("HP bar at " + sc[0] + "x" + sc[1] + " s" + s + ": " + Integer.toHexString(px), px != 0x6FB7E9);
+            }
+         }
+      } finally {
+         UiFlags.hud = false;
+         Toasts.clear();
+      }
+   }
+
+   /** The HUD's cost per frame, alone and with the status block (budget 3.1.5: 1 ms p95 at s = 2, 0.5 ms at s = 1). */
+   @Test
+   public void timesTheNewHudPerFrame() throws Exception {
+      int[] c = colors(LINES.length);
+      int[] d = dots(LINES.length);
+      try {
+         for (int[] sc : new int[][] {{480, 320}, {640, 360}}) {
+            int w = sc[0];
+            int h = sc[1];
+            for (int s = 1; s <= 3; s++) {
+               for (int mode = 0; mode < 3; mode++) {
+                  J2SEMutableImage img = new J2SEMutableImage(w * s, h * s);
+                  Graphics2D g2 = (Graphics2D)img.getImage().getGraphics();
+                  g2.scale(s, s);
+                  g2.setClip(0, 0, w, h);
+                  Graphics g = new J2SEDisplayGraphics(g2, img);
+                  long now = 1000000L;
+                  hudData(now);
+                  int lh = UiText.height(UiText.SMALL);
+                  int[][] l = UiLayout.hud(w, h, lh);
+                  int warm = 400;
+                  int n = 2400;
+                  long[] us = new long[n];
+                  for (int i = 0; i < n; i++) {
+                     now += 40L;
+                     if (i % 75 == 0) { // keep three toasts on screen
+                        Toasts.add("Boss Fide - Núi Paozu", UiTheme.BOSS, now);
+                     }
+
+                     long t0 = System.nanoTime();
+                     if (mode != 1) {
+                        Hud.render(g, l, lh, null, now, false);
+                        g.setClip(0, 0, w, h);
+                        for (int k = 0; k < 5; k++) {
+                           HudSkillRing.render(g, 80 + k * 40, h - 27, k == 1 ? 4200L - i % 4000 : 0L, 5000, false, k == 4, lh, false);
+                        }
+                     }
+
+                     if (mode != 0) {
+                        ModStrip.render(g, LINES, c, d, LINES.length, w, h, false);
+                     }
+
+                     us[i] = (System.nanoTime() - t0) / 1000L;
+                  }
+
+                  java.util.Arrays.sort(us, warm, n);
+                  long sum = 0L;
+                  for (int i = warm; i < n; i++) {
+                     sum += us[i];
+                  }
+
+                  int m = n - warm;
+                  String what = mode == 0 ? "hud" : mode == 1 ? "strip" : "hud+strip";
+                  timings.println(what + " " + w + "x" + h + " s=" + s + " n=" + m + " avg=" + sum / m + "us p50=" + us[warm + m / 2] + "us p95="
+                     + us[warm + m * 95 / 100 - 1] + "us max=" + us[n - 1] + "us");
+               }
+            }
+         }
+      } finally {
+         UiFlags.hud = false;
+         Toasts.clear();
+      }
+   }
 }

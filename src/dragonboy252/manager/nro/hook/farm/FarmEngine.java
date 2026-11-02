@@ -1385,6 +1385,21 @@ public final class FarmEngine {
       if (never != null) pickNever = never;
    }
 
+   /** Whether "Item cần auto nhặt" lists any item (the HUD's drop toasts follow that list only). */
+   public static boolean hasPickList() {
+      return pickOnly.length > 0;
+   }
+
+   /** Whether "Item cần auto nhặt" lists this item template. */
+   public static boolean listedPick(int templateId) {
+      int[] only = pickOnly;
+      for (int i = 0; i < only.length; i++) {
+         if (only[i] == templateId) return true;
+      }
+
+      return false;
+   }
+
    private static boolean wanted(ItemMap it, boolean useList) {
       int id = it.template != null ? it.template.id : -1;
       for (int i = 0; i < pickNever.length; i++) {

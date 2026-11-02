@@ -61,7 +61,7 @@ public final class ModStrip {
       mg.translate(-mg.getTranslateX(), -mg.getTranslateY());
       mg.setClip(0, 0, GameCanvas.w, GameCanvas.h);
       render(mg, lines, colors, dots, count, GameCanvas.w, GameCanvas.h, GameCanvas.lowGraphic);
-      renderCenter(mg, center, centerCount, GameCanvas.w, GameCanvas.lowGraphic);
+      renderCenter(mg, center, centerCount, GameCanvas.w, GameCanvas.h, GameCanvas.lowGraphic);
       world(g);
       Perf.end("ui.strip", t0);
    }
@@ -80,7 +80,9 @@ public final class ModStrip {
       }
 
       tw = (tw + UiTheme.SP3 - 1) / UiTheme.SP3 * UiTheme.SP3; // whole steps of 8: the surface image is not made again for every pixel
-      int[] r = UiLayout.topRight(w, h, tw + 2 * UiTheme.SP2, n * lh + 2 * UiTheme.SP1);
+      int[] edge = Hud.stripEdge(w, h); // the new HUD: under its minimap and zone line, right of its bar and buffs
+      int[] r = edge == null ? UiLayout.topRight(w, h, tw + 2 * UiTheme.SP2, n * lh + 2 * UiTheme.SP1)
+         : UiLayout.topRight(w, h, tw + 2 * UiTheme.SP2, n * lh + 2 * UiTheme.SP1, edge[0], edge[1]);
       int fit = Math.min(n, (r[3] - 2 * UiTheme.SP1) / lh);
       if (fit <= 0 || r[2] <= 2 * UiTheme.SP2) {
          return;
@@ -106,11 +108,13 @@ public final class ModStrip {
       g.setClip(0, 0, w, h);
    }
 
-   /** The focus checks, centred from y = 62 as ModInfoOverlay drew them. */
-   public static void renderCenter(Graphics g, String[] text, int n, int w, boolean low) {
+   /** The focus checks, centred from y = 62 as ModInfoOverlay drew them (under the target box and toasts with the new HUD). */
+   public static void renderCenter(Graphics g, String[] text, int n, int w, int h, boolean low) {
       int lh = UiText.height(UiText.SMALL);
+      int top = n > 0 ? Hud.centerTop(w, h) : -1;
+      int y0 = top >= 0 ? top : 62;
       for (int i = 0; i < n; i++) {
-         UiText.draw(g, text[i], w / 2, 62 + i * lh, Graphics.TOP | Graphics.HCENTER, UiText.SMALL, UiTheme.DANGER, low ? -1 : UiTheme.SHADOW);
+         UiText.draw(g, text[i], w / 2, y0 + i * lh, Graphics.TOP | Graphics.HCENTER, UiText.SMALL, UiTheme.DANGER, low ? -1 : UiTheme.SHADOW);
       }
    }
 
@@ -138,7 +142,10 @@ public final class ModStrip {
       count = 0;
       centerCount = 0;
       Char me = Char.myCharz();
-      add(TileMap.mapName + " [" + TileMap.mapID + "] - Khu: " + TileMap.zoneID, UiTheme.ACCENT);
+      if (!UiFlags.hud) { // the new HUD shows it under the minimap
+         add(TileMap.mapName + " [" + TileMap.mapID + "] - Khu: " + TileMap.zoneID, UiTheme.ACCENT);
+      }
+
       Calendar c = ModInfoOverlay.nowGmt7();
       add("Time: " + c.get(11) + ":" + c.get(12) + ":" + c.get(13), UiTheme.TEXT_DIM);
       engines();

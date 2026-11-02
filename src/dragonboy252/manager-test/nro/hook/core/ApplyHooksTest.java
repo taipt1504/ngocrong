@@ -45,6 +45,9 @@ public class ApplyHooksTest {
       {"         this.cmvx = (this.cmtoX - this.cmx) * nro.hook.ui.UiWaits.SLIDE_GAIN;", "         this.cmvx = this.cmtoX - this.cmx << 2;\n"},
       {"         nro.hook.ui.UiZone.fire(this);", "         this.isChangeZone = true;\n         GameCanvas.panel.hide();\n"},
       {"            switch (nro.hook.ui.UiMenus.toolCase(this.selected)) {", "            switch (this.selected) {\n"},
+      {"         } else if (!nro.hook.ui.Hud.paintTopBar(g)) {", "         } else {\n"},
+      {"            for (int j9 = 0; !nro.hook.ui.Hud.ownsBuffs() && j9 < Char.vItemTime.size(); j9++) {",
+         "            for (int j9 = 0; j9 < Char.vItemTime.size(); j9++) {\n"},
    };
 
    @Test

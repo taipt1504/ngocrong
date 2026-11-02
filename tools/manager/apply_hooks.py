@@ -199,6 +199,28 @@ PATCHES = [
      '         } else {\n            switch (this.selected) {\n               case 0:\n                  this.openRadar();\n',
      '         } else {\n' + ui_call(12, 'switch (nro.hook.ui.UiMenus.toolCase(this.selected)) {')
      + '               case 0:\n                  this.openRadar();\n'),
+    # the new HUD (3.2, Hud; hud = Mới): the top bar in place of the stock frame of paintInfoBar's own branch (VS and
+    # Phụ bản keep theirs), the buffs it moves out of the stock row, the cooldown ring over the stock skill slots;
+    # the slot's flag handling (paintCanNotUseSkill) runs as before, only the stock wipe stands back
+    ('screen/GameScr.java',
+     '         } else {\n            this.paintImageBar(g, true, Char.myCharz());\n',
+     ui_call(9, '} else if (!nro.hook.ui.Hud.paintTopBar(g)) {') + '            this.paintImageBar(g, true, Char.myCharz());\n'),
+    ('screen/GameScr.java',
+     '            for (int j9 = 0; j9 < Char.vItemTime.size(); j9++) {\n',
+     ui_call(12, 'for (int j9 = 0; !nro.hook.ui.Hud.ownsBuffs() && j9 < Char.vItemTime.size(); j9++) {')),
+    ('screen/GameScr.java',
+     '                  if ((l1 = System.currentTimeMillis() - skill.lastTimeUseThisSkill) < skill.coolDown) {\n'
+     '                     g.setColor(2721889);\n',
+     '                  if ((l1 = System.currentTimeMillis() - skill.lastTimeUseThisSkill) < skill.coolDown) {\n'
+     + ui_line(21, 'if (!nro.hook.ui.Hud.on()) {') + '                     g.setColor(2721889);\n'),
+    ('screen/GameScr.java',
+     '                     mFont.tahoma_7_yellow.drawString(g, skill.strTimeRemain(skill.coolDown - l1), k1, j1 + 1, 2, mFont.tahoma_7);\n',
+     '                     mFont.tahoma_7_yellow.drawString(g, skill.strTimeRemain(skill.coolDown - l1), k1, j1 + 1, 2, mFont.tahoma_7);\n'
+     + ui_line(21, '}')),
+    ('screen/GameScr.java',
+     '                  if (l == this.selectedIndexSkill && GameCanvas.gameTick % 10 > 5 || l == this.touchedSkillIndex) {\n',
+     ui_line(18, 'nro.hook.ui.Hud.paintSkill(g, skill, k1, j1);')
+     + '                  if (l == this.selectedIndexSkill && GameCanvas.gameTick % 10 > 5 || l == this.touchedSkillIndex) {\n'),
 ]
 
 for name, old, new in PATCHES:

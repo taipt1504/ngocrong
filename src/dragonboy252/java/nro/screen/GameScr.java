@@ -1216,7 +1216,7 @@ public final class GameScr extends mScreen implements IChatable {
                }
             }
 
-            for (int j9 = 0; j9 < Char.vItemTime.size(); j9++) {
+            for (int j9 = 0; !nro.hook.ui.Hud.ownsBuffs() && j9 < Char.vItemTime.size(); j9++) { // Control Manager: UI (client-ui.md)
                ItemTime itemtime = (ItemTime)Char.vItemTime.elementAt(j9);
                int i11 = this.cmdMenu.x + 32 + j9 * 24;
                byte b2 = 55;
@@ -1410,7 +1410,7 @@ public final class GameScr extends mScreen implements IChatable {
             } else if (c0.charFocus != null) {
                mFont.tahoma_7_green2.drawString(g, c0.charFocus.cName, l, 33, 2);
             }
-         } else {
+         } else if (!nro.hook.ui.Hud.paintTopBar(g)) { // Control Manager: UI (client-ui.md)
             this.paintImageBar(g, true, Char.myCharz());
             if (Char.myCharz().isInEnterOfflinePoint() != null || Char.myCharz().isInEnterOnlinePoint() != null) {
                mFont.tahoma_7_green2.drawString(g, mResources.enter, this.imgScrW / 2, 8, 2);
@@ -2180,6 +2180,7 @@ public final class GameScr extends mScreen implements IChatable {
                   SmallImage.drawSmallImage(g, skill.template.iconId, k1, j1, 0, StaticObj.VCENTER_HCENTER);
                   long l1;
                   if ((l1 = System.currentTimeMillis() - skill.lastTimeUseThisSkill) < skill.coolDown) {
+                     if (!nro.hook.ui.Hud.on()) { // Control Manager: UI
                      g.setColor(2721889);
                      if (skill.paintCanNotUseSkill && GameCanvas.gameTick % 6 > 2) {
                         g.setColor(876862);
@@ -2188,10 +2189,12 @@ public final class GameScr extends mScreen implements IChatable {
                      int i2 = (int)(l1 * 20L / skill.coolDown);
                      g.fillRect(k1 - 10, j1 - 10 + i2, 20, 20 - i2);
                      mFont.tahoma_7_yellow.drawString(g, skill.strTimeRemain(skill.coolDown - l1), k1, j1 + 1, 2, mFont.tahoma_7);
+                     } // Control Manager: UI
                   } else {
                      skill.paintCanNotUseSkill = false;
                   }
 
+                  nro.hook.ui.Hud.paintSkill(g, skill, k1, j1); // Control Manager: UI
                   if (l == this.selectedIndexSkill && GameCanvas.gameTick % 10 > 5 || l == this.touchedSkillIndex) {
                      g.drawImage(ItemMap.imageFlare, xSkill + xS[l] + 13, yS[l] + 14, 3);
                   }
