@@ -242,8 +242,8 @@ public final class EventsPanel extends JPanel {
             switch (c) {
                 case 0: return e.time;
                 case 1: return e.level;
-                case 2: return e.account;
-                default: return e.text;
+                case 2: return dev.taipt.manager.ui.Privacy.scrub(e.account);
+                default: return dev.taipt.manager.ui.Privacy.scrub(e.text);
             }
         }
     }
@@ -279,5 +279,10 @@ public final class EventsPanel extends JPanel {
                 default: return Kind.IDLE;
             }
         }
+    }
+
+    /** Mật độ Thoáng: rows this many px taller than the compact 24. */
+    public void setRowExtra(int extra) {
+        table.setRowHeight(24 + extra);
     }
 }

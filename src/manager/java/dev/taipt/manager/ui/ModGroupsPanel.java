@@ -514,7 +514,7 @@ final class ModGroupsPanel extends JPanel {
 
     private String label(String accountId) {
         for (Account a : host.accounts()) {
-            if (a.id.equals(accountId)) return a.label;
+            if (a.id.equals(accountId)) return Privacy.label(a);
         }
         return accountId;
     }
@@ -801,7 +801,7 @@ final class ModGroupsPanel extends JPanel {
             Account a = host.accounts().get(r);
             if (c == 0) return memberIds.contains(a.id);
             String g = groupName(a.profileId);
-            return a.label + (current != null && !g.isEmpty() && !a.profileId.equals(current.id) ? "  (" + g + ")" : "");
+            return Privacy.label(a) + (current != null && !g.isEmpty() && !a.profileId.equals(current.id) ? "  (" + g + ")" : "");
         }
 
         @Override

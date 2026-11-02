@@ -232,6 +232,11 @@ public final class FleetPanel extends JPanel {
         kpis.add(t);
     }
 
+    /** Mật độ Thoáng: rows this many px taller than the compact 28. */
+    public void setRowExtra(int extra) {
+        table.setRowHeight(28 + extra);
+    }
+
     /** The detail drawer's account, highlighted in the grid and the table ("" for none). */
     public void select(String id) {
         selected = id != null ? id : "";

@@ -26,6 +26,8 @@ public final class TopBar extends JPanel {
     public final JLabel applied = new JLabel();
     public final JButton stop = new JButton("Dừng tất cả");
     public final JToggleButton theme = Theme.tool(new JToggleButton());
+    /** Privacy mode (C26): names hidden on screen */
+    public final JToggleButton privacy = Theme.tool(new JToggleButton(Icons.icon(Icons.EYE, 16)));
     public final JButton keys = Theme.tool(new JButton(Icons.icon(Icons.KEYBOARD, 16)));
 
     public TopBar() {
@@ -68,6 +70,9 @@ public final class TopBar extends JPanel {
         right.setOpaque(false);
         right.add(applied);
         right.add(stop);
+        privacy.setToolTipText("Chế độ riêng tư: che tên tài khoản và tên nhân vật trên màn hình (bảng, nhật ký, slot emulator)");
+        privacy.getAccessibleContext().setAccessibleName("Chế độ riêng tư");
+        right.add(privacy);
         right.add(theme);
         right.add(keys);
 

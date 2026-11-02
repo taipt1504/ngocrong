@@ -8,7 +8,7 @@ import javax.swing.SwingUtilities;
 
 import org.microemu.app.ui.swing.EmulatorSlotPanel;
 import org.microemu.app.ui.swing.MultiScreenPanel;
-import org.microemu.app.ui.swing.SlotStateListener;
+import org.microemu.app.ui.swing.SlotViewListener;
 
 import dev.taipt.manager.slot.SlotInfo;
 
@@ -17,7 +17,7 @@ import dev.taipt.manager.slot.SlotInfo;
  * invokeAndWait (docs/design/control-manager.md 2.2). The listener runs on the Swing thread and only swaps in a new
  * immutable table and tells the core thread; any thread reads table() without a lock.
  */
-public final class SlotRegistry implements SlotStateListener {
+public final class SlotRegistry implements SlotViewListener {
     /** One slot: id, emulator state, MIDlet class loader (null when none), shown on screen. Immutable. */
     public static final class Entry {
         public final int id;
@@ -34,6 +34,10 @@ public final class SlotRegistry implements SlotStateListener {
     }
 
     private volatile List<Entry> table = Collections.emptyList();
+    /** The user clicked a slot in the emulator (Swing thread); the UI selects its row. */
+    private volatile java.util.function.IntConsumer focus = id -> { };
+    /** The slot shown large in the emulator, 0 for none. */
+    private volatile int zoomed;
     private final Runnable changed;
 
     /** @param changed told after every change, on the Swing thread: must return at once (hand over to core) */
@@ -86,6 +90,26 @@ public final class SlotRegistry implements SlotStateListener {
             table = Collections.unmodifiableList(t);
             changed.run();
         }
+    }
+
+    @Override
+    public void onFocus(int slot) {
+        focus.accept(slot);
+    }
+
+    @Override
+    public void onZoom(int slot, boolean on) {
+        if (on) zoomed = slot;
+        else if (zoomed == slot) zoomed = 0;
+    }
+
+    /** Swing thread: told when the user clicks a slot in the emulator. */
+    public void setFocusListener(java.util.function.IntConsumer c) {
+        focus = c != null ? c : id -> { };
+    }
+
+    public int zoomed() {
+        return zoomed;
     }
 
     /** Test seam and listener body: replaces (or adds) one slot's entry. */

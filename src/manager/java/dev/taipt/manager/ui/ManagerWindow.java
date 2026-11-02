@@ -52,6 +52,7 @@ import org.microemu.app.util.ProxyManager;
 import dev.taipt.manager.ManagerLog;
 import dev.taipt.manager.Settings;
 import dev.taipt.manager.account.Account;
+import dev.taipt.manager.link.ApplyTracker;
 import dev.taipt.manager.mod.ModProfile;
 import dev.taipt.manager.mod.ModStatus;
 import dev.taipt.manager.slot.AccountSession;
@@ -181,6 +182,8 @@ public final class ManagerWindow extends JFrame {
             refresh();
         });
         slots.onSessionsChanged(loginAll::sessionsChanged);
+        slots.onSlotFocus(this::selectFromEmulator);
+        applyViewPrefs();
         loginAll.addListener(o -> SwingUtilities.invokeLater(this::refresh));
         ManagerLog.info("Mở Control Manager. Đọc " + accounts.size() + " tài khoản.");
         refresh();
@@ -211,6 +214,7 @@ public final class ManagerWindow extends JFrame {
         shell.top.palette.addActionListener(e -> palette.open(""));
         shell.top.stop.addActionListener(e -> stopOrResume());
         shell.top.theme.addActionListener(e -> toggleTheme());
+        shell.top.privacy.addActionListener(e -> setPrivacy(shell.top.privacy.isSelected()));
         shell.top.keys.addActionListener(e -> keyHelp.display());
         shell.status.queueStop.addActionListener(e -> loginAll.stop());
         Shortcuts.bind(getRootPane(), commands);
@@ -220,6 +224,65 @@ public final class ManagerWindow extends JFrame {
         setMinimumSize(new Dimension(960, 600));
         new javax.swing.Timer(5000, e -> heap()).start(); // heap only: everything else follows the data
         heap();
+    }
+
+    /** The emulator clicked a slot: its account's row and card are selected, the drawer follows if open. */
+    private void selectFromEmulator(int slotId) {
+        String id = slots.accountOfSlot(slotId);
+        if (id == null) return;
+        for (int i = 0; i < accounts.size(); i++) {
+            if (!accounts.get(i).id.equals(id)) continue;
+            int v = table.convertRowIndexToView(i);
+            if (v >= 0 && !(table.getSelectedRowCount() == 1 && table.getSelectedRow() == v)) {
+                table.setRowSelectionInterval(v, v);
+                table.scrollRectToVisible(table.getCellRect(v, 0, true));
+            }
+        }
+        if (fleet != null) fleet.select(id);
+        nav.follow(id);
+    }
+
+    /** Settings → Hiển thị that live in ui.properties: privacy, emulator "mịn", reduced motion, density. */
+    private void applyViewPrefs() {
+        boolean p = "1".equals(Theme.recall("privacy", "0"));
+        Privacy.setOn(p);
+        shell.top.privacy.setSelected(p);
+        slots.setPrivacy(p);
+        slots.view().setDisplay("1".equals(Theme.recall("emu.smooth", "0")));
+        slots.view().setMotion(!"1".equals(Theme.recall("motion.reduced", "0")));
+        int extra = "roomy".equals(Theme.recall("density", "compact")) ? 8 : 0; // Thoáng: 8 px more per row
+        table.setRowHeight(28 + extra);
+        if (fleet != null) fleet.setRowExtra(extra);
+        eventsPage.setRowExtra(extra);
+    }
+
+    void setPrivacy(boolean on) {
+        Privacy.setOn(on);
+        Theme.remember("privacy", on ? "1" : "0");
+        shell.top.privacy.setSelected(on);
+        slots.setPrivacy(on);
+        model.fireTableDataChanged();
+        refresh();
+        if (toasts != null) toasts.show(on ? "Chế độ riêng tư: đã che tên" : "Đã tắt chế độ riêng tư");
+    }
+
+    /** "Xếp cạnh nhau": the manager on the left half of its screen, the emulator on the right (control-manager.md 3.9). */
+    private void tileWindows() {
+        java.awt.Window emu = javax.swing.SwingUtilities.getWindowAncestor((java.awt.Component) slots.view());
+        java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
+        java.awt.Rectangle b = gc.getBounds();
+        java.awt.Insets in = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc);
+        java.awt.Rectangle r = new java.awt.Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right,
+            b.height - in.top - in.bottom);
+        int half = r.width / 2;
+        setExtendedState(NORMAL);
+        setBounds(r.x, r.y, Math.max(getMinimumSize().width, half), r.height);
+        if (emu instanceof java.awt.Frame) {
+            ((java.awt.Frame) emu).setExtendedState(java.awt.Frame.NORMAL);
+            emu.setBounds(r.x + half, r.y, r.width - half, r.height);
+            emu.toFront();
+        }
+        toFront();
     }
 
     private void toggleTheme() {
@@ -296,6 +359,12 @@ public final class ManagerWindow extends JFrame {
         commands.add(new Command("export", "Xuất cấu hình…", cmd, "sao luu backup", null, this::exportConfig, null));
         commands.add(new Command("import", "Nhập cấu hình…", cmd, "khoi phuc restore", null, this::importConfig, null));
         commands.add(new Command("theme", "Đổi giao diện sáng / tối", cmd, "dark light theme", null, this::toggleTheme, null));
+        commands.add(new Command("privacy", "Chế độ riêng tư (che tên)", cmd, "an ten rieng tu privacy chia se man hinh", null,
+            () -> setPrivacy(!Privacy.on()), null));
+        commands.add(new Command("slot.open", "Mở slot của tài khoản đang chọn", cmd, "emulator dua len truoc focus", null,
+            () -> withSelected(a -> slots.focusSlot(a.id, true)), () -> selectedAccount() != null));
+        commands.add(new Command("window.tile", "Xếp cạnh nhau (manager và emulator)", cmd, "chia doi man hinh cua so",
+            null, this::tileWindows, null));
         commands.add(new Command("groups.save", "Lưu nhóm mod", cmd, "", Shortcuts.menu(KeyEvent.VK_S),
             () -> groupsPanel.saveFromCommand(false), () -> NavState.GROUPS.equals(nav.page())));
         commands.add(new Command("groups.undo", "Hoàn tác (nhóm mod)", cmd, "undo", Shortcuts.menu(KeyEvent.VK_Z),
@@ -485,6 +554,7 @@ public final class ManagerWindow extends JFrame {
             if (e.getValueIsAdjusting()) return;
             Account a = selectedAccount();
             if (a != null) nav.follow(a.id);
+            if (a != null) slots.focusSlot(a.id, false); // its slot active in the emulator (control-manager.md 3.9)
             bulk.update(chosenAccounts().size());
         });
 
@@ -570,6 +640,7 @@ public final class ManagerWindow extends JFrame {
         add(m, "Thoát", () -> logoutOne(a, true));
         m.addSeparator();
         add(m, "Chi tiết", () -> nav.openDrawer(a.id));
+        add(m, "Mở slot trong emulator", () -> slots.focusSlot(a.id, true));
         add(m, "Áp mod", () -> applyModsTo(Collections.singletonList(a)));
         add(m, "Đi tới map…", () -> gotoMapFor(Collections.singletonList(a)));
         add(m, "Sửa", () -> editAccount(a));
@@ -611,6 +682,7 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         drawer.show(a, fleetRows.get(id));
+        slots.focusSlot(id, false);
         accountEvents.setAccount(id);
         fleet.select(id);
     }
@@ -866,6 +938,10 @@ public final class ManagerWindow extends JFrame {
     private final class SettingsHost implements SettingsPanel.Host {
         public Settings settings() { return settings; }
 
+        public void setPrivacy(boolean on) { ManagerWindow.this.setPrivacy(on); }
+
+        public void viewPrefsChanged() { applyViewPrefs(); }
+
         public boolean save(Settings next) { return applySettings(next); }
 
         public String effectiveGameJar() { return slots.effectiveGameJar(); }
@@ -1036,6 +1112,7 @@ public final class ManagerWindow extends JFrame {
         add(m, "Thoát", () -> logoutOne(a, true));
         m.addSeparator();
         add(m, "Chi tiết (sư phụ, đệ tử, hành trang, lịch sử nhặt)", () -> quickView(a));
+        add(m, "Mở slot trong emulator", () -> slots.focusSlot(a.id, true));
         add(m, "Sửa", () -> editAccount(a));
         add(m, "Xoá", () -> deleteAccount(a));
         m.addSeparator();
@@ -1350,6 +1427,12 @@ public final class ManagerWindow extends JFrame {
 
     private void refresh() {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
+        if (Privacy.on()) {
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (SlotInfo i : slotInfos) if (i.charName != null && !i.charName.isEmpty()) names.add(i.charName);
+            for (AccountSession x : sessions.values()) if (!x.charName.isEmpty()) names.add(x.charName);
+            Privacy.learn(accounts, names);
+        }
         if (groupsPanel != null) {
             groupsPanel.refreshMembers();
         }
@@ -1548,7 +1631,7 @@ public final class ManagerWindow extends JFrame {
         switch (s.state) {
             case IN_GAME:
                 c = Theme.ok();
-                detail = s.charName + (s.map.isEmpty() ? "" : " · " + s.map) + farmText(s.slotId);
+                detail = Privacy.character(s.charName) + (s.map.isEmpty() ? "" : " · " + s.map) + farmText(s.slotId);
                 break;
             case FAILED:
             case DISCONNECTED:
@@ -1577,8 +1660,25 @@ public final class ManagerWindow extends JFrame {
         return "—";
     }
 
-    /** Mod column: label, color, (unused), tooltip with the details. */
-    private static Object[] modStatus(AccountSession s) {
+    /**
+     * Mod column: label, color, (unused), tooltip with the details. The same chip as Tổng quan's (FleetRow): "Đang
+     * dừng" after Dừng tất cả, then the apply's own state (Đang áp, Chờ vào game, Lỗi, Liên kết hỏng, Chưa xác nhận),
+     * then the hook's report.
+     */
+    private Object[] modStatus(Account a, AccountSession s) {
+        if (slots.stopped(a.id)) {
+            return new Object[] {"Đang dừng", Theme.waitColor(), "", "Dừng tất cả: mod của tài khoản này tắt tới khi bấm Tiếp tục"};
+        }
+        ApplyTracker.State ap = slots.applyState(a.id);
+        if (ap == ApplyTracker.State.BROKEN) {
+            return new Object[] {"Liên kết hỏng", Theme.err(), "", "Không gửi được tới slot " + s.slotId + ": nạp lại slot"};
+        }
+        if (ap == ApplyTracker.State.ERROR) return new Object[] {"Lỗi", Theme.err(), "", String.join("\n", s.mod.details)};
+        if (ap == ApplyTracker.State.SENDING) return new Object[] {"Đang áp", Theme.busy(), "", ""};
+        if (ap == ApplyTracker.State.WAIT_GAME) return new Object[] {"Chờ vào game", Theme.waitColor(), "", ""};
+        if (ap == ApplyTracker.State.UNCONFIRMED) {
+            return new Object[] {"Chưa xác nhận", Theme.waitColor(), "", "Game chưa báo đã áp sau 3 s"};
+        }
         ModStatus m = s.mod;
         Color c = m.state == ModStatus.State.OK ? Theme.ok() : m.state == ModStatus.State.NEED ? Theme.waitColor()
             : m.state == ModStatus.State.CHANGED ? Theme.err() : m.state == ModStatus.State.SELF_OFF ? Theme.busy() : Theme.muted();
@@ -1627,12 +1727,12 @@ public final class ManagerWindow extends JFrame {
             AccountSession s = session(a);
             switch (c) {
                 case 0: return checked.contains(a.id);
-                case 1: return a.label;
-                case 2: return a.username;
+                case 1: return Privacy.label(a);
+                case 2: return Privacy.login(a.username);
                 case 3: return a.server;
                 case 4: return groupName(a.profileId);
                 case 5: return status(a);
-                case 6: return modStatus(s);
+                case 6: return modStatus(a, s);
                 case 7: return s.slotId > 0 ? "Slot " + s.slotId : a.preferredSlot > 0 ? "ưu tiên " + a.preferredSlot : "tự động";
                 case 8: return a.proxyId.isEmpty() ? "—" : proxyName(a.proxyId);
                 default: return status(a)[2];
@@ -1722,7 +1822,7 @@ public final class ManagerWindow extends JFrame {
                 }
             }
             for (Account a : accounts) {
-                if (session(a).slotId == s.slotId) return a.label;
+                if (session(a).slotId == s.slotId) return Privacy.label(a);
             }
             return s.emu == SlotInfo.Emu.EMPTY ? "" : "(không do manager mở)";
         }

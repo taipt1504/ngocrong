@@ -64,6 +64,12 @@ final class SettingsPanel extends JPanel {
 
         void showUsername(boolean on);
 
+        /** Privacy mode (C26): names hidden on screen. */
+        void setPrivacy(boolean on);
+
+        /** ui.properties view switches changed (emulator "mịn", reduced motion, density): apply them now. */
+        void viewPrefsChanged();
+
         void saved(String message);
     }
 
@@ -80,6 +86,11 @@ final class SettingsPanel extends JPanel {
     private final JRadioButton light = new JRadioButton("Sáng");
     private final JRadioButton dark = new JRadioButton("Tối");
     private final JCheckBox username = new JCheckBox("Hiện cột \"Tài khoản\" (tên đăng nhập) trong bảng Tài khoản");
+    private final JCheckBox privacy = new JCheckBox("Chế độ riêng tư: che tên tài khoản và tên nhân vật trên màn hình");
+    private final JCheckBox smooth = new JCheckBox("Emulator: hiển thị mịn (phóng ảnh slot bằng nội suy ở mọi cỡ)");
+    private final JCheckBox reduced = new JCheckBox("Giảm chuyển động (không nhấp nháy viền captcha, không mờ dần)");
+    private final JRadioButton compact = new JRadioButton("Gọn");
+    private final JRadioButton roomy = new JRadioButton("Thoáng");
     private final JLabel iconCount = new JLabel();
     private final JButton iconImport = new JButton("Nhập thư mục icon…");
     private final JTextArea jvm = new JTextArea();
@@ -107,6 +118,26 @@ final class SettingsPanel extends JPanel {
         light.addActionListener(e -> host.setDark(false));
         dark.addActionListener(e -> host.setDark(true));
         username.addActionListener(e -> host.showUsername(username.isSelected()));
+        privacy.addActionListener(e -> host.setPrivacy(privacy.isSelected()));
+        smooth.addActionListener(e -> {
+            Theme.remember("emu.smooth", smooth.isSelected() ? "1" : "0");
+            host.viewPrefsChanged();
+        });
+        reduced.addActionListener(e -> {
+            Theme.remember("motion.reduced", reduced.isSelected() ? "1" : "0");
+            host.viewPrefsChanged();
+        });
+        ButtonGroup density = new ButtonGroup();
+        density.add(compact);
+        density.add(roomy);
+        compact.addActionListener(e -> {
+            Theme.remember("density", "compact");
+            host.viewPrefsChanged();
+        });
+        roomy.addActionListener(e -> {
+            Theme.remember("density", "roomy");
+            host.viewPrefsChanged();
+        });
         iconImport.setToolTipText("Thư mục các file <id>.png (bộ icon x1); chỉ thêm icon kho chưa có");
         iconImport.addActionListener(e -> {
             JFileChooser fc = new JFileChooser();
@@ -152,6 +183,11 @@ final class SettingsPanel extends JPanel {
         section("Hiển thị");
         form.row("Giao diện", row(light, dark));
         form.row("", username);
+        form.row("", privacy);
+        form.row("Mật độ bảng", row(compact, roomy));
+        form.row("", reduced);
+        form.row("", smooth);
+        form.note("Các mục này áp ngay, không cần Lưu cài đặt.");
         section("Dữ liệu");
         form.row("Thư mục dữ liệu", new JLabel(String.valueOf(host.storeDir())));
         form.note("Tài khoản lưu dạng văn bản rõ trong thư mục này (thư mục 0700, file 0600), giống cách game lưu trong RMS.");
@@ -195,6 +231,12 @@ final class SettingsPanel extends JPanel {
                 light.setSelected(!Theme.dark());
                 dark.setSelected(Theme.dark());
                 username.setSelected(host.usernameShown());
+                privacy.setSelected(Privacy.on());
+                smooth.setSelected("1".equals(Theme.recall("emu.smooth", "0")));
+                reduced.setSelected("1".equals(Theme.recall("motion.reduced", "0")));
+                boolean c = !"roomy".equals(Theme.recall("density", "compact"));
+                compact.setSelected(c);
+                roomy.setSelected(!c);
             }
         });
         load();

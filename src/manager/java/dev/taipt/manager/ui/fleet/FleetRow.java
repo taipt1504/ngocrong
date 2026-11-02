@@ -157,7 +157,7 @@ public final class FleetRow {
         } else if (a.profileId.isEmpty()) {
             mod = "Không nhóm";
         }
-        return new FleetRow(a.id, a.label, group, kind, state, s.slotId > 0 ? "Slot " + s.slotId : "", place, engine,
+        return new FleetRow(a.id, dev.taipt.manager.ui.Privacy.label(a), group, kind, state, s.slotId > 0 ? "Slot " + s.slotId : "", place, engine,
             modKind, mod, details, kph, tn, pet, info != null && info.captcha, in);
     }
 

@@ -37,6 +37,7 @@ import dev.taipt.manager.ManagerLog;
 import dev.taipt.manager.account.Account;
 import dev.taipt.manager.link.ApplyTracker;
 import dev.taipt.manager.link.HookAdapter;
+import dev.taipt.manager.link.Badges;
 import dev.taipt.manager.link.SlotRegistry;
 import dev.taipt.manager.link.StopState;
 import dev.taipt.manager.mod.ModCatalog;
@@ -243,6 +244,67 @@ public final class SlotController implements LoginTarget {
     public void start() {
         registry.attach(screens);
         worker.scheduleWithFixedDelay(() -> safely(this::timer), 1, 1, TimeUnit.SECONDS);
+    }
+
+    /** Privacy mode (C26): the emulator's strips and tab titles show "Slot n", never an account label. */
+    private volatile boolean privacy;
+    /** The strip last sent per slot (core thread): setBadge only when it changes. */
+    private final Map<Integer, org.microemu.app.ui.swing.SlotBadge> badgeSent = new HashMap<>();
+
+    public void setPrivacy(boolean on) {
+        if (privacy == on) return;
+        privacy = on;
+        worker.execute(() -> safely(this::publish));
+    }
+
+    /** The emulator view (any thread): the strip, focus, "mịn" and motion go through it (client-ui.md 3.5.3). */
+    public org.microemu.app.ui.swing.SlotView view() {
+        return screens;
+    }
+
+    /** Selected in the manager: the account's slot becomes the emulator's active one; front also raises its window. */
+    public void focusSlot(String accountId, boolean front) {
+        AccountSession s = published.get(accountId);
+        if (s != null && s.slotId > 0) screens.requestFocus(s.slotId, front);
+    }
+
+    /** The account whose session holds a slot, null when none (any thread, from the last published state). */
+    public String accountOfSlot(int slotId) {
+        for (Map.Entry<String, AccountSession> e : published.entrySet()) {
+            if (e.getValue().slotId == slotId) return e.getKey();
+        }
+        return null;
+    }
+
+    /** Swing thread: told when the user clicks a slot in the emulator (SlotViewListener.onFocus). */
+    public void onSlotFocus(java.util.function.IntConsumer c) {
+        registry.setFocusListener(c);
+    }
+
+    /** The emulator's strips, sent only for the slots whose strip changed. Core thread. */
+    private void badges(List<SlotInfo> slots) {
+        Map<Integer, org.microemu.app.ui.swing.SlotBadge> now = new HashMap<>();
+        for (Session s : sessions.values()) {
+            if (s.slotId <= 0) continue;
+            SlotInfo info = null;
+            for (SlotInfo i : slots) {
+                if (i.slotId == s.slotId) info = i;
+            }
+            now.put(s.slotId, Badges.of(s.account, s.state, info, s.slotId, privacy));
+        }
+        for (Map.Entry<Integer, org.microemu.app.ui.swing.SlotBadge> e : now.entrySet()) {
+            if (!e.getValue().equals(badgeSent.get(e.getKey()))) {
+                badgeSent.put(e.getKey(), e.getValue());
+                screens.setBadge(e.getKey(), e.getValue());
+            }
+        }
+        for (java.util.Iterator<Integer> it = badgeSent.keySet().iterator(); it.hasNext(); ) {
+            Integer id = it.next();
+            if (!now.containsKey(id)) {
+                it.remove();
+                screens.setBadge(id, null);
+            }
+        }
     }
 
     public void addListener(Listener l) {
@@ -1179,7 +1241,7 @@ public final class SlotController implements LoginTarget {
                     fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa tới màn chọn server.");
                 } else if (st == AccountSession.State.LOADING && slot.emu == SlotInfo.Emu.RUNNING) {
                     s.state = AccountSession.State.READY;
-                    titleSlot(s.slotId, s.account.label);
+                    titleSlot(s.slotId, Badges.alias(s.account, s.slotId, privacy));
                 }
                 break;
             case LOGGING_IN:
@@ -1362,10 +1424,7 @@ public final class SlotController implements LoginTarget {
         if (slot.captcha && !s.captchaSeen) {
             ManagerLog.error(s.account, "(slot " + s.slotId + ") CAPTCHA — cần trả lời bằng tay. Tàn sát v2 đã tạm dừng.");
             java.awt.Toolkit.getDefaultToolkit().beep();
-            SwingUtilities.invokeLater(() -> {
-                EmulatorSlotPanel p = screens.getSlot(s.slotId);
-                if (p != null) screens.setActiveSlot(p);
-            });
+            screens.requestFocus(s.slotId, true); // the slot active and the emulator window in front (survey B9.10)
         }
         s.captchaSeen = slot.captcha;
         for (Map.Entry<String, String> e : slot.spend.entrySet()) {
@@ -1729,6 +1788,7 @@ public final class SlotController implements LoginTarget {
         }
         targets = Collections.unmodifiableMap(t);
         List<SlotInfo> slots = current;
+        badges(slots);
         boolean changed = !m.equals(lastPublished) || slots != lastSlots;
         if (!changed && !urgent) return;
         published = Collections.unmodifiableMap(m);
