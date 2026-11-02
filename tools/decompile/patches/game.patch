@@ -2423,12 +2423,14 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..1406269 100644
+index 739809e..b03f0c6 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
-@@ -4,46 +4,19 @@ import nro.GameCanvas;
+@@ -2,48 +2,20 @@ package nro.mod;
+ 
+ import nro.GameCanvas;
  import nro.map.TileMap;
- import nro.mod.auto.AutoAttack;
+-import nro.mod.auto.AutoAttack;
  import nro.mod.auto.AutoChat;
 -import nro.mod.auto.AutoExitOnPetPower;
  import nro.mod.auto.AutoFlag;
@@ -2473,7 +2475,7 @@ index 739809e..1406269 100644
  import nro.mod.xmap.XMap;
  import nro.model.Char;
  import nro.model.Item;
-@@ -54,799 +27,51 @@ import nro.util.NinjaUtil;
+@@ -54,799 +26,51 @@ import nro.util.NinjaUtil;
  import nro.util.Rms;
  
  public class TaiptMod {
@@ -3296,7 +3298,7 @@ index 739809e..1406269 100644
        }
  
        return instance;
-@@ -858,8 +83,6 @@ public class TaiptMod {
+@@ -858,8 +82,6 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3305,7 +3307,7 @@ index 739809e..1406269 100644
           String s1 = Rms.loadRMSString("RangeTanSat");
           if (s1 != null) {
              tanSatRange = Integer.parseInt(s1);
-@@ -869,35 +92,10 @@ public class TaiptMod {
+@@ -869,35 +91,10 @@ public class TaiptMod {
              autoPickDistance = Integer.parseInt(Rms.loadRMSString("DistanceAutoPick"));
           }
  
@@ -3341,7 +3343,7 @@ index 739809e..1406269 100644
        } catch (Exception exception) {
        }
     }
-@@ -910,44 +108,13 @@ public class TaiptMod {
+@@ -910,44 +107,13 @@ public class TaiptMod {
        return Rms.loadRMSInt(key) == 1;
     }
  
@@ -3388,7 +3390,7 @@ index 739809e..1406269 100644
           if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
              AutoKaioken.update();
           }
-@@ -961,70 +128,11 @@ public class TaiptMod {
+@@ -961,70 +127,11 @@ public class TaiptMod {
           GoBack.update();
        }
  
@@ -3460,34 +3462,26 @@ index 739809e..1406269 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-index 14337d4..330671c 100644
+deleted file mode 100644
+index 14337d4..0000000
 --- b/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-+++ a/src/dragonboy252/java/nro/mod/auto/AutoAttack.java
-@@ -1,84 +1,49 @@
- package nro.mod.auto;
- 
++++ /dev/null
+@@ -1,169 +0,0 @@
+-package nro.mod.auto;
+-
 -import nro.GameCanvas;
-+import nro.hook.core.Body;
-+import nro.hook.farm.FarmEngine;
- import nro.mod.TaiptMod;
- import nro.model.Char;
- import nro.model.Skill;
- import nro.net.Service;
- import nro.screen.GameScr;
- import nro.util.MyVector;
+-import nro.mod.TaiptMod;
+-import nro.model.Char;
+-import nro.model.Skill;
+-import nro.net.Service;
+-import nro.screen.GameScr;
+-import nro.util.MyVector;
 -import nro.util.Res;
- 
-+/**
-+ * "Boss cần auto đánh" (akb), run from ModControl.tick (docs/control-manager/FEATURES.md X2, P0.3): attacks the
-+ * nearest listed boss that is alive. Without TDLT the stock sticky fire on charFocus (the double tap) walks into reach
-+ * and fires at the stock pace. With TDLT, as Tàn sát: one jump onto the boss (one charMove, FarmEngine.teleportToward)
-+ * and the stock attack packet with one target, never sooner than Tàn sát's gate (FarmEngine.attackDue, E3). Stands back
-+ * while Tàn sát or Săn boss sự kiện runs: they pick their own targets.
-+ */
- public class AutoAttack {
+-
+-public class AutoAttack {
 -   public static long[] lastSkillUseTimes = new long[10];
 -   public static long lastBossTeleportTime;
-    public static boolean autoAttackBoss;
+-   public static boolean autoAttackBoss;
 -   public static boolean autoAttack;
 -
 -   public static void updateAutoAttack() {
@@ -3536,65 +3530,48 @@ index 14337d4..330671c 100644
 -      } else {
 -         return -1;
 -      }
-+   /** The stock sticky fire is armed again at most this often (EventHunter.ARM_MS). */
-+   private static final long ARM_MS = 1000L;
-+   /** After the server pulled us back (FarmEngine.ST_RESET), no teleport for this long (E9). */
-+   private static final long RESET_BACKOFF_MS = 2000L;
-+   private static Char target;
-+   private static long armAt;
-+   private static long lastSend;
-+   private static long resetAt;
-+
-+   /** Tàn sát and Săn boss sự kiện choose and fire on their own: akb (and its focus by name) stands back (Body). */
-+   public static boolean standsAside() {
-+      return Body.attackOwnerAbove(Body.AKB);
-    }
- 
-    public static void updateAttackBoss() {
-       try {
+-   }
+-
+-   public static void updateAttackBoss() {
+-      try {
 -         if (!autoAttackBoss || TaiptMod.isMeDead()) {
-+         if (!autoAttackBoss || standsAside() || TaiptMod.isMeDead()) {
-             return;
-          }
- 
-          Char c0 = Char.myCharz();
-          MyVector myvector = GameScr.vCharInMap;
+-            return;
+-         }
+-
+-         Char c0 = Char.myCharz();
+-         MyVector myvector = GameScr.vCharInMap;
 -         if (myvector == null || myvector.isEmpty()) {
 -            return;
 -         }
 -
-          Char c1 = null;
-          double d0 = Double.MAX_VALUE;
- 
+-         Char c1 = null;
+-         double d0 = Double.MAX_VALUE;
+-
 -         for (int i = 0; i < myvector.size(); i++) {
-+         for (int i = 0; myvector != null && i < myvector.size(); i++) {
-             Char c2 = (Char)myvector.elementAt(i);
-             if (c2 != null && c2.cName != null && BossInfo.isBossChar(c2) && c2.cHP > 0L && c0.isMeCanAttackOtherPlayer(c2)) {
-                boolean flag = false;
-@@ -100,70 +65,82 @@ public class AutoAttack {
-             }
-          }
- 
+-            Char c2 = (Char)myvector.elementAt(i);
+-            if (c2 != null && c2.cName != null && BossInfo.isBossChar(c2) && c2.cHP > 0L && c0.isMeCanAttackOtherPlayer(c2)) {
+-               boolean flag = false;
+-               if (TaiptMod.attackBossMode == 0) {
+-                  flag = true;
+-               } else if (BossInfo.isWatchedBoss(c2.cName) && c2.cHP <= TaiptMod.bossHpLimit) {
+-                  flag = true;
+-               }
+-
+-               if (flag) {
+-                  double d1 = (double)c0.cx - c2.cx;
+-                  double d2 = (double)c0.cy - c2.cy;
+-                  double d3 = Math.sqrt(d1 * d1 + d2 * d2);
+-                  if (d3 < d0) {
+-                     d0 = d3;
+-                     c1 = c2;
+-                  }
+-               }
+-            }
+-         }
+-
 -         if (c1 != null) {
-+         if (c1 == null) {
-+            // dead or gone: never a packet at it, and the stock fire lets it go too
-+            if (target != null && c0.charFocus == target) {
-+               c0.charFocus = null;
-+               GameScr.gI().auto = 0;
-+            }
-+
-+            target = null;
-+            return;
-+         }
-+
-+         if (c1 != target) {
-+            target = c1;
-+            armAt = 0L;
-+         }
-+
-+         if (c0.charFocus != c1) {
-             KeepTarget.clearMyFocus();
-             c0.charFocus = c1;
+-            KeepTarget.clearMyFocus();
+-            c0.charFocus = c1;
 -            int j = Math.abs(c0.cx - c1.cx);
 -            int k = Math.abs(c0.cy - c1.cy);
 -            if (j <= 40 && k <= 40) {
@@ -3606,63 +3583,39 @@ index 14337d4..330671c 100644
 -                  TaiptMod.teleportTo(c1.cx, c1.cy);
 -               }
 -            }
-+         }
-+
-+         long now = System.currentTimeMillis();
-+         if (FarmEngine.teleporting()) {
-+            quickHit(c0, c1, now);
-+         } else if (GameScr.gI().auto <= 0 && c0.currentMovePoint == null && now - armAt >= ARM_MS) {
-+            GameScr.gI().doDoubleClickToObj(c1); // stock sticky fire: walks into reach, fires at the skill's pace
-+            armAt = now;
-          }
-       } catch (Exception exception) {
-          GameScr.info1.addInfo("Lỗi: " + exception.getMessage(), 0);
-       }
-    }
- 
+-         }
+-      } catch (Exception exception) {
+-         GameScr.info1.addInfo("Lỗi: " + exception.getMessage(), 0);
+-      }
+-   }
+-
 -   public static long getSkillDelay(Skill skill) {
 -      if (skill.template.id != 29 && skill.template.id != 22 && skill.template.id != 7 && skill.template.id != 18 && skill.template.id != 23) {
 -         long i = (long)(skill.coolDown * 1.2);
 -         return i < 406L ? 406L : i;
 -      } else {
 -         return skill.coolDown + 500L;
-+   /**
-+    * Under TDLT: out of reach, one jump onto the ground under the boss, whatever the distance, only in a slot the
-+    * attack may go out in (so at most one charMove per attack); then the stock attack packet with the boss as its one
-+    * target.
-+    */
-+   private static void quickHit(Char me, Char c, long now) {
-+      Skill s = me.myskill;
-+      if (s == null || Char.isLoadingMap || s.template.type == 3 || s.template.id == 10 || s.template.id == 11 || s.paintCanNotUseSkill) {
-+         return;
-       }
+-      }
 -   }
- 
+-
 -   public static void attackMobFocus() {
 -      try {
 -         MyVector myvector = new MyVector("vMob");
 -         myvector.addElement(Char.myCharz().mobFocus);
 -         Service.gI().sendPlayerAttack(myvector, new MyVector(""), 1);
 -      } catch (Exception exception) {
-+      GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
-+      me.currentMovePoint = null;
-+      if (me.statusMe == FarmEngine.ST_RESET) {
-+         resetAt = now; // the server refused a teleport and pulls us back: wait it out
-+         return;
-       }
+-      }
 -   }
- 
+-
 -   public static void attackCharFocus() {
 -      try {
 -         MyVector myvector = new MyVector("vChar");
 -         myvector.addElement(Char.myCharz().charFocus);
 -         Service.gI().sendPlayerAttack(new MyVector(""), myvector, 2);
 -      } catch (Exception exception) {
-+      if (!FarmEngine.attackDue(now, s.lastTimeUseThisSkill, s.coolDown, lastSend)) {
-+         return;
-       }
+-      }
 -   }
- 
+-
 -   public static void tryAttackCharFocus() {
 -      if (!Char.isLoadingMap
 -         && Char.myCharz().myskill.template.type != 3
@@ -3679,30 +3632,10 @@ index 14337d4..330671c 100644
 -            Char.myCharz().myskill.lastTimeUseThisSkill = System.currentTimeMillis();
 -            attackCharFocus();
 -            lastSkillUseTimes[i] = System.currentTimeMillis();
-+      if (!inReach(me, c, s)) {
-+         int gy = FarmEngine.ground(c.cx, c.cy, Math.max(24, s.dy));
-+         if (gy < 0 || !FarmEngine.teleportDue(now) || now - resetAt < RESET_BACKOFF_MS) {
-+            return;
-+         }
-+
-+         FarmEngine.teleportToward(me, c.cx, gy, now);
-+         if (!inReach(me, c, s)) {
-+            return; // landed off its reach (teleportTo put us on a step top): the next slot
-          }
-       }
-+
-+      s.lastTimeUseThisSkill = now; // what the stock cast stamps
-+      MyVector v = new MyVector("vChar");
-+      v.addElement(c);
-+      Service.gI().sendPlayerAttack(new MyVector("vMob"), v, 2); // the stock packet for a char focus
-+      lastSend = now;
-+   }
-+
-+   /** The stock fire's reach (EventHunter.inReach): dx - 20 px across, the skill's dy up and down. */
-+   private static boolean inReach(Char me, Char c, Skill s) {
-+      return Math.abs(me.cx - c.cx) <= Math.max(24, s.dx - 20) && Math.abs(me.cy - c.cy) <= Math.max(24, s.dy);
-    }
- }
+-         }
+-      }
+-   }
+-}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoChat.java a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
 index 8045f78..3e3d856 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoChat.java
@@ -6287,7 +6220,7 @@ index fc6f2e7..2b4db39 100644
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
-index f3b066f..f7bdb26 100644
+index f3b066f..077f7e4 100644
 --- b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
 +++ a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
 @@ -29,7 +29,7 @@ public class KeepTarget {
@@ -6295,7 +6228,7 @@ index f3b066f..f7bdb26 100644
  
     public static void update() {
 -      if (autoTargetByName) {
-+      if (autoTargetByName && !AutoAttack.standsAside()) { // Tàn sát, Săn boss sự kiện: their focus, not ours
++      if (autoTargetByName && !nro.hook.combat.BossAttack.focusStandsAside()) { // Tàn sát, Săn boss sự kiện: their focus, not ours
           Char c0 = null;
           int i = 1000;
           int j = 10000;
@@ -9458,7 +9391,7 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 407a7ce..99b01ef 100644
+index 5258a36..e4cc3ec 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
 @@ -26,7 +26,7 @@ import nro.map.BgItem;
@@ -9470,17 +9403,15 @@ index 407a7ce..99b01ef 100644
  import nro.mod.xmap.XMap;
  import nro.model.Archivement;
  import nro.model.BachTuoc;
-@@ -92,6 +92,9 @@ public final class Controller implements IMessageHandler {
+@@ -92,6 +92,7 @@ public final class Controller implements IMessageHandler {
     public static boolean isGetClientInfo = false;
     public static MyHashTable frameNewBoss = new MyHashTable("frame new boss");
     public static boolean isStopReadMessage;
 +   /** Last UPDATE_COOLDOWN from the server for one of our skills: when, and the cooldown it said was left (ms). */
-+   public static long cooldownSyncAt;
-+   public static int cooldownSyncLeft;
     public static Controller me;
     public Message messWait;
     public float iconReceivedCount;
-@@ -327,13 +330,13 @@ public final class Controller implements IMessageHandler {
+@@ -327,13 +328,13 @@ public final class Controller implements IMessageHandler {
              message.writer().writeInt(GameCanvas.h);
              message.writer().writeBoolean(TField.isQwerty);
              message.writer().writeBoolean(GameCanvas.isTouch);
@@ -9496,7 +9427,7 @@ index 407a7ce..99b01ef 100644
              }
  
              service.session = Session_ME.gI2();
-@@ -1303,7 +1306,6 @@ public final class Controller implements IMessageHandler {
+@@ -1303,7 +1304,6 @@ public final class Controller implements IMessageHandler {
        GameCanvas.isLoading = false;
        Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
        nro.hook.core.EventBus.post(nro.hook.core.EventBus.MAP_READY, 0, 0, null); // Control Manager: event for the game thread
@@ -9504,7 +9435,7 @@ index 407a7ce..99b01ef 100644
     }
  
     public final void onDisconnected(boolean isMain1) {
-@@ -1837,7 +1839,7 @@ public final class Controller implements IMessageHandler {
+@@ -1837,7 +1837,7 @@ public final class Controller implements IMessageHandler {
                    if ((c9 = GameScr.findCharInMap(i)) != null) {
                       Res.outz("type pk= " + c9.cTypePk);
                       c9.cTypePk = msg.reader().readByte();
@@ -9513,7 +9444,7 @@ index 407a7ce..99b01ef 100644
                          Char.myCharz().charFocus = c9;
                       }
                    }
-@@ -2072,12 +2074,15 @@ public final class Controller implements IMessageHandler {
+@@ -2072,12 +2072,15 @@ public final class Controller implements IMessageHandler {
        }
     }
  
@@ -9530,16 +9461,22 @@ index 407a7ce..99b01ef 100644
           Res.outz("cmd= " + msg.command);
           Controller2.readMessage(msg);
           label4972:
-@@ -2599,6 +2604,8 @@ public final class Controller implements IMessageHandler {
-                      Skill skill;
-                      if ((skill = (Skill)Char.myCharz().vSkill.elementAt(j15)) != null && skill.skillId == short29 && k13 < skill.coolDown) {
-                         skill.lastTimeUseThisSkill = System.currentTimeMillis() - (skill.coolDown - k13);
-+                        cooldownSyncAt = System.currentTimeMillis(); // the farm engine tells it from a cast
-+                        cooldownSyncLeft = k13;
-                      }
-                   }
+@@ -2595,13 +2598,7 @@ public final class Controller implements IMessageHandler {
+                   short short29 = msg.reader().readShort();
+                   int k13 = msg.reader().readInt();
+                   nro.hook.core.EventBus.post(Cmd.UPDATE_COOLDOWN, short29, k13, null); // Control Manager: event for the game thread
+-
+-                  for (int j15 = 0; j15 < Char.myCharz().vSkill.size(); j15++) {
+-                     Skill skill;
+-                     if ((skill = (Skill)Char.myCharz().vSkill.elementAt(j15)) != null && skill.skillId == short29 && k13 < skill.coolDown) {
+-                        skill.lastTimeUseThisSkill = System.currentTimeMillis() - (skill.coolDown - k13);
+-                     }
+-                  }
++                  // the stamp move (skill short29 has k13 ms left) is applied on the game thread: CombatCore.onCooldown
                 }
-@@ -3231,18 +3238,19 @@ public final class Controller implements IMessageHandler {
+                break;
+             case Cmd.BGITEM_VERSION:
+@@ -3232,18 +3229,19 @@ public final class Controller implements IMessageHandler {
                 byte[] abyte2;
                 try {
                    abyte2 = NinjaUtil.readByteArray(msg);
@@ -9563,7 +9500,7 @@ index 407a7ce..99b01ef 100644
                 }
                 break;
              case Cmd.GET_EFFDATA:
-@@ -4079,7 +4087,9 @@ public final class Controller implements IMessageHandler {
+@@ -4080,7 +4078,9 @@ public final class Controller implements IMessageHandler {
                 byte b29 = msg.reader().readByte();
                 byte b30 = msg.reader().readByte();
                 String s4 = msg.reader().readUTF();
@@ -9574,7 +9511,7 @@ index 407a7ce..99b01ef 100644
                 break;
              case Cmd.ME_LOAD_POINT:
                 Char.myCharz().cHPGoc = msg.readInt();
-@@ -4539,6 +4549,10 @@ public final class Controller implements IMessageHandler {
+@@ -4540,6 +4540,10 @@ public final class Controller implements IMessageHandler {
                       } else if (s23.length() != 1) {
                          GameScr.info1.addInfo(s23, 0);
                       }
@@ -9585,7 +9522,7 @@ index 407a7ce..99b01ef 100644
                       break label4972;
                    }
                 }
-@@ -5104,11 +5118,14 @@ public final class Controller implements IMessageHandler {
+@@ -5105,11 +5109,14 @@ public final class Controller implements IMessageHandler {
                 Char c8;
                 if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
                    c8.killCharId = Char.myCharz().charID;
@@ -9605,7 +9542,7 @@ index 407a7ce..99b01ef 100644
                    GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
                 }
                 break;
-@@ -5118,6 +5135,10 @@ public final class Controller implements IMessageHandler {
+@@ -5119,6 +5126,10 @@ public final class Controller implements IMessageHandler {
                 Char.myCharz().mobFocus = null;
                 Char.myCharz().itemFocus = null;
                 Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
@@ -9616,7 +9553,7 @@ index 407a7ce..99b01ef 100644
                 Char.isManualFocus = true;
                 break;
              case Cmd.CLEAR_CUU_SAT:
-@@ -5535,8 +5556,8 @@ public final class Controller implements IMessageHandler {
+@@ -5536,8 +5547,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
