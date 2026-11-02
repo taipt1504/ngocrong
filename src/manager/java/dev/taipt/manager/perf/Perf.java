@@ -81,14 +81,47 @@ public final class Perf {
             super.addInvalidComponent(c);
         }
 
+        /** Dirty area per class this pass, showing components only (a hidden one is dropped by Swing, never painted). */
+        private final Map<String, long[]> dirty = new java.util.HashMap<>();
+
         @Override
         public void addDirtyRegion(javax.swing.JComponent c, int x, int y, int w, int h) {
             long a = (long) w * h;
-            if (a > biggestArea) {
-                biggestArea = a;
-                biggestDirty = c;
+            if (c.isShowing()) {
+                if (a > biggestArea) {
+                    biggestArea = a;
+                    biggestDirty = c;
+                }
+                synchronized (dirty) {
+                    long[] v = dirty.get(c.getClass().getName());
+                    if (v == null) dirty.put(c.getClass().getName(), v = new long[2]);
+                    v[0] += a;
+                    v[1]++;
+                }
             }
             super.addDirtyRegion(c, x, y, w, h);
+        }
+
+        /**
+         * The three classes with the largest dirty area: "class area px x count". Also records "edt.dirty_kpx", the
+         * area asked to repaint in the pass (raw px: the tables print it divided by 1000, so their ms columns read kpx).
+         */
+        private String top() {
+            synchronized (dirty) {
+                long total = 0;
+                for (long[] v : dirty.values()) total += v[0];
+                if (total > 0) record("edt.dirty_kpx", total);
+                List<Map.Entry<String, long[]>> l = new java.util.ArrayList<>(dirty.entrySet());
+                l.sort((p, q) -> Long.compare(q.getValue()[0], p.getValue()[0]));
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < Math.min(3, l.size()); i++) {
+                    String n = l.get(i).getKey();
+                    b.append(i > 0 ? ", " : "").append(n.substring(n.lastIndexOf('.') + 1)).append(' ')
+                        .append(l.get(i).getValue()[0]).append("px x").append(l.get(i).getValue()[1]);
+                }
+                dirty.clear();
+                return b.toString();
+            }
         }
 
         @Override
@@ -109,13 +142,14 @@ public final class Perf {
             long area = biggestArea;
             biggestDirty = null;
             biggestArea = 0;
+            String top = top();
             long t0 = System.nanoTime();
             super.paintDirtyRegions();
             long us = (System.nanoTime() - t0) / 1000L;
             record("edt.paint", us);
             if (us > SLOW_PAINT_US) {
                 System.out.println("[perf] edt.paint " + us + "us biggest " + (big != null ? big.getClass().getName() : "")
-                    + " " + area + " px");
+                    + " " + area + " px; " + top);
             }
         }
     }

@@ -56,23 +56,32 @@ final class FleetCard extends JPanel {
         add(body, BorderLayout.CENTER);
     }
 
-    /** @return whether anything shown changed */
+    /**
+     * Swaps in what changed only: a label repaints itself when its text changes, a status icon is set again only when
+     * its kind changed, and the card itself (background, error stripe) only when the row's kind changed. An ack then
+     * repaints the mod line, not the whole card.
+     *
+     * @return whether anything shown changed
+     */
     boolean update(FleetRow r) {
+        FleetRow old = row;
         row = r;
         String k = r.key();
         if (k.equals(shown)) return false;
         shown = k;
         name.setText(r.label);
-        name.setIcon(new StatusIcon(r.kind));
+        if (old == null || old.kind != r.kind) name.setIcon(new StatusIcon(r.kind));
         slot.setText(r.slot);
         place.setText(r.state + (r.place.isEmpty() ? "" : " · " + r.place));
         engine.setText(r.engine.isEmpty() ? " " : r.engine);
         mod.setText(r.mod.isEmpty() ? " " : "Mod: " + r.mod);
-        mod.setIcon(r.mod.isEmpty() ? null : new StatusIcon(r.modKind, 10));
+        if (old == null || old.mod.isEmpty() != r.mod.isEmpty() || old.modKind != r.modKind) {
+            mod.setIcon(r.mod.isEmpty() ? null : new StatusIcon(r.modKind, 10));
+        }
         mod.setToolTipText(r.modDetails.isEmpty() ? null : "<html>" + String.join("<br>", r.modDetails) + "</html>");
         getAccessibleContext().setAccessibleName(r.label + ", " + r.state + (r.mod.isEmpty() ? "" : ", mod " + r.mod));
         recolor();
-        repaint();
+        if (old == null || old.kind != r.kind) repaint();
         return true;
     }
 

@@ -127,6 +127,11 @@ public final class PerfRun {
 
             System.setProperty("nro.perf.still", "1"); // the stub's characters stand still: nothing changes
             Thread.sleep(3000);
+            long[] prewarm = Perf.stats("ui.groups.prewarm"); // Nhóm mod painted off screen after the window opened
+            if (prewarm != null) {
+                line(String.format(java.util.Locale.ROOT, "groups_prewarm events %d p95_ms %.1f max_ms %.1f", prewarm[0],
+                    prewarm[2] / 1000.0, prewarm[3] / 1000.0));
+            }
             Perf.reset();
             idle("idle", 20_000);
             section("idle (standing still)", "poll", "poll.edtwait", "poll.slot", "poll.publish", "ui.refresh", "ui.age",
@@ -148,7 +153,7 @@ public final class PerfRun {
             }
             int unacked = Perf.pending("apply:");
             section("apply x50" + (unacked > 0 ? " (" + unacked + " never acked)" : ""), "apply.e2e", "apply.queue",
-                "apply.cmd", "apply.ack.ui", "ui.groups.save", "ui.cards.rebuild", "ui.groups.dirty", "store.write", "edt.event", "edt.slow");
+                "apply.cmd", "apply.ack.ui", "ui.groups.save", "ui.cards.rebuild", "ui.groups.dirty", "store.write", "edt.event", "edt.slow", "edt.paint", "edt.dirty_kpx");
 
             if (hasStop()) {
                 Perf.reset();
@@ -160,11 +165,16 @@ public final class PerfRun {
                     waitUntil(() -> Perf.pending("apply:") == 0, 5_000);
                     Thread.sleep(300);
                 }
-                section("stop/resume x20", "stop.e2e", "stop.cmd", "stop.posted.api1", "apply.e2e", "edt.event", "edt.slow");
+                section("stop/resume x20", "stop.e2e", "stop.cmd", "stop.posted.api1", "apply.e2e", "edt.event", "edt.slow", "edt.paint", "edt.dirty_kpx");
                 line("stop_holds_across_relogin " + stopAcrossRelogin());
             } else {
                 line("stop/resume: no stop all in this build");
             }
+
+            Perf.reset();
+            onEdt(() -> invoke("perfPage", "groups")); // the first time Nhóm mod is shown: its first layout and paint
+            Thread.sleep(1500);
+            section("first switch to Nhóm mod", "edt.event", "edt.slow", "edt.paint", "edt.dirty_kpx");
 
             Perf.reset();
             for (int round = 0; round < 3; round++) {
@@ -178,7 +188,7 @@ public final class PerfRun {
                 onEdt(() -> window.perfSearch(""));
                 Thread.sleep(400);
             }
-            section("search x3", "ui.search", "ui.cards.rebuild", "ui.cards.filter", "edt.event", "edt.slow");
+            section("search x3", "ui.search", "ui.cards.rebuild", "ui.cards.filter", "edt.event", "edt.slow", "edt.paint", "edt.dirty_kpx");
 
             Perf.reset();
             Path icons = Files.createTempDirectory(dir, "fake-icons");

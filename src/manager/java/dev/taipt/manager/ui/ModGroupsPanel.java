@@ -881,6 +881,56 @@ final class ModGroupsPanel extends JPanel {
         applyFilter();
     }
 
+    // ---- first switch ----------------------------------------------------------------------------------------------
+
+    /**
+     * Lays the page out at its section's size and paints it once off screen while it is still hidden, one piece per
+     * Swing event (a column, or one card of the card list), so the first switch to Nhóm mod finds the layout done and
+     * the text, HTML views and icons already measured and cached; that first paint was 50–150 ms in one event (bench,
+     * docs/design/control-manager-bench.md). Stops as soon as the page is shown. Swing thread only.
+     */
+    void prewarm() {
+        java.awt.Container parent = getParent();
+        if (isShowing() || parent == null || parent.getWidth() <= 0) return;
+        long t0 = dev.taipt.manager.perf.Perf.start();
+        java.awt.Insets in = parent.getInsets();
+        setBounds(in.left, in.top, parent.getWidth() - in.left - in.right, parent.getHeight() - in.top - in.bottom);
+        validate();
+        dev.taipt.manager.perf.Perf.end("ui.groups.prewarm", t0);
+        List<JComponent> pieces = new ArrayList<>();
+        pieces(this, pieces);
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(Math.max(1, getWidth()),
+            Math.max(1, getHeight()), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        int[] next = {0};
+        javax.swing.Timer t = new javax.swing.Timer(5, null);
+        t.addActionListener(e -> {
+            if (isShowing() || next[0] >= pieces.size()) {
+                t.stop();
+                return;
+            }
+            long p0 = dev.taipt.manager.perf.Perf.start();
+            JComponent c = pieces.get(next[0]++);
+            if (c.isVisible() && c.getWidth() > 0 && c.getHeight() > 0) {
+                java.awt.Graphics2D g = img.createGraphics();
+                g.clipRect(0, 0, Math.min(c.getWidth(), img.getWidth()), Math.min(c.getHeight(), img.getHeight()));
+                c.paint(g);
+                g.dispose();
+            }
+            dev.taipt.manager.perf.Perf.end("ui.groups.prewarm", p0);
+        });
+        t.start();
+    }
+
+    /** Pieces small enough to paint in one short event: the cards one by one, other big containers child by child. */
+    private static void pieces(java.awt.Container c, List<JComponent> out) {
+        for (Component k : c.getComponents()) {
+            if (!(k instanceof JComponent) || !k.isVisible()) continue;
+            boolean big = (long) k.getWidth() * k.getHeight() > 150_000L;
+            if (k instanceof FeatureCards || big && ((JComponent) k).getComponentCount() > 0) pieces((JComponent) k, out);
+            else out.add((JComponent) k);
+        }
+    }
+
     // ---- bench (perf.PerfRun, only with -Dnro.perf=true) -------------------------------------------------------
 
     /** "Lưu và áp dụng" of the selected group after editing these values, as the cards and the button do. */

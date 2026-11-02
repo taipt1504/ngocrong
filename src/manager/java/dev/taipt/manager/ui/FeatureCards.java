@@ -99,8 +99,14 @@ final class FeatureCards extends JPanel implements Scrollable {
     private final java.util.List<Object[]> built = new java.util.ArrayList<>();
     private JLabel none;
 
+    /** Width of the last description laid out (WrapText), the first guess for the next rebuild's. */
+    private int textWidth;
+
     private void rebuild() {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
+        // the list stays where it was: a rebuild (a switch, "Quản lý", a picker) must not move what the user looks at
+        javax.swing.JViewport vp = getParent() instanceof javax.swing.JViewport ? (javax.swing.JViewport) getParent() : null;
+        java.awt.Point at = vp != null ? vp.getViewPosition() : null;
         removeAll();
         built.clear();
         for (ModCatalog.Component c : ModCatalog.components()) {
@@ -115,6 +121,11 @@ final class FeatureCards extends JPanel implements Scrollable {
         add(none);
         add(Box.createVerticalGlue());
         applyVisibility();
+        if (at != null && at.y > 0 && vp.isShowing()) {
+            vp.validate();
+            int max = Math.max(0, getHeight() - vp.getExtentSize().height);
+            vp.setViewPosition(new java.awt.Point(0, Math.min(at.y, max)));
+        }
         dev.taipt.manager.perf.Perf.end("ui.cards.rebuild", perfT0); // probe 8
     }
 
@@ -805,18 +816,101 @@ final class FeatureCards extends JPanel implements Scrollable {
     }
 
     /** A description that wraps to the card's width (the column is narrower with four columns). */
-    private static JComponent wrapped(String text) {
-        javax.swing.JTextArea a = new javax.swing.JTextArea(text);
-        a.setEditable(false);
-        a.setFocusable(false);
-        a.setLineWrap(true);
-        a.setWrapStyleWord(true);
-        a.setOpaque(false);
-        a.setBorder(BorderFactory.createEmptyBorder());
+    private JComponent wrapped(String text) {
+        WrapText a = new WrapText(text);
         a.setForeground(Theme.muted());
         a.setFont(new JLabel().getFont().deriveFont(11.5f));
-        a.setColumns(20);
         return a;
+    }
+
+    /**
+     * Read-only text wrapped at word boundaries to the width it is given, drawn as plain lines: no document, view tree,
+     * caret or focus of a JTextArea (whose caret scrolled the card list to itself after a rebuild). The height follows
+     * the width: when a new width needs another line count it asks for a new layout once.
+     */
+    final class WrapText extends JComponent {
+        private final String text;
+        private List<String> lines = new ArrayList<>();
+        private int linesFor = -1;
+        private Font linesFont;
+
+        WrapText(String text) {
+            this.text = text;
+            setOpaque(false);
+            setFocusable(false);
+        }
+
+        private List<String> lines(int width) {
+            Font f = getFont();
+            if (width == linesFor && f == linesFont) return lines;
+            java.awt.FontMetrics fm = getFontMetrics(f);
+            List<String> out = new ArrayList<>();
+            for (String para : text.split("\n", -1)) {
+                StringBuilder line = new StringBuilder();
+                for (String word : para.split(" ")) {
+                    if (word.isEmpty()) continue;
+                    String next = line.length() == 0 ? word : line + " " + word;
+                    if (line.length() > 0 && fm.stringWidth(next) > width) {
+                        out.add(line.toString());
+                        line.setLength(0);
+                        line.append(word);
+                    } else {
+                        line.setLength(0);
+                        line.append(next);
+                    }
+                }
+                out.add(line.toString());
+            }
+            lines = out;
+            linesFor = width;
+            linesFont = f;
+            return out;
+        }
+
+        private int heightFor(int width) {
+            Insets in = getInsets();
+            return lines(Math.max(1, width - in.left - in.right)).size() * getFontMetrics(getFont()).getHeight()
+                + in.top + in.bottom;
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            if (isPreferredSizeSet()) return super.getPreferredSize();
+            // not laid out yet: the width the descriptions had before the rebuild, so the first layout is the right one
+            int w = getWidth() > 0 ? getWidth() : textWidth > 0 ? textWidth : 20 * getFontMetrics(getFont()).charWidth('m');
+            return new Dimension(w, heightFor(w));
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return new Dimension(0, getPreferredSize().height);
+        }
+
+        @Override
+        public void setBounds(int x, int y, int w, int h) {
+            boolean refit = w != getWidth() && heightFor(w) != h;
+            super.setBounds(x, y, w, h);
+            if (w > 0) textWidth = w;
+            if (refit) revalidate(); // the new width wraps to another height: one more layout pass
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g0) {
+            java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+            Object hints = java.awt.Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints");
+            if (hints instanceof Map) g.addRenderingHints((Map<?, ?>) hints); // the text antialiasing Swing uses
+            else g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setFont(getFont());
+            g.setColor(getForeground());
+            Insets in = getInsets();
+            java.awt.FontMetrics fm = g.getFontMetrics();
+            int y = in.top + fm.getAscent();
+            for (String l : lines(Math.max(1, getWidth() - in.left - in.right))) {
+                g.drawString(l, in.left, y);
+                y += fm.getHeight();
+            }
+            g.dispose();
+        }
     }
 
     private static JLabel muted(String text) {

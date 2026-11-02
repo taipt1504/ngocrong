@@ -106,6 +106,7 @@ public final class ManagerWindow extends JFrame {
     private List<Account> eventAccounts;
     /** What the top bar shows now, to leave it alone when nothing changed. */
     private String topShown = "";
+    private String stopShown = "";
     private final JTextField search = new JTextField(14);
     private final JButton loginAllButton = new JButton("Đăng nhập tất cả");
     private final JButton stopButton = new JButton("Dừng hàng đợi");
@@ -132,6 +133,14 @@ public final class ManagerWindow extends JFrame {
         setIconImages(org.microemu.app.Main.iconImages());
         setDefaultCloseOperation(HIDE_ON_CLOSE);
         addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent e) {
+                // Nhóm mod laid out and painted off screen in small pieces once the window is up, not on the first switch
+                javax.swing.Timer t = new javax.swing.Timer(1500, ev -> groupsPanel.prewarm());
+                t.setRepeats(false);
+                t.start();
+            }
+
             @Override
             public void windowClosing(java.awt.event.WindowEvent e) {
                 Thread t = new Thread(() -> writer.flush(2000), "manager-io-flush"); // pending writes now, not on the EDT
@@ -1370,7 +1379,7 @@ public final class ManagerWindow extends JFrame {
         shell.status.counts.setForeground(failed > 0 ? Theme.err() : Theme.text());
         shell.status.result.setText(applied.isEmpty() ? stopped : applied + (stopped.isEmpty() ? "" : " · " + stopped));
         boolean anyStopped = slots.anyStopped();
-        String topKey = applied + '\u0001' + stopped + '\u0001' + anyStopped + '\u0001' + Theme.dark();
+        String topKey = applied + '\u0001' + Theme.dark();
         if (!topKey.equals(topShown)) { // a style or icon set again re-lays the bar out: only when it changed
             topShown = topKey;
             shell.top.applied.setText(applied);
@@ -1380,6 +1389,10 @@ public final class ManagerWindow extends JFrame {
             shell.top.applied.setIcon(applied.isEmpty() ? null : Icons.icon(applied.contains("lỗi") ? Icons.CLOSE
                 : applied.contains("thiếu") || applied.contains("chưa") ? Icons.WARN : Icons.CHECK, 14,
                 shell.top.applied.getForeground()));
+        }
+        String stopKey = stopped + '\u0001' + anyStopped + '\u0001' + Theme.dark();
+        if (!stopKey.equals(stopShown)) { // apart from "Đã áp": an ack must not restyle and repaint the stop button
+            stopShown = stopKey;
             JButton stopAllButton = shell.top.stop;
             stopAllButton.setText(anyStopped ? "Tiếp tục" + (stopped.isEmpty() ? "" : " (" + stopped + ")") : "Dừng tất cả");
             Theme.danger(stopAllButton, anyStopped);
@@ -1763,6 +1776,12 @@ public final class ManagerWindow extends JFrame {
     public void perfResumeAll() {
         perfOnly();
         slots.resumeAll();
+    }
+
+    /** Swing thread: shows a section of the rail (NavState page id). */
+    public void perfPage(String page) {
+        perfOnly();
+        nav.select(page);
     }
 
     /** Swing thread. */
