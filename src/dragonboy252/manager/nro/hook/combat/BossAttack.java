@@ -14,8 +14,7 @@ import nro.util.MyVector;
 
 /**
  * "Boss cần auto đánh" (akb, FEATURES.md X2, P1.3), on CombatCore; it replaces the mod's AutoAttack. Run from
- * ModControl.tick. Attacks the nearest listed boss that is alive and attackable (with "chỉ boss trong danh sách", at or
- * under the HP limit). Its body claim (Body.AKB) is above Tàn sát and below the event hunter (FEATURES.md 4.2): while
+ * ModControl.tick. Attacks the nearest listed boss (bossnames) that is alive, attackable and at or under the HP limit. Its body claim (Body.AKB) is above Tàn sát and below the event hunter (FEATURES.md 4.2): while
  * such a boss is in the zone, Tàn sát waits and gets the body back once it is dead or gone. Without TDLT the stock
  * sticky fire on the boss (CombatCore.arm) walks into reach and fires at the stock pace. With TDLT, one jump onto the
  * ground under the boss (one charMove, FarmEngine.teleportToward) in a slot the attack may go out in, then the stock
@@ -95,7 +94,9 @@ public final class BossAttack {
             continue;
          }
 
-         if (TaiptMod.attackBossMode != 0 && !(BossInfo.isWatchedBoss(c.cName) && c.cHP <= TaiptMod.bossHpLimit)) {
+         // listed bosses only, whatever the mod's old attackBossMode (0 = any boss) says before ModControl.neutral()
+         // sets it: a boss off the list must never take the body from Tàn sát
+         if (!BossInfo.isWatchedBoss(c.cName) || c.cHP > TaiptMod.bossHpLimit) {
             continue;
          }
 

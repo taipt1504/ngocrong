@@ -205,6 +205,19 @@ public class CombatCoreTest {
 
       assertEquals(new ArrayList<String>(), bad);
       assertFalse(new File("java/nro/mod/auto/AutoAttack.java").exists());
+      // the mod's own attack sends left: PetHelper's (no caller since AutoThread went) and Trị thương on ourselves
+      // (AutoHealNamek, through SkillKeeper's slot); both go at P1.9, no new one may come
+      files.clear();
+      collect(new File("java/nro/mod"), files);
+      List<String> mod = new ArrayList<String>();
+      for (File f : files) {
+         if (count(read(f), "sendPlayerAttack(") > 0) {
+            mod.add(f.getName());
+         }
+      }
+
+      java.util.Collections.sort(mod);
+      assertEquals("[AutoHealNamek.java, PetHelper.java]", mod.toString());
    }
 
    @Test

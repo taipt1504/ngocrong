@@ -858,6 +858,9 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
     `dy` 18 sẽ làm Tàn sát kẹt ở quái lệch một ô đất (trong tầm nên không nhảy, ngoài luật nên không đánh), nên chờ
     benchmark;
   - lượt Skill được chọn mới là điều kiện khe, chưa phải `requestSlot(Task)`;
+  - hai chỗ gửi gói đánh của mod cũ còn lại, ngoài CombatCore, được test khoá danh sách: `PetHelper` (không còn ai gọi từ
+    khi bỏ `AutoThread`) và Trị thương lên chính mình (`AutoHealNamek`, gói `-60`, đi qua khe của SkillKeeper nhưng không qua
+    sàn 500 ms). Cả hai xoá hoặc chuyển ở P1.9, nên X7 chưa xong hẳn;
   - `KeepTarget` (Char đọc nó để giữ tiêu điểm boss khi không TDLT) và `BossInfo.isBossChar` vẫn còn, xoá ở P1.9 khi có
     khoá tiêu điểm thay thế;
   - B1, B6, B8, B10 chưa chạy.
