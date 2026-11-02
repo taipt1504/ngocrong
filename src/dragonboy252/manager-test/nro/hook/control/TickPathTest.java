@@ -102,7 +102,8 @@ public class TickPathTest {
       int n = 0;
       while (owner.find()) {
          String name = owner.group(1);
-         if (!name.equals("ModFlags") && !name.equals("ModOptions")) {
+         // flag holders read where they are used (UiFlags: the new UI's paint), no tick of their own
+         if (!name.equals("ModFlags") && !name.equals("ModOptions") && !name.equals("UiFlags")) {
             assertTrue(name + ".tick() in ManagerHook.tick", hook.contains(name + ".tick()"));
             n++;
          }

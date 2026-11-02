@@ -252,6 +252,8 @@ public final class ModCatalog {
         l.add(bool("view4", "Cấu hình hiển thị", "Thông tin đệ tử", Tier.SAFE, false, ""));
         l.add(bool("view5", "Cấu hình hiển thị", "Thông tin up", Tier.SAFE, false, ""));
         l.add(bool("view6", "Cấu hình hiển thị", "Check thông tin", Tier.SAFE, false, ""));
+        l.add(bool("uidebug", "Cấu hình hiển thị", "Chế độ chẩn đoán (FPS)", Tier.SAFE, false,
+            "Dòng chẩn đoán trong game: FPS và số đo giao diện. Mặc định tắt"));
         l.add(manager(bool("bossscan", "Auto boss", "Rà boss", Tier.SAFE, false,
             "Cần ít nhất 2 tài khoản cùng nhóm, cùng map, đang trong game")));
         l.add(manager(on(bool("mapcs194", "Auto map", "Capsule đặc biệt (194, không mất)", Tier.SAFE, false,
@@ -373,7 +375,8 @@ public final class ModCatalog {
         new Component("light", "Cấu hình đồ hoạ", "Đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
-        new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6"),
+        new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6",
+            "uidebug"),
         new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", null,
             "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,

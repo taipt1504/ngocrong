@@ -24,14 +24,13 @@ public final class ModControl {
    /** Every key the hook implements, reported to the manager as "modKeys". */
    public static final String[] KEYS = concat(new String[][] {
       FarmEngine.KEYS, nro.hook.farm.EventHunter.KEYS, SkillKeeper.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
-      DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS});
+      DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS, nro.hook.ui.UiFlags.KEYS});
 
    private ModControl() {
    }
 
    public static boolean known(String key) {
-      return Values.contains(KEYS, base(key)) || key.equals(ModFlags.LEGACY_BOSS_NOTICE)
-         || nro.hook.ui.UiFlags.owns(key); // uidebug: routed here, the manager's catalog entry is pending
+      return Values.contains(KEYS, base(key)) || key.equals(ModFlags.LEGACY_BOSS_NOTICE);
    }
 
    /** Current value as text, the same form set() takes. */
