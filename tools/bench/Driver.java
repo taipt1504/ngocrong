@@ -48,6 +48,7 @@ public class Driver {
     }
 
     static void step(JFrame w, String[] s) throws Exception {
+        if (OWN_DIALOG.contains(s[0])) dismissLingering();
         switch (s[0]) {
             case "wait": Thread.sleep(Long.parseLong(s[1]) * 1000); break;
             case "shot": shot(w, s[1]); break;
@@ -156,7 +157,7 @@ public class Driver {
                     if (st.equals("IN_GAME")) { System.out.println("[driver] in game"); break; }
                     if (System.currentTimeMillis() > end) {
                         System.out.println("[driver] not in game after " + s[2] + " s (" + st + "), stopping");
-                        try { select(w, s[1]); click(w, "Thoát", false); okDialog("Thoát"); Thread.sleep(5000); } finally { System.exit(3); }
+                        try { dismissLingering(); select(w, s[1]); click(w, "Thoát", false); okDialog("Thoát"); Thread.sleep(5000); } finally { System.exit(3); }
                     }
                     Thread.sleep(2000);
                 }
@@ -310,6 +311,53 @@ public class Driver {
             if (ok == null) throw new IllegalStateException("no OK in " + d.getTitle());
             ok.doClick();
         });
+    }
+
+    /** Steps that open a dialog of their own and answer it: the lingering dialogs safe to close go first. */
+    static final java.util.Set<String> OWN_DIALOG = new java.util.HashSet<>(java.util.Arrays.asList(
+        "add", "addfile", "edit", "delete", "logout", "loginall", "assign"));
+
+    /**
+     * Closes the showing dialogs an earlier step left open that commit to nothing: the "Đi tới map" picker (closed is
+     * its Huỷ: no trip) and a plain JOptionPane message (its one OK). A logout once failed on the picker still open.
+     * Any other dialog (a confirmation, ConfirmSheet above all) stays open, unanswered, for the step to stop on.
+     */
+    static void dismissLingering() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            boolean[] closed = {false};
+            onEdt(() -> {
+                for (Window x : Window.getWindows()) {
+                    if (!(x instanceof JDialog) || !x.isShowing()) continue;
+                    JDialog d = (JDialog) x;
+                    JOptionPane p = message(d);
+                    if ("Đi tới map".equals(d.getTitle()) && d.getClass().getSimpleName().equals("MapPickerDialog")) {
+                        System.out.println("[driver] close lingering dialog \"" + d.getTitle() + "\"");
+                        d.dispose();
+                        closed[0] = true;
+                    } else if (p != null) {
+                        System.out.println("[driver] close lingering message \"" + d.getTitle() + "\": " + labels(d.getContentPane()));
+                        p.setValue(JOptionPane.OK_OPTION); // the message's OK
+                        closed[0] = true;
+                    }
+                }
+            });
+            if (!closed[0]) return;
+            Thread.sleep(300);
+        }
+    }
+
+    /** The JOptionPane of a plain message dialog (one OK, no input, not a question), or null. */
+    static JOptionPane message(Container c) {
+        for (Component k : c.getComponents()) {
+            if (k instanceof JOptionPane) {
+                JOptionPane p = (JOptionPane) k;
+                boolean plain = p.getOptionType() == JOptionPane.DEFAULT_OPTION && p.getOptions() == null && !p.getWantsInput()
+                    && p.getMessageType() != JOptionPane.QUESTION_MESSAGE;
+                return plain ? p : null;
+            }
+            if (k instanceof Container) { JOptionPane p = message((Container) k); if (p != null) return p; }
+        }
+        return null;
     }
 
     /** Prints the dialog and ends the run with exit code 4, leaving the dialog unanswered. */
