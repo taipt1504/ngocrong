@@ -306,6 +306,12 @@ public final class ManagerHook {
       }
 
       if (inGame()) {
+         try {
+            nro.hook.combat.CombatCore.tick(); // before the attack owners: the stock TDLT auto-play held off for them
+         } catch (Throwable t) {
+            error = "combat: " + t;
+         }
+
          watchStall();
          countMyDrops();
          if (Body.busyAt(Body.TRIP)) {
@@ -569,6 +575,11 @@ public final class ManagerHook {
             nro.hook.item.PickLog.add(e.a, e.b, ((Integer)e.obj).intValue(), nro.hook.farm.EventHunter.pickSource());
             nro.hook.farm.EventHunter.onPick(e.a, e.b);
             nro.mod.auto.AutoPick.onPicked();
+         }
+      });
+      EventBus.listen(nro.net.Cmd.UPDATE_COOLDOWN, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.hook.combat.CombatCore.onCooldown(e.a, e.b);
          }
       });
       EventBus.listen(nro.net.Cmd.RESET_POINT, new EventBus.Listener() {

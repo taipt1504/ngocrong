@@ -1,0 +1,221 @@
+package nro.hook.combat;
+
+import java.util.Hashtable;
+
+import nro.hook.core.Body;
+import nro.hook.core.Clock;
+import nro.hook.farm.FarmEngine;
+import nro.mod.TaiptMod;
+import nro.mod.auto.BossInfo;
+import nro.model.Char;
+import nro.model.Skill;
+import nro.screen.GameScr;
+import nro.util.MyVector;
+
+/**
+ * "Boss cần auto đánh" (akb, FEATURES.md X2, P1.3), on CombatCore; it replaces the mod's AutoAttack. Run from
+ * ModControl.tick. Attacks the nearest listed boss that is alive and attackable (with "chỉ boss trong danh sách", at or
+ * under the HP limit). Its body claim (Body.AKB) is above Tàn sát and below the event hunter (FEATURES.md 4.2): while
+ * such a boss is in the zone, Tàn sát waits and gets the body back once it is dead or gone. Without TDLT the stock
+ * sticky fire on the boss (CombatCore.arm) walks into reach and fires at the stock pace. With TDLT, one jump onto the
+ * ground under the boss (one charMove, FarmEngine.teleportToward) in a slot the attack may go out in, then the stock
+ * attack packet with the boss as its one target (CombatCore.hitChar). A boss it cannot hurt (no HP lost for STALL_MS)
+ * or that makes the server pull us back RESET_GIVE_UP times is left for SKIP_MS (E9), so Tàn sát is never held up by
+ * a boss over the sea. Game thread only.
+ */
+public final class BossAttack {
+   /** akb: on, with a boss list (ModFlags). */
+   public static boolean enabled;
+   /** After the server pulled us back (FarmEngine.ST_RESET), no teleport for this long (E9). */
+   private static final long RESET_BACKOFF_MS = 2000L;
+   static final int RESET_GIVE_UP = 3;
+   /** A boss whose HP has not gone down in this long while we attack it is left alone for SKIP_MS. */
+   static final long STALL_MS = 20000L;
+   static final long SKIP_MS = 120000L;
+   private static Char target;
+   private static long resetAt;
+   private static boolean inReset;
+   private static int resets;
+   private static long hpSeen;
+   private static long progressAt;
+   /** charID -> Long: until when a boss is left alone. */
+   private static final Hashtable skipped = new Hashtable();
+   /** The boss scan of the last ms it ran in: wants() is asked many times a frame. */
+   private static Char found;
+   private static long foundAt = -1L;
+
+   private BossAttack() {
+   }
+
+   /** The claim on the body (Body.AKB): wanted while on and a boss to attack is in the zone. */
+   static {
+      Body.claim("akb", Body.AKB, new Body.Owner() {
+         public boolean wants() {
+            return enabled && boss() != null;
+         }
+
+         public void onPreempt(String by) {
+            letGo();
+         }
+      });
+   }
+
+   /** The event hunter chooses and fires on its own: akb stands back while it runs (Body). */
+   public static boolean standsAside() {
+      return Body.attackOwnerAbove(Body.AKB);
+   }
+
+   /**
+    * The boss focus by name (KeepTarget) stands back while another owner chooses the targets: the event hunter, or
+    * Tàn sát while akb does not hold the body.
+    */
+   public static boolean focusStandsAside() {
+      return standsAside() || FarmEngine.running() && !Body.holds("akb");
+   }
+
+   /** The boss to attack now, or null; scanned once per ms. */
+   static Char boss() {
+      long now = Clock.now();
+      if (now != foundAt) {
+         foundAt = now;
+         found = scan(now);
+      }
+
+      return found;
+   }
+
+   private static Char scan(long now) {
+      Char me = Char.myCharz();
+      MyVector chars = GameScr.vCharInMap;
+      Char best = null;
+      double bestD = Double.MAX_VALUE;
+      for (int i = 0; chars != null && i < chars.size(); i++) {
+         Char c = (Char)chars.elementAt(i);
+         if (c == null || c.cName == null || !BossInfo.isBossChar(c) || c.cHP <= 0L || !me.isMeCanAttackOtherPlayer(c)) {
+            continue;
+         }
+
+         if (TaiptMod.attackBossMode != 0 && !(BossInfo.isWatchedBoss(c.cName) && c.cHP <= TaiptMod.bossHpLimit)) {
+            continue;
+         }
+
+         Long until = (Long)skipped.get(new Integer(c.charID));
+         if (until != null && until.longValue() > now) {
+            continue;
+         }
+
+         double dx = (double)me.cx - c.cx;
+         double dy = (double)me.cy - c.cy;
+         double d = Math.sqrt(dx * dx + dy * dy);
+         if (d < bestD) {
+            bestD = d;
+            best = c;
+         }
+      }
+
+      return best;
+   }
+
+   public static void tick() {
+      if (!enabled || standsAside() || TaiptMod.isMeDead()) {
+         return;
+      }
+
+      Char me = Char.myCharz();
+      long now = Clock.now();
+      Char c = boss();
+      if (c == null) {
+         letGo(); // dead or gone: never a packet at it, and the stock fire lets it go too
+         return;
+      }
+
+      if (c != target) {
+         target = c;
+         resets = 0;
+         hpSeen = c.cHP;
+         progressAt = now;
+         CombatCore.rearm();
+      }
+
+      if (c.cHP < hpSeen) {
+         hpSeen = c.cHP;
+         progressAt = now;
+      } else if (now - progressAt > STALL_MS) {
+         skip(c, now); // it never loses HP to us: out of reach (over the sea, high up)
+         return;
+      }
+
+      if (me.charFocus != c) {
+         me.mobFocus = null; // as KeepTarget.clearMyFocus: the boss is the only focus
+         me.npcFocus = null;
+         me.itemFocus = null;
+         me.charFocus = c;
+      }
+
+      if (CombatCore.quick()) {
+         quickHit(me, c, now);
+      } else if (me.currentMovePoint == null) {
+         CombatCore.arm(Body.AKB, c, true, now); // stock sticky fire: walks into reach, fires at the skill's pace
+      }
+   }
+
+   /**
+    * Under TDLT: out of reach, one jump onto the ground under the boss, whatever the distance, only in a slot the
+    * attack may go out in (so at most one charMove per attack); then the stock attack packet with the boss as its one
+    * target.
+    */
+   private static void quickHit(Char me, Char c, long now) {
+      Skill s = me.myskill;
+      if (s == null || s.template.type == 3 || s.template.id == 10 || s.template.id == 11 || s.paintCanNotUseSkill) {
+         return;
+      }
+
+      CombatCore.holdFire(); // the stock auto-fire would cast at it too
+      me.currentMovePoint = null;
+      if (me.statusMe == FarmEngine.ST_RESET) {
+         if (!inReset) {
+            inReset = true;
+            if (++resets >= RESET_GIVE_UP) {
+               skip(c, now); // the server keeps refusing the jump to it
+               return;
+            }
+         }
+
+         resetAt = now; // the server refused a teleport and pulls us back: wait it out
+         return;
+      }
+
+      inReset = false;
+      if (!CombatCore.ready(s, now)) {
+         return;
+      }
+
+      if (!CombatCore.reach(me.cx - c.cx, me.cy - c.cy, s.dx, s.dy)) {
+         int gy = FarmEngine.ground(c.cx, c.cy, Math.max(24, s.dy));
+         if (gy < 0 || !FarmEngine.teleportDue(now) || now - resetAt < RESET_BACKOFF_MS) {
+            return;
+         }
+
+         FarmEngine.teleportToward(me, c.cx, gy, now);
+      }
+
+      CombatCore.hitChar(Body.AKB, c, s, now); // FAR when it landed off its reach (a step top): the next slot
+   }
+
+   private static void skip(Char c, long now) {
+      skipped.put(new Integer(c.charID), new Long(now + SKIP_MS));
+      foundAt = -1L;
+      letGo();
+   }
+
+   /** Lets the boss go: the focus on it and the stock fire (dead, gone, left alone, or the body taken). */
+   private static void letGo() {
+      Char me = Char.myCharz();
+      if (target != null && me.charFocus == target) {
+         me.charFocus = null;
+         CombatCore.holdFire();
+      }
+
+      target = null;
+   }
+}

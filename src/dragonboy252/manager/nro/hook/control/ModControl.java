@@ -1,5 +1,6 @@
 package nro.hook.control;
 
+import nro.hook.combat.BossAttack;
 import nro.hook.combat.SkillKeeper;
 import nro.hook.combat.TargetKeeper;
 import nro.hook.core.Pace;
@@ -11,7 +12,6 @@ import nro.hook.pet.PetKeeper;
 import nro.hook.supply.BeanKeeper;
 import nro.hook.supply.TdltKeeper;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoChat;
 import nro.model.Char;
 
@@ -98,7 +98,7 @@ public final class ModControl {
 
          if (!TaiptMod.isMeDead()) {
             AutoChat.update(now);
-            AutoAttack.updateAttackBoss();
+            BossAttack.tick();
          }
       }
    }

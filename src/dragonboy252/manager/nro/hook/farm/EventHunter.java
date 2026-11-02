@@ -2,6 +2,7 @@ package nro.hook.farm;
 
 import java.util.Hashtable;
 import java.util.Vector;
+import nro.hook.combat.CombatCore;
 import nro.hook.core.Body;
 import nro.hook.core.Travel;
 import nro.hook.core.Values;
@@ -59,7 +60,7 @@ public final class EventHunter {
    private static String state = "";
    private static Char target;
    private static int targetType = -1;
-   private static long armAt, castSeen, castSeenAt, selectAt, hpSeen, lastSend;
+   private static long castSeen, castSeenAt, selectAt, hpSeen;
    /**
     * Server resets (Char.setResetPoint: it refused our teleport) since the target's HP last went down; a boss where
     * we cannot follow (image: over the sea) is left after RESET_GIVE_UP instead of a teleport-reset loop.
@@ -103,11 +104,21 @@ public final class EventHunter {
       return enabled;
    }
 
-   /** The hunter's claim on the body while it runs (Body.EVENT): Tàn sát, akb, ak and Auto nhặt stand aside. */
+   /**
+    * The hunter's claim on the body while it runs (Body.EVENT): Tàn sát, akb, ak and Auto nhặt stand aside. Taken by
+    * HomeHeal or another trip (not its own travel, "event"), it lets go of its target, the stock fire and the walk.
+    */
    static {
       Body.claim("evhunt", Body.EVENT, new Body.Owner() {
          public boolean wants() {
             return enabled;
+         }
+
+         public void onPreempt(String by) {
+            if (!by.equals("event") && target != null) {
+               drop();
+               Char.myCharz().currentMovePoint = null;
+            }
          }
       });
    }
@@ -157,7 +168,6 @@ public final class EventHunter {
          return;
       }
 
-      GameScr.isAutoPlay = false; // one decision maker: the stock TDLT loop re-picks skills and mobs
       long now = System.currentTimeMillis();
       settleLoot(now);
       if (TaiptMod.isMeDead()) {
@@ -243,7 +253,7 @@ public final class EventHunter {
       castSeen = me.myskill != null ? me.myskill.lastTimeUseThisSkill : 0L;
       castSeenAt = now;
       hpSeen = c.cHP;
-      armAt = 0L;
+      CombatCore.rearm();
       remember(TileMap.mapID, TileMap.zoneID);
    }
 
@@ -272,7 +282,7 @@ public final class EventHunter {
       me.itemFocus = null;
       if (me.charFocus != c) {
          me.charFocus = c;
-         armAt = 0L;
+         CombatCore.rearm();
       }
 
       Skill s = fastest(me);
@@ -283,9 +293,9 @@ public final class EventHunter {
 
       if (me.myskill != s) {
          if (now - selectAt >= ARM_MS) {
-            GameScr.gI().doSelectSkill(s, true); // one cmd 34, as a key press; resets the sticky fire
+            CombatCore.select(Body.EVENT, s, now); // one cmd 34, as a key press; resets the sticky fire (E5)
             selectAt = now;
-            armAt = 0L;
+            CombatCore.rearm();
          }
 
          return;
@@ -309,8 +319,8 @@ public final class EventHunter {
          }
 
          if (!quick) me.currentMovePoint = new nro.map.MovePoint(c.cx, c.cy); // walk to it as a tap on the ground does
-         GameScr.gI().auto = 0;
-         armAt = 0L;
+         CombatCore.holdFire();
+         CombatCore.rearm();
       }
 
       if (quick) {
@@ -323,9 +333,8 @@ public final class EventHunter {
          return;
       }
 
-      if (GameScr.gI().auto <= 0 && me.currentMovePoint == null && now - armAt >= ARM_MS) {
-         GameScr.gI().doDoubleClickToObj(c); // stock sticky fire: walks into reach, fires at the skill's pace
-         armAt = now;
+      if (me.currentMovePoint == null) {
+         CombatCore.arm(Body.EVENT, c, true, now); // stock sticky fire, once a second at most: walks into reach, fires at the skill's pace
       }
 
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
@@ -338,10 +347,9 @@ public final class EventHunter {
     * 30 s). A boss off the map (it flies, y < 0) is waited for.
     */
    private static void quickHit(Char me, Char c, Skill s, long now) {
-      GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
+      CombatCore.holdFire(); // the stock auto-fire would cast at it too
       me.currentMovePoint = null;
-      boolean ready = now - s.lastTimeUseThisSkill >= s.coolDown + FarmEngine.QUICK_MARGIN_MS
-         && now - lastSend >= FarmEngine.MIN_ATTACK_GAP_MS;
+      boolean ready = CombatCore.ready(s, now); // the gate of every attack owner (E3)
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
       if (me.statusMe == FarmEngine.ST_RESET) {
          // the server refused a teleport and pulls us back: a teleport during it is refused again (hunt run 2: 20 s
@@ -379,11 +387,7 @@ public final class EventHunter {
       }
 
       if (!ready) return;
-      s.lastTimeUseThisSkill = now; // what the stock cast stamps
-      nro.util.MyVector v = new nro.util.MyVector("vChar");
-      v.addElement(c);
-      Service.gI().sendPlayerAttack(new nro.util.MyVector("vMob"), v, 2); // the stock packet for a char focus
-      lastSend = now;
+      CombatCore.hitChar(Body.EVENT, c, s, now); // the stock packet for a char focus, this one char (E1)
    }
 
    private static boolean offMap(Char c) {
@@ -408,7 +412,7 @@ public final class EventHunter {
 
    /** Within the skill's reach, as the stock fire measures it (dx - 20). */
    private static boolean inReach(Char me, Char c, Skill s) {
-      return Math.abs(me.cx - c.cx) <= Math.max(24, s.dx - 20) && Math.abs(me.cy - c.cy) <= Math.max(24, s.dy);
+      return CombatCore.reach(me.cx - c.cx, me.cy - c.cy, s.dx, s.dy);
    }
 
    private static void drop() {

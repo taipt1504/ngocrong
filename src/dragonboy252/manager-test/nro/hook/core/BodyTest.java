@@ -11,7 +11,7 @@ import java.util.List;
 import nro.hook.farm.EventHunter;
 import nro.hook.farm.FarmEngine;
 import nro.hook.supply.HomeHeal;
-import nro.mod.auto.AutoAttack;
+import nro.hook.combat.BossAttack;
 import nro.mod.auto.AutoPick;
 import org.junit.Test;
 
@@ -185,8 +185,10 @@ public class BodyTest {
                }
 
                String at = trip + " home=" + home + " farm=" + farm + " event=" + event;
-               // akb, its focus by name (KeepTarget) and Auto nhặt: FarmEngine.running() || EventHunter.running()
-               assertEquals(at, farm || event, AutoAttack.standsAside());
+               // akb's focus by name (KeepTarget) and Auto nhặt: FarmEngine.running() || EventHunter.running(); akb
+               // itself (P1.3: above Tàn sát) only for the event hunter
+               assertEquals(at, farm || event, BossAttack.focusStandsAside());
+               assertEquals(at, event, BossAttack.standsAside());
                assertEquals(at, farm || event, AutoPick.standsAside());
                // TripLock.busy(), TripLock.owner(): Tàn sát, DropQueue, TDLT, đậu, Go back's reset in ManagerHook
                assertEquals(at, trip != null, Body.busyAt(Body.TRIP));

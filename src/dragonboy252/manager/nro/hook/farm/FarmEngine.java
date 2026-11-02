@@ -3,6 +3,7 @@ package nro.hook.farm;
 import java.util.Hashtable;
 import java.util.Vector;
 
+import nro.hook.combat.CombatCore;
 import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
@@ -15,10 +16,8 @@ import nro.model.ItemMap;
 import nro.model.Mob;
 import nro.model.Skill;
 import nro.model.SkillTemplate;
-import nro.net.Controller;
 import nro.net.Service;
 import nro.screen.GameScr;
-import nro.util.MyVector;
 
 /**
  * Tàn sát v2 (docs/control-manager/TANSAT.md): chooses which mob to kill next and lets the stock client do the
@@ -77,23 +76,6 @@ public final class FarmEngine {
    private static final long LAND_MS = 800L;
    /** Time from deciding on a mob to our hit reaching the server (cast, round trip) until both are measured. */
    private static final long LAND_LEAD_MS = 600L;
-   /** A quick attack waits this much past the skill's cooldown, so network jitter never brings two attacks closer. */
-   static final long QUICK_MARGIN_MS = 30L;
-   /**
-    * The server times a skill's cooldown from when it handled the last attack, not from when we sent it, and on
-    * Vũ trụ 4 it handles them 54-445 ms after the send (s90). An attack sent less than 150 ms after the previous one's
-    * exp showed up was taken 34 % of the time, 250 ms or more 66-71 % (farm-strategy.md section 21). So the next attack
-    * also waits until coolDown - PACE_EARLY_MS after the previous one's exp was seen. Only ever later than the stock
-    * client, never sooner. s91 (Vũ trụ 4, 3 × 150 s each): 100 ms took 90 % of the attacks and 722 k TN a minute,
-    * 250 ms 80 % and 661 k, none 65 % and 520 k.
-    */
-   private static final long PACE_EARLY_MS = 100L;
-   /**
-    * No two attack packets closer than this, whatever the skill's cooldown: the 2.5.2 PC client's
-    * Service.sendPlayerAttack drops an attack sent less than 500 ms after the previous one (docs/control-manager/
-    * research/v252.md section 6), so a faster one would only stand out.
-    */
-   static final long MIN_ATTACK_GAP_MS = 500L;
    /** Under TDLT, teleport to a mob's spawn point this long before its predicted respawn. */
    private static final long PREPOS_LEAD_MS = 700L;
    private static boolean enabled;
@@ -158,13 +140,8 @@ public final class FarmEngine {
    /** Server pull-backs (RESET_POINT, statusMe ST_RESET) while the farm was on. */
    private static int resets;
    private static long syncSeen;
-   /** Our latest quick attack, and the send whose exp was seen last (at landSeenAt): for PACE_EARLY_MS. */
-   private static long lastQuickSend = -1L;
-   private static int lastQuickSkill = -1;
    private static boolean skillsTraced;
    private static int lastFireSkill = -1;
-   private static long landFor = -2L;
-   private static long landSeenAt;
    private static long lastExpSeen = -1L;
    /** The cast waiting for its exp: when, on which mob, whether it was low (< 30 % HP) or contested then. */
    private static long expFireAt = -1L;
@@ -343,10 +320,7 @@ public final class FarmEngine {
    }
 
    private static void decide() {
-
-      // one decision maker: the stock TDLT loop stays out of the way (auto attack and auto pick stand back on their own)
-      GameScr.isAutoPlay = false;
-
+      // the stock TDLT loop stays out of the way while we have the body (CombatCore.tick); auto pick stands back on its own
       long now = System.currentTimeMillis();
       observe(now);
       if (TRACE && !skillsTraced) {
@@ -471,7 +445,7 @@ public final class FarmEngine {
       }
 
       if (me.myskill != skill) {
-         GameScr.gI().doSelectSkill(skill, true); // sends the skill select once; fire comes on a later tick
+         CombatCore.select(Body.FARM, skill, now); // sends the skill select once; fire comes on a later tick (E5)
          state = "skill:" + skill.template.name;
          decideNow = quick(); // farmquick: the attack on the next frame, with the other skill's own cooldown
          return;
@@ -480,22 +454,22 @@ public final class FarmEngine {
       if (quick() && inReach(me, mob)) {
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
-         long paced = landFor == lastQuickSend && skill.template.id == lastQuickSkill ? landSeenAt + skill.coolDown - PACE_EARLY_MS : 0L;
-         if (now - skill.lastTimeUseThisSkill < skill.coolDown + QUICK_MARGIN_MS || now < paced
-            || lastQuickSend > 0L && now - lastQuickSend < MIN_ATTACK_GAP_MS) {
+         // the stock packet with this one mob as soon as CombatCore's gate opens (E1-E5); it stamps the skill as the
+         // stock cast does, and observe() books that as a fire
+         int r = CombatCore.hitMob(Body.FARM, mob, skill, now);
+         if (r == CombatCore.WAIT) {
             state = "cd:" + id;
             decideNow = true; // fire on the frame the cooldown ends
             return;
          }
 
-         skill.lastTimeUseThisSkill = now; // what the stock cast stamps; observe() books it as a fire
-         MyVector v = new MyVector("vMob");
-         v.addElement(mob);
-         Service.gI().sendPlayerAttack(v, new MyVector(""), 1);
-         quickSentAt = now;
-         lastQuickSend = now;
-         lastQuickSkill = skill.template.id;
-         state = "attack:" + id;
+         if (r == CombatCore.SENT) {
+            quickSentAt = now;
+            state = "attack:" + id;
+         } else {
+            state = (r == CombatCore.DEAD ? "dead:" : r == CombatCore.FAR ? "far:" : "hold:") + id;
+         }
+
          return;
       }
 
@@ -518,7 +492,7 @@ public final class FarmEngine {
          }
 
          me.mobFocus = mob;
-         GameScr.gI().doDoubleClickToObj(mob);
+         CombatCore.arm(Body.FARM, mob, false, now);
          clicks++;
       }
 
@@ -687,8 +661,7 @@ public final class FarmEngine {
             + (sentAt > 0L ? now - sentAt : -1L) + " mob=" + expFireTarget);
          if (expFireAt > 0L && now - expFireAt <= LAND_MS) {
             landed++;
-            landSeenAt = now;
-            landFor = sentAt;
+            CombatCore.landed(sentAt, now); // the next attack with this skill is paced on it (E3)
             if (sentAt >= expFireAt) {
                add(rttSamples, rttCount++, now - sentAt);
             }
@@ -738,13 +711,13 @@ public final class FarmEngine {
          lastFireSeen = sk.lastTimeUseThisSkill;
       }
 
-      if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen && Controller.cooldownSyncAt != syncSeen) {
+      if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen && CombatCore.syncAt() != syncSeen) {
          // not a cast: the server's UPDATE_COOLDOWN (Controller) moved the stamp back to its own remaining time. It
          // comes after an attack the server refused as too early (Vũ trụ 4, s90: 235 of 344 missed attacks)
          lastFireSeen = sk.lastTimeUseThisSkill;
-         syncSeen = Controller.cooldownSyncAt;
+         syncSeen = CombatCore.syncAt();
          cdSyncs++;
-         if (TRACE) trace(now, "CDSYNC left=" + Controller.cooldownSyncLeft + " sinceSent="
+         if (TRACE) trace(now, "CDSYNC left=" + CombatCore.syncLeft() + " sinceSent="
             + (sentAt > 0L ? now - sentAt : -1L));
       } else if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {
          lastFireSeen = sk.lastTimeUseThisSkill;
@@ -1136,7 +1109,7 @@ public final class FarmEngine {
 
    /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
    public static boolean teleporting() {
-      return GameScr.canAutoPlay && !GameScr.isAutoPlaySuspended;
+      return CombatCore.quick();
    }
 
    /**
@@ -1174,15 +1147,6 @@ public final class FarmEngine {
       return best;
    }
 
-   /**
-    * Tàn sát's attack gate (E3), for the other features that send the stock attack packet themselves (akb): the
-    * skill's cooldown plus QUICK_MARGIN_MS since its last cast, and MIN_ATTACK_GAP_MS since our last attack packet
-    * (lastSend <= 0: none yet). Pure.
-    */
-   public static boolean attackDue(long now, long lastCast, long coolDown, long lastSend) {
-      return now - lastCast >= coolDown + QUICK_MARGIN_MS && (lastSend <= 0L || now - lastSend >= MIN_ATTACK_GAP_MS);
-   }
-
    /** TELE_GAP_MS has passed since the last teleport of any feature (lastTeleport). */
    public static boolean teleportDue(long now) {
       return now - lastTeleport >= TELE_GAP_MS;
@@ -1205,11 +1169,8 @@ public final class FarmEngine {
     * a target, the others on the focused mob. The stock auto-fire only fires plain attack skills.
     */
    private static void cast(Char me, Mob mob, Skill s, long now) {
-      me.mobFocus = mob;
-      if (s.template.isUseAlone()) {
-         GameScr.gI().doUseSkillNotFocus(s);
-      } else {
-         GameScr.gI().doUseSkill(s, true);
+      if (!CombatCore.cast(Body.FARM, mob, s)) { // E6: "use alone" skills without a target, the stock way
+         return;
       }
 
       pendingCast = s;
@@ -1303,12 +1264,9 @@ public final class FarmEngine {
       return false;
    }
 
-   /**
-    * A MOB_HP for a mob that already died gives it HP 1 and the hurt status (setInjure), so it looks alive with 1 HP
-    * until the next respawn; the server ignores hits on it (lượt 73: 14 of 17 blocked mobs, 51 false respawns).
-    */
+   /** A mob alive for the farm: CombatCore.alive (a dead mob's late MOB_HP leaves it at 1 HP, E2). */
    private static boolean alive(Mob m) {
-      return m.status != 0 && m.status != 1 && m.hp > 0L && !(m.hp == 1L && m.maxHp > 1L);
+      return CombatCore.alive(m);
    }
 
    private static Mob findMob(int id) {
@@ -1430,11 +1388,23 @@ public final class FarmEngine {
       return enabled;
    }
 
-   /** Tàn sát's claim on the body: wanted while it runs, below the trips and the event hunter (Body.FARM). */
+   /**
+    * Tàn sát's claim on the body: wanted while it runs, below the trips, the event hunter and akb (Body.FARM). Taken by
+    * a higher owner, it lets go cleanly: the stock auto-fire, the walk or climb and the target; the choice starts over
+    * when the body comes back.
+    */
    static {
       Body.claim("farm", Body.FARM, new Body.Owner() {
          public boolean wants() {
             return enabled;
+         }
+
+         public void onPreempt(String by) {
+            CombatCore.holdFire();
+            Char.myCharz().currentMovePoint = null;
+            climb = null;
+            climbNext = null;
+            targetId = -1;
          }
       });
    }

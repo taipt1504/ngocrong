@@ -97,6 +97,9 @@ PATCHES = [
     # RESET_POINT 46: the server put us back at a position
     after(C, '               Char.myCharz().setResetPoint(msg.reader().readShort(), msg.reader().readShort());\n',
           15, 'Cmd.RESET_POINT, Char.myCharz().cx, Char.myCharz().cy, null'),
+    # UPDATE_COOLDOWN -94: a = skill id, b = ms left; the stock stamp move itself runs on the game thread
+    # (CombatCore.onCooldown), so the farm never sees the stamp move before the record of it
+    after(C, '                  int k13 = msg.reader().readInt();\n', 18, 'Cmd.UPDATE_COOLDOWN, short29, k13, null'),
     # PET_INFO -107: a = 0 no pet, 1 has a pet, 2 the pet's figures were read
     after(C, '               if (b1 != 2) {\n', 18, 'Cmd.PET_INFO, b1, 0, null'),
     before(C, '               break;\n            case Cmd.ENEMY_LIST:\n', 15, 'Cmd.PET_INFO, 2, 0, null'),

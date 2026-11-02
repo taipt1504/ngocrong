@@ -10,9 +10,9 @@ import java.util.Vector;
  * lower one: the lower owner is told (onPreempt), keeps its claim, and is told again when the body comes back
  * (onResume). Game thread only.
  *
- * The levels follow what the features do today, not yet the order of FEATURES.md 4.2 (P1.3 moves akb above Tàn sát
- * once both run on CombatCore): HomeHeal over the trips, the trips over the event hunter, the event hunter over Tàn
- * sát; akb, ak, Auto nhặt and the pet keeper only ask (attackOwnerAbove) and claim nothing yet.
+ * The levels: HomeHeal over the trips, the trips over the event hunter, the event hunter over akb, akb over Tàn sát
+ * (FEATURES.md 4.2, P1.3: akb claims only while a boss to attack is in the zone); ak, Auto nhặt and the pet keeper
+ * only ask (attackOwnerAbove). Every attack packet and stock arm goes through CombatCore, which asks the same.
  */
 public final class Body {
    /** HomeHeal picking the chicken at home: a trip keeps its claim and waits (Travel.to). */
@@ -23,8 +23,8 @@ public final class Body {
    public static final int EVENT = 50;
    /** Tàn sát (farm). */
    public static final int FARM = 40;
-   /** Boss cần auto đánh (akb): asks only. */
-   public static final int AKB = 30;
+   /** Boss cần auto đánh (akb), while a boss to attack is in the zone: above Tàn sát (BossAttack). */
+   public static final int AKB = 45;
    /** Tự đánh (ak): asks only. */
    public static final int AK = 20;
    /** Auto nhặt (anhat): asks only, beside ak. */

@@ -36,7 +36,7 @@ public class TickPathTest {
       Map<String, String[]> m = new LinkedHashMap<String, String[]>();
       m.put("kok", new String[] {MOD, "AutoKaioken.update()"});
       m.put("view1", new String[] {OVERLAY, "if (showBossNotice)"});
-      m.put("akb", new String[] {CONTROL, "AutoAttack.updateAttackBoss()"});
+      m.put("akb", new String[] {CONTROL, "BossAttack.tick()"});
       m.put("anhat", new String[] {MOD, "AutoPick.update()"});
       m.put("gb", new String[] {MOD, "GoBack.update()"});
       m.put("speed", new String[] {CONTROL, "speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed)"});

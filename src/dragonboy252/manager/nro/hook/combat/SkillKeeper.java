@@ -2,6 +2,7 @@ package nro.hook.combat;
 
 import java.util.Hashtable;
 
+import nro.hook.core.Body;
 import nro.hook.core.Values;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
@@ -108,9 +109,9 @@ public final class SkillKeeper {
       }
    }
 
-   /** Auto boss attacks with the selected skill (AutoAttack.updateAttackBoss): select the list's first ready one. */
+   /** Auto boss attacks with the selected skill (BossAttack.tick): select the list's first ready one. */
    private static void bossSkill(Char me, int g, long now) {
-      if (bossSkills[g].length == 0 || !nro.mod.auto.AutoAttack.autoAttackBoss || me.charFocus == null
+      if (bossSkills[g].length == 0 || !BossAttack.enabled || me.charFocus == null
          || !nro.mod.auto.BossInfo.isBossChar(me.charFocus) || TaiptMod.isMeDead()) {
          return;
       }
@@ -119,10 +120,7 @@ public final class SkillKeeper {
          Skill s = AutoSkillExecutor.getSkillByTemplateId(bossSkills[g][i]);
          if (s != null && (s.lastTimeUseThisSkill == 0L || AutoSkillExecutor.getCooldownRemaining(s) <= 0)
             && AutoSkillExecutor.hasEnoughMana(s)) {
-            if (me.myskill != s) {
-               me.myskill = s;
-               nro.net.Service.gI().selectSkill(s.template.id);
-            }
+            CombatCore.select(Body.AKB, s, now); // one 34 when it changes (E5)
 
             return;
          }

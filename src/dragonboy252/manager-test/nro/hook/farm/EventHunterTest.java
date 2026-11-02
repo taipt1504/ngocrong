@@ -95,7 +95,7 @@ public class EventHunterTest {
       assertTrue("the pull-back is checked before any teleport", reset >= 0 && reset < body.indexOf("teleportTo("));
       assertTrue(body.contains("now - resetAt < RESET_BACKOFF_MS"));
       assertTrue(body.contains("resets >= RESET_GIVE_UP"));
-      String akb = read("java/nro/mod/auto/AutoAttack.java");
+      String akb = read("manager/nro/hook/combat/BossAttack.java");
       from = akb.indexOf("private static void quickHit(");
       body = akb.substring(from, akb.indexOf("\n   }\n", from));
       reset = body.indexOf("me.statusMe == FarmEngine.ST_RESET");

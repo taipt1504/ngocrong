@@ -1,4 +1,4 @@
-package nro.mod.auto;
+package nro.hook.combat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -12,45 +12,53 @@ import java.nio.file.Files;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import nro.hook.core.Body;
 import nro.hook.farm.EventHunter;
 import nro.hook.farm.FarmEngine;
+import nro.mod.auto.BossInfo;
 import org.junit.Test;
 
-/** akb (FEATURES.md X2, P0.3): Tàn sát's gate, stands back, one jump, bosses by id. Gradle runs tests from src/dragonboy252. */
-public class AutoAttackTest {
+/**
+ * akb on CombatCore (FEATURES.md X2, P1.3): above Tàn sát while it has a boss, below the event hunter, bosses by id,
+ * one jump and the core's packet. Gradle runs tests from src/dragonboy252.
+ */
+public class BossAttackTest {
    @Test
-   public void noAttackSoonerThanTheFarmGate() {
-      long cd = 300L; // shorter than the 500 ms floor
-      long t = 100000L;
-      assertTrue(FarmEngine.attackDue(t, 0L, cd, 0L)); // nothing sent yet
-      assertFalse(FarmEngine.attackDue(t + 329, t, cd, t)); // cooldown + 30 ms not over
-      assertFalse(FarmEngine.attackDue(t + 499, t, cd, t)); // the 500 ms floor
-      assertTrue(FarmEngine.attackDue(t + 500, t, cd, t));
-      cd = 1000L;
-      assertFalse(FarmEngine.attackDue(t + 1029, t, cd, t));
-      assertTrue(FarmEngine.attackDue(t + 1030, t, cd, t));
-      // the stock fire stamped the skill later than our last packet: its cooldown counts from the stamp
-      assertFalse(FarmEngine.attackDue(t + 1100, t + 200, cd, t));
-   }
-
-   @Test
-   public void standsAsideWhileTànSátOrTheEventHunterRuns() throws Exception {
-      assertFalse(AutoAttack.standsAside());
+   public void standsAsideForTheEventHunterOnlyAndItsFocusForTànSát() throws Exception {
+      assertFalse(BossAttack.standsAside());
       setEnabled(FarmEngine.class, true);
       try {
-         assertTrue(AutoAttack.standsAside());
+         assertFalse("akb is above Tàn sát now", BossAttack.standsAside());
+         assertTrue("Tàn sát's focus while akb has no boss", BossAttack.focusStandsAside());
       } finally {
          setEnabled(FarmEngine.class, false);
       }
 
       setEnabled(EventHunter.class, true);
       try {
-         assertTrue(AutoAttack.standsAside());
+         assertTrue(BossAttack.standsAside());
+         assertTrue(BossAttack.focusStandsAside());
       } finally {
          setEnabled(EventHunter.class, false);
       }
 
-      assertFalse(AutoAttack.standsAside());
+      assertFalse(BossAttack.standsAside());
+      assertFalse(BossAttack.focusStandsAside());
+   }
+
+   @Test
+   public void itsLevelIsBetweenTheEventHunterAndTànSát() {
+      assertTrue(Body.AKB > Body.FARM);
+      assertTrue(Body.AKB < Body.EVENT);
+      assertTrue(Body.AKB > Body.AK);
+   }
+
+   @Test
+   public void noClaimWhileOff() {
+      BossAttack.enabled = false;
+      BossAttack.boss(); // the class is loaded: its claim is registered
+      assertFalse(Body.busyAt(Body.AKB));
+      assertFalse(Body.attackOwnerAbove(Body.FARM));
    }
 
    @Test
@@ -67,25 +75,31 @@ public class AutoAttackTest {
    }
 
    @Test
-   public void noTeleportOfItsOwnAndOneTargetPerPacket() throws IOException {
-      String src = read("java/nro/mod/auto/AutoAttack.java");
+   public void oneJumpPerSlotAndTheCoresPacket() throws IOException {
+      String src = read("manager/nro/hook/combat/BossAttack.java");
       assertFalse("TaiptMod.teleportTo (3 charMove)", Pattern.compile("teleportTo\\s*\\(").matcher(src).find());
       assertFalse("charMove of its own", src.contains("charMove()"));
-      assertEquals("one attack packet send", 1, count(src, "sendPlayerAttack("));
+      assertFalse("a packet of its own", src.contains("sendPlayerAttack("));
       assertEquals("one jump per slot", 1, count(src, "FarmEngine.teleportToward("));
-      assertTrue(src.contains("FarmEngine.attackDue("));
-      assertEquals("v.addElement(c): one char", 1, count(src, "addElement("));
-      // the jump: one charMove
-      String farm = read("manager/nro/hook/farm/FarmEngine.java");
-      int from = farm.indexOf("static void teleportTo(Char me");
-      String body = farm.substring(from, farm.indexOf("\n   }\n", from));
-      assertEquals(1, count(body, "Service.gI().charMove()"));
+      assertEquals(1, count(src, "CombatCore.hitChar("));
+      String quick = body(src, "private static void quickHit(");
+      int reset = quick.indexOf("me.statusMe == FarmEngine.ST_RESET");
+      assertTrue("the pull-back is checked before any jump", reset >= 0 && reset < quick.indexOf("teleportToward("));
+      assertTrue(quick.indexOf("CombatCore.ready(") < quick.indexOf("teleportToward("));
+      assertTrue(quick.contains("now - resetAt < RESET_BACKOFF_MS"));
+      assertTrue(quick.contains("resets >= RESET_GIVE_UP"));
    }
 
    private static void setEnabled(Class<?> c, boolean on) throws Exception {
       Field f = c.getDeclaredField("enabled");
       f.setAccessible(true);
       f.setBoolean(null, on);
+   }
+
+   private static String body(String src, String signature) {
+      int from = src.indexOf(signature);
+      assertTrue(signature, from >= 0);
+      return src.substring(from, src.indexOf("\n   }\n", from));
    }
 
    private static int count(String s, String what) {

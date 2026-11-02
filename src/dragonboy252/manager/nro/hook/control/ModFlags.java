@@ -4,7 +4,6 @@ import nro.hook.core.Values;
 import nro.mod.FarmStats;
 import nro.mod.ModInfoOverlay;
 import nro.mod.TaiptMod;
-import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoKaioken;
 import nro.mod.auto.AutoPick;
 import nro.mod.auto.GoBack;
@@ -57,7 +56,7 @@ final class ModFlags {
    static String get(String key) {
       if (key.equals("kok")) return Values.bool(AutoKaioken.autoKaioken);
       if (key.equals("view1")) return String.valueOf(bossNotice(ModInfoOverlay.showBossNotice, TaiptMod.filterBossNoticeMode));
-      if (key.equals("akb")) return Values.bool(AutoAttack.autoAttackBoss);
+      if (key.equals("akb")) return Values.bool(nro.hook.combat.BossAttack.enabled);
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
       if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : "1";
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
@@ -93,7 +92,7 @@ final class ModFlags {
          // "Boss cần auto đánh": attack the listed bosses and keep them as the target. An empty list would match every
          // boss (BossInfo.isWatchedBoss matches "" in any name), so it means none
          boolean listed = TaiptMod.bossNames != null && TaiptMod.bossNames.trim().length() > 0;
-         AutoAttack.autoAttackBoss = on && listed;
+         nro.hook.combat.BossAttack.enabled = on && listed;
          KeepTarget.autoTargetByName = on && listed;
          if (on && !listed) {
             return "need:danh sách boss";

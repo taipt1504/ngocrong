@@ -292,7 +292,7 @@ public final class PetKeeper {
             seenFire = s.lastTimeUseThisSkill;
             // the server's cooldown update (Controller UPDATE_COOLDOWN) moves the stamp too, every few seconds while
             // standing among mobs (seen on Vũ trụ 4): that is not an attack of ours, or the keep-alive never comes
-            if (now - nro.net.Controller.cooldownSyncAt > SYNC_MS) {
+            if (now - nro.hook.combat.CombatCore.syncAt() > SYNC_MS) {
                lastMasterAttack = now;
             }
          }

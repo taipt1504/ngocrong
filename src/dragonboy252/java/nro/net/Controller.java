@@ -93,8 +93,6 @@ public final class Controller implements IMessageHandler {
    public static MyHashTable frameNewBoss = new MyHashTable("frame new boss");
    public static boolean isStopReadMessage;
    /** Last UPDATE_COOLDOWN from the server for one of our skills: when, and the cooldown it said was left (ms). */
-   public static long cooldownSyncAt;
-   public static int cooldownSyncLeft;
    public static Controller me;
    public Message messWait;
    public float iconReceivedCount;
@@ -2599,15 +2597,8 @@ public final class Controller implements IMessageHandler {
                while (msg.reader().available() > 0) {
                   short short29 = msg.reader().readShort();
                   int k13 = msg.reader().readInt();
-
-                  for (int j15 = 0; j15 < Char.myCharz().vSkill.size(); j15++) {
-                     Skill skill;
-                     if ((skill = (Skill)Char.myCharz().vSkill.elementAt(j15)) != null && skill.skillId == short29 && k13 < skill.coolDown) {
-                        skill.lastTimeUseThisSkill = System.currentTimeMillis() - (skill.coolDown - k13);
-                        cooldownSyncAt = System.currentTimeMillis(); // the farm engine tells it from a cast
-                        cooldownSyncLeft = k13;
-                     }
-                  }
+                  nro.hook.core.EventBus.post(Cmd.UPDATE_COOLDOWN, short29, k13, null); // Control Manager: event for the game thread
+                  // the stamp move (skill short29 has k13 ms left) is applied on the game thread: CombatCore.onCooldown
                }
                break;
             case Cmd.BGITEM_VERSION:

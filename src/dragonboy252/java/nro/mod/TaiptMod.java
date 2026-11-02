@@ -2,7 +2,6 @@ package nro.mod;
 
 import nro.GameCanvas;
 import nro.map.TileMap;
-import nro.mod.auto.AutoAttack;
 import nro.mod.auto.AutoChat;
 import nro.mod.auto.AutoFlag;
 import nro.mod.auto.AutoHealNamek;

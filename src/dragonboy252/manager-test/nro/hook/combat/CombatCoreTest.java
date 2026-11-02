@@ -1,0 +1,406 @@
+package nro.hook.combat;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import nro.hook.core.Body;
+import nro.hook.core.Clock;
+import nro.model.Char;
+import nro.model.IMapObject;
+import nro.model.Mob;
+import nro.model.Skill;
+import nro.model.SkillTemplate;
+import nro.net.ISession;
+import nro.net.Message;
+import nro.net.Service;
+import nro.screen.GameScr;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+/**
+ * CombatCore (FEATURES.md 4.3, P1.3): the rules E1-E6 (and the E7 hard stop) on its one send path, with a stepped
+ * Clock, a recording Wire for the GameScr calls and a fake network session behind the real Service, so the packets
+ * checked are the bytes Service.sendPlayerAttack writes. Gradle runs tests from src/dragonboy252.
+ */
+public class CombatCoreTest {
+   private static final long T0 = 1000000L;
+
+   /** The game calls that are not attack packets. */
+   static class Rec implements CombatCore.Wire {
+      final List<String> calls = new ArrayList<String>();
+      int auto;
+      boolean captcha;
+
+      public void select(Skill s) {
+         calls.add("select " + s.template.id);
+         Char.myCharz().myskill = s; // as GameScr.doSelectSkill
+      }
+
+      public void arm(IMapObject target) {
+         calls.add("arm");
+         auto = 10;
+      }
+
+      public void holdFire() {
+         auto = 0;
+      }
+
+      public int auto() {
+         return auto;
+      }
+
+      public void useAlone(Skill s) {
+         calls.add("alone " + s.template.id);
+      }
+
+      public void useOn(Skill s) {
+         calls.add("on " + s.template.id);
+      }
+
+      public void useOwn(Skill s) {
+         calls.add("own " + s.template.id);
+      }
+
+      public boolean captcha() {
+         return captcha;
+      }
+   }
+
+   /** Every message Service hands to the network. */
+   static final class Net implements ISession {
+      final List<Message> sent = new ArrayList<Message>();
+
+      public void sendMessage(Message m) {
+         sent.add(m);
+      }
+   }
+
+   static final class Stepped extends Clock {
+      long t = T0;
+
+      public long millis() {
+         return t;
+      }
+   }
+
+   private final Rec wire = new Rec();
+   private final Net net = new Net();
+   private final Stepped clock = new Stepped();
+   private Service service;
+   private Char me;
+   private Skill punch;
+   private Mob mob;
+
+   @Before
+   public void setUp() {
+      Clock.use(clock);
+      CombatCore.use(wire);
+      CombatCore.reset();
+      service = Service.instance;
+      Service.instance = new Service();
+      Service.instance.session = net;
+      me = Char.myCharz();
+      me.statusMe = 1;
+      me.cHP = 100L;
+      me.cHPFull = 100L;
+      me.cStamina = 1000;
+      me.cx = 100;
+      me.cy = 240;
+      me.cdir = 1;
+      Char.isLoadingMap = false;
+      punch = skill(0, 1, 600, 60, 40);
+      me.myskill = punch;
+      mob = new Mob();
+      mob.mobId = 7;
+      mob.status = 5;
+      mob.hp = 1000L;
+      mob.maxHp = 2000L;
+      mob.x = 120;
+      mob.xFirst = 120;
+      mob.y = 240;
+      mob.yFirst = 240;
+   }
+
+   @After
+   public void tearDown() {
+      Clock.use(null);
+      CombatCore.use(null);
+      CombatCore.reset();
+      Service.instance = service;
+      me.myskill = null;
+      GameScr.vCharInMap.removeAllElements();
+   }
+
+   private static Skill skill(int id, int type, int coolDown, int dx, int dy) {
+      Skill s = new Skill();
+      s.template = new SkillTemplate();
+      s.template.id = (byte)id;
+      s.template.type = type;
+      s.skillId = (short)(id * 10);
+      s.coolDown = coolDown;
+      s.dx = dx;
+      s.dy = dy;
+      return s;
+   }
+
+   private int hit(Mob m, Skill s) {
+      return CombatCore.hitMob(Body.FARM, m, s, clock.t);
+   }
+
+   @Test
+   public void e1OnePacketWithOneMobInTheStockFormat() throws IOException {
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      assertEquals(1, net.sent.size());
+      Message m = net.sent.get(0);
+      assertEquals(54, m.command); // PLAYER_ATTACK_NPC, never -4 / 67
+      byte[] d = m.getData();
+      assertEquals("mob id, then the cdir byte", 2, d.length);
+      assertEquals(7, d[0]);
+      assertEquals(1, d[1]);
+      assertEquals("the stamp the stock cast makes", T0, punch.lastTimeUseThisSkill);
+      assertEquals(T0, CombatCore.lastSend());
+   }
+
+   @Test
+   public void e1OnePacketWithOneCharForABoss() {
+      Char boss = new Char();
+      boss.charID = -1000000433;
+      boss.cHP = 500L;
+      boss.cx = 110;
+      boss.cy = 240;
+      GameScr.vCharInMap.addElement(boss);
+      assertEquals(CombatCore.SENT, CombatCore.hitChar(Body.AKB, boss, punch, clock.t));
+      assertEquals(1, net.sent.size());
+      Message m = net.sent.get(0);
+      assertEquals(-60, m.command); // PLAYER_ATTACK_PLAYER with this one char
+      assertEquals("char id (int), then cdir", 5, m.getData().length);
+   }
+
+   @Test
+   public void e1NoOtherClassSendsAnAttackPacket() throws IOException {
+      List<File> files = new ArrayList<File>();
+      collect(new File("manager"), files);
+      List<String> bad = new ArrayList<String>();
+      for (File f : files) {
+         String src = read(f);
+         int n = count(src, "sendPlayerAttack(");
+         if (f.getName().equals("CombatCore.java")) {
+            assertEquals("the one send", 1, n);
+            assertEquals("one target added per packet", 2, count(src, "v.addElement("));
+         } else if (n > 0) {
+            bad.add(f.getPath());
+         }
+      }
+
+      assertEquals(new ArrayList<String>(), bad);
+      assertFalse(new File("java/nro/mod/auto/AutoAttack.java").exists());
+   }
+
+   @Test
+   public void e2NeverAtADeadTarget() {
+      mob.hp = 0L;
+      assertEquals(CombatCore.DEAD, hit(mob, punch));
+      mob.hp = 1L; // a dead mob's late MOB_HP: HP 1 of 2000
+      assertEquals(CombatCore.DEAD, hit(mob, punch));
+      mob.hp = 500L;
+      mob.status = 1; // dying
+      assertEquals(CombatCore.DEAD, hit(mob, punch));
+      Char gone = new Char();
+      gone.cHP = 500L; // not in the map's list any more
+      assertEquals(CombatCore.DEAD, CombatCore.hitChar(Body.AKB, gone, punch, clock.t));
+      assertEquals(0, net.sent.size());
+   }
+
+   @Test
+   public void e3CooldownPlus30AndThe500MsFloorFromTheLastPacket() {
+      assertEquals(CombatCore.SENT, hit(mob, punch)); // cd 600
+      clock.t = T0 + 629;
+      assertEquals(CombatCore.WAIT, hit(mob, punch));
+      clock.t = T0 + 630;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      Skill fast = skill(1, 1, 300, 60, 40); // shorter than the floor
+      me.myskill = fast;
+      clock.t = T0 + 630 + 499;
+      assertEquals(CombatCore.WAIT, hit(mob, fast)); // another skill, still 500 ms after the last packet of any
+      clock.t = T0 + 630 + 500;
+      assertEquals(CombatCore.SENT, hit(mob, fast));
+      assertEquals(3, net.sent.size());
+      // the pure gate, as Tàn sát used it
+      assertTrue(CombatCore.due(T0, 0L, 300L, 0L, false, 0L));
+      assertFalse(CombatCore.due(T0 + 329, T0, 300L, T0, true, 0L));
+      assertFalse(CombatCore.due(T0 + 499, T0, 300L, T0, true, 0L));
+      assertTrue(CombatCore.due(T0 + 500, T0, 300L, T0, true, 0L));
+      assertFalse(CombatCore.due(T0 + 1029, T0, 1000L, T0, true, 0L));
+      assertTrue(CombatCore.due(T0 + 1030, T0, 1000L, T0, true, 0L));
+      assertFalse("the stock fire stamped later", CombatCore.due(T0 + 1100, T0 + 200, 1000L, T0, true, 0L));
+   }
+
+   @Test
+   public void e3TheExpPaceWaitsForCooldownMinus100AfterTheExp() {
+      punch.coolDown = 500;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      CombatCore.landed(T0, T0 + 300); // its exp came 300 ms later
+      clock.t = T0 + 530; // cooldown + 30 and the floor are over
+      assertEquals(CombatCore.WAIT, hit(mob, punch));
+      clock.t = T0 + 300 + 500 - 100;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      // no exp for this one: the next is not paced
+      clock.t += 530;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+   }
+
+   @Test
+   public void e3AServerCorrectionNeverBringsThePacketSooner() {
+      assertEquals(CombatCore.SENT, hit(mob, punch)); // cd 600
+      me.vSkill.removeAllElements();
+      me.vSkill.addElement(punch);
+      clock.t = T0 + 100;
+      CombatCore.onCooldown(punch.skillId, 0); // -94 left 0 within 500 ms of the packet
+      assertEquals(T0 + 100 - 600, punch.lastTimeUseThisSkill); // the stock stamp move
+      assertEquals(T0 + 100, CombatCore.syncAt());
+      assertEquals(0, CombatCore.syncLeft());
+      clock.t = T0 + 600;
+      assertEquals(CombatCore.WAIT, hit(mob, punch)); // still cd + 30 from our own packet
+      clock.t = T0 + 630;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      me.vSkill.removeAllElements();
+   }
+
+   @Test
+   public void e4OnlyInTheStockReachBox() {
+      mob.x = me.cx + 41; // dx 60 - 20 = 40
+      mob.xFirst = mob.x;
+      assertEquals(CombatCore.FAR, hit(mob, punch));
+      mob.x = me.cx + 40;
+      mob.xFirst = mob.x;
+      mob.y = me.cy + 41; // dy 40
+      mob.yFirst = mob.y;
+      assertEquals(CombatCore.FAR, hit(mob, punch));
+      assertEquals(0, net.sent.size());
+      mob.yFirst = me.cy; // it wandered off on our screen only: its spawn point is in reach
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+      assertTrue(CombatCore.reach(24, 24, 30, 10)); // never below 24 px
+      assertFalse(CombatCore.reach(25, 0, 30, 10));
+   }
+
+   @Test
+   public void e5ASkillSwitchIsOneSelectAndNoAttackInTheSameStep() {
+      Skill other = skill(2, 1, 600, 60, 40);
+      assertEquals(CombatCore.SWITCH, hit(mob, other));
+      assertEquals(0, net.sent.size());
+      assertEquals("[select 2]", wire.calls.toString());
+      assertEquals(CombatCore.SENT, hit(mob, other)); // the next step
+      assertFalse("already selected: no 34", CombatCore.select(Body.FARM, other, clock.t));
+      // a select that did not take (charging) is not sent again within a second
+      Rec stuck = new Rec() {
+         public void select(Skill s) {
+            calls.add("select " + s.template.id);
+         }
+      };
+      CombatCore.use(stuck);
+      assertTrue(CombatCore.select(Body.FARM, punch, clock.t));
+      assertFalse(CombatCore.select(Body.FARM, punch, clock.t + 999));
+      assertTrue(CombatCore.select(Body.FARM, punch, clock.t + 1000));
+      assertEquals(2, stuck.calls.size());
+   }
+
+   @Test
+   public void e6UseAloneSkillsGoTheStockWayWithoutATarget() {
+      Skill alone = skill(8, 3, 1000, 0, 0); // type 3: Thái Dương Hạ San, Khiên, Huýt sáo...
+      Skill aimed = skill(4, 2, 1000, 60, 40);
+      assertTrue(CombatCore.cast(Body.FARM, mob, alone));
+      assertTrue(CombatCore.cast(Body.FARM, mob, aimed));
+      assertEquals("[alone 8, on 4]", wire.calls.toString());
+      assertEquals(0, net.sent.size()); // never a hand-made -45
+   }
+
+   @Test
+   public void e7NothingWhileDeadLoadingCaptchaOrOutOfStamina() {
+      me.cStamina = 0;
+      assertEquals(CombatCore.STOP, hit(mob, punch));
+      me.cStamina = 1000;
+      Char.isLoadingMap = true;
+      assertEquals(CombatCore.STOP, hit(mob, punch));
+      Char.isLoadingMap = false;
+      wire.captcha = true;
+      assertEquals(CombatCore.STOP, hit(mob, punch));
+      assertFalse(CombatCore.arm(Body.AK, mob, true, clock.t));
+      wire.captcha = false;
+      me.cHP = 0L;
+      assertEquals(CombatCore.STOP, hit(mob, punch));
+      me.cHP = 100L;
+      assertEquals(0, net.sent.size());
+      assertEquals("chết", CombatCore.stopReason(true, false, false, 1L));
+      assertEquals("", CombatCore.stopReason(false, false, false, 1L));
+   }
+
+   @Test
+   public void aHigherAttackOwnerKeepsTheLowerOnesOff() {
+      Body.claim("t-event", Body.EVENT);
+      try {
+         assertEquals(CombatCore.BUSY, hit(mob, punch));
+         assertFalse(CombatCore.arm(Body.AK, mob, true, clock.t));
+         assertFalse(CombatCore.select(Body.PET, skill(3, 1, 500, 60, 40), clock.t));
+         assertEquals(CombatCore.SENT, CombatCore.hitMob(Body.EVENT, mob, punch, clock.t));
+      } finally {
+         Body.release("t-event");
+      }
+   }
+
+   @Test
+   public void thePacedStockArmWaitsForTheFireToStopAndASecond() {
+      assertTrue(CombatCore.arm(Body.AK, mob, true, clock.t));
+      wire.auto = 0;
+      assertFalse(CombatCore.arm(Body.AK, mob, true, clock.t + 999));
+      wire.auto = 10;
+      assertFalse(CombatCore.arm(Body.AK, mob, true, clock.t + 1000)); // still armed
+      wire.auto = 0;
+      assertTrue(CombatCore.arm(Body.AK, mob, true, clock.t + 1000));
+      assertTrue("Tàn sát re-arms on a new mob at once", CombatCore.arm(Body.FARM, mob, false, clock.t + 1001));
+      CombatCore.rearm();
+      wire.auto = 0;
+      assertTrue(CombatCore.arm(Body.AK, mob, true, clock.t + 1002));
+   }
+
+   @Test
+   public void skillDuocChonOnlyInTheSlotAfterAnAttack() {
+      assertTrue(CombatCore.slot(false, 500L, 0L)); // nobody attacks
+      assertTrue(CombatCore.slot(true, 600L, 300L)); // 300 ms of the cooldown left
+      assertFalse(CombatCore.slot(true, 600L, 301L));
+      assertFalse(CombatCore.slot(true, 500L, 250L));
+   }
+
+   private static int count(String s, String what) {
+      Matcher m = Pattern.compile(Pattern.quote(what)).matcher(s);
+      int n = 0;
+      while (m.find()) n++;
+      return n;
+   }
+
+   private static String read(File f) throws IOException {
+      return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+   }
+
+   private static void collect(File dir, List<File> out) {
+      File[] list = dir.listFiles();
+      assertTrue(dir + " exists", list != null);
+      for (File f : list) {
+         if (f.isDirectory()) {
+            collect(f, out);
+         } else if (f.getName().endsWith(".java")) {
+            out.add(f);
+         }
+      }
+   }
+}
