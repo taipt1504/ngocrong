@@ -341,7 +341,12 @@ Tất cả do server quyết định mục tiêu và thời gian; client chỉ g
   hạng). N có `damageMap` trong `Mob` nhưng không dùng (`N/mob/Mob.java:61`).
 - **Live:** exp ≈ 1,155 × sát thương của đòn, đòn không trúng quái còn sống không có exp [CHÍNH THỨC, `farm-strategy.md`
   §10.1]; exp mỗi đòn bão hoà quanh một mức, có đòn thưởng ngẫu nhiên gấp 5 [§19.1, §27].
-- **Hàm ý cho mod:** thước đo là số đòn được trả (`-3 PLAYER_UP_EXP`, `C/net/Controller.java:5689`). Mọi thứ làm đòn tới
+- **Loại của `-3` không cho biết ai gây ra:** client chỉ dùng byte loại để chọn chỉ số tăng (0 sức mạnh, 1 tiềm năng,
+  2 cả hai; `C/net/Controller.java:5706-5726`). Server chính thức gửi loại 2 cho đòn của chính mình (45 phút ở Vũ trụ 15:
+  0 exp loại 0, 57,5 M tiềm năng đều loại 2) [CHÍNH THỨC, `control-manager/research/bench-2026-11-02.md` lượt D1]. Exp của
+  đệ, trứng, bang cũng tới bằng `-3`, nên đòn của mình là `-3` bất kỳ loại trùng (≤ 100 ms, trước hay sau) lúc HP mục
+  tiêu vừa đánh giảm (`-9`, hoặc `-12` cho đòn hạ; boss: HP của char). Ghi chú cũ "loại 0 là đòn của mình" là sai.
+- **Hàm ý cho mod:** thước đo là số đòn được trả (`-3 PLAYER_UP_EXP` trùng lúc HP mục tiêu giảm, `C/net/Controller.java:5689`). Mọi thứ làm đòn tới
   sau khi quái chết là mất trắng: bỏ quái ngay khi `-12`.
 
 ### 3.4 Đồ rơi và quyền sở hữu
@@ -627,7 +632,7 @@ Boss không có gói riêng từ client: đánh boss là `-60` (§2.3), đi tìm
 | `-10` | NPC_ATTACK_PLAYER | ubyte idx, int charId, long hp, [long mp] | `:5482-5513` | Quái đánh người khác. |
 | `54` | PLAYER_ATTACK_NPC | int charId, ubyte skillId, byte mobIdx… | `:4964-5010` | Ai đang đánh quái nào (đòn của người khác). |
 | `-60` | PLAYER_ATTACK_PLAYER | (server lậu: int att, byte skill, byte n, int target, byte, byte type, int dame, bool die, bool crit) | `:3375-3475` | Đòn lên Char, kể cả boss. |
-| `-3` | PLAYER_UP_EXP | byte type, int amount | `:5689-5721` | Exp mỗi đòn trúng: đòn của mình được server nhận. |
+| `-3` | PLAYER_UP_EXP | byte type, int amount | `:5689-5721` | Exp mỗi đòn trúng (type = chỉ số tăng: 0 sức mạnh, 1 tiềm năng, 2 cả hai; không phải ai gây ra). Đòn của mình được server nhận khi trùng lúc HP mục tiêu giảm (§3.3); đệ, trứng, bang cũng gửi gói này. |
 | `-94` | UPDATE_COOLDOWN | lặp (short skillId, int msLeft) | `:2596-2610` | Đồng bộ hồi chiêu định kỳ, **không phải** lời từ chối đòn. Client chỉ nhận khi `msLeft < coolDown`. Bản ghi thật: 44 gói/226 s, trung vị khoảng 5 s một gói [CHÍNH THỨC, `capture.md:156`]; mỗi gói 48 byte, có lẽ là đủ danh sách skill (8 × 6 byte) [SUY LUẬN]. Khi đánh: khoảng 90 gói/150 s, đôi khi ngay sau gói bị bỏ, đôi khi `left = 0` khoảng 100 ms sau gói [CHÍNH THỨC, §2.2]. |
 | `-68` / `-69` | STAMINA / MAXSTAMINA | short | `:3229-3231`, `:3226-3228` | Thể lực. |
 | `-20` | ITEMMAP_MYPICK | short id, UTF msg, [short qty] … | `:4490-4551` | Mình nhặt được. |

@@ -875,7 +875,9 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   - quái chết tính từ `NPC_DIE` tới `NPC_LIVE` (`Mob.isDisable`), nên quái 1 HP vẫn được đánh nốt;
   - đánh tới chết qua đổi khu, nhặt đồ, tiêu điểm gốc và lúc bị lấy thân;
   - sàn 500 ms đặt ở `Service.sendPlayerAttack`, áp cho mọi gói đánh;
-  - chỉ `-3` type 0 là đòn của mình;
+  - đòn của mình là `-3` bất kỳ loại trùng (≤ 100 ms) lúc HP mục tiêu vừa đánh giảm (loại chỉ là chỉ số tăng: 0 sức
+    mạnh, 1 tiềm năng, 2 cả hai, `Controller.java:5706-5726`; server chính thức gửi loại 2 cho đòn của mình,
+    `research/bench-2026-11-02.md`);
   - chủ có claim dừng khi có chuyến đi hoặc HomeHeal;
   - variant `kt`/`ks`/`st` mặc định bật, `base` dùng để so A/B.
 

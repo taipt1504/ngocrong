@@ -29,7 +29,7 @@ nro-server = N, duanngohuu = D) và đo thật trên Vũ trụ 15 (`bench-dao-ba
 |---|---|---|
 | `-9 MOB_HP` | HP mới, sát thương; **không có id người đánh** (`net/Controller.java:5499`) | HP quái, tốc độ người khác đánh |
 | `54 PLAYER_ATTACK_NPC` | id người đánh + quái, chỉ của người khác (đòn của mình không được nhận ra, `:4949`) | biết quái đang bị ai tranh |
-| `-3 PLAYER_UP_EXP` | loại + số exp, không có quái (`:5674`) | **đòn của mình trúng quái còn sống** (gán theo thời gian) |
+| `-3 PLAYER_UP_EXP` | loại + số exp, không có quái (`:5674`); loại chỉ là chỉ số tăng (0 sức mạnh, 1 tiềm năng, 2 cả hai), không phải ai gây ra | **đòn của mình trúng quái còn sống** khi trùng (≤ 100 ms) lúc HP mục tiêu giảm (`combat-deep-dive.md` mục 5); exp không trùng là của đệ, trứng, bang |
 | `-12 NPC_DIE` | sát thương đòn cuối, danh sách đồ rơi kèm `ownerId` (`:5392`) | **đồ rơi thuộc ai** = ai đánh đòn cuối |
 | `-13 NPC_LIVE` | quái sống lại tại điểm hồi sinh, HP đầy (`:5369`) | thời điểm đua đòn đầu |
 

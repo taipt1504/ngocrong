@@ -8,7 +8,11 @@ Nền tảng:
 
 - Audit 10 thuật toán tại `9ee6208`. Bảng lỗi ở mục 12 của audit; dưới đây gọi là "lỗi audit N".
 - Nghiên cứu server, gọi là SC. Tóm lại:
-  - mỗi đòn một gói `-3`, chỉ type 0 là của mình;
+  - mỗi đòn một gói `-3`. Byte loại của nó chỉ chọn chỉ số tăng (0 sức mạnh, 1 tiềm năng, 2 cả hai:
+    `Controller.java:5706-5726`, `case Cmd.PLAYER_UP_EXP`), không cho biết ai gây ra. Server chính thức gửi loại 2 cho
+    đòn của mình (`bench-2026-11-02.md` lượt D1: 45 phút, 0 exp loại 0, 57,5 M tiềm năng đều loại 2). Đòn của mình là
+    `-3` bất kỳ loại tới trong 100 ms (trước hay sau) lúc HP mục tiêu vừa đánh giảm. Ghi chú cũ "chỉ type 0 là của
+    mình" lấy từ server lậu và sai (mục 0, dòng 8);
   - đòn vào quái đã chết bị bỏ im lặng;
   - mọi skill thường đánh một mục tiêu;
   - exp mỗi đòn = min(sát thương, HP còn), không có thưởng đòn cuối;
@@ -38,11 +42,12 @@ Các luật bất biến, không variant nào được nới:
 |---|---|---|---|
 | 1 | Đánh tới chết (kill through) | Sửa lỗi, mọi variant | `60d33dc` |
 | 2 | Tàn sát nhảy theo E9: lùi khi bị kéo về, đáp xuống mặt đất | Sửa lỗi audit 1, 13 | `4eaaa0e` |
-| 3 | Chỉ `-3` type 0 là đòn của mình; `syncAt` theo từng skill | Sửa lỗi audit 3 và lỗi observe | `d08262e` |
+| 3 | Chỉ `-3` type 0 là đòn của mình (**sai**, sửa ở dòng 8); `syncAt` theo từng skill | Sửa lỗi audit 3 và lỗi observe | `d08262e` |
 | 4 | `akb`: đứng ngoài khi có chuyến đi hoặc HomeHeal, bám boss, một skill, chạy mỗi khung | Sửa lỗi audit 2, 10, 11, 12 | `4127264` |
 | 5 | Số đo khu chỉ tính quái hợp lệ; bucket đầu ở khu mới | Sửa lỗi audit 5, 8 | `2855a68` |
 | 6 | Variant `kt`, `ks`, `st` | Chiến lược, A/B được | `0e06235` |
 | 7 | Sàn 500 ms cho mọi gói đánh của client | Sửa lỗi audit 4 | `79a6a17` |
+| 8 | Đòn của mình: `-3` bất kỳ loại trùng (≤ 100 ms, trước hay sau) lúc HP mục tiêu vừa đánh giảm; thay luật "type 0" của dòng 3 | Sửa lỗi dòng 3 | `685927a`, `61a889c` |
 
 Lỗi audit 7 (nhặt đồ chặn quái vừa hồi sinh) và lỗi audit 9 (nhận tiêu điểm gốc) nằm trong commit 1.
 
@@ -189,7 +194,7 @@ một nhịp).
 
 | Lỗi | Sửa | Bằng chứng |
 |---|---|---|
-| observe tính exp đệ, trứng, bang là của mình | Chỉ `-3` type 0 trong 800 ms sau gói. Khi chạm giới hạn sức mạnh (không có exp của mình trong 60 s qua 10 đòn), dùng HP mục tiêu tụt làm tín hiệu. **Đổi nhịp exp: phải ghi chú khi benchmark** | SC mục 1 [NGUỒN] |
+| observe tính exp đệ, trứng, bang là của mình | `-3` bất kỳ loại, trong 800 ms sau gói, chỉ tính khi trùng (≤ 100 ms, trước hay sau) lúc HP mục tiêu của một gói đánh trong 1,5 s qua giảm (quái: `-9` hoặc `-12`, đòn hạ không có `-9`; boss: đọc HP của char mỗi khung). Mỗi gói nhận nhiều nhất một exp. Exp không trùng HP giảm là exp khác (đệ, trứng, bang, nhiệm vụ). Khi chạm giới hạn sức mạnh (không có exp loại nào trong 60 s qua 10 đòn), dùng HP mục tiêu tụt làm tín hiệu. Bản `d08262e` chỉ nhận loại 0, nên trên server chính thức không thấy đòn trúng nào cho tới fallback 60 s. **Đổi nhịp exp: phải ghi chú khi benchmark.** Giới hạn còn lại: exp đệ hay bang tới cùng khung với đòn của người khác lên mục tiêu của mình vẫn bị tính là của mình | `Controller.java:5706-5726` [NGUỒN]; `bench-2026-11-02.md` lượt D1 [ĐO] |
 | 3: `syncAt` toàn cục | CombatCore ghi mốc mà `-94` viết theo từng skill. Gói của mình lấy từ bộ đếm `sends` của CombatCore, không suy từ mốc skill đổi | Audit 6.5.1 |
 | 4: sàn 500 ms | `apply_hooks.py` đặt `CombatCore.attackPacket` đầu `Service.sendPlayerAttack`: gói thứ hai trong 500 ms bị bỏ, như client PC 2.5.2. Áp cho auto bắn gốc, gọi đệ, Trị thương. Cổng của CombatCore và `autoskill` cũng chờ sàn này | v252 mục 6 [NGUỒN] |
 | 2, 10, 11, 12: `akb` | Đứng ngoài khi có chuyến đi hoặc HomeHeal (trừ chuyến `event` của chính săn sự kiện). Bám boss đang đánh. Một skill `bossskill` cho cả trận. Chạy mỗi khung | Audit 10.5, 5.5, 7.5 |
@@ -226,4 +231,6 @@ Không qua thì đặt lại `CombatCore.DEFAULT_VARIANT` (bỏ tag không qua) 
 - `pkt.54` có thể giảm vì sàn chặn gói gốc;
 - `farm.kills` không còn tính các lần "hạ" giả ở 1 HP.
 
-Khi so, dùng số của ctrace (LANDED theo type 0), không dùng `farm.landed` cũ.
+Khi so, dùng số của ctrace (LANDED theo luật exp trùng HP giảm, từ `61a889c`), không dùng `farm.landed` cũ. Log của
+`11876e8` phân loại theo type 0, nên mọi LANDED trong đó đến từ fallback `capped`; dòng `EXP` mới cho ctrace.py đếm exp
+theo loại.
