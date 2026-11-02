@@ -37,7 +37,7 @@ final class ModOptions {
       values.put(key, value);
       boolean on = Values.on(value);
       if (key.equals("bossnames")) {
-         TaiptMod.bossNames = list(value).toLowerCase(); // BossInfo.isWatchedBoss matches lower-case names
+         TaiptMod.bossNames = list(value).toLowerCase(); // lower case, as the names are compared (BossInfo.isWatchedBoss)
       } else if (key.equals("pickids")) {
          nro.hook.core.PickCore.setLists(Values.parseIds(value), null); // empty list: every item
       } else if (key.equals("nopickids")) {

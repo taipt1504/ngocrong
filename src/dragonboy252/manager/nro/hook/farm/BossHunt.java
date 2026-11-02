@@ -88,7 +88,7 @@ public final class BossHunt {
    public static String set(String key, String value) {
       boolean on = Values.on(value);
       boolean listed = TaiptMod.bossNames != null && TaiptMod.bossNames.trim().length() > 0;
-      enabled = on && listed; // an empty list would match every boss (BossInfo.isWatchedBoss)
+      enabled = on && listed; // an empty list lists no boss: nothing to hunt
       if (!enabled && step != IDLE) {
          finish("dừng", false);
       }
@@ -180,31 +180,6 @@ public final class BossHunt {
       return best;
    }
 
-   /**
-    * Whether a boss name is in bossnames (";" separated, any case). Unlike BossInfo.isWatchedBoss, an empty entry
-    * ("Broly;", "a;;b") matches nothing: here a match is a trip across maps. Pure.
-    */
-   static boolean watched(String name, String list) {
-      if (name == null || list == null) {
-         return false;
-      }
-
-      String n = name.toLowerCase();
-      int from = 0;
-      while (from <= list.length()) {
-         int end = list.indexOf(';', from);
-         if (end < 0) end = list.length();
-         String t = list.substring(from, end).trim().toLowerCase();
-         if (t.length() > 0 && n.indexOf(t) >= 0) {
-            return true;
-         }
-
-         from = end + 1;
-      }
-
-      return false;
-   }
-
    /** One server notice (93, also -25 and 94): a hunt to start, or the end of ours. */
    static void onNotice(String text, long now) {
       if (!enabled) {
@@ -220,7 +195,7 @@ public final class BossHunt {
       }
 
       String[] p = parse(text);
-      if (p == null || !watched(p[0], TaiptMod.bossNames)) {
+      if (p == null || !nro.mod.auto.BossInfo.isWatchedBoss(p[0], TaiptMod.bossNames)) {
          return;
       }
 

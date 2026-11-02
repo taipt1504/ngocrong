@@ -31,21 +31,6 @@ public final class BossDodge {
    private BossDodge() {
    }
 
-   /** Whether this boss name is in the list (";"-separated, lower case; empty entries match nothing). Pure. */
-   static boolean listed(String name, String names) {
-      if (name == null || names == null) return false;
-      String n = name.toLowerCase();
-      String[] parts = nro.util.NinjaUtil.split(names, ";");
-      for (int i = 0; i < parts.length; i++) {
-         String p = parts[i].trim();
-         if (p.length() > 0 && n.indexOf(p) >= 0) {
-            return true;
-         }
-      }
-
-      return false;
-   }
-
    /**
     * The first boss in the zone that is not in bossnames, or null.
     * @param events whether the event creatures (Bí ma, Ma trơi, Zombie, Dơi nhí: server bosses all may attack, the
@@ -54,7 +39,7 @@ public final class BossDodge {
    public static Char unlisted(boolean events) {
       for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
          Char c = (Char)GameScr.vCharInMap.elementAt(i);
-         if (nro.mod.auto.BossInfo.isBossChar(c) && !listed(c.cName, TaiptMod.bossNames)
+         if (nro.mod.auto.BossInfo.isBossChar(c) && !nro.mod.auto.BossInfo.isWatchedBoss(c.cName, TaiptMod.bossNames)
             && (events || nro.hook.farm.EventHunter.typeOf(c.cName, c.charID, c.cTypePk) < 0)) {
             return c;
          }

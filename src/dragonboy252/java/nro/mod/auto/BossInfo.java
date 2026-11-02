@@ -31,10 +31,24 @@ public class BossInfo {
    }
 
    public static boolean isWatchedBoss(String name) {
-      String[] astring = NinjaUtil.split(TaiptMod.bossNames, ";");
+      return isWatchedBoss(name, TaiptMod.bossNames);
+   }
+
+   /**
+    * Whether a boss name is in list (bossnames: ";" separated, any case, part of the name). An empty entry ("", ";x",
+    * "a;;b") matches nothing: akb, the boss notices, Đi săn boss and Né boss lạ would otherwise take every boss. Pure.
+    */
+   public static boolean isWatchedBoss(String name, String list) {
+      if (name == null || list == null) {
+         return false;
+      }
+
+      String s = name.toLowerCase();
+      String[] astring = NinjaUtil.split(list, ";");
 
       for (int i = 0; i < astring.length; i++) {
-         if (name.toLowerCase().indexOf(astring[i]) != -1) {
+         String t = astring[i].trim().toLowerCase();
+         if (t.length() > 0 && s.indexOf(t) != -1) {
             return true;
          }
       }

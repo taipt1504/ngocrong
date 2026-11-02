@@ -42,7 +42,8 @@ public class KeepTarget {
                String s = c1.cName.toLowerCase();
 
                for (int i1 = 0; i1 < astring.length; i1++) {
-                  if (s.indexOf(astring[i1].toLowerCase()) != -1) {
+                  String t = astring[i1].trim().toLowerCase(); // an empty entry matches nothing (BossInfo.isWatchedBoss)
+                  if (t.length() > 0 && s.indexOf(t) != -1) {
                      l = i1;
                      break;
                   }

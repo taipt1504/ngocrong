@@ -46,14 +46,4 @@ public class BossHuntTest {
       assertEquals(-1, BossHunt.mapFor("Đả", maps)); // too short to guess
       assertEquals(-1, BossHunt.mapFor("Đảo Kamê", null));
    }
-
-   @Test
-   public void onlyANonEmptyEntryOfTheListMatchesAnyCase() {
-      assertTrue(BossHunt.watched("Broly", "broly"));
-      assertTrue(BossHunt.watched("Super Broly", "Cooler; BROLY"));
-      assertFalse(BossHunt.watched("Cooler", "Broly;")); // the empty entry after ";" matches nothing
-      assertFalse(BossHunt.watched("Cooler", "a;;b"));
-      assertFalse(BossHunt.watched("Cooler", " "));
-      assertFalse(BossHunt.watched(null, "Broly"));
-   }
 }

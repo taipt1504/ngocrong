@@ -89,8 +89,8 @@ final class ModFlags {
          TaiptMod.filterBossNoticeMode = filterMode(mode);
          Rms.saveRMSInt("PaintBoss", mode > 0 ? 1 : 0);
       } else if (key.equals("akb")) {
-         // "Boss cần auto đánh": attack the listed bosses and keep them as the target. An empty list would match every
-         // boss (BossInfo.isWatchedBoss matches "" in any name), so it means none
+         // "Boss cần auto đánh": attack the listed bosses and keep them as the target. An empty list lists none
+         // (BossInfo.isWatchedBoss), so there is nothing to attack
          boolean listed = TaiptMod.bossNames != null && TaiptMod.bossNames.trim().length() > 0;
          nro.hook.combat.BossAttack.enabled = on && listed;
          KeepTarget.autoTargetByName = on && listed;
