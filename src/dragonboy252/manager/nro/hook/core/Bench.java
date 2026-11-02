@@ -25,6 +25,9 @@ public final class Bench {
    /** Client messages counted since the game started (bench.pkt.<id>): attack a mob, move, change zone, pick. */
    private static final int[] PKT = {54, -7, 21, -20};
 
+   /** A bench run (-Dnro.bench=true): the manager may set the A/B variant (Actions "variant"). */
+   public static final boolean ON = "true".equals(System.getProperty("nro.bench"));
+
    private static long lastSample;
    private static long startedAt;
    private static long powerAtStart = -1L;
@@ -119,6 +122,7 @@ public final class Bench {
       }
 
       h.put("bench.others", others.toString().replace(',', ';'));
+      h.put("bench.combat.variant", nro.hook.combat.CombatCore.variant());
       h.put("bench.task", me.taskMaint != null ? me.taskMaint.taskId + "." + me.taskMaint.index : "");
 
       h.put("bench.npcs", npcs.toString());

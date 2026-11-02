@@ -3,7 +3,8 @@
 python3 tools/bench/mkbench.py WORK HOME STEP SERVER --group NAME k=v,k=v ... --order NAME:SEC ...
 
 WORK: scratch folder (holds HOME/, the step file in WORK/driver/, and the cred file WORK/cred). Every group gets the
-safe values below (no dropping, no auto item use). A group "Bench idle" (farm off) is
+safe values below (no dropping, no auto item use). An --order entry variant=NAME switches the A/B variant
+(CombatCore.variant, bench runs only) for the entries after it, e.g. --order variant=base Farm:300 variant=b Farm:300. A group "Bench idle" (farm off) is
 added and used before login and at the end.
 """
 import os, sys
@@ -37,7 +38,9 @@ def main(argv):
     steps = ['wait|3', 'addfile|Acc|%s/cred|%s' % (work, server), 'assign|Acc|Bench idle', 'login|Acc',
              'waitgame|Acc|14400', 'bench|15|5']
     for name, sec in order:
-        if name.startswith('goto='):
+        if name.startswith('variant='):  # the A/B variant from here on (needs -Dnro.bench=true, runbench.sh sets it)
+            steps += ['act|Acc|variant|' + name[8:]]
+        elif name.startswith('goto='):
             steps += ['goto|Acc|' + name[5:], 'bench|20|10']
         else:
             steps += ['assign|Acc|' + name, 'bench|%s|10' % sec]

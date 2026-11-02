@@ -18,7 +18,7 @@ import sys
 blocks=[b for b in open('docs/account.md').read().split('\n\n') if b.strip()]
 d=dict((k.strip(),v.strip()) for k,v in (l.split(':',1) for l in blocks[int(sys.argv[2])].splitlines() if ':' in l))
 open(sys.argv[1],'w').write(d['username']+'\n'+d['password']+'\n')" $W/cred $B)
-  (cd $W/driver; java -Dnro.farmtrace=true -Duser.home=$W/$H -cp .:$W/libs/manager.jar:$W/libs/emulator.jar Driver $ST.txt $W/shots-$ST $W/libs/game.jar > $W/$ST.log 2>&1; echo exit=$? >> $W/$ST.log)
+  (cd $W/driver; java -Dnro.farmtrace=true -Dnro.combattrace=true -Dnro.bench=true -Duser.home=$W/$H -cp .:$W/libs/manager.jar:$W/libs/emulator.jar Driver $ST.txt $W/shots-$ST $W/libs/game.jar > $W/$ST.log 2>&1; echo exit=$? >> $W/$ST.log)
   rm -f $W/cred
   if /usr/bin/grep -q ftrace $W/$ST.log; then rm -rf $W/$H $W/shots-$ST; echo "done after $i starts"; exit 0; fi
   cp $W/$ST.log $W/$ST-try$i.log
