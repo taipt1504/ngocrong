@@ -287,17 +287,21 @@ mục tiêu là nhiều đòn tới server nhất và trễ ít nhất:
 - Đòn cuối là của mình (`HitRates.lastDropOurs`) thì chưa rời khu:
   - chờ món rơi tối đa 1 s;
   - nhặt các món của mình trong 240 px quanh chỗ boss chết, tối đa 4 s;
-  - HP của mình giảm (vụ nổ) thì rời khu ngay.
+  - HP của mình giảm (vụ nổ) thì rời khu ngay;
+  - chết, bị HomeHeal hay chuyến đi khác lấy thân, hoặc đã sang map/khu khác thì bỏ cửa sổ, không gửi gói đổi khu nữa.
 - Đòn cuối không phải của mình thì rời khu ngay như cũ: đồ rơi thuộc đòn cuối, nên không có gì của mình để nhặt.
 - Đây là sửa lỗi nên áp cho mọi variant, không gắn vào `ks2` để A/B combat không lẫn với nhặt đồ.
 
 **Rủi ro.** Đứng lại tối đa 4 s ở khu có Zombie vừa nổ. Theo người dùng, vụ nổ xảy ra lúc nó chết, tức đã qua khi mod
 thấy nó chết [SUY LUẬN, chưa đo].
 
-**Đo.** Cột `event.ownSeen` = số món của mình thấy trên đất trong cửa sổ nhặt.
+**Đo.** Cột `event.ownSeen` = số món của mình thấy trên đất (trong 120 px quanh mình, như tầm bắt đầu nhặt của
+`FarmEngine.pickUp`) trong cửa sổ nhặt.
 
 - Có đòn cuối mà `ownSeen` bằng 0: phần thưởng vào thẳng túi. `settleLoot` ghi phần đó vào Lịch sử nhặt.
-- `ownSeen` lớn hơn 0 mà `event.drops` bằng 0: lỗi nhặt.
+- `ownSeen` lớn hơn 0 mà `event.drops` bằng 0: lỗi nhặt. Một nguyên nhân có thể có [NGUỒN, chưa thấy]: `FarmEngine.pickUp`
+  không nhặt khi `targetId` của Tàn sát trỏ vào một quái còn sống. Biến này chỉ được đặt lại lúc bật Tàn sát, nên một id
+  cũ có thể trùng quái ở map 37, 29, 42. Chỗ sửa nằm trong `FarmEngine`, ngoài phạm vi lần này.
 
 ### 7.4 Variant `hf`: tìm boss sự kiện (`166800a`)
 
@@ -322,8 +326,9 @@ thấy nó chết [SUY LUẬN, chưa đo].
   - lúc thấy sinh vật còn sống;
   - lúc sinh vật chết.
 - Thứ tự chọn khu (`EventHunter.rank`):
-  1. khu có sinh vật còn sống, thấy trong 60 s qua và chưa thấy chết sau đó (mới nhất trước);
-  2. khu có sinh vật chết cách đây lâu hơn thời gian hồi sinh ước lượng (chết lâu nhất trước);
+  1. khu có sinh vật còn sống, thấy trong 60 s qua, chưa thấy chết và chưa quét lại thấy trống sau đó (mới nhất trước);
+  2. khu có sinh vật chết cách đây lâu hơn thời gian hồi sinh ước lượng, và chưa xem lại từ lúc hết thời gian đó (chết
+     lâu nhất trước);
   3. khu lâu nhất chưa xem (khu chưa xem bao giờ trước). Khu trống đã xem trong 60 s qua thì bỏ qua.
 
   Trùng hạng thì theo thứ tự danh sách. Vẫn bỏ qua khu đang đứng, khu đầy, khu dưới mức tối thiểu (Zombie từ khu 2) và
@@ -350,11 +355,17 @@ thấy mỗi giờ.
 
 | Lượt | So sánh | Chỉ số chính | Luật qua |
 |---|---|---|---|
-| E3 | `act variant kt` với `act variant kt-ks2`, săn sự kiện Zombie, cùng khu, cùng giờ, ít nhất 3 cặp × 15 phút | `event.finalShare`, `event.lastHits`/giờ, đòn mỗi boss | `finalShare` và đòn cuối/giờ không thấp hơn `kt`; đòn mỗi boss không tăng quá 1 |
-| E4 | `kt-ks2` với `kt-ks2-hf` | `event.found`/giờ, `event.zones`/`event.found`, ZONE_HOP % | Tìm được nhiều boss/giờ hơn, ít khu mỗi boss hơn; đòn cuối/giờ không giảm |
-| A1 | `kt` với `kt-ks2`, `akb` một mình ở slot ẩn, không đặt `bossskill` | dòng `FINAL`, đòn cuối boss (`ctrace.py` phần bosses) | Như E3 |
+| A1 | `act variant kt` với `act variant kt-ks2`, `akb` một mình ở slot ẩn, có TDLT, không đặt `bossskill`, ít nhất 3 cặp | dòng `FINAL`, đòn cuối boss (`ctrace.py` phần bosses), đòn mỗi boss | **Lượt quyết định `ks2`.** Đòn cuối mỗi boss không thấp hơn `kt`; đòn mỗi boss không tăng quá 1 |
+| E3 | `kt` với `kt-ks2`, săn sự kiện Zombie, cùng khu, cùng giờ, ít nhất 3 cặp × 15 phút | `event.finalShare`, `event.ownSeen`, `event.drops`, `event.lastHits`/giờ | Lượt nền, không dùng để bật `ks2` (xem dưới); đo bản sửa nhặt đồ |
+| E4 | `act variant kt` với `act variant kt-hf` (hoặc `kt-ks2` với `kt-ks2-hf`) | `event.found`/giờ, `event.zones`/`event.found`, ZONE_HOP % | Tìm được nhiều boss/giờ hơn, ít khu mỗi boss hơn; đòn cuối/giờ không giảm |
 
-- `event.ownSeen` và `event.drops` đo ở mọi lượt, vì bản sửa nhặt đồ áp cho mọi variant.
+- Ở săn sự kiện, `kt` vốn đã không giữ đòn, đứng yên khi trong tầm và ra đòn ngay ở cổng. `ks2` chỉ khác ở chỗ không
+  chọn lại skill cùng nhịp.
+  - Với sinh vật không cho exp, "đòn của mình" là lần HP tụt đầu tiên trong 400 ms sau gói. Vì vậy `finalShare` gần
+    bằng số gói của mình chia cho tổng số lần tụt, và hai nhánh có cổng như nhau sẽ cho cùng một tỉ lệ.
+  - E3 vì thế là lượt A/A, cho biết độ nhiễu của `finalShare`. "Không thấp hơn" ở lượt này sẽ qua chỉ do nhiễu.
+- `event.ownSeen` và `event.drops` đo ở mọi lượt, vì bản sửa nhặt đồ áp cho mọi variant. Bản sửa này đổi cả `kt`: mỗi
+  đòn cuối của mình trên Zombie có thể ở lại khu thêm tối đa 4 s. Vì vậy số của E2 không so thẳng được với các lượt sau.
 - E2 chỉ có 14 đòn cuối, nên chỉ số đòn cuối/giờ cần nhiều giờ mỗi nhánh mới thấy chênh lệch ±20 %.
 - Qua thì thêm tag vào `CombatCore.DEFAULT_VARIANT` và ghi số đo vào đây. Không qua thì giữ `kt`.
 

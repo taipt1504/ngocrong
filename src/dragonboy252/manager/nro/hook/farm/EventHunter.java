@@ -109,13 +109,13 @@ public final class EventHunter {
     */
    static final long ITEM_WAIT_MS = 1000L;
    static final long PICK_WINDOW_MS = 4000L;
-   /** How far from the kill an item of ours counts as its drop (Tàn sát picks within 120 px of us). */
-   private static final int LOOT_PX = 240;
+   /** How far from us an item of ours counts as the kill's drop: as far as FarmEngine.pickUp starts a pick. */
+   private static final int LOOT_PX = 120;
    static final int AK_WAIT = 0;
    static final int AK_PICK = 1;
    static final int AK_LEAVE = 2;
    private static long ownLootAt = -1L;
-   private static int ownLootX;
+   private static int ownLootX, ownLootMap, ownLootZone;
    private static long ownLootHp;
    private static final Hashtable ownSeenIds = new Hashtable();
    /** Bench: items of ours seen on the ground in such a window (0 with kills: the reward went straight to the bag). */
@@ -174,6 +174,10 @@ public final class EventHunter {
          }
 
          public void onPreempt(String by) {
+            if (!by.equals("event")) {
+               ownLootAt = -1L; // HomeHeal or a trip: no loot window left to leave from afterwards
+            }
+
             if (!by.equals("event") && target != null) {
                drop();
                Char.myCharz().currentMovePoint = null;
@@ -269,6 +273,7 @@ public final class EventHunter {
       if (TaiptMod.isMeDead()) {
          if (deadSince == 0L) deadSince = now;
          target = null;
+         ownLootAt = -1L;
          state = "wait:chết";
          if (now - deadSince >= HOME_AFTER_DEAD_MS && now - homeAskedAt >= HOME_RETRY_MS) {
             Service.gI().returnTownFromDead(); // the dead menu's free "Về nhà"; never the gem revive
@@ -331,10 +336,15 @@ public final class EventHunter {
     * @return whether the window still owns this frame
     */
    private static boolean ownLoot(Char me, long now) {
+      if (TileMap.mapID != ownLootMap || TileMap.zoneID != ownLootZone) {
+         ownLootAt = -1L; // died, went home, a trip: the zone is already left
+         return false;
+      }
+
       boolean own = false;
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
          nro.model.ItemMap it = (nro.model.ItemMap)GameScr.vItemMap.elementAt(i);
-         if (it.playerId != me.charID || Math.abs(it.x - ownLootX) > LOOT_PX) continue;
+         if (it.playerId != me.charID || Math.abs(it.x - me.cx) > LOOT_PX || Math.abs(it.y - me.cy) > LOOT_PX) continue;
          own = true;
          Integer k = new Integer(it.itemMapID);
          if (!ownSeenIds.containsKey(k)) {
@@ -449,6 +459,8 @@ public final class EventHunter {
                if (rates.lastDropOurs()) {
                   ownLootAt = now; // our kill: its drop first, then the escape (afterKill)
                   ownLootX = c.cx;
+                  ownLootMap = TileMap.mapID;
+                  ownLootZone = TileMap.zoneID;
                   ownLootHp = me.cHP;
                   ownSeenIds.clear();
                } else {
@@ -907,10 +919,13 @@ public final class EventHunter {
       return best;
    }
 
-   /** The tier of rank for one zone (3 seen, 2 respawn due, 1 else). Pure. */
+   /**
+    * The tier of rank for one zone, pure: 3 seen alive and not looked at since (a scan that found it empty ends it), 2
+    * its respawn came due and it was not looked at since then, 1 else.
+    */
    static int tier(long[] m, long respawn, long now) {
-      if (m[SEEN] >= 0L && m[SEEN] > m[DIED] && now - m[SEEN] <= SEEN_MS) return 3;
-      if (m[DIED] >= 0L && respawn > 0L && now - m[DIED] >= respawn) return 2;
+      if (m[SEEN] >= 0L && m[SEEN] > m[DIED] && m[SEEN] >= m[LOOKED] && now - m[SEEN] <= SEEN_MS) return 3;
+      if (m[DIED] >= 0L && respawn > 0L && now - m[DIED] >= respawn && m[LOOKED] < m[DIED] + respawn) return 2;
       return 1;
    }
 

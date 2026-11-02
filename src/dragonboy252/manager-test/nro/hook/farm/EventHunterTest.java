@@ -167,8 +167,23 @@ public class EventHunterTest {
       m[2][EventHunter.LOOKED] = now - EventHunter.RECHECK_MS;
       assertEquals("full, and the other died after it was seen", 4, EventHunter.rank(zones, num, max, 2, new Hashtable(), 2, m, -1L, now));
       assertEquals(1, EventHunter.tier(m[2], -1L, now));
-      assertEquals(3, EventHunter.tier(z(now, now - EventHunter.SEEN_MS, -1L), -1L, now));
-      assertEquals(1, EventHunter.tier(z(now, now - EventHunter.SEEN_MS - 1L, -1L), -1L, now));
+      long seen = now - EventHunter.SEEN_MS;
+      assertEquals(3, EventHunter.tier(z(seen, seen, -1L), -1L, now));
+      assertEquals(1, EventHunter.tier(z(seen - 1L, seen - 1L, -1L), -1L, now));
+   }
+
+   /** A zone looked at empty after it came due, or after the creature was seen, falls back to tier 1. */
+   @Test
+   public void hfADueOrSeenZoneLookedAtEmptySinceIsNotFirstAgain() {
+      long now = 1000000L;
+      long[] due = z(now - 10000L, -1L, now - 200000L); // died 200 s ago, respawn 150 s, looked 10 s ago: empty
+      assertEquals(1, EventHunter.tier(due, 150000L, now));
+      assertEquals("and skipped by the recheck gap", -1,
+         EventHunter.rank(new int[] {2}, null, null, 0, new Hashtable(), 2, new long[][] {due}, 150000L, now));
+      assertEquals("killed (looked = died): due once the respawn passed", 2,
+         EventHunter.tier(z(now - 200000L, -1L, now - 200000L), 150000L, now));
+      assertEquals("seen, then a scan found it empty", 1, EventHunter.tier(z(now - 5000L, now - 20000L, -1L), -1L, now));
+      assertEquals("found (seen = looked)", 3, EventHunter.tier(z(now - 20000L, now - 20000L, -1L), -1L, now));
    }
 
    @Test
