@@ -65,12 +65,21 @@ public class XmapStep {
    public void process() {
       if (this.menuSelects == null && this.npcId == -1) {
          Waypoint waypoint = this.findWaypoint(this.waypointDir);
-         // the player's tap on the exit's name: the stock walk there and the stock map change on arrival
-         // (Char.isInWaypoint, or the door's end-of-walk command); no teleport, no charMove of ours. Tapped again only
-         // once the walk has ended, so the tap's one stock charMove does not repeat on our clock.
-         if (waypoint != null && waypoint.popup != null && waypoint.popup.timeDelay == 0
-            && Char.myCharz().currentMovePoint == null) {
-            waypoint.popup.doClick(1);
+         // into the exit by MoveCore (mapmove: one teleport onto its ground, or the stock walk with the stuck
+         // recovery); inside it the stock map change starts by itself (Char.isInWaypoint). Then, and for doors, the
+         // player's tap on the exit's name: the stock walk there and the stock map change on arrival (the door's
+         // end-of-walk command). Tapped again only once the walk has ended, so the tap's one stock charMove does not
+         // repeat on our clock. A stuck leg is left to the caller (Travel reports it) and to the stock tap.
+         if (waypoint != null && waypoint.popup != null) {
+            int[] p = inside(waypoint);
+            int r = nro.hook.core.MoveCore.go(p[0], p[1], 12, System.currentTimeMillis());
+            if (r == nro.hook.core.MoveCore.MOVING) {
+               return;
+            }
+
+            if (waypoint.popup.timeDelay == 0 && Char.myCharz().currentMovePoint == null) {
+               waypoint.popup.doClick(1);
+            }
          }
       } else if (this.npcId != -1 && this.menuSelects != null && System.currentTimeMillis() - this.lastMenuTime >= 500L) {
          if (this.menuIndex == 0) {
@@ -87,6 +96,15 @@ public class XmapStep {
             this.lastMenuTime = System.currentTimeMillis() + 2000L;
          }
       }
+   }
+
+   /**
+    * The point to stand on inside an exit: 5 px in from the map's edge for side exits (as the mod's old teleport), the
+    * middle for the others; at its bottom (the ground under it is MoveCore's).
+    */
+   static int[] inside(Waypoint w) {
+      int x = w.maxX < 60 ? w.maxX - 5 : w.minX > TileMap.pxw - 60 ? w.minX + 5 : (w.minX + w.maxX) / 2;
+      return new int[]{Math.max(w.minX, Math.min(w.maxX, x)), w.maxY};
    }
 
    public XmapStep(int targetMapId, int targetNpcId, int[] selects, int dir) {

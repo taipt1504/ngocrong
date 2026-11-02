@@ -18,7 +18,8 @@ import org.junit.Test;
 /**
  * No charMove of our own but the one teleport (FEATURES.md P0.8, X13-X16, E9): in the mod (java/nro/mod) and the hook
  * (manager/) the move packet is sent only by FarmEngine.teleportTo, the single teleport step behind teleportToward
- * (Tàn sát, event hunter, akb with TDLT). Walking is the stock walk (a MovePoint), whose own code sends the moves.
+ * (Tàn sát, event hunter, akb with TDLT; Auto map and Go back trips through MoveCore when mapmove = 1, user decision
+ * 2026-11-02). Walking is the stock walk (a MovePoint), whose own code sends the moves.
  * Gradle runs tests from src/dragonboy252.
  */
 public class CharMoveTest {

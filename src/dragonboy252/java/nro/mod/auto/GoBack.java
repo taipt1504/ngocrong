@@ -1,6 +1,5 @@
 package nro.mod.auto;
 
-import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.xmap.XMap;
@@ -25,8 +24,8 @@ public class GoBack {
    public static boolean mapOnly;
    public static int savedX = -1;
    public static int savedY = -1;
-   /** Our walk back to the saved point (a stock move point), while the character still follows it. */
-   private static MovePoint walkBack;
+   /** Our way back to the saved point (MoveCore: a teleport or the stock walk, as mapmove says) is under way. */
+   private static boolean walkBack;
 
    public static void update() {
       if (TaiptMod.isMeDead()) {
@@ -40,6 +39,8 @@ public class GoBack {
             isGoingBack = true;
             lastActionTime = System.currentTimeMillis();
          }
+      } else if (walkBack) {
+         walkBackStep(System.currentTimeMillis());
       } else if (nro.hook.core.Body.takenAbove(nro.hook.core.Body.TRIP)) { // HomeHeal picking the chicken
          lastXmapTime = System.currentTimeMillis(); // the chicken at home first, then the walk back
       } else if (!XMap.isRunning) {
@@ -90,18 +91,34 @@ public class GoBack {
    }
 
    private static void savePosition() {
-      if (walkBack == null || Char.myCharz().currentMovePoint != walkBack) { // not halfway along our own walk back
+      if (!walkBack) { // not halfway along our own way back
          savedX = Char.myCharz().cx;
          savedY = Char.myCharz().cy;
       }
    }
 
-   /** Back in the saved map and zone: walk to the saved point with the stock walk (a tap there), no charMove of ours. */
+   /**
+    * Back in the saved map and zone: to the saved point by MoveCore (one teleport onto its ground, or the stock walk
+    * with the stuck recovery, as mapmove says); MoveCore goes on every frame, update asks again until it is there.
+    */
    public static void walkToSavedPosition() {
       Char me = Char.myCharz();
       if (exactPosition && savedX >= 0 && (Math.abs(me.cx - savedX) > 24 || Math.abs(me.cy - savedY) > 24)) {
-         walkBack = new MovePoint(savedX, savedY);
-         me.currentMovePoint = walkBack;
+         walkBack = true;
+         walkBackStep(System.currentTimeMillis());
+      }
+   }
+
+   private static void walkBackStep(long now) {
+      if (TileMap.mapID != savedMapId || savedX < 0) {
+         walkBack = false; // taken away again: the next update goes back from the start
+         return;
+      }
+
+      int r = nro.hook.core.MoveCore.go(savedX, savedY, 24, now);
+      if (r != nro.hook.core.MoveCore.MOVING) {
+         walkBack = false; // there, or no way there: it stands where it got to (the stuck walk is left alone)
+         nro.hook.core.MoveCore.reset();
       }
    }
 }

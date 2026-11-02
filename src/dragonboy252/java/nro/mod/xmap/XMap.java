@@ -344,6 +344,13 @@ public class XMap {
             }
          }
 
+         if (isRunning && nro.hook.core.MoveCore.stuck()) {
+            // no way to the exit (walls, the server refusing the jumps): stop; Go back starts again later
+            GameScr.info1.addInfo("Kẹt địa hình, không tới được cổng", 0);
+            finish();
+            return;
+         }
+
          if (isRunning && System.currentTimeMillis() >= nextUpdateTime) {
             nextUpdateTime = System.currentTimeMillis() + TaiptMod.xmapDelay;
             boolean flag = false;
@@ -459,6 +466,7 @@ public class XMap {
    }
 
    public static void finish() {
+      nro.hook.core.MoveCore.reset();
       isRunning = false;
       usedCapsule = false;
       capsuleMapSelected = false;
@@ -466,6 +474,7 @@ public class XMap {
    }
 
    public static void start(int mapId) {
+      nro.hook.core.MoveCore.reset();
       isRunning = true;
       targetMapId = mapId;
    }

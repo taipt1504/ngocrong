@@ -90,6 +90,7 @@ public final class ModControl {
       nro.mod.auto.GoBack.mapOnly = zoneChosenByMod(Values.on(FarmEngine.get("farmhop")),
          Values.on(nro.hook.farm.EventHunter.get("evhunt")));
       long now = System.currentTimeMillis();
+      nro.hook.core.MoveCore.tick(now); // a trip leg (Auto map, Go back) goes on between its steps
       if (modPace.due(now)) {
          int speed = speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed);
          if (speed >= 0) {

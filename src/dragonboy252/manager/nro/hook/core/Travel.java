@@ -5,7 +5,6 @@ import java.util.Hashtable;
 import java.util.Vector;
 
 import nro.GameCanvas;
-import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.xmap.XMap;
@@ -19,7 +18,8 @@ import nro.screen.GameScr;
 
 /**
  * Map travel (auto map, sell and TDLT trips, walk back): the shortest route over the mod's Xmap links (MapRoute), one
- * step at a time through the mod's step executor (the stock walk to the exit, NPC menus), with flying
+ * step at a time through the mod's step executor (into the exit by MoveCore: a teleport or the stock walk, as mapmove
+ * says, then the stock map change; NPC menus), with flying
  * capsules (docs/control-manager/features/auto-map.md):
  * - each kind only when the player allows it ("Phương tiện" of Auto map); special before normal before walking:
  *   capsule 194 (special, unlimited) when there is one, else capsule 193 (normal, used up), each a hop of cost 1, so a
@@ -47,6 +47,11 @@ public final class Travel {
     */
    private static final short[] FUTURE_GATES = {72, 38};
    private static final long MENU_WAIT_MS = 4000L;
+   /**
+    * Still in the same map after this long (and again each time it passes): MoveCore recovers the leg now (jump,
+    * climb, other approach, then a teleport when mapmove allows), as the stuck check of a walk would.
+    */
+   static final long STUCK_MS = 12000L;
 
    private static int capsuleMode = CAPSULE_SPECIAL | CAPSULE_NORMAL;
    /** Landing maps of the last capsule list (map ids). */
@@ -68,6 +73,7 @@ public final class Travel {
    private static String gateMenu = "";
    private static int mapSeen = -1;
    private static long mapSeenSince;
+   private static long escalatedAt;
 
    private Travel() {
    }
@@ -104,6 +110,7 @@ public final class Travel {
          }
 
          target = mapId;
+         MoveCore.reset();
          gateLooked = 0;
          startedAt = now;
          nextStepAt = 0L;
@@ -139,10 +146,22 @@ public final class Travel {
       if (TileMap.mapID != mapSeen) {
          mapSeen = TileMap.mapID;
          mapSeenSince = now;
+         escalatedAt = now;
+      }
+
+      if (overdue(now, mapSeenSince, escalatedAt)) {
+         escalatedAt = now;
+         MoveCore.escalate(now);
       }
 
       nextStepAt = now + Math.max(500L, TaiptMod.xmapDelay);
       step(mapId, now);
+      if (MoveCore.stuck()) {
+         stop();
+         return "need:kẹt địa hình ở map " + TileMap.mapID + ", không tới được cổng"
+            + (MoveCore.mode == MoveCore.WALK ? " (có thể chọn Di chuyển: Dịch chuyển)" : "");
+      }
+
       if (gateLooked == 7) {
          stop();
          return "need:không thấy Ca Lích ở 27, 28, 29: nhân vật có thể chưa mở được đường tới tương lai";
@@ -151,8 +170,14 @@ public final class Travel {
       return "go";
    }
 
+   /** STUCK_MS in one map, and STUCK_MS since the last recovery it asked for. */
+   static boolean overdue(long now, long inMapSince, long lastEscalated) {
+      return now - inMapSince >= STUCK_MS && now - lastEscalated >= STUCK_MS;
+   }
+
    public static void stop() {
       target = -1;
+      MoveCore.reset();
       capsuleOpenedAt = 0L;
       if (autoPlayHeld) {
          autoPlayHeld = false;
@@ -267,11 +292,9 @@ public final class Travel {
       }
 
       Char me = Char.myCharz();
-      if (Math.abs(me.cx - gate.cx) > 40 || me.currentMovePoint != null) { // the walk's end sends our place
-         if (me.currentMovePoint == null) { // walk up to him, as a player (no teleport)
-            me.currentMovePoint = new MovePoint(gate.cx + (me.cx < gate.cx ? -25 : 25), gate.cy);
-         }
-
+      // up to him by MoveCore (mapmove: a teleport beside him, or the stock walk); the walk's end sends our place
+      int r = MoveCore.go(gate.cx + (me.cx < gate.cx ? -25 : 25), gate.cy, 15, now);
+      if (r != MoveCore.ARRIVED && Math.abs(me.cx - gate.cx) > 40 || me.currentMovePoint != null) {
          return;
       }
 
@@ -385,8 +408,8 @@ public final class Travel {
    }
 
    /**
-    * One step toward the next map: the stock walk to the exit, as a tap on its name, and the stock map change on
-    * arrival; NPC steps open the menu.
+    * One step toward the next map: into the exit by MoveCore (XmapStep.process), then the stock map change; NPC steps
+    * open the menu.
     */
    private static void go(int next) {
       XMap.goToNextMap(next);
