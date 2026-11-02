@@ -13,29 +13,37 @@ import nro.screen.GameScr;
  * PLAYER_UP_EXP -3, UPDATE_COOLDOWN -94, through the EventBus) and printed as one line:
  *
  * [ctrace] A,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,expMs,
- * exp,diedMs,killExp,cdsync,class,rtt
+ * exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped
  *
  * sent: send time (ms, wall clock); owner: farm, evhunt, akb, ak, pet; kind: m mob, c char (a boss: no id printed,
  * mob and tpl -1); hp, hpPct: target HP at send; dx, dy: target minus us (px); skill, lvl: skill template id and level;
  * cdLeft: ms of the skill's cooldown left at send (negative: open since); since: ms since our previous attack packet
  * (-1 none); comp: other players within COMPETE_PX of the target; aliveMobs, players: in the zone; hpMs, expMs,
  * diedMs: ms from the send to the first HP drop of that mob, to the exp given to this packet, to the mob's death (-1
- * none in the window); exp: its amount; killExp: 1 when it died within KILL_EXP_MS of our exp (our last hit, likely);
- * cdsync: 1 when the server corrected the cooldown of that skill after it (refused as too early); class: see
- * classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used).
+ * none in the window); exp: its amount (own exp only, -3 type 0); killExp: 1 when it died within KILL_EXP_MS of our
+ * exp (our last hit, likely); cdsync: 1 when the server corrected the cooldown of that skill after it (refused as too
+ * early); class: see classify; rtt: the send-to-exp median of the last landed packets (the estimate the class used);
+ * otherExp: exp of other types (pet hit and egg type 2, clan-mate type 1) that came while this was our newest packet,
+ * never counted as ours; capped: 1 when LANDED stands on the HP drop alone (no own -3 for CAPPED_MS while we attack:
+ * a character at the power limit gets none).
  *
- * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs" for each mob that comes alive again in the zone it died in
+ * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs,phaseMs" (phaseMs = delayMs mod 1000: a respawn timer
+ * checked on a ~1 s server loop shares one phase per zone) for each mob that comes alive again in the zone it died in
  * (spawn point x, y), "[ctrace] VARIANT,t,name" when the A/B variant changes and "[ctrace] BUDGET,t,owner,..." (the
  * owner's TimeBudget) from the owners.
  *
  * Times are those of the frame that drained the message (EventBus has no time stamp): a frame (25-40 ms) of
- * granularity on hpMs, expMs, diedMs. Exp attribution: a -3 goes to the oldest pending packet with no exp yet sent at
- * most RESOLVE_MS before, preferring one whose mob lost HP in the same frame, skipping one whose mob died more than
- * KILL_EXP_MS before; a second -3 within MERGE_MS (power, then potential) adds to the same packet. Game thread only.
+ * granularity on hpMs, expMs, diedMs. Exp attribution (the server sends one -3 per hit at once, none for a hit on a
+ * dead mob; type 0 is our own hit): an own -3 goes to the oldest pending packet with no exp yet sent at most RESOLVE_MS
+ * before, preferring one whose mob lost HP in the same frame, skipping one whose mob died more than KILL_EXP_MS before.
+ * Game thread only.
  */
 public final class CombatTrace {
    static final long RESOLVE_MS = 1500L;
-   static final long MERGE_MS = 30L;
+   /** An own exp counts as LANDED only with an HP drop of the target this close to it (the same frame, in practice). */
+   static final long HP_EXP_MS = 100L;
+   /** No own -3 for this long while we send attack packets: the character is taken to be at the power limit. */
+   static final long CAPPED_MS = 60000L;
    static final long KILL_EXP_MS = 150L;
    /** Jitter allowed past one rtt for a death that still beat our packet to the server. */
    static final long STOLEN_SLACK_MS = 100L;
@@ -87,14 +95,16 @@ public final class CombatTrace {
       long exp;
       long diedAt;
       boolean cdsync;
+      long otherExp;
    }
 
    private static boolean on = "true".equals(System.getProperty("nro.combattrace"));
    private static Sink sink = new Out();
    private static Rec[] ring;
    private static boolean header;
-   private static Rec lastExpRec;
-   private static long lastExpAt = -1L;
+   /** When the last own exp (-3 type 0) came, and the first packet we traced (for capped). */
+   private static long ownExpAt = -1L;
+   private static long firstSent = -1L;
    private static long[] rtts;
    private static int rttCount;
    private static long[] scratch;
@@ -136,8 +146,8 @@ public final class CombatTrace {
       on = enabled;
       sink = s != null ? s : new Out();
       header = false;
-      lastExpRec = null;
-      lastExpAt = -1L;
+      ownExpAt = -1L;
+      firstSent = -1L;
       rttCount = 0;
       if (enabled) {
          allocate();
@@ -156,14 +166,14 @@ public final class CombatTrace {
    /**
     * The class of a resolved packet, pure. rtt is the send-to-exp time of a landed packet: the death (seen at diedAt)
     * happened on the server about rtt/2 before, and our packet reached it about rtt/2 after the send.
-    * LANDED: exp came for it. DEAD_BEFORE: the mob was dead at the send, or its death was on its way to us already
+    * LANDED: our own exp came for it with an HP drop of the target (hpAt) within HP_EXP_MS. DEAD_BEFORE: the mob was dead at the send, or its death was on its way to us already
     * (died less than rtt/2 after the send: the server killed it before we sent). STOLEN: it died while our packet was
     * on its way or being handled (rtt/2 to rtt + STOLEN_SLACK_MS after the send) and we got no exp: someone else's
     * kill. NO_EXP_OTHER: anything else without exp (refused as too early, out of reach, a later death, a boss).
-    * expAt, diedAt: -1 none.
+    * hpAt, expAt, diedAt: -1 none.
     */
-   static String classify(boolean aliveAtSend, long sent, long expAt, long diedAt, long rtt) {
-      if (expAt >= 0L) return LANDED;
+   static String classify(boolean aliveAtSend, long sent, long hpAt, long expAt, long diedAt, long rtt) {
+      if (expAt >= 0L && hpAt >= 0L && Math.abs(hpAt - expAt) <= HP_EXP_MS) return LANDED;
       if (!aliveAtSend) return DEAD_BEFORE;
       if (diedAt >= 0L) {
          long d = diedAt - sent;
@@ -253,6 +263,10 @@ public final class CombatTrace {
          r = oldest;
       }
 
+      if (firstSent < 0L) {
+         firstSent = now;
+      }
+
       r.used = true;
       r.sent = now;
       r.owner = owner;
@@ -279,6 +293,7 @@ public final class CombatTrace {
       r.exp = 0L;
       r.diedAt = -1L;
       r.cdsync = false;
+      r.otherExp = 0L;
       if (mob >= 0 && mob < 256) {
          mobHp[mob] = hp;
       }
@@ -331,24 +346,38 @@ public final class CombatTrace {
 
       mobHp[mob] = hp;
       if (diedAt[mob] > 0L && diedMap[mob] == map && diedZone[mob] == zone) {
-         sink.line("RESPAWN," + t + "," + map + "," + zone + "," + mob + "," + tpl + "," + x + "," + y + ","
-            + (t - diedAt[mob]));
+         long delay = t - diedAt[mob];
+         sink.line("RESPAWN," + t + "," + map + "," + zone + "," + mob + "," + tpl + "," + x + "," + y + "," + delay + ","
+            + delay % 1000L);
       }
 
       diedAt[mob] = 0L;
    }
 
-   /** PLAYER_UP_EXP (-3): given to one pending packet (see the class comment). */
-   public static void onExp(long amount, long t) {
+   /**
+    * PLAYER_UP_EXP (-3): type 0 (our own hit) is given to one pending packet (see the class comment); any other type
+    * (pet, egg, clan-mate) to the otherExp of our newest pending packet.
+    */
+   public static void onExp(int type, long amount, long t) {
       if (!on) {
          return;
       }
 
-      if (lastExpRec != null && lastExpRec.used && t - lastExpAt <= MERGE_MS) {
-         lastExpRec.exp += amount;
+      if (type != 0) {
+         Rec newest = null;
+         for (int i = 0; i < RING; i++) {
+            Rec r = ring[i];
+            if (r.used && r.sent <= t && (newest == null || r.sent > newest.sent)) newest = r;
+         }
+
+         if (newest != null) {
+            newest.otherExp += amount;
+         }
+
          return;
       }
 
+      ownExpAt = t;
       Rec best = null;
       boolean bestSameFrame = false;
       for (int i = 0; i < RING; i++) {
@@ -365,8 +394,6 @@ public final class CombatTrace {
          }
       }
 
-      lastExpAt = t;
-      lastExpRec = best;
       if (best != null) {
          best.expAt = t;
          best.exp = amount;
@@ -425,21 +452,25 @@ public final class CombatTrace {
       if (!header) {
          header = true;
          sink.line("H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,"
-            + "expMs,exp,diedMs,killExp,cdsync,class,rtt");
+            + "expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped");
       }
 
       long rtt = rtt();
-      String cls = classify(r.aliveAtSend, r.sent, r.expAt, r.diedAt, rtt);
+      String cls = classify(r.aliveAtSend, r.sent, r.hpAt, r.expAt, r.diedAt, rtt);
+      // at the power limit no -3 comes at all: an HP drop of the target within one rtt (+ slack) of the send lands
+      boolean capped = r.expAt < 0L && r.hpAt >= 0L && r.hpAt - r.sent <= rtt + STOLEN_SLACK_MS
+         && r.sent - (ownExpAt >= 0L ? ownExpAt : firstSent) > CAPPED_MS;
+      if (capped) {
+         cls = LANDED;
+      }
+
       boolean killExp = r.expAt >= 0L && r.diedAt >= 0L && Math.abs(r.diedAt - r.expAt) <= KILL_EXP_MS;
       sink.line("A," + r.sent + "," + r.owner + "," + r.variant + "," + r.kind + "," + r.mob + "," + r.tpl + "," + r.hp
          + "," + (r.maxHp > 0L ? r.hp * 100L / r.maxHp : -1L) + "," + r.dx + "," + r.dy + "," + r.skill + "," + r.lvl + ","
          + r.cdLeft + "," + r.since + "," + r.comp + "," + r.aliveMobs + "," + r.players + "," + ago(r.hpAt, r.sent) + ","
          + ago(r.expAt, r.sent) + "," + r.exp + "," + ago(r.diedAt, r.sent) + "," + (killExp ? 1 : 0) + ","
-         + (r.cdsync ? 1 : 0) + "," + cls + "," + rtt);
+         + (r.cdsync ? 1 : 0) + "," + cls + "," + rtt + "," + r.otherExp + "," + (capped ? 1 : 0));
       r.used = false;
-      if (lastExpRec == r) {
-         lastExpRec = null;
-      }
    }
 
    private static long ago(long at, long sent) {

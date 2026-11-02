@@ -59,31 +59,33 @@ public class CombatTraceTest {
    @Test
    public void classifyByTheDeathTimeAgainstTheRtt() {
       long rtt = 200L;
-      assertEquals(CombatTrace.LANDED, CombatTrace.classify(true, T0, T0 + 150, T0 + 150, rtt));
-      assertEquals(CombatTrace.DEAD_BEFORE, CombatTrace.classify(false, T0, -1L, -1L, rtt));
+      assertEquals(CombatTrace.LANDED, CombatTrace.classify(true, T0, T0 + 150, T0 + 150, T0 + 150, rtt));
+      assertEquals("own exp, no HP drop of the target", CombatTrace.NO_EXP_OTHER,
+         CombatTrace.classify(true, T0, -1L, T0 + 150, -1L, rtt));
+      assertEquals(CombatTrace.DEAD_BEFORE, CombatTrace.classify(false, T0, -1L, -1L, -1L, rtt));
       assertEquals("died < rtt/2 after the send: dead on the server before we sent", CombatTrace.DEAD_BEFORE,
-         CombatTrace.classify(true, T0, -1L, T0 + 99, rtt));
-      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, T0 + 100, rtt));
-      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, T0 + 300, rtt));
+         CombatTrace.classify(true, T0, -1L, -1L, T0 + 99, rtt));
+      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, -1L, T0 + 100, rtt));
+      assertEquals(CombatTrace.STOLEN, CombatTrace.classify(true, T0, -1L, -1L, T0 + 300, rtt));
       assertEquals("a death well after our packet was handled", CombatTrace.NO_EXP_OTHER,
-         CombatTrace.classify(true, T0, -1L, T0 + 301, rtt));
-      assertEquals(CombatTrace.NO_EXP_OTHER, CombatTrace.classify(true, T0, -1L, -1L, rtt));
+         CombatTrace.classify(true, T0, -1L, -1L, T0 + 301, rtt));
+      assertEquals(CombatTrace.NO_EXP_OTHER, CombatTrace.classify(true, T0, -1L, -1L, -1L, rtt));
    }
 
    @Test
    public void landedKillLine() {
       send(T0, 4);
       CombatTrace.onMobHp(4, 0L, T0 + 180);
-      CombatTrace.onExp(500L, T0 + 180);
-      CombatTrace.onExp(500L, T0 + 190); // potential after power: the same hit
+      CombatTrace.onExp(0, 500L, T0 + 180);
+      CombatTrace.onExp(2, 70L, T0 + 190); // the pet's hit: never ours
       CombatTrace.onMobDie(4, T0 + 200, 94, 3);
       CombatTrace.tick(T0 + 1499);
       assertEquals("not before the window closes", 0, attacks().size());
       CombatTrace.tick(T0 + 1500);
       assertEquals(lines.get(0), "H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,"
-         + "players,hpMs,expMs,exp,diedMs,killExp,cdsync,class,rtt");
+         + "players,hpMs,expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped");
       String[] a = attacks().get(0);
-      assertEquals("A," + T0 + ",farm,base,m,4,9,1000,50,20,0,3,7,-40,600,1,5,2,180,180,1000,200,1,0,LANDED,180",
+      assertEquals("A," + T0 + ",farm,base,m,4,9,1000,50,20,0,3,7,-40,600,1,5,2,180,180,500,200,1,0,LANDED,180,70,0",
          lines.get(1));
       assertEquals("1", a[KILL_EXP]);
    }
@@ -93,7 +95,7 @@ public class CombatTraceTest {
       send(T0, 4);
       CombatTrace.onMobHp(4, 0L, T0 + 120); // someone's last hit
       CombatTrace.onMobDie(4, T0 + 130, 94, 3);
-      CombatTrace.onExp(300L, T0 + 400); // no packet of ours is waiting for it: its mob died 270 ms before
+      CombatTrace.onExp(0, 300L, T0 + 400); // no packet of ours is waiting for it: its mob died 270 ms before
       CombatTrace.tick(T0 + 2000);
       String[] a = attacks().get(0);
       assertEquals("STOLEN", a[CLASS]); // 130 within rtt/2 (100) .. rtt + 100 (300), default rtt 200
@@ -127,18 +129,46 @@ public class CombatTraceTest {
    public void expGoesToTheOldestPendingPacketUnlessAnotherMobLostHpInThatFrame() {
       send(T0, 4);
       send(T0 + 500, 5);
-      CombatTrace.onExp(100L, T0 + 520); // FIFO: the packet at 4 (520 ms), not 5 (20 ms)
+      CombatTrace.onMobHp(4, 900L, T0 + 520);
+      CombatTrace.onExp(0, 100L, T0 + 520); // FIFO: the packet at 4 (520 ms), not 5 (20 ms)
       CombatTrace.onMobHp(5, 900L, T0 + 700);
-      CombatTrace.onExp(200L, T0 + 700); // 5 lost HP in this frame
+      CombatTrace.onExp(0, 200L, T0 + 700); // 5 lost HP in this frame
       CombatTrace.tick(T0 + 3000);
       List<String[]> a = attacks();
       assertEquals(2, a.size());
       assertEquals("4", a.get(0)[5]);
       assertEquals("520", a.get(0)[EXP_MS]);
+      assertEquals("LANDED", a.get(0)[CLASS]);
       assertEquals("5", a.get(1)[5]);
       assertEquals("200", a.get(1)[EXP_MS]);
       assertEquals("200", a.get(1)[EXP]);
       assertEquals("the median of 520 and 200 as the rtt", "520", a.get(1)[RTT]);
+   }
+
+   @Test
+   public void ownExpWithoutAnHpDropOfTheTargetIsNotLanded() {
+      send(T0, 4);
+      CombatTrace.onExp(0, 100L, T0 + 200);
+      CombatTrace.onExp(2, 40L, T0 + 300); // the pet's
+      CombatTrace.tick(T0 + 1500);
+      String[] a = attacks().get(0);
+      assertEquals("NO_EXP_OTHER", a[CLASS]);
+      assertEquals("100", a[EXP]);
+      assertEquals("40", a[26]);
+   }
+
+   @Test
+   public void atThePowerLimitTheHpDropAloneLands() {
+      send(T0, 4); // the first packet: no own exp from here on
+      CombatTrace.tick(T0 + 1500);
+      long t = T0 + CombatTrace.CAPPED_MS + 1;
+      send(t, 4);
+      CombatTrace.onMobHp(4, 900L, t + 150);
+      CombatTrace.tick(t + 1500);
+      String[] a = attacks().get(1);
+      assertEquals("LANDED", a[CLASS]);
+      assertEquals("1", a[27]);
+      assertEquals("0", attacks().get(0)[27]);
    }
 
    @Test
@@ -158,7 +188,10 @@ public class CombatTraceTest {
       CombatTrace.onMobDie(5, T0, 94, 3);
       CombatTrace.onMobLive(5, 9, 400, 240, 2000L, T0 + 5000, 94, 4); // another zone's mob 5
       assertEquals(1, lines.size());
-      assertEquals("RESPAWN," + (T0 + 5000) + ",94,3,4,9,300,240,5000", lines.get(0));
+      assertEquals("RESPAWN," + (T0 + 5000) + ",94,3,4,9,300,240,5000,0", lines.get(0));
+      CombatTrace.onMobDie(4, T0 + 6000, 94, 3);
+      CombatTrace.onMobLive(4, 9, 300, 240, 2000L, T0 + 11430, 94, 3);
+      assertEquals("RESPAWN," + (T0 + 11430) + ",94,3,4,9,300,240,5430,430", lines.get(1));
    }
 
    @Test
@@ -169,7 +202,7 @@ public class CombatTraceTest {
          }
       });
       send(T0, 4);
-      CombatTrace.onExp(1L, T0 + 100);
+      CombatTrace.onExp(0, 1L, T0 + 100);
       CombatTrace.onMobDie(4, T0 + 100, 94, 3);
       CombatTrace.tick(T0 + 5000);
       CombatTrace.mark("VARIANT", T0, "b");

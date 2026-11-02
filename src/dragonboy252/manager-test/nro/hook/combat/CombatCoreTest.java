@@ -317,11 +317,11 @@ public class CombatCoreTest {
          GameScr.vMob.addElement(mob);
          assertEquals(CombatCore.SENT, hit(mob, punch));
          CombatTrace.onMobHp(mob.mobId, 900L, T0 + 120);
-         CombatTrace.onExp(50L, T0 + 120);
+         CombatTrace.onExp(0, 50L, T0 + 120);
          clock.t = T0 + 1500;
          CombatCore.tick();
          assertEquals(2, lines.size());
-         assertEquals("A," + T0 + ",farm,base,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120",
+         assertEquals("A," + T0 + ",farm,base,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
             lines.get(1));
       } finally {
          CombatTrace.enable(false, null);
