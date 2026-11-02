@@ -7,16 +7,18 @@ import nro.model.Skill;
 import nro.screen.GameScr;
 
 /**
- * Research telemetry of CombatCore's attack packets (-Dnro.combattrace=true, off by default; off, every entry point
- * returns at once and nothing is allocated). Each attack packet CombatCore sends is kept in a small ring with what
+ * Research telemetry of the client's attack packets (-Dnro.combattrace=true, off by default; off, every entry point
+ * returns at once and nothing is allocated): CombatCore's own and, through CombatCore.attackPacket, the stock fire's
+ * and the pet call's at the focus (owner: who holds the body, "stock" when nobody; Tàn sát without TDLT attacks with
+ * the stock fire, run N1 of bench-2026-11-02.md traced none of its 1 637 packets 54). Each one is kept in a small ring with what
  * the client knew at the send, then resolved from the server messages of the next RESOLVE_MS (MOB_HP -9, NPC_DIE -12,
  * PLAYER_UP_EXP -3, UPDATE_COOLDOWN -94, through the EventBus) and printed as one line:
  *
  * [ctrace] A,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,expMs,
  * exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped
  *
- * sent: send time (ms, wall clock); owner: farm, evhunt, akb, ak, pet; kind: m mob, c char (a boss: no id printed,
- * mob and tpl -1); hp, hpPct: target HP at send; dx, dy: target minus us (px); skill, lvl: skill template id and level;
+ * sent: send time (ms, wall clock); owner: farm, evhunt, akb, ak, pet (CombatCore), or the body holder of a stock
+ * packet; kind: m mob, c char (a boss: no id printed, mob and tpl -1); hp, hpPct: target HP at send; dx, dy: target minus us (px); skill, lvl: skill template id and level;
  * cdLeft: ms of the skill's cooldown left at send (negative: open since); since: ms since our previous attack packet
  * (-1 none); comp: other players within COMPETE_PX of the target; aliveMobs, players: in the zone; hpMs, expMs,
  * diedMs: ms from the send to the first HP drop of that mob, to the exp given to this packet, to the mob's death (-1
@@ -230,7 +232,40 @@ public final class CombatTrace {
       }
    }
 
+   /**
+    * CombatCore.attackPacket, for a packet that is not CombatCore's own (the stock auto-fire, the pet call; Tàn sát
+    * without TDLT attacks this way): its target is the focus (t, a Mob or a Char), its skill the one selected; the
+    * owner is whoever holds the body ("stock" when nobody). lastPacket: the client's previous attack packet.
+    */
+   static void stock(Object t, Skill s, long now, long lastPacket) {
+      if (!on || s == null || s.template == null) {
+         return;
+      }
+
+      String who = Body.owner();
+      String owner = who.length() > 0 ? who : "stock";
+      Char me = Char.myCharz();
+      if (t instanceof Mob) {
+         Mob m = (Mob)t;
+         record(now, owner, 'm', m.mobId, m.templateId, m.hp, m.maxHp, m.x - me.cx, m.y - me.cy, s, lastPacket,
+            competitors(m.x, m.y), CombatCore.alive(m));
+      } else if (t instanceof Char) {
+         Char c = (Char)t;
+         Rec r = record(now, owner, 'c', -1, -1, c.cHP, c.cHPFull, c.cx - me.cx, c.cy - me.cy, s, lastPacket,
+            competitors(c.cx, c.cy), CombatCore.alive(c));
+         if (r != null) {
+            r.chr = c;
+            r.chrHp = c.cHP;
+         }
+      }
+   }
+
    private static Rec record(long now, int level, char kind, int mob, int tpl, long hp, long maxHp, int dx, int dy,
+      Skill s, long lastSend, int comp, boolean alive) {
+      return record(now, owner(level), kind, mob, tpl, hp, maxHp, dx, dy, s, lastSend, comp, alive);
+   }
+
+   private static Rec record(long now, String owner, char kind, int mob, int tpl, long hp, long maxHp, int dx, int dy,
       Skill s, long lastSend, int comp, boolean alive) {
       int players = 0;
       for (int i = 0; i < GameScr.vCharInMap.size(); i++) {
@@ -244,7 +279,7 @@ public final class CombatTrace {
          if (m != null && !m.isMobMe && CombatCore.alive(m)) aliveMobs++;
       }
 
-      return sent(now, owner(level), CombatCore.variant(), kind, mob, tpl, hp, maxHp, dx, dy, s.template.id, s.point, s.skillId,
+      return sent(now, owner, CombatCore.variant(), kind, mob, tpl, hp, maxHp, dx, dy, s.template.id, s.point, s.skillId,
          s.coolDown - (now - s.lastTimeUseThisSkill), lastSend > 0L ? now - lastSend : -1L, comp, aliveMobs, players, alive);
    }
 

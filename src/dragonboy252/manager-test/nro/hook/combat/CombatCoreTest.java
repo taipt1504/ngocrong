@@ -485,6 +485,45 @@ public class CombatCoreTest {
       }
    }
 
+   /** N1: Tàn sát without TDLT attacks with the stock fire; its 1 637 packets 54 left no A line. */
+   @Test
+   public void theTraceGetsTheStockFiresPacketAtTheFocusOnce() {
+      final List<String> lines = new ArrayList<String>();
+      CombatTrace.enable(true, new CombatTrace.Sink() {
+         public void line(String s) {
+            lines.add(s);
+         }
+      });
+      try {
+         GameScr.vMob.addElement(mob);
+         me.mobFocus = mob;
+         punch.point = 3;
+         assertTrue(CombatCore.attackPacket(1)); // Service.sendPlayerAttack of the stock cast (Char.setAttack)
+         assertTrue("Trị thương (-1) and type 0 are no attack", CombatCore.attackPacket(0));
+         CombatTrace.onMobHp(mob.mobId, 900L, T0 + 90);
+         CombatTrace.onExp(2, 50L, T0 + 90);
+         clock.t = T0 + 1500;
+         CombatCore.tick();
+         int a = 0;
+         String line = null;
+         for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("A,")) {
+               a++;
+               line = lines.get(i);
+            }
+         }
+
+         assertEquals(1, a);
+         String owner = Body.owner().length() > 0 ? Body.owner() : "stock";
+         assertTrue(line, line.startsWith("A," + T0 + "," + owner + ",kt-ks,m,7,0,1000,50,20,0,0,3,"));
+         assertTrue(line, line.indexOf(",LANDED,") > 0);
+      } finally {
+         CombatTrace.enable(false, null);
+         GameScr.vMob.removeAllElements();
+         me.mobFocus = null;
+      }
+   }
+
    @Test
    public void aBossHitLandsOnItsOwnExpAndTheHpDropReadFromTheChar() {
       final List<String> lines = new ArrayList<String>();

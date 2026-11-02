@@ -374,12 +374,16 @@ public final class CombatCore {
          return false;
       }
 
+      long prev = lastPacket;
       lastPacket = now;
       Object t = sending;
       sending = null;
       if (t == null) {
          Char me = Char.myCharz(); // the stock fire, the pet call: at the focus
          t = me.mobFocus != null ? (Object)me.mobFocus : me.charFocus;
+         if (t != null && type > 0) {
+            CombatTrace.stock(t, me.myskill, now, prev); // ours went to CombatTrace at hitMob / hitChar
+         }
       }
 
       if (t != null) {
