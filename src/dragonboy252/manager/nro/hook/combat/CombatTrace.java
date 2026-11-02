@@ -536,6 +536,7 @@ public final class CombatTrace {
          Rec r = ring[i];
          if (r.used && r.chr != null) {
             boolean left = !GameScr.vCharInMap.contains(r.chr) && TileMap.mapID == r.map && TileMap.zoneID == r.zone
+               && !Char.ischangingMap && !Char.isLoadingMap // MAP_CLEAR empties the list before the zone id changes
                && r.chr.cHP * 20L <= r.chr.cHPFull;
             if (r.diedAt < 0L && r.aliveAtSend && (r.chr.cHP <= 0L && r.chrHp > 0L || left)) {
                r.diedAt = now;
