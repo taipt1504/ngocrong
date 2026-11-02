@@ -48,6 +48,9 @@ Các luật bất biến, không variant nào được nới:
 | 6 | Variant `kt`, `ks`, `st` | Chiến lược, A/B được | `0e06235` |
 | 7 | Sàn 500 ms cho mọi gói đánh của client | Sửa lỗi audit 4 | `79a6a17` |
 | 8 | Đòn của mình: `-3` bất kỳ loại trùng (≤ 100 ms, trước hay sau) lúc HP mục tiêu vừa đánh giảm; thay luật "type 0" của dòng 3 | Sửa lỗi dòng 3 | `685927a`, `61a889c` |
+| 9 | Săn sự kiện: đòn cuối của mình trên Zombie thì nhặt đồ rồi mới rời khu | Sửa lỗi, mọi variant | `caec40c` |
+| 10 | Variant `ks2`: không giữ đòn, chọn skill ở cửa sổ cuối, bỏ phụ thuộc paint | Chiến lược, A/B được | `a0c9190` |
+| 11 | Variant `hf`: săn sự kiện chọn khu theo những gì đã thấy | Chiến lược, A/B được | `166800a` |
 
 Lỗi audit 7 (nhặt đồ chặn quái vừa hồi sinh) và lỗi audit 9 (nhận tiêu điểm gốc) nằm trong commit 1.
 
@@ -220,6 +223,140 @@ trước) bằng 0.
 | 4: sàn 500 ms | `apply_hooks.py` đặt `CombatCore.attackPacket` đầu `Service.sendPlayerAttack`: gói thứ hai trong 500 ms bị bỏ, như client PC 2.5.2. Áp cho auto bắn gốc, gọi đệ, Trị thương. Cổng của CombatCore và `autoskill` cũng chờ sàn này | v252 mục 6 [NGUỒN] |
 | 2, 10, 11, 12: `akb` | Đứng ngoài khi có chuyến đi hoặc HomeHeal (trừ chuyến `event` của chính săn sự kiện). Bám boss đang đánh. Một skill `bossskill` cho cả trận. Chạy mỗi khung | Audit 10.5, 5.5, 7.5 |
 | 5, 8: số đo khu | Chỉ quái mà bộ lọc nhận. Quái đã sống lúc vào khu tính thời gian sống từ lúc thấy nó | Audit 9.5 |
+
+## 7. Sau lượt E2: `ks2`, nhặt đồ trước khi rời khu, `hf` (02/11/2026)
+
+### 7.1 Vì sao `ks` thua [ĐO + SUY LUẬN]
+
+- Lượt E2: `kt` 13,2 đòn cuối của mình mỗi giờ, 64,7 đòn mỗi boss hạ; `kt-ks` 7,7 và 75,6 [ĐO, mẫu nhỏ: 14 đòn cuối].
+- Đòn cuối thuộc về đòn nào tới server đầu tiên lúc HP về 0. Khi HP còn thấp, mọi đòn đều có thể là đòn kết liễu, nên
+  khả năng đòn cuối là của mình gần bằng phần của mình trong số đòn tới server ở khoảng cuối [SUY LUẬN].
+- Giữ đòn làm giảm số đòn của mình trong khoảng đó, nên giảm khả năng lấy đòn cuối. Dữ liệu E2 khớp với cách giải thích này.
+
+### 7.2 Variant `ks2` (`a0c9190`)
+
+**Quyết định.** Không bao giờ giữ đòn. `ks2` thắng `ks` khi có cả hai tag. Ở **cửa sổ cuối** (`KillShot.finalWindow`),
+mục tiêu là nhiều đòn tới server nhất và trễ ít nhất:
+
+- Cửa sổ cuối: HP boss ≤ 3 × sát thương mỗi đòn của mình + lượng HP người khác lấy trong 2 nhịp ra đòn. Hai đại lượng lấy
+  từ `HitRates`. Chưa biết cả hai thì không vào cửa sổ.
+- Đứng yên khi còn trong tầm. Chỉ nhảy khi ra ngoài tầm (giống `kt`).
+- Cổng ra đòn giữ nguyên: max(hồi chiêu + 30, 500) tính từ lần đánh, có hiệu chỉnh `-94` của server. Không thăm dò.
+- `akb`, khi người chơi không đặt danh sách `bossskill`: lúc vào cửa sổ cuối, đổi **một lần mỗi boss** sang skill
+  đánh thường có sát thương cao nhất trong các skill ở nhịp sàn (`KillShot.floorSkill`).
+  - Nhịp sàn là hồi chiêu + 30 ≤ 500 ms, tức hồi chiêu ≤ 470 ms. Các skill này ra đòn cùng nhịp, nên sát thương quyết
+    định một đòn có kết liễu được không.
+  - Skill đang chọn đã ở nhịp sàn và không yếu hơn thì giữ, không gửi gói chọn skill.
+  - Bỏ boss thì chọn lại skill cũ.
+  - Có danh sách `bossskill` thì không đổi, vì `SkillKeeper` sẽ chọn lại và tạo vòng lặp chọn skill (lỗi audit 11).
+- Săn sự kiện: mỗi đòn trừ HP cố định, nên vẫn dùng skill hồi nhanh nhất. Skill đang chọn nhanh bằng ở cổng (cùng nhịp)
+  thì giữ, không chọn lại.
+- **Phụ thuộc paint.** Cờ `paintCanNotUseSkill` chỉ được xoá trong paint của thanh skill.
+  - Slot ẩn chỉ chạy `akb` (không Tàn sát, không săn sự kiện) thì paint mỗi giây một lần (`ManagerHook.shouldPaint`).
+  - `BossAttack.quickHit` bỏ lượt khi cờ còn bật, nên đòn có thể trễ tới 1 s.
+  - Với `ks2`, chỉ cổng của CombatCore quyết định.
+  - Đường đánh nhanh của săn sự kiện không phụ thuộc paint: vòng `TCanvas.run` gọi `update` mỗi khung, không phụ thuộc
+    paint có chạy hay không.
+  - Còn lại: auto bắn của client gốc (không TDLT) với `akb` ở slot ẩn vẫn chờ cờ này. Chỗ sửa nằm ở `ManagerHook`, ngoài
+    phạm vi lần này.
+
+**Đo.**
+
+- Dòng trace `FINAL,<t>,<akb|evhunt>,<id>,<hp>,<sát thương>,<tốc độ người khác>` đánh dấu lúc vào cửa sổ cuối.
+- Cột `event.finalShare` = số lần HP tụt là của mình / tổng số lần HP tụt trong các cửa sổ cuối. Đây là **chỉ số
+  chính** của `ks2`: mỗi boss cho nhiều mẫu, còn đòn cuối mỗi giờ chỉ cho một mẫu mỗi boss.
+
+**Rủi ro.**
+
+- Một gói chọn skill (`34`) mỗi boss với `akb`.
+- Sát thương của skill lấy từ `Skill.damage` (phần trăm), chưa đo theo từng skill.
+- Tuân E1–E3.
+
+### 7.3 Nhặt đồ trước khi rời khu (`caec40c`, sửa lỗi, mọi variant)
+
+**Bằng chứng [NGUỒN].** Lượt E2 nhặt được 0 món.
+
+- Khi Zombie chết, `follow` gọi `escape` ngay, nên `ZoneKeeper` bận từ khung đó.
+- `hunt` trả về ở `ZoneKeeper.busy()` trước khi tới `FarmEngine.pickUp`.
+- Sau khoảng 30 s đánh, khoảng 5 s giữa hai lần đổi khu đã qua, nên gói đổi khu `-1` đi ra ở khung kế.
+- Lúc chờ, nhân vật đi bộ ra xa 240 px, ngoài tầm nhặt 120 px.
+- Kết quả: đồ của mình rơi ở khu cũ, không bao giờ được nhặt.
+
+**Quyết định.**
+
+- Đòn cuối là của mình (`HitRates.lastDropOurs`) thì chưa rời khu:
+  - chờ món rơi tối đa 1 s;
+  - nhặt các món của mình trong 240 px quanh chỗ boss chết, tối đa 4 s;
+  - HP của mình giảm (vụ nổ) thì rời khu ngay.
+- Đòn cuối không phải của mình thì rời khu ngay như cũ: đồ rơi thuộc đòn cuối, nên không có gì của mình để nhặt.
+- Đây là sửa lỗi nên áp cho mọi variant, không gắn vào `ks2` để A/B combat không lẫn với nhặt đồ.
+
+**Rủi ro.** Đứng lại tối đa 4 s ở khu có Zombie vừa nổ. Theo người dùng, vụ nổ xảy ra lúc nó chết, tức đã qua khi mod
+thấy nó chết [SUY LUẬN, chưa đo].
+
+**Đo.** Cột `event.ownSeen` = số món của mình thấy trên đất trong cửa sổ nhặt.
+
+- Có đòn cuối mà `ownSeen` bằng 0: phần thưởng vào thẳng túi. `settleLoot` ghi phần đó vào Lịch sử nhặt.
+- `ownSeen` lớn hơn 0 mà `event.drops` bằng 0: lỗi nhặt.
+
+### 7.4 Variant `hf`: tìm boss sự kiện (`166800a`)
+
+**Bằng chứng.**
+
+- Lượt E2: khoảng 50 % thời gian săn là đổi khu hoặc đổi map để tìm boss [ĐO].
+- Mỗi lần đổi khu tốn ít nhất 5 s. Đây là luật của server (người dùng xác nhận) và giữ nguyên.
+- Danh sách khu (`29`) chỉ có số khu, độ đông, số người chơi và tên top. Không có thông tin boss [NGUỒN,
+  `GameScr.openUIZone`].
+- `BossNotify` chỉ đọc thông báo "BOSS … vừa xuất hiện tại". Chưa thấy thông báo nào cho Zombie hay các sinh vật sự kiện.
+- Hook không có dữ liệu chia sẻ giữa các tài khoản (phần đó ở manager).
+- Vì vậy `hf` không dùng thông báo, độ đông hay tài khoản khác. Nó chỉ dùng những gì chính nó đã thấy.
+- Lỗi thứ tự quét [NGUỒN]:
+  - danh sách khu đã xem bị xoá mỗi lần đổi map;
+  - mỗi map chỉ xem tối đa 15 khu, theo thứ tự danh sách;
+  - nên mỗi lần quay lại một map, mod quét lại đúng 15 khu đầu, không bao giờ tới các khu sau.
+
+**Quyết định.**
+
+- Nhớ từng khu qua mọi map và mọi vòng quét:
+  - lúc xem gần nhất;
+  - lúc thấy sinh vật còn sống;
+  - lúc sinh vật chết.
+- Thứ tự chọn khu (`EventHunter.rank`):
+  1. khu có sinh vật còn sống, thấy trong 60 s qua và chưa thấy chết sau đó (mới nhất trước);
+  2. khu có sinh vật chết cách đây lâu hơn thời gian hồi sinh ước lượng (chết lâu nhất trước);
+  3. khu lâu nhất chưa xem (khu chưa xem bao giờ trước). Khu trống đã xem trong 60 s qua thì bỏ qua.
+
+  Trùng hạng thì theo thứ tự danh sách. Vẫn bỏ qua khu đang đứng, khu đầy, khu dưới mức tối thiểu (Zombie từ khu 2) và
+  khu đã xem trong vòng này. Giới hạn 15 khu mỗi vòng giữ nguyên.
+- Thời gian hồi sinh ước lượng là khoảng ngắn nhất từ lúc một sinh vật chết tới lúc gặp lại sinh vật ở khu đó sau khi
+  quay lại. Mỗi mẫu là cận trên [SUY LUẬN]. Cột `event.respawn` (−1 khi chưa có mẫu).
+- Map kế: map khác có khu hạng 1 hoặc 2 thì tới đó; không có thì đi theo vòng như cũ.
+- Sau khi hạ:
+  - còn sinh vật khác trong khu thì ở lại đánh tiếp. Vụ nổ đã xảy ra lúc chết [SUY LUẬN];
+  - khoảng 5 s đã qua thì vào thẳng khu hạng cao nhất (mở danh sách khu như người chơi rồi chọn), không để server chọn
+    khu ngẫu nhiên bằng `-1`;
+  - chưa qua 5 s thì vẫn `escape` như cũ (đi bộ ra xa rồi `-1`).
+
+**Đo.** Số khu đã vào / số boss tìm thấy (`event.zones` / `event.found`), phần ZONE_HOP trong dòng `BUDGET`, số boss tìm
+thấy mỗi giờ.
+
+**Rủi ro.**
+
+- Ước lượng hồi sinh sai, nếu sinh vật đi lang thang giữa các khu.
+- Tối đa thêm một lượt mở danh sách khu sau mỗi lần hạ.
+- Không đổi luật E nào.
+
+### 7.5 A/B
+
+| Lượt | So sánh | Chỉ số chính | Luật qua |
+|---|---|---|---|
+| E3 | `act variant kt` với `act variant kt-ks2`, săn sự kiện Zombie, cùng khu, cùng giờ, ít nhất 3 cặp × 15 phút | `event.finalShare`, `event.lastHits`/giờ, đòn mỗi boss | `finalShare` và đòn cuối/giờ không thấp hơn `kt`; đòn mỗi boss không tăng quá 1 |
+| E4 | `kt-ks2` với `kt-ks2-hf` | `event.found`/giờ, `event.zones`/`event.found`, ZONE_HOP % | Tìm được nhiều boss/giờ hơn, ít khu mỗi boss hơn; đòn cuối/giờ không giảm |
+| A1 | `kt` với `kt-ks2`, `akb` một mình ở slot ẩn, không đặt `bossskill` | dòng `FINAL`, đòn cuối boss (`ctrace.py` phần bosses) | Như E3 |
+
+- `event.ownSeen` và `event.drops` đo ở mọi lượt, vì bản sửa nhặt đồ áp cho mọi variant.
+- E2 chỉ có 14 đòn cuối, nên chỉ số đòn cuối/giờ cần nhiều giờ mỗi nhánh mới thấy chênh lệch ±20 %.
+- Qua thì thêm tag vào `CombatCore.DEFAULT_VARIANT` và ghi số đo vào đây. Không qua thì giữ `kt`.
 
 ## 6. Kế hoạch A/B
 

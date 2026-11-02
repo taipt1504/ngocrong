@@ -158,7 +158,9 @@ Săn boss.
   - mọi lần dịch chuyển vào giữa một bậc thì đặt lên đỉnh bậc (cả Tàn sát).
 - **Zombie nổ:** khi Zombie đang đánh chết (biến mất lúc HP ≤ 5 % cũng tính), mod rời khu ngay
   (`ZoneKeeper.escape`: `requestChangeZone(-1)` như client gốc làm khi bị đánh lúc auto), không chờ 10 s giữa hai
-  lần đổi khu. Đồ rơi chỉ nhặt khi không đang đổi khu.
+  lần đổi khu. Đồ rơi chỉ nhặt khi không đang đổi khu. Từ `caec40c` (sau lượt E2: 0 món nhặt): nếu đòn cuối là của mình
+  thì chờ món rơi 1 s, nhặt đồ của mình tối đa 4 s, rồi mới rời khu. HP giảm thì rời ngay (`combat-deep-dive.md`
+  mục 7.3).
 - **Nhặt:** mọi đồ của mình hoặc đồ tự do (trừ danh sách "Item không nhặt"), không theo `pickids`. Lần nhặt khi đang
   đánh hoặc trong 30 s sau khi hạ được ghi nguồn (tên boss) vào Lịch sử nhặt.
 - **Túi Đựng Ngọc:** Ma trơi và Dơi nhí chỉ rơi Ngọc Bí khi có túi [POST]. Không có túi (tìm theo tên item trong

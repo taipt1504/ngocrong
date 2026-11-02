@@ -174,7 +174,7 @@ public class Driver {
     static final String[] FARM = {"state", "kills", "kph", "picks", "drops", "dmg", "dmgTotal", "landed", "wasted", "wastedLow", "wastedContested", "expOrphan", "tags", "lastHits", "capDrops", "castMs", "rttMs", "reactMs", "idle", "hops", "hop", "respawnMs", "fires", "clicks", "resets", "cdsync",
         "t.RESPAWN_WAIT", "t.TRAVEL", "t.ATTACK_READY", "t.COOLDOWN_WAIT", "t.PICK", "t.ZONE_HOP", "t.PREEMPTED", "t.STALL"};
     /** The event hunter's (SlotInfo.event, EventHunter.report): kills per creature ("Zombie:3"), last hits, picks. */
-    static final String[] EVENT = {"state", "kills", "found", "zones", "lastHits", "drops"};
+    static final String[] EVENT = {"state", "kills", "found", "zones", "lastHits", "drops", "ownSeen", "finalShare", "respawn"};
     static boolean benchHeader;
 
     /** Prints one CSV row per in-game slot every period seconds, for seconds. */
