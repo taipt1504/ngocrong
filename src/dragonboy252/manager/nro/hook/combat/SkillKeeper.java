@@ -110,22 +110,60 @@ public final class SkillKeeper {
       }
    }
 
-   /** Auto boss attacks with the selected skill (BossAttack.tick): select the list's first ready one. */
+   /**
+    * Auto boss attacks with the selected skill (BossAttack.tick): one skill of the list for the fight (E5, combat audit
+    * bug 11: the first ready one every frame made a select - attack - select loop). The selected skill stays while it
+    * is on the list and affordable; else the list's first affordable skill, a ready one first.
+    */
    private static void bossSkill(Char me, int g, long now) {
       if (bossSkills[g].length == 0 || !BossAttack.enabled || me.charFocus == null
          || !nro.mod.auto.BossInfo.isBossChar(me.charFocus) || TaiptMod.isMeDead()) {
          return;
       }
 
-      for (int i = 0; i < bossSkills[g].length; i++) {
+      Skill[] list = new Skill[bossSkills[g].length];
+      boolean[] ready = new boolean[list.length];
+      boolean[] mana = new boolean[list.length];
+      for (int i = 0; i < list.length; i++) {
          Skill s = AutoSkillExecutor.getSkillByTemplateId(bossSkills[g][i]);
-         if (s != null && (s.lastTimeUseThisSkill == 0L || AutoSkillExecutor.getCooldownRemaining(s) <= 0)
-            && AutoSkillExecutor.hasEnoughMana(s)) {
-            CombatCore.select(Body.AKB, s, now); // one 34 when it changes (E5)
+         list[i] = s;
+         ready[i] = s != null && (s.lastTimeUseThisSkill == 0L || AutoSkillExecutor.getCooldownRemaining(s) <= 0);
+         mana[i] = s != null && AutoSkillExecutor.hasEnoughMana(s);
+      }
 
-            return;
+      Skill s = fightSkill(list, ready, mana, me.myskill);
+      if (s != null) {
+         CombatCore.select(Body.AKB, s, now); // one 34 when it changes (E5)
+      }
+   }
+
+   /**
+    * The boss skill to fight with, pure: the selected one while listed and affordable; else the first affordable
+    * listed skill that is ready, else the first affordable one; null when none.
+    */
+   static Skill fightSkill(Skill[] list, boolean[] ready, boolean[] mana, Skill selected) {
+      Skill first = null;
+      for (int i = 0; i < list.length; i++) {
+         if (list[i] == null || !mana[i]) {
+            continue;
+         }
+
+         if (list[i] == selected) {
+            return selected;
+         }
+
+         if (first == null) {
+            first = list[i];
          }
       }
+
+      for (int i = 0; i < list.length; i++) {
+         if (list[i] != null && mana[i] && ready[i]) {
+            return list[i];
+         }
+      }
+
+      return first;
    }
 
    public static void report(Hashtable h) {

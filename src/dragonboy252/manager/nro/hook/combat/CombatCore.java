@@ -244,9 +244,18 @@ public final class CombatCore {
       return stopReason(TaiptMod.isMeDead(), Char.isLoadingMap, wire.captcha(), me.cStamina).length() > 0;
    }
 
-   /** An owner at this level may act: no attack owner above it wants the body. */
+   /**
+    * An owner at this level may act: no attack owner above it wants the body, and for the owners with a claim (Tàn
+    * sát, akb, the event hunter) no trip and no HomeHeal either (FEATURES.md 4.2: the trips over the attack owners;
+    * combat audit bug 2), except the event hunter's own travel. The pet keeper and ak only ask (X26).
+    */
    private static boolean mayAct(int level) {
-      return !Body.attackOwnerAbove(level);
+      return !Body.attackOwnerAbove(level) && !(level >= Body.FARM && tripHolds(level));
+   }
+
+   /** A trip or HomeHeal holds the body over this attack owner (not the event hunter's own travel, "event"). Pure on Body. */
+   static boolean tripHolds(int level) {
+      return Body.busyAt(Body.HOME) || Body.busyAt(Body.TRIP) && !(level == Body.EVENT && Body.ownerAt(Body.TRIP).equals("event"));
    }
 
    /**

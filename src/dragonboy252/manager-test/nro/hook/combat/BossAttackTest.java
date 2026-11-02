@@ -112,4 +112,64 @@ public class BossAttackTest {
    private static String read(String path) throws IOException {
       return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
    }
+
+   @Test
+   public void akbStandsAsideWhileATripOrHomeHealHoldsTheBody() {
+      assertFalse(CombatCore.tripHolds(Body.AKB));
+      assertTrue(Body.claim("t-goto", Body.TRIP));
+      try {
+         assertTrue("a trip holds the body over akb", CombatCore.tripHolds(Body.AKB));
+         assertTrue(CombatCore.tripHolds(Body.FARM));
+         assertTrue(CombatCore.tripHolds(Body.EVENT));
+      } finally {
+         Body.release("t-goto");
+      }
+
+      assertTrue(Body.claim("event", Body.TRIP));
+      try {
+         assertFalse("the event hunter's own travel", CombatCore.tripHolds(Body.EVENT));
+         assertTrue(CombatCore.tripHolds(Body.AKB));
+      } finally {
+         Body.release("event");
+      }
+
+      assertTrue(Body.claim("t-home", Body.HOME));
+      try {
+         assertTrue(CombatCore.tripHolds(Body.AKB));
+         assertTrue(CombatCore.tripHolds(Body.EVENT));
+      } finally {
+         Body.release("t-home");
+      }
+
+      assertFalse(CombatCore.tripHolds(Body.AKB));
+   }
+
+   @Test
+   public void akbRunsEveryFrameAndKeepsItsBoss() throws IOException {
+      String mod = read("manager/nro/hook/control/ModControl.java");
+      int paced = mod.indexOf("if (modPace.due(now)) {");
+      int tick = mod.indexOf("BossAttack.tick();");
+      int paceEnd = mod.indexOf("\n      }\n", paced);
+      assertTrue(paced > 0 && tick > 0);
+      assertTrue("BossAttack.tick is outside the 100 ms pace", tick > paceEnd);
+      String akb = read("manager/nro/hook/combat/BossAttack.java");
+      assertTrue(akb.contains("chars.contains(target) && attackable(me, target, now)"));
+   }
+
+   @Test
+   public void oneBossSkillForTheFight() {
+      nro.model.Skill a = new nro.model.Skill();
+      nro.model.Skill b = new nro.model.Skill();
+      nro.model.Skill[] list = {a, b};
+      boolean[] mana = {true, true};
+      // a is on cooldown, b is ready: a selected stays (no select - attack - select loop)
+      assertTrue(a == SkillKeeper.fightSkill(list, new boolean[] {false, true}, mana, a));
+      assertTrue(b == SkillKeeper.fightSkill(list, new boolean[] {true, true}, mana, b));
+      // nothing of the list selected: the first ready one, else the first affordable one
+      assertTrue(b == SkillKeeper.fightSkill(list, new boolean[] {false, true}, mana, null));
+      assertTrue(a == SkillKeeper.fightSkill(list, new boolean[] {false, false}, mana, null));
+      // the selected one without KI: another
+      assertTrue(b == SkillKeeper.fightSkill(list, new boolean[] {true, true}, new boolean[] {false, true}, a));
+      assertTrue(null == SkillKeeper.fightSkill(list, new boolean[] {true, true}, new boolean[] {false, false}, a));
+   }
 }

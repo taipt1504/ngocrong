@@ -14,7 +14,7 @@ import nro.util.MyVector;
 
 /**
  * "Boss cần auto đánh" (akb, FEATURES.md X2, P1.3), on CombatCore; it replaces the mod's AutoAttack. Run from
- * ModControl.tick. Attacks the nearest listed boss (bossnames) that is alive, attackable and at or under the HP limit. Its body claim (Body.AKB) is above Tàn sát and below the event hunter (FEATURES.md 4.2): while
+ * ModControl.tick, every frame. Attacks, until it dies or leaves, the nearest listed boss (bossnames) that is alive, attackable and at or under the HP limit. Its body claim (Body.AKB) is above Tàn sát and below the event hunter (FEATURES.md 4.2): while
  * such a boss is in the zone, Tàn sát waits and gets the body back once it is dead or gone. Without TDLT the stock
  * sticky fire on the boss (CombatCore.arm) walks into reach and fires at the stock pace. With TDLT, one jump onto the
  * ground under the boss (one charMove, FarmEngine.teleportToward) in a slot the attack may go out in, then the stock
@@ -83,25 +83,36 @@ public final class BossAttack {
       return found;
    }
 
+   /** A boss akb may attack now: listed, alive, attackable, at or under the HP limit, not left alone. */
+   private static boolean attackable(Char me, Char c, long now) {
+      if (c == null || c.cName == null || !BossInfo.isBossChar(c) || c.cHP <= 0L || !me.isMeCanAttackOtherPlayer(c)) {
+         return false;
+      }
+
+      // listed bosses only, whatever the mod's old attackBossMode (0 = any boss) says before ModControl.neutral()
+      // sets it: a boss off the list must never take the body from Tàn sát
+      if (!BossInfo.isWatchedBoss(c.cName) || c.cHP > TaiptMod.bossHpLimit) {
+         return false;
+      }
+
+      Long until = (Long)skipped.get(new Integer(c.charID));
+      return until == null || until.longValue() <= now;
+   }
+
    private static Char scan(long now) {
       Char me = Char.myCharz();
       MyVector chars = GameScr.vCharInMap;
+      // the boss we attack is kept until it dies, leaves or is left alone (combat audit bug 10: with the nearest boss
+      // chosen every ms, a jump to one made the other the nearest, and the counters started over on every switch)
+      if (target != null && chars != null && chars.contains(target) && attackable(me, target, now)) {
+         return target;
+      }
+
       Char best = null;
       double bestD = Double.MAX_VALUE;
       for (int i = 0; chars != null && i < chars.size(); i++) {
          Char c = (Char)chars.elementAt(i);
-         if (c == null || c.cName == null || !BossInfo.isBossChar(c) || c.cHP <= 0L || !me.isMeCanAttackOtherPlayer(c)) {
-            continue;
-         }
-
-         // listed bosses only, whatever the mod's old attackBossMode (0 = any boss) says before ModControl.neutral()
-         // sets it: a boss off the list must never take the body from Tàn sát
-         if (!BossInfo.isWatchedBoss(c.cName) || c.cHP > TaiptMod.bossHpLimit) {
-            continue;
-         }
-
-         Long until = (Long)skipped.get(new Integer(c.charID));
-         if (until != null && until.longValue() > now) {
+         if (!attackable(me, c, now)) {
             continue;
          }
 
@@ -119,6 +130,11 @@ public final class BossAttack {
 
    public static void tick() {
       if (!enabled || standsAside() || TaiptMod.isMeDead()) {
+         return;
+      }
+
+      if (CombatCore.tripHolds(Body.AKB)) {
+         letGo(); // a trip or HomeHeal holds the body (FEATURES.md 4.2, combat audit bug 2): no focus, jump or fire
          return;
       }
 

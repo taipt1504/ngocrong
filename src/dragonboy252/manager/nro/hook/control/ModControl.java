@@ -74,7 +74,7 @@ public final class ModControl {
 
    /**
     * The mod's own work that ran on its AutoThread every 100 ms (removed: packets leave from the game thread only,
-    * FEATURES.md X12), kept at that pace of real time: the run speed check (speed), auto chat (atc*), bosses to attack (akb).
+    * FEATURES.md X12), kept at that pace of real time: the run speed check (speed), auto chat (atc*). akb runs every frame.
     */
    static final long MOD_MS = 100L;
    private static final Pace modPace = new Pace(MOD_MS);
@@ -99,8 +99,11 @@ public final class ModControl {
 
          if (!TaiptMod.isMeDead()) {
             AutoChat.update(now);
-            BossAttack.tick();
          }
+      }
+
+      if (!TaiptMod.isMeDead()) {
+         BossAttack.tick(); // every frame: the attack goes out on the frame its gate opens (combat audit bug 12)
       }
    }
 
