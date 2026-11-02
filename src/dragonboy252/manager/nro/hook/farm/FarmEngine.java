@@ -9,6 +9,7 @@ import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
 import nro.hook.core.Clock;
 import nro.hook.core.MapChange;
+import nro.hook.core.PickCore;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneKeeper;
 import nro.map.MovePoint;
@@ -45,7 +46,11 @@ public final class FarmEngine {
    static final long TELE_GAP_MS = 400L;
    /** Char.statusMe while the client flies back to where the server reset us (Char.setResetPoint). */
    public static final int ST_RESET = 16;
-   private static final int PICK_REACH_PX = 120;
+   /**
+    * Tàn sát's picks (PickCore, FEATURES.md 4.4): own and free drops within this box, its pick list, a jump to one under
+    * TDLT (E9 exception (a) until B3).
+    */
+   static final PickCore.Spec PICK = new PickCore.Spec("farm", 120, false, true, true);
    /**
     * Mobs and drops this close to a map exit are left alone: the stock walk to them can step into the waypoint, and
     * the game then changes map on its own (Char.isInWaypoint; seen on Vũ trụ 15: home → Làng Mori → Đồi nấm tím).
@@ -59,13 +64,6 @@ public final class FarmEngine {
    private static final int CLIMB_RISE_PX = 24;
    /** A wall higher up than the first one found (the second leg hit it): climb again from there, this many times. */
    private static final int CLIMB_TRIES = 4;
-   private static final int PICK_TRIES = 3;
-   private static final long PICK_RETRY_MS = 1000L;
-   /**
-    * A drop not picked in this long is left (seen on Đảo Balê, Vũ trụ 15: 30-50 s on one drop that teleports never
-    * got within reach of, no attack meanwhile); it is not tried again in this map.
-    */
-   private static final long PICK_GIVE_UP_MS = 5000L;
    private static final int UNREACHABLE_CLICKS = 4;
    private static final long UNREACHABLE_MS = 30000L;
    private static final int NO_DAMAGE_FIRES = 8;
@@ -86,9 +84,6 @@ public final class FarmEngine {
    private static boolean attackSuper;
    /** Move on when this zone has run out of mobs for us (ZoneHop). */
    private static boolean hopZone;
-   /** Auto nhặt lists, when the group sets them: items to pick (empty = all) and items never picked. */
-   private static int[] pickOnly = new int[0];
-   private static int[] pickNever = new int[0];
    /** Full-HP bounds of the mobs to attack, 0 = none (farmhpmin, farmhpmax). */
    private static long hpMin;
    private static long hpMax;
@@ -191,13 +186,8 @@ public final class FarmEngine {
    private static long lastFireAt;
    private static int drops;
    private static final Hashtable seenDrops = new Hashtable();
-   private static int picks;
-   private static int pickItemId = -1;
-   private static int pickTries;
-   private static long pickAt;
-   private static long pickStartedAt;
-   private static final Hashtable pickSkipped = new Hashtable();
-   private static int pickSkippedMap = -1;
+   /** PICK.gone() when the farm started: farm.picks counts from there. */
+   private static int picksBase;
    private static String state = "";
    private static String tracedState = "";
    /** Where the farm's time goes since it started (farm.t.*), and when the last BUDGET trace line was printed. */
@@ -270,7 +260,7 @@ public final class FarmEngine {
          ZoneHop.reset();
          drops = 0;
          seenDrops.clear();
-         picks = 0;
+         picksBase = PICK.gone();
          tracks.clear();
          pull.clear();
          dmgCount = 0;
@@ -280,6 +270,7 @@ public final class FarmEngine {
 
       if (!on && enabled) {
          GameScr.gI().auto = 0;
+         PickCore.stop(PICK);
          state = "";
          long now = Clock.now();
          budget.step(now, TimeBudget.STALL);
@@ -298,7 +289,7 @@ public final class FarmEngine {
       long hours = Math.max(1L, Clock.now() - enabledAt);
       h.put("farm.state", state);
       h.put("farm.kills", String.valueOf(kills));
-      h.put("farm.picks", String.valueOf(picks));
+      h.put("farm.picks", String.valueOf(PICK.gone() - picksBase));
       h.put("farm.drops", String.valueOf(drops));
       h.put("farm.fires", String.valueOf(fires));
       h.put("farm.clicks", String.valueOf(clicks));
@@ -343,10 +334,7 @@ public final class FarmEngine {
       if (gone >= 0) {
          block(gone, now + SKIP_MS);
       } else if (gone != PullBack.NONE) {
-         pickSkipped.put(new Integer(-gone - ITEM_KEY), Boolean.TRUE);
-         if (pickItemId == -gone - ITEM_KEY) {
-            pickItemId = -1;
-         }
+         PickCore.skip(-gone - ITEM_KEY);
       }
    }
 
@@ -468,7 +456,7 @@ public final class FarmEngine {
       me.charFocus = null;
       // nor on an item the Auto nhặt lists exclude: the stock auto-fire picks a focused item up instead of attacking
       // (s117: gold picked with gold on the "không nhặt" list)
-      if (me.itemFocus != null && !wanted(me.itemFocus, true)) {
+      if (me.itemFocus != null && !PickCore.wanted(me.itemFocus, true)) {
          me.itemFocus = null;
       }
 
@@ -495,7 +483,7 @@ public final class FarmEngine {
       Vector views = views(now);
       // a drop waits while we hold a live target, or while a mob that came back after the pick started is there to hit:
       // its first hits are the race (bug 7 of the combat audit: a pick held the body for up to 5 s)
-      if (pickUp(me, now, true, held || spawnedSince(views, pickStartedAt, p), true)) {
+      if (pick(PICK, me, now, held || spawnedSince(views, PickCore.startedAt(PICK), p))) {
          ZoneHop.sample(now, false);
          return;
       }
@@ -1264,7 +1252,7 @@ public final class FarmEngine {
       return FarmPlanner.eligible(v, p);
    }
 
-   static boolean nearWaypoint(int x, int y) {
+   public static boolean nearWaypoint(int x, int y) {
       for (int i = 0; i < TileMap.vGo.size(); i++) {
          Waypoint w = (Waypoint)TileMap.vGo.elementAt(i);
          if (!w.isEnter && x >= w.minX - WAYPOINT_MARGIN_PX && x <= w.maxX + WAYPOINT_MARGIN_PX
@@ -1297,77 +1285,28 @@ public final class FarmEngine {
       state = "wait:" + next.id;
    }
 
-   /** Own (or free) drops near us are picked before the next mob; one item at a time, a few tries each. */
-   /** @param useList false: every item of ours but the never-pick list (the event hunter's loot) */
-   static boolean pickUp(Char me, long now, boolean useList) {
-      return pickUp(me, now, useList, false, false);
-   }
-
    /**
+    * Own (or free) drops near us are picked before the next mob, one item at a time (PickCore); under TDLT a drop out
+    * of the stock box is jumped to with the farm's jump (PullBack, TELE_GAP_MS), and left when there is nowhere to
+    * stand by it. Tàn sát and the event hunter.
     * @param yield a mob to hit comes first: no pick is started or carried on now (the one in progress is kept)
-    * @param own Tàn sát's own decide: a live targetId (its kill through) blocks a new pick. Another caller (the event
-    *        hunter) ignores it: targetId is Tàn sát's and stays set while it is off or its body is taken.
+    * @return whether the pick owns this frame
     */
-   private static boolean pickUp(Char me, long now, boolean useList, boolean yield, boolean own) {
-      if (yield) {
-         return false;
-      }
-
-      if (pickItemId >= 0) {
-         ItemMap it = findItem(pickItemId);
-         if (it == null) {
-            picks++;
-            pickItemId = -1;
-         } else if (pickTries >= PICK_TRIES || now - pickStartedAt >= PICK_GIVE_UP_MS) {
-            pickSkipped.put(new Integer(pickItemId), Boolean.TRUE);
-            pickItemId = -1;
-         } else {
-            if (Math.abs(me.cx - it.x) <= 40 && Math.abs(me.cy - it.y) < 40) {
-               if (now - pickAt >= PICK_RETRY_MS) {
-                  Service.gI().pickItem(it.itemMapID);
-                  pickAt = now;
-                  pickTries++;
-               }
-            } else if (teleporting()) {
-               me.currentMovePoint = null;
-               if (now - lastTeleport >= TELE_GAP_MS
-                  && jump(me, it.x, it.y, 24, false, -it.itemMapID - ITEM_KEY, now) == JUMP_NONE) {
-                  pickSkipped.put(new Integer(it.itemMapID), Boolean.TRUE); // nowhere to stand by it
-                  pickItemId = -1;
-               }
-            } else if (me.currentMovePoint == null) {
-               me.currentMovePoint = new MovePoint(it.x, it.y);
-            }
-
-            state = "pick:" + it.itemMapID;
-            return true;
+   static boolean pick(PickCore.Spec spec, Char me, long now, boolean yield) {
+      int r = PickCore.step(spec, me, now, yield);
+      if (r == PickCore.JUMP) {
+         ItemMap it = PickCore.item();
+         me.currentMovePoint = null;
+         if (now - lastTeleport >= TELE_GAP_MS && jump(me, it.x, it.y, 24, false, -it.itemMapID - ITEM_KEY, now) == JUMP_NONE) {
+            PickCore.skip(it.itemMapID); // nowhere to stand by it
          }
       }
 
-      if (own && targetId >= 0 && findMob(targetId) != null && alive(findMob(targetId)) || !bagHasRoom(me)) {
-         return false; // finish the current mob first; never pick with a full bag
+      if (r != PickCore.NONE && spec == PICK) {
+         state = "pick:" + PickCore.itemId(PICK);
       }
 
-      if (pickSkippedMap != TileMap.mapID || pickSkipped.size() > 200) {
-         pickSkippedMap = TileMap.mapID;
-         pickSkipped.clear();
-      }
-
-      for (int i = 0; i < GameScr.vItemMap.size(); i++) {
-         ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
-         if ((it.playerId == me.charID || it.playerId == -1) && !pickSkipped.containsKey(new Integer(it.itemMapID))
-            && wanted(it, useList)
-            && Math.abs(me.cx - it.x) <= PICK_REACH_PX
-            && Math.abs(me.cy - it.y) <= PICK_REACH_PX && !nearWaypoint(it.x, it.y)) {
-            pickItemId = it.itemMapID;
-            pickTries = 0;
-            pickAt = 0L;
-            pickStartedAt = now;
-            return true;
-         }
-      }
-
-      return false;
+      return r != PickCore.NONE;
    }
 
    /**
@@ -1612,15 +1551,6 @@ public final class FarmEngine {
       return s.manaUse;
    }
 
-   private static boolean bagHasRoom(Char me) {
-      if (me.arrItemBag == null) return false;
-      for (int i = 0; i < me.arrItemBag.length; i++) {
-         if (me.arrItemBag[i] == null) return true;
-      }
-
-      return false;
-   }
-
    /** The current target is alive: it is attacked until it dies (kill through, rule 7). */
    private static boolean holding() {
       Mob m = targetId >= 0 ? findMob(targetId) : null;
@@ -1629,7 +1559,7 @@ public final class FarmEngine {
 
    /** While a pick is in progress: an eligible mob came alive after it started (its first hit is a race). */
    private static boolean spawnedSince(Vector views, long since, FarmPlanner.Params p) {
-      if (pickItemId < 0) {
+      if (PickCore.itemId(PICK) < 0) {
          return false;
       }
 
@@ -1653,15 +1583,6 @@ public final class FarmEngine {
       for (int i = 0; i < GameScr.vMob.size(); i++) {
          Mob m = (Mob)GameScr.vMob.elementAt(i);
          if (m.mobId == id) return m;
-      }
-
-      return null;
-   }
-
-   private static ItemMap findItem(int id) {
-      for (int i = 0; i < GameScr.vItemMap.size(); i++) {
-         ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
-         if (it.itemMapID == id) return it;
       }
 
       return null;
@@ -1728,39 +1649,14 @@ public final class FarmEngine {
       return "ok";
    }
 
-   /** Auto nhặt "Item cần auto nhặt" (empty = every item) and "Item auto bỏ qua không nhặt", for our own drops too. */
-   public static void setPickLists(int[] only, int[] never) {
-      if (only != null) pickOnly = only;
-      if (never != null) pickNever = never;
-   }
-
    /** Whether "Item cần auto nhặt" lists any item (the HUD's drop toasts follow that list only). */
    public static boolean hasPickList() {
-      return pickOnly.length > 0;
+      return PickCore.hasList();
    }
 
    /** Whether "Item cần auto nhặt" lists this item template. */
    public static boolean listedPick(int templateId) {
-      int[] only = pickOnly;
-      for (int i = 0; i < only.length; i++) {
-         if (only[i] == templateId) return true;
-      }
-
-      return false;
-   }
-
-   private static boolean wanted(ItemMap it, boolean useList) {
-      int id = it.template != null ? it.template.id : -1;
-      for (int i = 0; i < pickNever.length; i++) {
-         if (pickNever[i] == id) return false;
-      }
-
-      if (pickOnly.length == 0 || !useList) return true;
-      for (int i = 0; i < pickOnly.length; i++) {
-         if (pickOnly[i] == id) return true;
-      }
-
-      return false;
+      return PickCore.listed(templateId);
    }
 
    /** Whether the farm engine runs: the other attack features stand back while it does (its Body claim). */

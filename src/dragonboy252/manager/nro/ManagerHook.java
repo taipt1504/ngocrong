@@ -574,7 +574,7 @@ public final class ManagerHook {
          public void on(EventBus.Event e) {
             nro.hook.item.PickLog.add(e.a, e.b, ((Integer)e.obj).intValue(), nro.hook.farm.EventHunter.pickSource());
             nro.hook.farm.EventHunter.onPick(e.a, e.b);
-            nro.mod.auto.AutoPick.onPicked();
+            nro.hook.core.PickCore.onPicked(System.currentTimeMillis());
          }
       });
       EventBus.listen(nro.net.Cmd.UPDATE_COOLDOWN, new EventBus.Listener() {

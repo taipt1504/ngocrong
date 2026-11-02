@@ -6,7 +6,6 @@ import nro.mod.auto.AutoChat;
 import nro.mod.auto.AutoFlag;
 import nro.mod.auto.AutoHealNamek;
 import nro.mod.auto.AutoKaioken;
-import nro.mod.auto.AutoPick;
 import nro.mod.auto.AutoSkillExecutor;
 import nro.mod.auto.AutoUseBuffItems;
 import nro.mod.auto.AvoidBoss;
@@ -53,16 +52,13 @@ public class TaiptMod {
    public static byte autoChatType;
    public static byte bossZoneOrder;
    public static int tanSatCenterX;
-   public static byte autoPickMode;
    public static byte attackBossMode;
    public static int autoChatDelay = 6000;
-   public static String ignoreItemIds = "342;343;344;345";
    public static String bossNames = "";
    public static byte ttnlMode;
    public static int bossHpLimit = 1;
    public static byte kaiokenTargetMode;
    public static byte namekReviveMode;
-   public static String pickItemIds = "76;188;189;190";
    public static byte kaiokenMode;
    public static byte filterBossNoticeMode = 1;
    public static int ttnlHpMpPercent = 50;
@@ -116,10 +112,6 @@ public class TaiptMod {
       if (!XMap.isRunning && !GoBack.isGoingBack) {
          if (AutoKaioken.autoKaioken && GameCanvas.gameTick % 20 == 0) {
             AutoKaioken.update();
-         }
-
-         if (AutoPick.isAutoPick && !isMeDead() && TileMap.mapID != Char.myCharz().cgender + 21 && GameCanvas.gameTick % 10 == 0) {
-            AutoPick.update();
          }
       }
 

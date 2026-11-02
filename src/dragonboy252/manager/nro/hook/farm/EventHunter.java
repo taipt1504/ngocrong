@@ -109,8 +109,13 @@ public final class EventHunter {
     */
    static final long ITEM_WAIT_MS = 1000L;
    static final long PICK_WINDOW_MS = 4000L;
-   /** How far from us an item of ours counts as the kill's drop: as far as FarmEngine.pickUp starts a pick. */
+   /** How far from us an item of ours counts as the kill's drop: as far as the hunter's pick reaches (PICK). */
    private static final int LOOT_PX = 120;
+   /**
+    * The hunter's picks (PickCore): own and free drops within LOOT_PX, every item but "Item auto bỏ qua không nhặt"
+    * (the event loot is the point, FEATURES.md 2.14), a jump to one under TDLT as Tàn sát does.
+    */
+   static final nro.hook.core.PickCore.Spec PICK = new nro.hook.core.PickCore.Spec("evhunt", LOOT_PX, false, false, true);
    static final int AK_WAIT = 0;
    static final int AK_PICK = 1;
    static final int AK_LEAVE = 2;
@@ -317,7 +322,7 @@ public final class EventHunter {
          return;
       }
 
-      if (FarmEngine.pickUp(me, now, false)) {
+      if (FarmEngine.pick(PICK, me, now, false)) {
          state = "pick";
          return;
       }
@@ -353,7 +358,7 @@ public final class EventHunter {
          }
       }
 
-      boolean picking = own && FarmEngine.pickUp(me, now, false);
+      boolean picking = own && FarmEngine.pick(PICK, me, now, false);
       int a = afterKill(now, ownLootAt, own, picking, me.cHP < ownLootHp);
       if (a == AK_LEAVE) {
          if (TRACE) trace("LOOT " + ownSeenIds.size() + " own in " + (now - ownLootAt) + " ms");
@@ -1063,6 +1068,7 @@ public final class EventHunter {
 
    private static void stop() {
       drop();
+      nro.hook.core.PickCore.stop(PICK);
       ownLootAt = -1L;
       if (travelMap >= 0) {
          Travel.stop();

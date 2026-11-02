@@ -12,7 +12,6 @@ import nro.hook.farm.EventHunter;
 import nro.hook.farm.FarmEngine;
 import nro.hook.supply.HomeHeal;
 import nro.hook.combat.BossAttack;
-import nro.mod.auto.AutoPick;
 import org.junit.Test;
 
 /** One owner of the character at a time, by level (FEATURES.md 4.2, P1.2). Owner names "t-..." are this test's own. */
@@ -185,11 +184,12 @@ public class BodyTest {
                }
 
                String at = trip + " home=" + home + " farm=" + farm + " event=" + event;
-               // akb's focus by name (KeepTarget) and Auto nhặt: FarmEngine.running() || EventHunter.running(); akb
-               // itself (P1.3: above Tàn sát) only for the event hunter
+               // akb's focus by name (KeepTarget): FarmEngine.running() || EventHunter.running(); akb itself (P1.3: above
+               // Tàn sát) only for the event hunter
                assertEquals(at, farm || event, BossAttack.focusStandsAside());
                assertEquals(at, event, BossAttack.standsAside());
-               assertEquals(at, farm || event, AutoPick.standsAside());
+               // Auto nhặt (P1.4, PickCore): only while nobody holds the body, trips and HomeHeal included
+               assertEquals(at, !(farm || event || home || trip != null), PickCore.mayAct(PickCore.AUTO));
                // TripLock.busy(), TripLock.owner(): Tàn sát, DropQueue, TDLT, đậu, Go back's reset in ManagerHook
                assertEquals(at, trip != null, Body.busyAt(Body.TRIP));
                assertEquals(at, trip != null ? trip : "", Body.ownerAt(Body.TRIP));

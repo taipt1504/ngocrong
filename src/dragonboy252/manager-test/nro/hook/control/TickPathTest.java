@@ -30,6 +30,7 @@ public class TickPathTest {
    private static final String CHAT = "java/nro/mod/auto/AutoChat.java";
    private static final String SCR = "java/nro/screen/GameScr.java";
    private static final String CANVAS = "java/nro/GameCanvas.java";
+   private static final String PICK = "manager/nro/hook/core/PickCore.java";
 
    /** key -> {file, text}: where the game thread uses what the key sets (a call, or the field read while painting). */
    private static Map<String, String[]> consumers() {
@@ -37,7 +38,7 @@ public class TickPathTest {
       m.put("kok", new String[] {MOD, "AutoKaioken.update()"});
       m.put("view1", new String[] {OVERLAY, "if (showBossNotice)"});
       m.put("akb", new String[] {CONTROL, "BossAttack.tick()"});
-      m.put("anhat", new String[] {MOD, "AutoPick.update()"});
+      m.put("anhat", new String[] {CONTROL, "PickCore.tick(now)"});
       m.put("gb", new String[] {MOD, "GoBack.update()"});
       m.put("mapmove", new String[] {CONTROL, "MoveCore.tick(now)"});
       m.put("speed", new String[] {CONTROL, "speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed)"});
@@ -53,8 +54,8 @@ public class TickPathTest {
       m.put("view6", new String[] {OVERLAY, "if (showCheckInfo)"});
       m.put("dbq", new String[] {"java/nro/model/Mob.java", "TaiptMod.freezeMobs"});
       m.put("bossnames", new String[] {"java/nro/mod/auto/BossInfo.java", "TaiptMod.bossNames"});
-      m.put("pickids", new String[] {"java/nro/model/Item.java", "TaiptMod.pickItemIds"});
-      m.put("nopickids", new String[] {"java/nro/model/Item.java", "TaiptMod.ignoreItemIds"});
+      m.put("pickids", new String[] {PICK, "pickOnly.length == 0 || listed(id)"});
+      m.put("nopickids", new String[] {PICK, "int[] never = pickNever;"});
       m.put("atc", new String[] {CONTROL, "AutoChat.update(now)"});
       m.put("atcmode", new String[] {CHAT, "TaiptMod.autoChatType"});
       m.put("atctext", new String[] {CHAT, "TaiptMod.autoChatContent"});

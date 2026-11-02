@@ -1,7 +1,6 @@
 package nro.hook.control;
 
 import nro.hook.core.Values;
-import nro.mod.FarmStats;
 import nro.mod.ModInfoOverlay;
 import nro.mod.TaiptMod;
 import nro.mod.auto.AutoKaioken;
@@ -99,10 +98,7 @@ final class ModFlags {
             return "need:danh sách boss";
          }
       } else if (key.equals("anhat")) {
-         AutoPick.isAutoPick = on;
-         if (!on) {
-            AutoPick.isPicking = false;
-         }
+         AutoPick.isAutoPick = on; // PickCore.tick lets its item go once it is off
       } else if (key.equals("gb")) {
          // 0 off, 1 back to the map and zone, 2 also to the same point. An older manager's 3 (map only) is 1: the mod
          // leaves the zone to the feature that picks it by itself (ModControl.tick, FEATURES.md 2.1 and 2.16)
@@ -158,11 +154,7 @@ final class ModFlags {
          case 3: ModInfoOverlay.showMasterInfo = on; Rms.saveRMSInt("InfoChar", on ? 1 : 0); break;
          case 4: ModInfoOverlay.showPetInfo = on; Rms.saveRMSInt("InfoPet", on ? 1 : 0); break;
          case 5:
-            if (ModInfoOverlay.showUpInfo != on) {
-               FarmStats.reset();
-            }
-
-            ModInfoOverlay.showUpInfo = on;
+            ModInfoOverlay.showUpInfo = on; // the gains keep counting: no reset on a switch (FEATURES.md X29)
             Rms.saveRMSInt("InfoUp", on ? 1 : 0);
             break;
          case 6: ModInfoOverlay.showCheckInfo = on; Rms.saveRMSInt("CheckInfo", on ? 1 : 0); break;

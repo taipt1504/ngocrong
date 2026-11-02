@@ -16,7 +16,7 @@ public class AutoKaioken {
    public static long lastJumpTime;
 
    public static void update() {
-      if (!AutoPick.isPicking
+      if (!nro.hook.core.PickCore.busy()
          && !GameScr.isAutoPlaySuspended
          && Char.myCharz().statusMe != 14
          && Char.myCharz().cHP > 0L

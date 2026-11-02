@@ -71,7 +71,7 @@ public class PullBackTest {
       String src = new String(Files.readAllBytes(new File("manager/nro/hook/farm/FarmEngine.java").toPath()),
          StandardCharsets.UTF_8);
       assertTrue("the stock focus only without a live target", src.contains("if (!held && me.mobFocus != null"));
-      assertTrue("a pick yields to the held target", src.contains("pickUp(me, now, true, held || spawnedSince("));
+      assertTrue("a pick yields to the held target", src.contains("pick(PICK, me, now, held || spawnedSince("));
       assertTrue("a bucket hop waits for it", src.contains("ZoneHop.tick(now, hopZone || boss != null, boss, held)"));
       int pre = src.indexOf("public void onPreempt(String by) {");
       String preempt = src.substring(pre, src.indexOf("}", pre));

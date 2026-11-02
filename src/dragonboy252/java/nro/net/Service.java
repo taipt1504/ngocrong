@@ -733,6 +733,10 @@ public final class Service {
    public static final java.util.Hashtable pickCallers = new java.util.Hashtable();
 
    public final void pickItem(int itemMapId) {
+      if (!nro.hook.core.PickCore.packet()) { // Control Manager: one pick a second for the whole client (E18)
+         return;
+      }
+
       try {
          StackTraceElement[] st = new Throwable().getStackTrace();
          String k = st.length > 1 ? st[1].getClassName() + "." + st[1].getMethodName() : "?";

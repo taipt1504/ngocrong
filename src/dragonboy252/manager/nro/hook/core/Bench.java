@@ -139,8 +139,8 @@ public final class Bench {
       h.put("bench.detector", String.valueOf(count(DETECTOR)));
       h.put("bench.tdlt", String.valueOf(count(TDLT)));
       h.put("bench.beans", String.valueOf(nro.hook.supply.BeanKeeper.beans(me.arrItemBag)));
-      h.put("bench.pick.sent", String.valueOf(nro.mod.auto.AutoPick.picksSent));
-      h.put("bench.pick.got", String.valueOf(nro.mod.auto.AutoPick.picksGot));
+      h.put("bench.pick.sent", String.valueOf(PickCore.AUTO.sent()));
+      h.put("bench.pick.got", String.valueOf(PickCore.AUTO.got()));
       for (int i = 0; i < PKT.length; i++) {
          h.put("bench.pkt." + PKT[i], String.valueOf(Session_ME.sentByCommand[PKT[i] & 0xFF]));
       }

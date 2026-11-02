@@ -39,12 +39,9 @@ final class ModOptions {
       if (key.equals("bossnames")) {
          TaiptMod.bossNames = list(value).toLowerCase(); // BossInfo.isWatchedBoss matches lower-case names
       } else if (key.equals("pickids")) {
-         nro.hook.farm.FarmEngine.setPickLists(Values.parseIds(value), null);
-         TaiptMod.pickItemIds = ids(value);
-         TaiptMod.autoPickMode = (byte)(TaiptMod.pickItemIds.length() > 0 ? 1 : 0); // empty list: every item
+         nro.hook.core.PickCore.setLists(Values.parseIds(value), null); // empty list: every item
       } else if (key.equals("nopickids")) {
-         nro.hook.farm.FarmEngine.setPickLists(null, Values.parseIds(value));
-         TaiptMod.ignoreItemIds = ids(value);
+         nro.hook.core.PickCore.setLists(null, Values.parseIds(value));
       } else if (key.equals("atc")) {
          AutoChat.isEnabled = on && TaiptMod.autoChatContent.length() > 0;
          if (on && !AutoChat.isEnabled) {
@@ -89,17 +86,6 @@ final class ModOptions {
       for (int i = 0; i < v.size(); i++) {
          if (i > 0) b.append(';');
          b.append((String)v.elementAt(i));
-      }
-
-      return b.toString();
-   }
-
-   private static String ids(String csv) {
-      int[] a = Values.parseIds(csv);
-      StringBuffer b = new StringBuffer();
-      for (int i = 0; i < a.length; i++) {
-         if (i > 0) b.append(';');
-         b.append(a[i]);
       }
 
       return b.toString();

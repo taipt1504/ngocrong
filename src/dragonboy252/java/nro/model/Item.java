@@ -3,9 +3,7 @@ package nro.model;
 import nro.GameCanvas;
 import nro.gfx.mFont;
 import nro.gfx.mGraphics;
-import nro.mod.TaiptMod;
 import nro.util.MyVector;
-import nro.util.NinjaUtil;
 
 public final class Item {
    public short iconSpec = -1;
@@ -56,22 +54,6 @@ public final class Item {
       return i;
    }
 
-   public static boolean isInNoPickList(String idText) {
-      if (TaiptMod.ignoreItemIds != null && idText != null && !idText.equals("")) {
-         String[] astring = NinjaUtil.split(TaiptMod.ignoreItemIds, ";");
-
-         for (int i = 0; i < astring.length; i++) {
-            if (astring[i].trim().equals(idText.trim())) {
-               return true;
-            }
-         }
-
-         return false;
-      } else {
-         return false;
-      }
-   }
-
    public static int findBagIndexByTemplateId(short templateId) {
       for (int i = 0; i < Char.myCharz().arrItemBag.length; i++) {
          Item item = Char.myCharz().arrItemBag[i];
@@ -81,22 +63,6 @@ public final class Item {
       }
 
       return -1;
-   }
-
-   public static boolean isInPickList(String idText) {
-      if (TaiptMod.pickItemIds != null && idText != null && !idText.equals("")) {
-         String[] astring = NinjaUtil.split(TaiptMod.pickItemIds, ";");
-
-         for (int i = 0; i < astring.length; i++) {
-            if (astring[i].trim().equals(idText.trim())) {
-               return true;
-            }
-         }
-
-         return false;
-      } else {
-         return false;
-      }
    }
 
    public final void getCompare() {

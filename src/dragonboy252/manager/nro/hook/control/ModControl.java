@@ -104,6 +104,7 @@ public final class ModControl {
 
       if (!TaiptMod.isMeDead()) {
          BossAttack.tick(); // every frame: the attack goes out on the frame its gate opens (combat audit bug 12)
+         nro.hook.core.PickCore.tick(now); // Auto nhặt: every frame, its packets on the shared 1 s clock (E18)
       }
    }
 
