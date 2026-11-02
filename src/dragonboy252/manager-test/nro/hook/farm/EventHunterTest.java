@@ -103,6 +103,30 @@ public class EventHunterTest {
       assertTrue(body.contains("now - resetAt < RESET_BACKOFF_MS"));
    }
 
+   /** Run E2: 0 drops picked, the escape after a Zombie kill left at once. Our last hit: the drop first, then leave. */
+   @Test
+   public void ourKillOfACreatureThatBlowsUpIsPickedBeforeTheZoneIsLeft() {
+      long k = 10000L;
+      assertEquals("the drop item has not come yet", EventHunter.AK_WAIT, EventHunter.afterKill(k + 200L, k, false, false, false));
+      assertEquals(EventHunter.AK_PICK, EventHunter.afterKill(k + 300L, k, true, false, false));
+      assertEquals("a pick in progress goes on", EventHunter.AK_PICK, EventHunter.afterKill(k + 3000L, k, false, true, false));
+      assertEquals("nothing came", EventHunter.AK_LEAVE, EventHunter.afterKill(k + EventHunter.ITEM_WAIT_MS, k, false, false, false));
+      assertEquals("the window is over", EventHunter.AK_LEAVE, EventHunter.afterKill(k + EventHunter.PICK_WINDOW_MS, k, true, true, false));
+      assertEquals("hurt: the blast, leave now", EventHunter.AK_LEAVE, EventHunter.afterKill(k + 100L, k, true, true, true));
+   }
+
+   @Test
+   public void onlyOurLastHitWaitsForTheDropAndTheWindowComesBeforeTheZoneChange() throws IOException {
+      String hunter = read("manager/nro/hook/farm/EventHunter.java");
+      int kill = hunter.indexOf("if (EXPLODES[targetType]) {");
+      String body = hunter.substring(kill, hunter.indexOf("drop();", kill));
+      assertTrue(body.indexOf("if (rates.lastDropOurs())") < body.indexOf("escape(c.cx)"));
+      int hunt = hunter.indexOf("private static void hunt(long now)");
+      String h = hunter.substring(hunt, hunter.indexOf("\n   }\n", hunt));
+      assertTrue("the window before the zone change owns the frame", h.indexOf("ownLoot(me, now)") < h.indexOf("ZoneKeeper.busy()"));
+      assertTrue(hunter.contains("h.put(\"event.ownSeen\""));
+   }
+
    private static int count(String s, String what) {
       int n = 0;
       for (int i = s.indexOf(what); i >= 0; i = s.indexOf(what, i + 1)) n++;

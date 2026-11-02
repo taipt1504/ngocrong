@@ -96,6 +96,24 @@ public final class EventHunter {
    private static long startedAt;
    private static int lootType = -1;
    private static long lootUntil;
+   /**
+    * A creature that blows up and whose last hit was ours: its drop is ours (drops belong to the last hit), so the zone
+    * is left only once it is picked (run E2: 0 picks, the escape left at once). The window opens at the kill; the drop
+    * item comes within ITEM_WAIT_MS, it is picked within PICK_WINDOW_MS, our HP going down ends it at once.
+    */
+   static final long ITEM_WAIT_MS = 1000L;
+   static final long PICK_WINDOW_MS = 4000L;
+   /** How far from the kill an item of ours counts as its drop (Tàn sát picks within 120 px of us). */
+   private static final int LOOT_PX = 240;
+   static final int AK_WAIT = 0;
+   static final int AK_PICK = 1;
+   static final int AK_LEAVE = 2;
+   private static long ownLootAt = -1L;
+   private static int ownLootX;
+   private static long ownLootHp;
+   private static final Hashtable ownSeenIds = new Hashtable();
+   /** Bench: items of ours seen on the ground in such a window (0 with kills: the reward went straight to the bag). */
+   private static int ownSeen;
    /** The bag when the last kill happened, and what we picked since: what else came, the boss gave straight to the bag. */
    private static Hashtable bagAtKill;
    private static final Hashtable pickedSinceKill = new Hashtable();
@@ -263,6 +281,10 @@ public final class EventHunter {
          if (target != null) return;
       }
 
+      if (ownLootAt >= 0L && ownLoot(me, now)) {
+         return;
+      }
+
       if (ZoneKeeper.busy()) {
          state = "zone:" + ZoneKeeper.state(); // a zone change (the scan, or leaving a Zombie that blows up) owns us
          return;
@@ -280,6 +302,47 @@ public final class EventHunter {
       }
 
       scan(me, now);
+   }
+
+   /**
+    * After our last hit on a creature that blows up: wait for its drop, pick ours, then leave the zone (afterKill).
+    * @return whether the window still owns this frame
+    */
+   private static boolean ownLoot(Char me, long now) {
+      boolean own = false;
+      for (int i = 0; i < GameScr.vItemMap.size(); i++) {
+         nro.model.ItemMap it = (nro.model.ItemMap)GameScr.vItemMap.elementAt(i);
+         if (it.playerId != me.charID || Math.abs(it.x - ownLootX) > LOOT_PX) continue;
+         own = true;
+         Integer k = new Integer(it.itemMapID);
+         if (!ownSeenIds.containsKey(k)) {
+            ownSeenIds.put(k, Boolean.TRUE);
+            ownSeen++;
+         }
+      }
+
+      boolean picking = own && FarmEngine.pickUp(me, now, false);
+      int a = afterKill(now, ownLootAt, own, picking, me.cHP < ownLootHp);
+      if (a == AK_LEAVE) {
+         if (TRACE) trace("LOOT " + ownSeenIds.size() + " own in " + (now - ownLootAt) + " ms");
+         ownLootAt = -1L;
+         me.currentMovePoint = null;
+         escape(ownLootX);
+         return false;
+      }
+
+      state = a == AK_PICK ? "pick:của mình" : "wait:đồ rơi";
+      return true;
+   }
+
+   /**
+    * The step after our last hit on a creature that blows up, pure: leave once hurt (the blast) or the window is over,
+    * pick while an item of ours is there, wait ITEM_WAIT_MS for one to come, then leave.
+    */
+   static int afterKill(long now, long killAt, boolean ownDrop, boolean picking, boolean hurt) {
+      if (hurt || now - killAt >= PICK_WINDOW_MS) return AK_LEAVE;
+      if (ownDrop || picking) return AK_PICK;
+      return now - killAt < ITEM_WAIT_MS ? AK_WAIT : AK_LEAVE;
    }
 
    private static Char find(Char me, long now) {
@@ -344,7 +407,16 @@ public final class EventHunter {
             lootUntil = now + LOOT_MS;
             bagAtKill = bag();
             pickedSinceKill.clear();
-            if (EXPLODES[targetType]) escape(c.cx);
+            if (EXPLODES[targetType]) {
+               if (rates.lastDropOurs()) {
+                  ownLootAt = now; // our kill: its drop first, then the escape (afterKill)
+                  ownLootX = c.cx;
+                  ownLootHp = me.cHP;
+                  ownSeenIds.clear();
+               } else {
+                  escape(c.cx);
+               }
+            }
          }
 
          drop();
@@ -763,6 +835,7 @@ public final class EventHunter {
       h.put("event.zones", String.valueOf(zonesSeen));
       h.put("event.lastHits", String.valueOf(lastHits));
       h.put("event.drops", String.valueOf(drops));
+      h.put("event.ownSeen", String.valueOf(ownSeen));
       h.put("event.since", String.valueOf(startedAt));
       h.put("event.warn", enabled ? warning() : "");
       budget.report(h, "event");
@@ -802,6 +875,7 @@ public final class EventHunter {
 
    private static void stop() {
       drop();
+      ownLootAt = -1L;
       if (travelMap >= 0) {
          Travel.stop();
          Body.release("event");
