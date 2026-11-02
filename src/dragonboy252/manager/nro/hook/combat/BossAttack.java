@@ -40,6 +40,12 @@ public final class BossAttack {
    /** Variant ks: who takes the boss's HP, and since when the hit the gate allows has been held (-1 none). */
    private static final HitRates rates = new HitRates();
    private static long heldSince = -1L;
+   /**
+    * Variant ks2: the boss's final window was seen (the skill is chosen once per boss: KillShot.floorSkill), and the
+    * skill selected before the switch, given back when the boss is let go.
+    */
+   private static boolean finalSeen;
+   private static Skill before;
    /** charID -> Long: until when a boss is left alone. */
    private static final Hashtable skipped = new Hashtable();
    /** The boss scan of the last ms it ran in: wants() is asked many times a frame. */
@@ -155,6 +161,7 @@ public final class BossAttack {
          hpSeen = c.cHP;
          progressAt = now;
          heldSince = -1L;
+         finalSeen = false;
          rates.target(c.cHP);
          CombatCore.rearm();
       }
@@ -176,6 +183,18 @@ public final class BossAttack {
          me.charFocus = c;
       }
 
+      if (CombatCore.quick() && CombatCore.has("ks2") && !finalSeen && me.myskill != null
+         && KillShot.finalWindow(c.cHP, rates.damage(), rates.others(now), KillShot.cadence(me.myskill.coolDown))) {
+         finalSeen = true;
+         CombatTrace.mark("FINAL", now, "akb," + c.charID + "," + c.cHP + "," + rates.damage() + "," + rates.others(now));
+         if (!SkillKeeper.hasBossList(me)) {
+            Skill s = finalSkill(me);
+            if (s != null && s != me.myskill && CombatCore.select(Body.AKB, s, now)) {
+               before = me.myskill;
+            }
+         }
+      }
+
       if (CombatCore.quick()) {
          quickHit(me, c, now);
       } else if (me.currentMovePoint == null) {
@@ -190,7 +209,10 @@ public final class BossAttack {
     */
    private static void quickHit(Char me, Char c, long now) {
       Skill s = me.myskill;
-      if (s == null || s.template.type == 3 || s.template.id == 10 || s.template.id == 11 || s.paintCanNotUseSkill) {
+      // paintCanNotUseSkill is cleared by the skill bar's paint only: a hidden slot with akb alone paints once a second,
+      // so under ks2 the gate (CombatCore.ready) alone decides
+      if (s == null || s.template.type == 3 || s.template.id == 10 || s.template.id == 11
+         || s.paintCanNotUseSkill && !CombatCore.has("ks2")) {
          return;
       }
 
@@ -234,8 +256,8 @@ public final class BossAttack {
     * will finish it before our next hit (KillShot); at most one cadence.
     */
    private static boolean holdForLastHit(Char c, Skill s, long now) {
-      if (!CombatCore.has("ks")) {
-         return false;
+      if (!CombatCore.has("ks") || CombatCore.has("ks2")) {
+         return false; // ks2 never holds
       }
 
       if (heldSince < 0L) {
@@ -244,6 +266,42 @@ public final class BossAttack {
 
       long cadence = Math.max(s.coolDown + CombatCore.MARGIN_MS, CombatCore.MIN_GAP_MS);
       return KillShot.hold(c.cHP, rates.damage(), rates.others(now), cadence, rates.rtt() / 2L, now - heldSince);
+   }
+
+   /**
+    * Variant ks2, the final window, no bossskill list: the strongest affordable attack skill at the floor cadence
+    * (KillShot.floorSkill), or null to keep the selected one.
+    */
+   private static Skill finalSkill(Char me) {
+      int n = me.vSkillFight != null ? me.vSkillFight.size() : 0;
+      Skill[] list = new Skill[n];
+      int[] cd = new int[n];
+      int[] dmg = new int[n];
+      boolean[] ok = new boolean[n];
+      int current = -1;
+      for (int i = 0; i < n; i++) {
+         Skill s = (Skill)me.vSkillFight.elementAt(i);
+         list[i] = s;
+         if (s == null || s.template == null) continue;
+         cd[i] = s.coolDown;
+         dmg[i] = s.damage;
+         int id = s.template.id;
+         ok[i] = s.template.type == 1 && !s.template.isUseAlone() && id != 10 && id != 11 && !locked(id)
+            && nro.mod.auto.AutoSkillExecutor.hasEnoughMana(s);
+         if (s == me.myskill) current = i;
+      }
+
+      int i = KillShot.floorSkill(cd, dmg, ok, current);
+      return i >= 0 ? list[i] : null;
+   }
+
+   private static boolean locked(int templateId) {
+      short[] l = GameScr.lockedSkills;
+      for (int i = 0; l != null && i < l.length; i++) {
+         if (l[i] == templateId) return true;
+      }
+
+      return false;
    }
 
    private static void skip(Char c, long now) {
@@ -261,5 +319,9 @@ public final class BossAttack {
       }
 
       target = null;
+      if (before != null) {
+         CombatCore.select(Body.AKB, before, Clock.now()); // the skill selected before the final window's switch
+         before = null;
+      }
    }
 }

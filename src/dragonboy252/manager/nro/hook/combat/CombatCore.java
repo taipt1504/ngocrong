@@ -197,7 +197,9 @@ public final class CombatCore {
     * section A/B): "kt" Tàn sát's target choice by expected pay and last-hit chance, "ks" the last hit on a shared
     * boss (akb, the event hunter), "st" the stuck walk of Tàn sát without TDLT (off by default since run N1 of
     * bench-2026-11-02.md: it fired while the stock fire was hitting; on again only once re-measured; "ks" off since run
-    * E2: fewer boss last hits per hour than without it). Bug fixes are never variants.
+    * E2: fewer boss last hits per hour than without it). Off until measured: "ks2" (never holds; in a boss's final
+    * window the strongest skill at the floor cadence, the gate alone, KillShot.floorSkill; wins over "ks"), "hf" (the
+    * event hunter's zone order by what it saw, EventHunter.rank). Bug fixes are never variants.
     */
    public static final String DEFAULT_VARIANT = "kt";
    /**
@@ -748,7 +750,7 @@ public final class CombatCore {
       return variant;
    }
 
-   /** Whether the variant in force has this strategy tag ("kt", "ks", "st"). */
+   /** Whether the variant in force has this strategy tag ("kt", "ks", "st", "ks2", "hf"). */
    public static boolean has(String tag) {
       return hasTag(variant, tag);
    }

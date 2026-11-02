@@ -40,6 +40,8 @@ public final class HitRates {
    private boolean dropOnly;
    private long claimedSent = -1L;
    private boolean lastOurs;
+   /** HP drops of the target told ours and the others', since the last target(): the share of the final window. */
+   private int ownDrops, otherDrops;
 
    /** A new target: everything about the old one is forgotten (our damage and round trip stay). */
    public void target(long hp) {
@@ -51,6 +53,8 @@ public final class HitRates {
       this.dropOnly = dropOnly;
       claimedSent = -1L;
       lastOurs = false;
+      ownDrops = 0;
+      otherDrops = 0;
       lastHp = hp;
       otherAcc = 0.0;
       otherAt = 0L;
@@ -82,6 +86,8 @@ public final class HitRates {
          otherAt = now;
          pendingAt = -1L;
          lastOurs = true;
+         ownDrops++;
+         otherDrops = Math.max(0, otherDrops - 1);
       }
 
       if (dropped) {
@@ -89,6 +95,7 @@ public final class HitRates {
          boolean byDrop = dropOnly && sentAt >= 0L && sentAt != claimedSent && now >= sentAt
             && now - sentAt <= DROP_LAND_MS;
          lastOurs = ownNow || byDrop;
+         if (lastOurs) ownDrops++; else otherDrops++;
          if (byDrop) {
             claimedSent = sentAt;
             rtt[rttCount++ % rtt.length] = now - sentAt;
@@ -111,6 +118,16 @@ public final class HitRates {
    /** Whether the target's last HP drop was our hit (its killing one, read on the frame it died or left). */
    public boolean lastDropOurs() {
       return lastOurs;
+   }
+
+   /** HP drops of this target that were our hits, since target(). */
+   public int ownDrops() {
+      return ownDrops;
+   }
+
+   /** HP drops of this target that were the others', since target(). */
+   public int otherDrops() {
+      return otherDrops;
    }
 
    private double decayed(long now) {

@@ -109,6 +109,20 @@ public class BossAttackTest {
       return n;
    }
 
+   /**
+    * ks2: in a hidden slot with akb alone the skill bar paints once a second, and only that paint clears
+    * paintCanNotUseSkill; the gate alone decides. The final skill is not chosen over a bossskill list (bug 11 loop).
+    */
+   @Test
+   public void ks2FiresAtTheGateWhateverThePaintAndLeavesTheBossListAlone() throws IOException {
+      String src = read("manager/nro/hook/combat/BossAttack.java");
+      assertTrue(src.contains("|| s.paintCanNotUseSkill && !CombatCore.has(\"ks2\")) {"));
+      int fin = src.indexOf("KillShot.finalWindow(");
+      String block = src.substring(fin, src.indexOf("if (CombatCore.quick()) {\n         quickHit", fin));
+      assertTrue(block.contains("if (!SkillKeeper.hasBossList(me)) {"));
+      assertTrue("once per boss", block.contains("finalSeen = true;"));
+   }
+
    private static String read(String path) throws IOException {
       return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
    }

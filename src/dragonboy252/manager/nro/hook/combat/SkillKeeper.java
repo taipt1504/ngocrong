@@ -112,6 +112,12 @@ public final class SkillKeeper {
       }
    }
 
+   /** Whether "Boss cần auto đánh" has a skill list for this character's planet (bossskill): then it picks the skill. */
+   public static boolean hasBossList(Char me) {
+      int g = me.cgender >= 0 && me.cgender < 3 ? me.cgender : 0;
+      return bossSkills[g].length > 0;
+   }
+
    /**
     * Auto boss attacks with the selected skill (BossAttack.tick): one skill of the list for the fight (E5, combat audit
     * bug 11: the first ready one every frame made a select - attack - select loop). The selected skill stays while it

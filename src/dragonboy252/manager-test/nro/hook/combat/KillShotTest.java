@@ -92,10 +92,54 @@ public class KillShotTest {
       String ev = new String(java.nio.file.Files.readAllBytes(new java.io.File("manager/nro/hook/farm/EventHunter.java").toPath()), "UTF-8");
       assertTrue(akb.contains("if (!CombatCore.ready(s, now) || holdForLastHit(c, s, now))"));
       assertTrue(akb.contains("CombatCore.has(\"ks\")"));
-      assertTrue(ev.contains("if (ready && CombatCore.has(\"ks\"))"));
+      assertTrue(ev.contains("if (ready && CombatCore.has(\"ks\") && !CombatCore.has(\"ks2\"))"));
+      assertTrue("ks2 wins over ks in akb", akb.contains("if (!CombatCore.has(\"ks\") || CombatCore.has(\"ks2\"))"));
       // E1: no exp from event creatures, so ks needs the drop-only damage; their kills and last hits reach the bench
       assertTrue(ev.contains("rates.target(c.cHP, true)"));
       assertTrue(ev.contains("if (rates.lastDropOurs()) lastHits++;"));
       assertTrue(ev.contains("h.put(\"event.lastHits\""));
+   }
+   /** ks2: the final window, never a hold; KillShot.hold is only reached under ks without ks2 (source above). */
+   @Test
+   public void theFinalWindowIsAFewOfOurHitsPlusWhatTheOthersTakeInTwoCadences() {
+      assertTrue(KillShot.finalWindow(3000L, 1000L, 0.0, 500L));
+      assertFalse(KillShot.finalWindow(3001L, 1000L, 0.0, 500L));
+      assertTrue("others 2 HP/ms over 2 x 500 ms", KillShot.finalWindow(5000L, 1000L, 2.0, 500L));
+      assertFalse(KillShot.finalWindow(5001L, 1000L, 2.0, 500L));
+      assertTrue("our damage unknown, the others' rate known", KillShot.finalWindow(2000L, -1L, 2.0, 500L));
+      assertFalse("nothing known", KillShot.finalWindow(10L, -1L, 0.0, 500L));
+      assertFalse("dead", KillShot.finalWindow(0L, 1000L, 2.0, 500L));
+      assertEquals(500L, KillShot.cadence(470L));
+      assertEquals(501L, KillShot.cadence(471L));
+      assertEquals(1030L, KillShot.cadence(1000L));
+   }
+
+   @Test
+   public void theFinalSkillIsTheStrongestAtTheFloorCadenceAndKeepsAnEqualOne() {
+      int[] cd = {500, 400, 300, 1000};
+      int[] dmg = {200, 150, 100, 400};
+      boolean[] ok = {true, true, true, true};
+      assertEquals("cd 500 is 530 ms, not the floor; 1000 is slower", 1, KillShot.floorSkill(cd, dmg, ok, 3));
+      assertEquals("the current one is at the floor and the strongest", 1, KillShot.floorSkill(cd, dmg, ok, 1));
+      assertEquals("a stronger one at the floor: switch", 1, KillShot.floorSkill(cd, dmg, ok, 2));
+      ok[1] = false;
+      assertEquals(2, KillShot.floorSkill(cd, dmg, ok, 3));
+      ok[2] = false;
+      assertEquals("none at the floor: keep the current one", -1, KillShot.floorSkill(cd, dmg, ok, 3));
+   }
+
+   @Test
+   public void theDropsOfATargetAreCountedOursAndTheOthers() {
+      HitRates r = new HitRates();
+      r.target(10000L, true);
+      r.observe(9000L, 900L, -1L); // the others'
+      r.sent(1000L);
+      r.observe(8500L, 1100L, -1L); // ours
+      r.observe(8000L, 1150L, -1L); // the others'
+      assertEquals(1, r.ownDrops());
+      assertEquals(2, r.otherDrops());
+      r.target(5000L, true);
+      assertEquals(0, r.ownDrops());
+      assertEquals(0, r.otherDrops());
    }
 }

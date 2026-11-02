@@ -83,6 +83,12 @@ public final class EventHunter {
    /** Variant ks: who takes the target's HP, and since when the hit the gate allows has been held (-1 none). */
    private static final nro.hook.combat.HitRates rates = new nro.hook.combat.HitRates();
    private static long heldSince = -1L;
+   /**
+    * Variant ks2: the target's final window (KillShot.finalWindow) was entered, and the HP drops ours and the others'
+    * when it was; bench: the drops in final windows that were ours and the others'.
+    */
+   private static boolean inFinal;
+   private static int finalOwnAt, finalOtherAt, finalOwn, finalOther;
    private static final Hashtable skipped = new Hashtable();
    private static final int[] kills = new int[NAMES.length];
    /**
@@ -375,6 +381,7 @@ public final class EventHunter {
       castSeenAt = now;
       hpSeen = c.cHP;
       heldSince = -1L;
+      inFinal = false;
       rates.target(c.cHP, true); // no exp from these: our hits are told by the HP drop after our packet
       packetSeen = CombatCore.lastPacketAt();
       if (c.charID != foundId) {
@@ -397,6 +404,11 @@ public final class EventHunter {
       }
 
       rates.observe(c.cHP, now, CombatCore.ownExpAt()); // every frame, the one it dies in too (its last drop)
+      if (inFinal && (gone || c.cHP <= 0L)) {
+         finalOwn += rates.ownDrops() - finalOwnAt;
+         finalOther += rates.otherDrops() - finalOtherAt;
+      }
+
       if (gone || c.cHP <= 0L) {
          // a Zombie may leave the map as it blows up, before its HP 0 arrives: gone at 5 % or less counts as a kill
          if (c.cHP <= 0L || gone && EXPLODES[targetType] && c.cHP * 20L <= c.cHPFull) {
@@ -432,6 +444,11 @@ public final class EventHunter {
       }
 
       Skill s = fastest(me);
+      if (s != null && CombatCore.has("ks2") && me.myskill != null && me.myskill != s && usable(me, me.myskill)
+         && KillShot.cadence(me.myskill.coolDown) <= KillShot.cadence(s.coolDown)) {
+         s = me.myskill; // ks2: as fast at the gate (floor cadence) and every hit takes the same HP: no select
+      }
+
       if (s == null) {
          state = "need:không có skill đánh được boss (cần skill đánh thường, đủ KI)";
          return;
@@ -496,11 +513,19 @@ public final class EventHunter {
       CombatCore.holdFire(); // the stock auto-fire would cast at it too
       me.currentMovePoint = null;
       boolean ready = CombatCore.ready(s, now); // the gate of every attack owner (E3)
-      if (ready && CombatCore.has("ks")) {
+      long cad = KillShot.cadence(s.coolDown);
+      if (!inFinal && CombatCore.has("ks2") && KillShot.finalWindow(c.cHP, rates.damage(), rates.others(now), cad)) {
+         // ks2 never holds: in the final window it stays where it is while in reach and fires at the gate
+         inFinal = true;
+         finalOwnAt = rates.ownDrops();
+         finalOtherAt = rates.otherDrops();
+         CombatTrace.mark("FINAL", now, "evhunt," + c.charID + "," + c.cHP + "," + rates.damage() + "," + rates.others(now));
+      }
+
+      if (ready && CombatCore.has("ks") && !CombatCore.has("ks2")) {
          // variant ks: the last hit on a shared creature (KillShot): the hit waits, at most one cadence
          if (heldSince < 0L) heldSince = now;
-         long cadence = Math.max(s.coolDown + CombatCore.MARGIN_MS, CombatCore.MIN_GAP_MS);
-         ready = !KillShot.hold(c.cHP, rates.damage(), rates.others(now), cadence, rates.rtt() / 2L, now - heldSince);
+         ready = !KillShot.hold(c.cHP, rates.damage(), rates.others(now), cad, rates.rtt() / 2L, now - heldSince);
       }
       state = "hit:" + c.cName + " " + c.cHP + "/" + c.cHPFull;
       if (me.statusMe == FarmEngine.ST_RESET) {
@@ -583,12 +608,17 @@ public final class EventHunter {
       Skill best = null;
       for (int i = 0; i < me.vSkillFight.size(); i++) {
          Skill s = (Skill)me.vSkillFight.elementAt(i);
-         if (s == null || s.template == null || s.template.type != 1 || s.template.isUseAlone()) continue;
-         if (me.cMP < FarmEngine.manaCost(me, s)) continue;
+         if (!usable(me, s)) continue;
          if (best == null || s.coolDown < best.coolDown) best = s;
       }
 
       return best;
+   }
+
+   /** A plain attack skill we can afford now. */
+   private static boolean usable(Char me, Skill s) {
+      return s != null && s.template != null && s.template.type == 1 && !s.template.isUseAlone()
+         && me.cMP >= FarmEngine.manaCost(me, s);
    }
 
    private static void scan(Char me, long now) {
@@ -836,6 +866,7 @@ public final class EventHunter {
       h.put("event.lastHits", String.valueOf(lastHits));
       h.put("event.drops", String.valueOf(drops));
       h.put("event.ownSeen", String.valueOf(ownSeen));
+      h.put("event.finalShare", finalOwn + "/" + (finalOwn + finalOther));
       h.put("event.since", String.valueOf(startedAt));
       h.put("event.warn", enabled ? warning() : "");
       budget.report(h, "event");
