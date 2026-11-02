@@ -1,7 +1,7 @@
 # Control Manager: thiết kế lại đường dữ liệu và giao diện (2026-11-02)
 
-Trạng thái: **giai đoạn 0 và 1 đã implement (2026-11-02), giai đoạn 2–5 chưa.** Những chỗ làm khác thiết kế, phần
-hoãn lại và phần cần kiểm trong game: mục 7. Số đo: [`control-manager-bench.md`](control-manager-bench.md). Phần còn
+Trạng thái: **giai đoạn 0, 1, 2 và phần giao diện của giai đoạn 3 đã implement (2026-11-02), giai đoạn 4–5 chưa.**
+Những chỗ làm khác thiết kế, phần hoãn lại và phần cần kiểm trong game: mục 7 (giai đoạn 2–3: mục 7.5). Số đo: [`control-manager-bench.md`](control-manager-bench.md). Phần còn
 lại của tài liệu giữ nguyên bản thiết kế, viết khi repo ở commit `0c7f086`. Dòng code được dẫn theo
 dạng `đường/dẫn:dòng`. Đường dẫn manager tính từ `src/manager/java/dev/taipt/manager/`, đường dẫn hook tính từ
 `src/dragonboy252/manager/nro/`, đường dẫn emulator tính từ `src/taipt-emulator/java/org/microemu/`, trừ khi ghi rõ gốc
@@ -1072,3 +1072,73 @@ Bảng đầy đủ ở [`control-manager-bench.md`](control-manager-bench.md). 
 - Đăng nhập, auto login, Go back, Rà boss trên luồng lõi mới (không còn `invokeAndWait`; đếm "mất màn game" chỉ theo nhịp
   1 s như trước).
 - Chuỗi "Dừng tất cả" → rớt mạng → auto login → Tàn sát không chạy lại → "Tiếp tục".
+
+### 7.5. Giai đoạn 2 và 3 (giao diện, 2026-11-02)
+
+Đã làm (mọi thao tác cũ có đường mới; bảng đối chiếu cho người dùng ở `HUONG-DAN.md` mục 3):
+
+| Phần | Ở đâu |
+|---|---|
+| Token màu `NroLight` / `NroDark` (lớp kế thừa `FlatLightLaf` / `FlatDarkLaf`, file properties cùng tên), `Theme` đọc `Nro.*` | `ui/theme/`, `resources/.../ui/theme/*.properties` |
+| `ThemeContrastTest`: chữ, chữ phụ, icon, 4 màu trạng thái trên `bg`, `surface`, `surfaceRaised`, `selected`, `managed`, chữ trên chip (màu trạng thái pha lên nền), chữ trên nút chính / nút Dừng / nút Tiếp tục, ≥ 4,5:1 ở cả hai chế độ | `test/.../ui/ThemeContrastTest.java` |
+| Font: `Fonts.vietnamese` đổi sang font có dấu khi font hệ thống thiếu; `ThemeLafTest` kiểm token nạp được và font giao diện hiện được "Đặng ặ ỗ ữ ỹ Ỷ ậ ẫ" | `ui/theme/Fonts.java` |
+| `AppShell`: thanh điều hướng 5 mục (⌘/Ctrl+1…5, nhớ mục đang mở), thanh trên (ô bảng lệnh, "Đã áp n/m", Dừng tất cả / Tiếp tục, sáng/tối, phím tắt), thanh trạng thái (trong game, đang đăng nhập, lỗi, slot, hàng "Đăng nhập tất cả" có tiến trình và Dừng hàng, heap, kết quả gần nhất), băng lỗi, toast | `ui/shell/` |
+| `CommandRegistry` một nguồn cho nút, menu, phím tắt và bảng lệnh; bảng lệnh tìm không dấu (`Fold`: NFD, bỏ dấu, đ/Đ → d), có lệnh cố định, từng tài khoản, nhóm, thẻ tính năng, mục cài đặt; `KeyHelp` (⌘/Ctrl+/) | `ui/shell/` |
+| Tổng quan: dải chỉ số, cảnh báo (captcha, mất kết nối, đăng nhập lỗi) có "Chi tiết" / "Đã xem", lưới thẻ hoặc bảng C30 (quái/giờ, TN/giờ, sức mạnh đệ, sắp xếp được), lọc theo trạng thái và nhóm, trạng thái trống; bảng slot của emulator gập ở cuối mục | `ui/fleet/` |
+| Ngăn chi tiết thay "Xem nhanh": thao tác của tài khoản và các tab Tổng quan, Sư phụ, Đệ tử, Hành trang, Lịch sử nhặt, Săn boss, Nhật ký; chỉ làm mới khi đang hiện, đọc `picks.csv` ngoài EDT (bỏ một mục của 7.2) | `ui/DetailDrawer.java`, `ui/QuickView.java` |
+| Tài khoản: ba nút (Thêm, Đăng nhập tất cả, Dừng hàng), chọn nhiều dòng, thanh "Đã chọn n", menu chuột phải đủ thao tác, cột "Tài khoản" ẩn mặc định, tìm không dấu | `ui/ManagerWindow.java`, `ui/accounts/BulkBar.java` |
+| Nhật ký hợp nhất: 2 000 dòng, lọc tài khoản / mức / chữ không dấu, theo cuối danh sách; thanh điều hướng đếm cảnh báo chưa xem | `ui/events/` |
+| Cài đặt dạng trang: Chung, Đăng nhập, Server đông, Hiển thị, Dữ liệu (nhập icon, xuất / nhập cấu hình), Hiệu năng (heap đo ngoài EDT, không ép GC) | `ui/SettingsPanel.java` |
+| Lỗi ghi file hiện băng đỏ có "Thử lại" và "Mở thư mục" thay hộp thoại chặn (bỏ một mục của 7.2) | `ManagerWindow.saveFailed` |
+| Nhóm mod bốn cột: nhóm và thành viên, 14 nhóm tính năng kèm số thẻ bật / số thẻ, thẻ (nút "?" Bạn chọn / Mod tự làm, mô tả xuống dòng), bảng thay đổi có nút trả từng dòng, Hoàn tác / Làm lại (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z), 10 bản đã lưu mỗi nhóm | `ui/ModGroupsPanel.java`, `ui/groups/`, `store/ManagerStore.addVersion` |
+| `SpendCheck` + `ConfirmSheet`: một hộp, chỉ khi một key `SPENDS` chuyển tắt → bật, khi thêm tài khoản vào nhóm đang bật, hoặc khi giá trị ngoài cơ chế mới; dùng cho Lưu, Lưu và áp dụng, Gán nhóm, Tiếp tục, khôi phục bản trước / hoàn tác (qua Lưu), Nhập cấu hình (liệt kê trong hộp nhập) | `ui/groups/` |
+| Thẻ tính năng `uidebug` ("Chế độ chẩn đoán (FPS)", Cấu hình hiển thị, thẻ Bảng thông tin, mặc định tắt) cho cờ của giao diện trong game (`nro.hook.ui.UiFlags`, nay trong `ModControl.KEYS`) | `mod/ModCatalog.java` |
+| `PerfShots`: `-Dnro.perf.shots=<thư mục>` cùng `-Dnro.perf.run=N` vẽ riêng cửa sổ manager (root pane vào ảnh) cho 10 cảnh × sáng / tối, cùng rào chắn của bộ đo (game giả, home tạm trống) | `perf/PerfShots.java` |
+
+Test mới: `ThemeContrastTest`, `ThemeLafTest`, `shell/CommandPaletteTest`, `shell/NavStateTest`, `fleet/FleetRowTest`,
+`events/EventLogTest` (thay `LogTabsTest`), `groups/GroupDiffTest`, `groups/UndoStackTest`, `groups/ConfirmSheetTest`,
+`ManagerStoreTest` (lịch sử 10 bản).
+
+Làm khác thiết kế:
+
+- Bảng lệnh và bảng phím tắt là lớp phủ trong `JLayeredPane` của cửa sổ, không phải `JWindow`: không có lỗi focus của cửa
+  sổ không chủ, và hiện trong ảnh chụp của cửa sổ.
+- Panel nằm trong gói con khi là logic hoặc khung (`ui.shell`, `ui.fleet`, `ui.events`, `ui.groups`, `ui.theme`,
+  `ui.accounts`); `DetailDrawer`, `QuickView`, `SettingsPanel`, `ModGroupsPanel`, `FeatureCards` ở lại gói `ui` vì dùng
+  các lớp package-private của gói đó. `Theme`, `Icons`, `WrapLayout` thành `public`. Bảng tài khoản chưa tách khỏi
+  `ManagerWindow` (còn khoảng 1 850 dòng, mục tiêu dưới 300 dòng của 4.3 chưa đạt).
+- Hai lớp look and feel chỉ đặt `@background`, `@foreground`, `@accentColor` toàn cục (cửa sổ emulator dùng chung look and
+  feel); bề mặt và màu trạng thái của manager vẽ từ `Nro.*`. Màu đề xuất của 3.5 được chỉnh theo test: sáng `ok #157236`,
+  `warn #A14A08`; tối `danger #FCA5A5`, `info #93C5FD`; nút Dừng dùng `dangerFill` (sáng `#B91C1C`, tối `#DC2626`) với chữ
+  trắng; thẻ đang quản lý dùng `managed` thay `selected`.
+- Thanh điều hướng, nút Dừng tất cả và ô bảng lệnh không nhận focus: nút Dừng không bao giờ là focus đầu của cửa sổ (phím
+  Space sẽ dừng hết), mọi mục vẫn tới được bằng phím tắt.
+- Ô tìm của Nhóm mod tìm trong mọi nhóm tính năng (không chỉ nhóm đang chọn ở cột hai).
+- Thẻ trợ giúp "Bạn chọn" / "Mod tự làm" dựng từ dữ liệu có sẵn của `ModCatalog` (nhãn, bậc, giới hạn cơ chế của từng
+  key; mô tả của thẻ), chưa có chuỗi viết riêng cho từng thẻ.
+- Vàng/giờ của bảng C30 chưa có: hook không báo vàng nhận được (`bench.*` chỉ có tiềm năng và sức mạnh).
+
+Hoãn lại:
+
+- Giai đoạn 4–5 như lộ trình: "Mở slot", nhấp đúp đưa slot lên trước, đồng bộ chọn hai chiều, huy hiệu (`SlotView`,
+  chờ `client-ui.md` giai đoạn 4); "Xếp cạnh nhau"; chế độ riêng tư (C26); trình hướng dẫn lần đầu và thẻ "Bắt đầu"; mật
+  độ Gọn / Thoáng; giảm chuyển động; cỡ chữ theo `flatlaf.uiScale`.
+- Xoá có hoàn tác 8 s (câu hỏi mở 7): xoá tài khoản và nhóm vẫn hỏi như cũ.
+- Mẫu nhóm dựng sẵn (câu hỏi mở 8: nội dung cần người dùng duyệt).
+- Nháp riêng cho từng nhóm và đổi nhóm không hỏi: vẫn một file nháp, đổi nhóm khi có thay đổi chưa lưu vẫn hỏi "Bỏ thay
+  đổi?". Băng "Dữ liệu nhóm vừa đổi từ nơi khác" chưa làm.
+- Kiểm tra tại chỗ: giá trị ngoài miền được đánh đỏ trong bảng thay đổi và chặn Lưu ("n lỗi"), chưa hiện lỗi ngay dưới ô
+  nhập.
+- Màn hẹp hơn 1 100 px chưa thu cột 4 / cột 1 (cửa sổ tối thiểu 960 px).
+- Chip "Liên kết hỏng" và "Đang dừng" có ở Tổng quan và ngăn chi tiết (từ `ApplyTracker` và cờ dừng), chưa có ở cột Mod
+  của bảng Tài khoản.
+- Hộp ngoài cơ chế giữ "hỏi một lần cho nhóm" (câu hỏi mở 4), gộp với phần tiêu tài nguyên trong một hộp.
+
+Số đo (`control-manager-bench.md`, mục "Sau giai đoạn 2–3"; máy đang tải nặng): M1 offline p95 51–54 ms, M2 p95 44 ms,
+M5 p95 45–52 ms, M6 125–137 ms (lọc ≤ 6 ms) giữ như giai đoạn 1. **M3 chưa đạt**: còn 0–3 lượt vẽ 50–98 ms mỗi lần chạy
+(chuyển sang Nhóm mod lần đầu, vẽ lại vùng lớn khi ack về), p99 pha áp / tìm ở 10 slot 18–24 ms so với 9–15 ms của bản
+`81d276a` đo xen kẽ cùng tải. Probe `edt.paint` / `edt.layout` cho thấy thời gian nằm ở vẽ, không ở bố cục.
+
+Ảnh chụp: 20 ảnh (10 cảnh × sáng / tối) từ một lần chạy `PerfShots` với 6 tài khoản giả, xem trong phiên rồi xoá, không
+commit.
+

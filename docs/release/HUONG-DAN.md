@@ -35,23 +35,67 @@ cài (mục 6), nên được giữ nguyên.
 
 ## 3. Bắt đầu
 
+### Cửa sổ Control Manager
+
+Thanh bên trái có năm mục: **Tổng quan**, **Tài khoản**, **Nhóm mod**, **Nhật ký**, **Cài đặt** (⌘1…⌘5 trên macOS,
+Ctrl+1…Ctrl+5 trên Windows và Linux).
+
+- **Tổng quan**: mọi tài khoản dạng thẻ hoặc dạng bảng (quái/giờ, TN/giờ, sức mạnh đệ), cảnh báo cần xử lý (captcha,
+  mất kết nối, đăng nhập lỗi). Nhấp một thẻ để mở **ngăn chi tiết** bên phải: sư phụ, đệ tử, hành trang, lịch sử nhặt,
+  săn boss và nhật ký của tài khoản đó. Esc đóng ngăn. Danh sách slot của emulator nằm ở dải **Slot emulator** cuối mục.
+- **Thanh trên** luôn có: ô **Tìm hoặc gõ lệnh** (⌘K / Ctrl+K), kết quả áp mod gần nhất ("Đã áp 8/8 slot"), nút đỏ
+  **Dừng tất cả** (bấm lại để **Tiếp tục**), nút sáng/tối và bảng phím tắt.
+- **Thanh dưới**: số tài khoản trong game, đang đăng nhập, lỗi, hàng đợi "Đăng nhập tất cả" (kèm nút **Dừng hàng**),
+  heap đang dùng.
+- **Bảng lệnh** (⌘K / Ctrl+K): gõ không cần dấu, ví dụ "dang nhap tk 2", "tan sat", "xuat cau hinh". Bảng lệnh có
+  mọi thao tác, từng tài khoản, từng nhóm, từng thẻ tính năng và từng mục cài đặt.
+
+Phím tắt (trên Windows và Linux thay ⌘ bằng Ctrl):
+
+| Phím | Việc |
+|---|---|
+| ⌘K | Bảng lệnh |
+| ⌘1 … ⌘5 | Chuyển mục |
+| ⌘F | Tìm trong mục đang mở |
+| ⌘N | Thêm tài khoản (ở Nhóm mod: thêm nhóm) |
+| ⌘L | Đăng nhập các tài khoản đang chọn |
+| ⌘S / ⌘Enter | Lưu nhóm / Lưu và áp dụng |
+| ⌘Z / ⌘⇧Z | Hoàn tác / làm lại trong nhóm đang sửa |
+| ⌘⇧. | Dừng tất cả / Tiếp tục |
+| ⌘/ | Bảng phím tắt |
+| Esc | Đóng ngăn chi tiết, bảng lệnh |
+
+Phím tắt chỉ có trong cửa sổ Control Manager, không có trong game.
+
+Chỗ cũ → chỗ mới:
+
+| Trước | Bây giờ |
+|---|---|
+| Hàng nút trên tab Tài khoản (Sửa, Xoá, Đăng nhập, Thoát, Gán nhóm, Áp dụng mod, Đi tới map, Thao tác) | Chọn một hoặc nhiều dòng → thanh **Đã chọn n** dưới bảng, hoặc nhấp chuột phải, hoặc bảng lệnh |
+| Xem nhanh | **Chi tiết**: ngăn bên phải của Tổng quan và Tài khoản |
+| Bảng slot, nhật ký bên phải tab Tài khoản | **Tổng quan → Slot emulator**; mục **Nhật ký** (lọc theo tài khoản, mức, chữ) |
+| Hộp Cài đặt, Heap và JVM… | Mục **Cài đặt** (Hiệu năng) |
+| Nút xuất/nhập cấu hình | **Cài đặt → Dữ liệu** |
+| Cột "Tài khoản" (tên đăng nhập) | Ẩn sẵn; nhấp chuột phải tiêu đề bảng hoặc **Cài đặt → Hiển thị** để hiện |
+
 ### Thêm tài khoản
 
-Tab **Tài khoản** → **Thêm**, rồi nhập:
+Mục **Tài khoản** → **Thêm**, rồi nhập:
 - tên gợi nhớ, tài khoản, mật khẩu;
 - server (ví dụ Vũ trụ 15);
 - slot ưu tiên, nếu muốn;
 - proxy, nếu có. Proxy khai trong menu `HERO → Proxy` của emulator.
 
-Nhấp đúp một dòng để sửa. Ô **Tự đăng nhập lại** bật sẵn cho mọi tài khoản: manager tự vào lại game sau khi rớt
+Nhấp đúp một dòng (hoặc Enter) để sửa. Ô **Tự đăng nhập lại** bật sẵn cho mọi tài khoản: manager tự vào lại game sau khi rớt
 mạng, server quá tải hoặc bảo trì. Bỏ tích nếu không muốn. Sai mật khẩu hoặc tài khoản bị khoá thì manager dừng,
 không thử lại.
 
 ### Đăng nhập
 
-- **Đăng nhập**: đăng nhập tài khoản đang chọn. Manager tìm slot trống, nạp game rồi đăng nhập như người chơi bấm.
+- **Đăng nhập** (thanh **Đã chọn n**, ⌘L): đăng nhập các tài khoản đang chọn. Manager tìm slot trống, nạp game rồi
+  đăng nhập như người chơi bấm.
 - **Đăng nhập tất cả**: đăng nhập các tài khoản đã tích, hoặc tất cả nếu chưa tích dòng nào. Mỗi tài khoản cách nhau
-  10 s; đổi mức này trong **Cài đặt**.
+  10 s; đổi mức này trong **Cài đặt → Đăng nhập**.
 - **Thoát**: đóng slot của tài khoản.
 
 Lần đầu mỗi slot tự tải dữ liệu game, như khi cài game lần đầu. Server báo "Hệ thống đang quá tải" thì manager chờ
@@ -61,19 +105,27 @@ rồi tự thử lại.
 
 Mod được bật theo **nhóm**. Mỗi nhóm là một bộ cài đặt; một nhóm dùng được cho nhiều tài khoản.
 
-1. Tab **Nhóm mod** → **Thêm** (hoặc **Nhân bản** một nhóm có sẵn).
-2. Bật các thẻ tính năng cần dùng, chỉnh thông số trong thẻ, rồi bấm **Lưu**.
-3. Tab **Tài khoản**: chọn tài khoản → **Gán nhóm…**.
-4. Tài khoản đang trong game nhận cài đặt ngay khi lưu nhóm. Bấm **Áp dụng mod** để áp lại.
+Mục **Nhóm mod** có bốn cột: nhóm và thành viên | ô tìm và 14 nhóm tính năng (số thẻ đang bật trên số thẻ) | các thẻ |
+bảng **Thay đổi**.
 
-Thẻ nào tiêu vàng, ngọc hoặc item thì manager hỏi lại trước khi lưu.
+1. **Thêm** (hoặc **Nhân bản** một nhóm có sẵn).
+2. Chọn nhóm tính năng ở cột hai, bật thẻ cần dùng, chỉnh thông số. Nút **?** trên mỗi thẻ ghi phần **Bạn chọn** và
+   phần **Mod tự làm**.
+3. Cột **Thay đổi** liệt kê mọi giá trị sẽ đổi (nút ↺ trả từng dòng về giá trị đã lưu). **Hoàn tác** / **Làm lại**
+   (⌘Z / ⌘⇧Z) đi lùi, đi tới từng bước. **Bản đã lưu…** mở lại một trong 10 lần lưu gần nhất của nhóm.
+4. Tích tài khoản ở bảng **Thành viên**, hoặc ở mục **Tài khoản**: chọn tài khoản → **Gán nhóm…**.
+5. **Lưu và áp dụng** (⌘Enter) áp ngay cho tài khoản đang trong game. **Áp mod** trên thanh **Đã chọn n** áp lại.
+
+Manager chỉ hỏi lại một lần, trong một hộp, khi lần lưu bật một tính năng tiêu ngọc hoặc tài nguyên (Item auto bỏ, Cho
+đậu trong bang), khi thêm tài khoản vào nhóm đang bật chúng, hoặc khi một giá trị mới nằm ngoài cơ chế game. Thẻ tiêu
+item chỉ có nhãn, không hỏi.
 
 ## 4. Các nhóm tính năng
 
 | Nhóm | Làm gì |
 |---|---|
 | Auto luyện tập | Tàn sát: đánh quái liên tục. Có TDLT thì dịch chuyển, không có thì đi bộ như người chơi. Có Go back (về chỗ cũ sau khi chết hoặc rớt mạng; khi Tự đổi khu hoặc Săn boss sự kiện bật, và Rà boss sau khi đăng nhập lại, thì chỉ về map, khu do tính năng đó chọn), chọn skill, chọn loại quái, đóng băng quái, tự đổi khu khi hết quái |
-| Auto map | Map đích (tự đi tới khi vào game), phương tiện (capsule), tốc chạy (mặc định 0 = tốc server gửi). Nút **Đi tới map…** trên tab Tài khoản |
+| Auto map | Map đích (tự đi tới khi vào game), phương tiện (capsule), tốc chạy (mặc định 0 = tốc server gửi). **Đi tới map…** trên thanh **Đã chọn n** của mục Tài khoản |
 | Auto boss | Đánh boss theo danh sách tên, rà boss qua nhiều khu bằng nhiều tài khoản cùng nhóm |
 | Auto nhặt | Item cần nhặt, item không nhặt, item tự bỏ |
 | Auto đậu thần | Thẻ Đậu thần: ăn đậu theo % HP/KI, cho đệ ăn khi đệ xin, thu hoạch, xin và cho đậu trong bang |
@@ -99,7 +151,8 @@ Sự kiện kéo dài tới 23:59 ngày 17/11/2026.
 2. Ma trơi và Dơi nhí chỉ rơi Ngọc Bí khi trong hành trang có **Túi Đựng Ngọc**. Không có túi thì mod bỏ qua hai loại
    này và báo trong log.
 3. Gán nhóm cho tài khoản rồi đăng nhập. Mod tự đi các map của loại đã chọn, đổi khu tìm boss, đánh, rồi nhặt đồ.
-4. Theo dõi trong tab **Tài khoản → Xem nhanh → Săn boss**: số boss đã hạ, số con mỗi giờ, đồ nhặt theo từng boss.
+4. Theo dõi trong ngăn chi tiết của tài khoản (nhấp thẻ ở **Tổng quan**) → **Săn boss**: số boss đã hạ, số con mỗi
+   giờ, đồ nhặt theo từng boss.
 
 Cách mod săn:
 - **Có TDLT:** luôn dịch chuyển tới boss bằng một bước, xa bao nhiêu cũng vậy, như client gốc có TDLT. Nhân vật
@@ -116,15 +169,14 @@ Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi
   `%USERPROFILE%\.microemulator\manager\`. Thư mục này nằm ngoài thư mục cài.
 - **Mật khẩu được lưu dạng chữ thường**, giống game gốc lưu trong máy. Thư mục chỉ tài khoản người dùng hiện tại đọc
   được. Không chia sẻ thư mục này.
-- Chuyển sang máy khác: tab Tài khoản → nút xuất/nhập → **Xuất cấu hình…**. Sau đó trên máy mới chọn
-  **Nhập cấu hình…**. File xuất có mật khẩu, trừ khi bỏ tích "Kèm mật khẩu". Không gửi file đó cho người khác.
+- Chuyển sang máy khác: **Cài đặt → Dữ liệu → Xuất cấu hình…**. Sau đó trên máy mới chọn **Nhập cấu hình…**. File xuất có mật khẩu, trừ khi bỏ tích "Kèm mật khẩu". Không gửi file đó cho người khác.
 - Mod chỉ kết nối tới server game, hoặc qua proxy của bạn. Mod không gửi dữ liệu đi nơi khác.
 
 ## 7. Chạy nhiều tài khoản
 
-- **Cài đặt → Heap và JVM…** cho biết mỗi slot tốn bao nhiêu bộ nhớ, và cần `-Xmx` bao nhiêu cho số slot bạn muốn.
+- **Cài đặt → Hiệu năng** cho biết mỗi slot tốn bao nhiêu bộ nhớ, và cần `-Xmx` bao nhiêu cho số slot bạn muốn.
 - Để tăng `-Xmx`, mở file `start.*` bằng trình soạn thảo và sửa `-Xmx2g`, ví dụ thành `-Xmx4g`.
-- **Cài đặt → Số slot tối đa**: mặc định 10.
+- **Cài đặt → Chung → Số slot**: mặc định 10.
 - Bật nhóm **Cấu hình đồ hoạ** cho các slot treo lâu để bớt tốn CPU.
 - Server giới hạn số tài khoản trên một IP, mức giới hạn không công bố. Nhiều tài khoản nên dùng proxy.
 
@@ -146,5 +198,8 @@ Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi
 - Dơi nhí chưa gặp lần nào nên chưa thử.
 - Server có thể đổi cơ chế sự kiện bất cứ lúc nào.
 
-Gặp lỗi, hãy gửi cho người phát hành: thời điểm xảy ra, việc đang làm, và vài dòng log trong tab của tài khoản đó.
+- Trình đọc màn hình: Swing trên macOS hỗ trợ hạn chế (Java Access Bridge chỉ có trên Windows).
+
+Gặp lỗi, hãy gửi cho người phát hành: thời điểm xảy ra, việc đang làm, và vài dòng trong mục **Nhật ký** (lọc theo tài
+khoản đó).
 Xoá tên tài khoản và mật khẩu khỏi log trước khi gửi.

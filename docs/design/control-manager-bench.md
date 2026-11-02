@@ -96,3 +96,37 @@ Nhận xét:
 |---|---|---|---|
 | Game giả API 1 (`API=1`: không có thanh ghi, dựng snapshot 400 ms) | 612 / 770 | PASS | manager đọc theo nhịp 1 s, lệnh `mod` qua FIFO; `ui.age` p95 412–448 ms |
 | Hook bản cũ không có `api()` (`STUB=build/libs/perfstub-api1.jar`) | 615 / 776 | PASS | `HookAdapter` nhận API 1 vì thiếu hàm; "Dừng tất cả" đi qua FIFO, không có ack |
+
+## Sau giai đoạn 2–3 (khung giao diện mới, Nhóm mod bốn cột)
+
+Manager ở commit `485fced`, game giả API 2, cùng kịch bản. Máy **đang tải nặng** trong lúc đo (load average 7–12 do các
+phiên làm việc khác chạy cùng), nên các số EDT dưới đây nhiễu hơn bảng giai đoạn 1. Lần chạy 4 slot đầu tiên không ra
+kết quả (log bị `run.sh` xoá, không biết lý do); chạy lại với log giữ lại thì đủ, không có ngoại lệ.
+
+| Chỉ số | Mục tiêu | 1 slot | 4 slot | 10 slot |
+|---|---|---|---|---|
+| M1 offline, p50 / p95 (`apply.e2e`) | ≤ 60 ms + tick | 37 / 53 | 34 / 51 | 33 / 54 |
+| M2 tuổi dữ liệu, p50 / p95 (`ui.age`, đang chạy) | ≤ 500 ms | 39 / 44 | 38 / 44 | 31 / 44 |
+| M5 dừng tất cả, p95 / max (`stop.e2e`) | p95 < 150 ms | 49 / 51 | 45 / 49 | 52 / 61 |
+| M6 gõ ô tìm → lọc xong, p50 / max (`ui.search`) | ≤ 150 ms | 126 / 137 | 125 / 131 | 126 / 131 |
+| M6 phần lọc, max (`ui.cards.filter`) | ≤ 16 ms | 3,5 | 5,7 | 2,0 |
+| Lưu nhóm trên EDT, p50 / p95 (`ui.groups.save`, thêm bảng thay đổi và SpendCheck) | — | 4,8 / 25 | 7,5 / 15 | 7,8 / 13 |
+| M3 sự kiện EDT > 50 ms sau khi cửa sổ đã mở | 0 | 3 | 0 | 2 |
+| M3 sự kiện EDT p99 (áp, dừng, tìm), 10 slot | ≤ 16 | — | — | 18 / 24 / 24 |
+| Dừng giữ qua đăng nhập lại | đúng | PASS | PASS | PASS |
+
+So sánh cùng tải (10 slot, chạy xen kẽ bản trước giai đoạn 2 `81d276a` và bản mới, load average 7–11):
+
+| Lần | Sự kiện EDT > 50 ms | p99 pha áp | p99 pha tìm |
+|---|---|---|---|
+| `81d276a` lần 1 | 1 (66 ms, pha dừng) | 15 | 12 |
+| bản mới lần 1 | 2 (50 ms dừng, 58 ms nhập icon) | 16 | 15 |
+| `81d276a` lần 2 | 0 | 9 | 5 |
+| bản mới lần 2 | 1 (55 ms, pha tìm) | 22 | 23 |
+
+Mọi sự kiện chậm là một lượt vẽ của `RepaintManager` (hoặc lần chuyển sang Nhóm mod lần đầu, dựng 39 thẻ). Probe
+`edt.layout` / `edt.paint` (chỉ khi `-Dnro.perf`): bố cục ≤ 1 ms, vẽ p95 11 ms, các lượt quá 30 ms là vẽ cả vùng lớn
+của cửa sổ. **M3 chưa đạt** ở bản mới: khoảng một lượt vẽ 50–80 ms mỗi lần chạy 10 slot và p99 cao hơn bản cũ ở pha áp
+và tìm; dưới tải này bản cũ cũng có lúc vượt 50 ms. Việc tiếp: đo lại trên máy rảnh, rồi thu nhỏ vùng vẽ khi ack về (thẻ
+Tổng quan, thanh trên, thanh trạng thái vẽ lại theo ô thay vì cả panel) và mô tả thẻ dạng nhẹ hơn `JTextArea`.
+
