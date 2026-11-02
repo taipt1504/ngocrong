@@ -657,7 +657,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 | Tính năng | Trạng thái | Thiết kế |
 |---|---|---|
 | Nút dừng khẩn cấp (C24) | **xong** (StopSwitch, lệnh `stop`, `ModCatalogTest`; kiểm lại 2026-11-03) | Nút trên thanh công cụ và menu chuột phải: gửi lệnh `stop` cho một slot hoặc cả nhóm; hook nhả mọi chủ của Body, tắt mọi key bật/tắt trong phiên (không ghi đè nhóm), dừng TripLock. Không phím tắt trong game (nguyên tắc 6). |
-| Chế độ riêng tư (C26) | mới | Cài đặt của manager (không phải key mod): che tên tài khoản và tên nhân vật trong bảng, nhật ký và tiêu đề cửa sổ. |
+| Chế độ riêng tư (C26) | mới | Cài đặt của manager (không phải key mod): che tên tài khoản và tên nhân vật trong bảng, nhật ký và tiêu đề cửa sổ. **Đã làm (P2.6, 2026-11-03):** `ui/Privacy`, nút con mắt trên thanh trên, Cài đặt → Hiển thị; cả dải ô emulator ("Slot n"); phạm vi ở `control-manager.md` 7.6. Bảng tổng hợp nhóm (C30) đã có từ giai đoạn 2. |
 | Bảng tổng hợp nhóm (C30) | mới | TN/giờ, vàng/giờ, sức mạnh đệ, trạng thái mod của mọi slot trên một bảng, từ snapshot sẵn có. |
 | Bảng hiệu năng slot (C19) | mới | FPS, thời gian khung, RAM của emulator; chỉ số đo phía emulator. |
 | Cảnh báo (captcha, người lạ, boss, thể lực, mất kết nối) | giữ | Đã có (MODS.md mục 5.2 "Bộ cảnh báo"); thêm cảnh báo bị người chơi đánh (C21). |
