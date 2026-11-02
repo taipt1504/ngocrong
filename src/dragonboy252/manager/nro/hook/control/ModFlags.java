@@ -21,7 +21,7 @@ final class ModFlags {
       "kok",
       "view1", "akb",
       "anhat",
-      "gb", "speed", "tg",
+      "gb", "speed", "tg", "mapmove",
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "dbq"
    };
 
@@ -60,6 +60,7 @@ final class ModFlags {
       if (key.equals("anhat")) return Values.bool(AutoPick.isAutoPick);
       if (key.equals("gb")) return !GoBack.isEnabled ? "0" : GoBack.exactPosition ? "2" : "1";
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
+      if (key.equals("mapmove")) return String.valueOf(nro.hook.core.MoveCore.mode);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
@@ -113,6 +114,9 @@ final class ModFlags {
             GoBack.savedX = -1;
             GoBack.savedY = -1;
          }
+      } else if (key.equals("mapmove")) {
+         // Auto map's way across a map: 0 the stock walk, 1 teleport (user decision 2026-11-02, FEATURES.md E9)
+         nro.hook.core.MoveCore.mode = Values.clamp(value, 0, 1);
       } else if (key.equals("speed")) {
          TaiptMod.charSpeed = Values.clamp(value, 0, 8); // 0 = the server's speed; not kept in RMS (the manager re-applies)
       } else if (key.equals("tg")) {

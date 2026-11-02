@@ -39,6 +39,7 @@ public class TickPathTest {
       m.put("akb", new String[] {CONTROL, "BossAttack.tick()"});
       m.put("anhat", new String[] {MOD, "AutoPick.update()"});
       m.put("gb", new String[] {MOD, "GoBack.update()"});
+      m.put("mapmove", new String[] {CONTROL, "MoveCore.tick(now)"});
       m.put("speed", new String[] {CONTROL, "speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed)"});
       m.put("tg", new String[] {"java/nro/TCanvas.java", "TaiptMod.gameSpeedDelay"});
       m.put("xdh", new String[] {CANVAS, "ReduceGraphics.enabled"});

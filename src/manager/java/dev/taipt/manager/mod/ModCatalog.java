@@ -154,6 +154,13 @@ public final class ModCatalog {
             Integer.MAX_VALUE, "0", "", "So với HP đầy của quái, không phải HP đang còn"));
         l.add(num("farmhpmax", "Auto luyện tập", "Tới (0 = không giới hạn)", 0, Integer.MAX_VALUE, "0", "",
             "Để 0 cả hai: đánh mọi quái trong map"));
+        Feature mapmove = new Feature("mapmove", "Auto map", "Di chuyển trong map", Type.ENUM, 0, 1, "1", Tier.SAFE, false,
+            "khi Đi bộ hoặc có TDLT; ngoài cơ chế khi không có TDLT",
+            "Cách tới cổng, NPC và chỗ cũ khi đi map, Go back: Dịch chuyển = nhảy thẳng tới (mỗi lần cách nhau ≥ 0,4 s), "
+                + "server kéo lại thì nhảy ngắn 150 px rồi đi bộ; Đi bộ = đi như người chơi, kẹt thì nhảy, leo, đổi hướng. "
+                + "Không ảnh hưởng Tàn sát");
+        mapmove.options = new String[] {"0|Đi bộ", "1|Dịch chuyển"};
+        l.add(mapmove);
         l.add(manager(num("mapgoal", "Auto map", "Map đích", -1, 999, "-1", "", "Tự đi tới khi vào game và khi áp nhóm")));
         // switches; farm options before farm itself
         l.add(bool("petcall", "Auto up đệ", "Đánh 1 quái khi đệ gọi \"sao sư phụ\"", Tier.SAFE, false,
@@ -359,9 +366,9 @@ public final class ModCatalog {
         new Component("mapgoal", "Auto map", "Map đích", null,
             "Sau khi mất kết nối, Go back đưa về chỗ cũ trước; map đích chờ lần vào game hoặc lần áp nhóm sau.", "mapgoal"),
         new Component("mapvehicle", "Auto map", "Phương tiện", null,
-            "Di chuyển thông thường luôn dùng: đường ít map nhất, dịch chuyển tới cổng rồi qua map như game. Có capsule "
+            "Đường ít map nhất; qua mỗi map bằng Di chuyển trong map (dịch chuyển hoặc đi bộ) rồi qua cổng như game. Có capsule "
                 + "đặc biệt thì bay bằng nó thay cho đi; không có mà có capsule thường thì bay bằng capsule thường.",
-            "mapcs194", "mapcs193"),
+            "mapmove", "mapcs194", "mapcs193"),
         new Component("speed", "Auto map", "Tốc chạy", null, "", "speed"),
         new Component("bossauto", "Auto boss", "Boss cần auto đánh", "akb", "", "akb", "bossnames"),
         new Component("bossscan", "Auto boss", "Rà boss", "bossscan",

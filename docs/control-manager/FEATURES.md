@@ -101,7 +101,7 @@ thức server").
 | # | Luật | Bằng chứng | Nguồn |
 |---|---|---|---|
 | E8 | **Đi bộ thì để `Char` gốc gửi `-7`** (mỗi khi đi được ≥ 70 px, khi chạm đất, đổi hướng, trước waypoint). Mod chỉ đặt đích (`MovePoint`), không bao giờ gửi `charMove` theo đồng hồ riêng (vòng 150 ms, nhích 1 px, nảy lên xuống). Không sửa `tickMove`, không gọi, không chặn `-78`. | [CLIENT] `Char.java` nhịp 70 px; [CHÍNH THỨC] 7 gói `-7` khi đi bộ, chu kỳ trung vị 295 ms; [SUY LUẬN] `-78` báo số giây thực cho mỗi 100 gói di chuyển, dễ dùng để phát hiện | KB-S mục 3.1, 3.3, mục 8 điều 1 |
-| E9 | **Dịch chuyển chỉ khi TDLT đang hiệu lực** (`GameScr.canAutoPlay`) và **chỉ tới mục tiêu đánh** (quái, boss): một gói `charMove` tới chỗ đứng được (mặt đất dưới hoặc cạnh mục tiêu). Không dịch chuyển tới cổng, NPC, đồ rơi, chỗ đứng đã lưu hay điểm bất kỳ. Không dịch chuyển khi đang bị kéo về (`statusMe 16`) và 2 s sau đó; một mục tiêu làm server kéo về 3 lần thì bỏ 2 phút. **Có TDLT thì khoảng cách dịch chuyển không giới hạn** (người dùng xác nhận 2026-11-02): client gốc có TDLT nhảy thẳng tới quái bằng một bước, mod cũng một bước tới chỗ đứng dưới mục tiêu. Các lần bị kéo về trước đây (0/44 bước ≥ 300 px giữ được trong một phiên) nhiều khả năng do chỗ đáp không đứng được, chưa kiểm chứng; vì vậy luật đáp lên mặt đất và lùi khi bị kéo về vẫn giữ. **Hai ngoại lệ tạm, có thời hạn:** (a) Tàn sát dịch chuyển tới đồ rơi của mình (trong 120 px) được giữ tới khi có kết quả benchmark B3; (b) dịch chuyển tới **boss/Char** (`akb`, `evhunt`, `bosshunt`) là mở rộng khuôn auto gốc (auto gốc chỉ nhảy tới quái trong `vMob`), bằng chứng chạy thật chỉ có ở `event-halloween.md` mục 5; ghi ở mục 6. | [CLIENT] auto gốc có TDLT đặt `cx, cy` bằng toạ độ quái rồi gửi **một** `charMove`, không nhặt đồ; [CHÍNH THỨC] 0/44 bước ≥ 300 px giữ được, kéo về bằng `46`; [NGƯỜI DÙNG] nguyên tắc 3; có TDLT thì không giới hạn khoảng cách (2026-11-02); MODS.md mục 5 dòng `move` | KB-S mục 3.1, 3.2; KB-C mục 2.6; `research/tansat-tdlt-drops.md` mục 1 |
+| E9 | **Dịch chuyển chỉ khi TDLT đang hiệu lực** (`GameScr.canAutoPlay`) và **chỉ tới mục tiêu đánh** (quái, boss): một gói `charMove` tới chỗ đứng được (mặt đất dưới hoặc cạnh mục tiêu). Không dịch chuyển tới cổng, NPC, đồ rơi, chỗ đứng đã lưu hay điểm bất kỳ. Không dịch chuyển khi đang bị kéo về (`statusMe 16`) và 2 s sau đó; một mục tiêu làm server kéo về 3 lần thì bỏ 2 phút. **Có TDLT thì khoảng cách dịch chuyển không giới hạn** (người dùng xác nhận 2026-11-02): client gốc có TDLT nhảy thẳng tới quái bằng một bước, mod cũng một bước tới chỗ đứng dưới mục tiêu. Các lần bị kéo về trước đây (0/44 bước ≥ 300 px giữ được trong một phiên) nhiều khả năng do chỗ đáp không đứng được, chưa kiểm chứng; vì vậy luật đáp lên mặt đất và lùi khi bị kéo về vẫn giữ. **Chuyến đi map do người chơi chọn** (người dùng quyết 2026-11-02): `mapmove` = 1 (mặc định) cho chuyến Auto map và Go back dịch chuyển tới cổng, NPC, chỗ đứng đã lưu bằng cùng một bước nhảy, cả khi không có TDLT (ngoài cơ chế, ghi nhãn ở thẻ), lùi về bước 150 px rồi đi bộ khi bị kéo về (mục 2.3). **Hai ngoại lệ tạm, có thời hạn:** (a) Tàn sát dịch chuyển tới đồ rơi của mình (trong 120 px) được giữ tới khi có kết quả benchmark B3; (b) dịch chuyển tới **boss/Char** (`akb`, `evhunt`, `bosshunt`) là mở rộng khuôn auto gốc (auto gốc chỉ nhảy tới quái trong `vMob`), bằng chứng chạy thật chỉ có ở `event-halloween.md` mục 5; ghi ở mục 6. | [CLIENT] auto gốc có TDLT đặt `cx, cy` bằng toạ độ quái rồi gửi **một** `charMove`, không nhặt đồ; [CHÍNH THỨC] 0/44 bước ≥ 300 px giữ được, kéo về bằng `46`; [NGƯỜI DÙNG] nguyên tắc 3; có TDLT thì không giới hạn khoảng cách (2026-11-02); MODS.md mục 5 dòng `move` | KB-S mục 3.1, 3.2; KB-C mục 2.6; `research/tansat-tdlt-drops.md` mục 1 |
 | E10 | **Một bước nhảy, không nối chuỗi bước** (người dùng xác nhận 2026-11-02): có TDLT thì dịch chuyển tới mục tiêu đánh bằng đúng một bước, bất kể khoảng cách, như client gốc; chuỗi bước 150 px cũ đã bỏ. Giữ khoảng cách 400 ms giữa hai lần dịch chuyển cho tới khi benchmark B4 (mục 5) so với nhịp 0,8 s của auto gốc. | [NGƯỜI DÙNG] 2026-11-02; [CLIENT] auto gốc nhảy một bước, chạy mỗi 20 tick (khoảng 0,8 s); [CHÍNH THỨC] trước đây bước 150 px giữ được | KB-S mục 3.1 "Hàm ý", mục 9 điều 9 |
 | E11 | **Qua waypoint:** đi bộ vào vùng waypoint để `Char` gốc gửi `charMove` cuối rồi mới `-23`/`-33`. Không gửi `-23` từ xa, không dịch chuyển tới cổng. | [CLIENT] `Waypoint.java`; [SRC-PRIV] đứng ngoài vùng waypoint bị kéo về | KB-S mục 4.1 |
 | E12 | **Tốc chạy:** mặc định dùng tốc server gửi (`ME_LOAD_POINT`). Chỉ ghi đè khi người chơi chọn, ghi một lần khi giá trị server đổi, có nhãn "ngoài cơ chế" khi lớn hơn tốc server. | [CLIENT] `cspeed = 4`, server đặt lại; [SUY LUẬN] tốc cao làm lệch `-78` | KB-S mục 3.1, 3.3; proposals 0.2 |
@@ -160,7 +160,7 @@ kiểu dữ liệu, trừ các thay đổi ở bảng chuyển đổi (mục 2.1
 | Auto skill | Đóng băng skill | `skilllock0..2` | an toàn | giữ | không |
 | | Skill được chọn | `autoskill0..2` | an toàn | sửa | có: B6 |
 | Auto map | Map đích | `mapgoal` (manager) | an toàn | giữ | không |
-| | Phương tiện | `mapcs194`, `mapcs193` (manager) | an toàn / tiêu item | sửa | có: B7 |
+| | Phương tiện | `mapmove`; `mapcs194`, `mapcs193` (manager) | an toàn / tiêu item; `mapmove` = 1 ngoài cơ chế khi không có TDLT | sửa | có: B7 |
 | | Tốc chạy | `speed` | an toàn; ngoài cơ chế khi > tốc server | sửa | không |
 | Auto boss | Boss cần auto đánh | `akb`, `bossnames` | an toàn | sửa | có: B8 |
 | | Rà boss | `bossscan` (manager) | an toàn | giữ | không |
@@ -317,14 +317,32 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 
 - **Người chơi chọn:** được dùng capsule đặc biệt (194) và capsule thường (193, mất một viên mỗi lần) hay không.
 - **Mod tự làm:** thứ tự 194 → 193 → đi bộ; mở 194 khi chưa biết danh sách bãi đáp và đường ≥ 4 bước.
-- **Hành vi:** giữ, trừ một điểm: bỏ kiểu bước "dịch chuyển tới cổng" (`XmapStep` type 1) vì đó là dịch chuyển tới điểm không
-  phải mục tiêu đánh (E9). Mọi bước giữa các map là đi bộ tới vùng waypoint (E11), bấm popup cổng hoặc menu NPC như hiện tại.
+- **Hành vi:** giữ. Cách qua mỗi map theo `mapmove` (dưới đây, người dùng quyết 2026-11-02, thay quyết định đi bộ của P0.8):
+  vào vùng waypoint bằng `MoveCore` rồi đổi map gốc (`Char.isInWaypoint`, cửa thì bấm popup cổng), menu NPC như hiện tại.
   Chờ menu NPC theo sự kiện (nhận menu NPC server gửi về) thay cho 500 ms + 2 s cố định; vẫn giữ trễ cỡ người bấm
   (0,4–0,9 s) trước khi chọn dòng. Bỏ biến dùng chung `TaiptMod.xmapMoveType` (lỗi kiểm kê mục 3.4 điều 10).
 - **Gói:** `-7` do `Char` gốc, `-23`/`-33`, `33`/`32`/`22` (menu NPC), `-43` (dùng capsule), `-91` (sau khi server mở bảng
   chọn).
 - **Benchmark:** B7 (thời gian trung bình mỗi chuyến đi bộ tới cổng so với dịch chuyển tới cổng, trên cùng 5 tuyến; chấp
   nhận nếu chậm hơn ≤ 30 %; nếu chậm hơn nhiều thì ghi câu hỏi ở mục 6, không quay lại dịch chuyển).
+
+#### Di chuyển trong map: `mapmove` (0 Đi bộ, 1 Dịch chuyển; mặc định 1) · an toàn, ngoài cơ chế khi không có TDLT · mới
+
+- **Người chơi chọn** (người dùng quyết 2026-11-02, nguyên tắc 9 của MODS.md: người chơi chọn, nhãn ghi thật): chuyến đi map
+  (`Travel`: Map đích, Đi tới map…, chuyến bán đồ, chuyến TDLT; Xmap của Go back; tới Ca Lích; Go back về đúng chỗ đứng) dịch
+  chuyển hay đi bộ. Không áp cho Tàn sát, Săn boss sự kiện, `akb` (vẫn theo E9). HomeHeal, ShopVisit, StashTrip tới NPC vẫn đi bộ.
+- **Dịch chuyển (1):** mỗi chặng (một điểm trong map: cổng, NPC, chỗ cũ) một bước nhảy thẳng lên mặt đất ở điểm đó
+  (`FarmEngine.ground`), mọi khoảng cách, có TDLT hay không; bước nhảy là `FarmEngine.teleportToward` (gói `charMove` duy nhất
+  của mod, `CharMoveTest`), cách bước trước ≥ 400 ms (chung nhịp với Tàn sát, `teleportDue`). Server kéo lại (`46`
+  RESET_POINT, `statusMe 16`, hoặc chỗ đứng nhảy xa chỗ đáp) trong 1,5 s sau bước nhảy: chặng đó nhảy từng 150 px; bị kéo lại
+  3 lần thì đi bộ. Tới nơi thì đổi map gốc. Không có chỗ đứng ở điểm đó (biển, trời): đi bộ.
+- **Đi bộ (0):** `MovePoint` gốc, không bao giờ dịch chuyển.
+- **Kẹt (cả hai cách, khi đi bộ):** 1,3 s không lại gần thêm 8 px (góc địa hình, tường làm `Char` bỏ điểm đi) thì lần lượt: nhảy
+  gốc (`statusMe 3`, như nảy Kaioken), leo (điểm thẳng lên 72 px rồi ngang), đi lại từ phía gần của điểm (±40 px); vẫn kẹt
+  thì dịch chuyển (theo bước 150 px) nếu `mapmove` = 1, một lần mỗi chặng, còn không thì chặng là "kẹt": `Travel` dừng với
+  `need:kẹt địa hình…`, Xmap của Go back dừng và Go back thử lại sau. `Travel` ở một map quá 12 s (và mỗi 12 s sau) thì ép
+  bước gỡ kẹt kế tiếp ngay.
+- **Gói:** `-7` của bước nhảy (một gói), `-7` do `Char` gốc khi đi bộ, nhảy, leo; đổi map gốc.
 
 #### Tốc chạy: `speed` (0 = tốc server, 1..8; mặc định 0) · an toàn, ngoài cơ chế khi lớn hơn tốc server · sửa
 
@@ -974,7 +992,7 @@ Kiểm:
 | P0.5 `ZoneKeeper.escape` giữ 10 s, đi bộ ra xa khi chưa đủ | X11 | S | thấp | test đơn vị: hai `21` bất kỳ cách ≥ 10 s, kể cả escape |
 | P0.6 Tốc chạy: 0 = tốc server, mặc định 0, ghi một lần khi đổi | X4 | S | thấp | test catalog; kiểm offline `cspeed` sau `ME_LOAD_POINT` |
 | P0.7 `annguoi` chỉ ẩn lúc vẽ; `tdhs` chỉ ẩn hình | X5, X6 | S | thấp | kiểm offline: `view2` vẫn thấy người khi `annguoi` bật; bị TDHS thì không chọn được skill |
-| P0.8 Bỏ `charMove` tự gửi ngoài bước nhảy: `nudgeCharMove`, `AutoMove` (thay `MovePoint`), nảy Kaioken, nhảy tường bằng dịch chuyển, `goThroughWaypoint`; HomeHeal và Travel đi bộ thay dịch chuyển | X13, X14, X15, X16 (một phần) | M | vừa (Travel và HomeHeal chậm hơn chút) | test quét source: `Service.charMove` chỉ còn ở bước nhảy; `GoBackTest`, `HomeHealTest`, `MapRouteTest`; kiểm offline một chuyến Travel và một lần về nhà |
+| P0.8 Bỏ `charMove` tự gửi ngoài bước nhảy: `nudgeCharMove`, `AutoMove` (thay `MovePoint`), nảy Kaioken, nhảy tường bằng dịch chuyển, `goThroughWaypoint`; HomeHeal và Travel đi bộ thay dịch chuyển (Travel, Xmap và Go back: người dùng quyết lại 2026-11-02, dịch chuyển theo `mapmove`, mục 2.3) | X13, X14, X15, X16 (một phần) | M | vừa (Travel và HomeHeal chậm hơn chút) | test quét source: `Service.charMove` chỉ còn ở bước nhảy; `GoBackTest`, `HomeHealTest`, `MapRouteTest`; kiểm offline một chuyến Travel và một lần về nhà |
 | P0.9 `ak` không xoá mục tiêu; xoá code chết `TargetKeeper`, `TdltKeeper` Santa, `ShopVisit`, `BeanKeeper.eats()` | X3, X24, X21 (một phần) | S | thấp | build, test |
 | P0.10 Lỗi nhỏ: `% 3600`; `atcmode` thế giới và mức dưới `atcdelay`; reset bộ đếm `petmode`, `tdlt`, timer `itemuse`; BeanKeeper không gửi `requestPean` khi auto gốc chạy; mô tả thẻ `farmhop` | X19, X20, X21, X22, X23, X17 (mô tả) | S | thấp | test đơn vị từng chỗ |
 
