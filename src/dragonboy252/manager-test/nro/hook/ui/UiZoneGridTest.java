@@ -64,6 +64,9 @@ public class UiZoneGridTest {
       assertTrue(at.indexOf("this.zoneGrid && this.type == 3") < at.indexOf("if (!this.invGrid) {"));
       String grid = panel.substring(panel.indexOf("private void paintZoneGrid("), panel.indexOf("public static void paintMapInfo("));
       assertFalse("display only", grid.contains("Service."));
+      // only the zone list (type 3) paints through paintZone: a map pick (type 14, requestMapSelect) never shows the grid
+      assertTrue(panel.contains("            case 3:\n               this.paintZone(g);\n"));
+      assertTrue("paintZone is called once", panel.indexOf("this.paintZone(g);") == panel.lastIndexOf("this.paintZone(g);"));
       assertTrue(panel.substring(panel.indexOf("public void doFireZone() {")).contains("nro.hook.ui.UiZone.fire(this);"));
    }
 }

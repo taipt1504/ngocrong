@@ -1177,6 +1177,8 @@ Làm khác thiết kế:
 - Trình hướng dẫn là lớp phủ trong cửa sổ (như bảng lệnh), nằm trong `ui.shell` vì dùng `Overlay`; bước 2 mở hộp
   "Thêm nhóm" có sẵn thay vì tạo nhóm từ mẫu "Bắt đầu an toàn" (nội dung mẫu chờ người dùng duyệt, câu hỏi mở 8).
 - "Nạp lại slot" của băng liên kết hỏng chưa có nút riêng: băng hướng dẫn thoát rồi đăng nhập lại tài khoản.
+- Chế độ riêng tư chưa che: hộp xác nhận (Xoá, Thoát, Đăng nhập tất cả), toast và dòng nhật ký do chính người dùng gõ
+  tên; tiêu đề cửa sổ emulator lấy tên MIDlet, không có tên tài khoản. Tiêu đề tab emulator đổi ngay khi bật / tắt.
 - Giảm chuyển động hiện chỉ có tác dụng ở viền captcha của emulator: manager chưa có hiệu ứng mờ dần nào.
 
 Hoãn lại:
@@ -1187,8 +1189,9 @@ Hoãn lại:
 - M4 (EDT chờ khoá ảnh ≤ 2 ms p95) và EDT 10 slot với huy hiệu: chưa đo lại. Bỏ đường hook API 1 và lệnh `mod` (câu hỏi
   mở 6) chưa làm.
 
-Ảnh chụp: 26 ảnh `PerfShots` (13 cảnh × sáng / tối, 4 tài khoản giả "TK n", game giả, home tạm đã xoá) và ảnh
-`SlotBadgeTest` (lưới 2 × 2 dải trạng thái), xem trong phiên rồi xoá, không commit.
+Ảnh chụp: một lần chạy `PerfShots` (13 cảnh × sáng / tối, 4 tài khoản giả "TK n", game giả, home tạm đã xoá); đã xem
+các cảnh mới (wizard, privacy, bands, settings tối) và ảnh `SlotBadgeTest` (lưới 2 × 2 dải trạng thái), rồi xoá, không
+commit.
 
 Cần kiểm trong game thật: dải ô emulator đổi đúng khi đăng nhập, rớt mạng, captcha (cửa sổ lên trước, viền nhấp nháy);
 chọn hai chiều với nhiều slot; "Xếp cạnh nhau" trên màn hình có thanh dock / taskbar; chế độ riêng tư trên mọi màn

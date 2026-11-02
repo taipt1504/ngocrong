@@ -107,6 +107,8 @@ trên màn hình, không gửi thêm gì:
 | M | Bản đồ |
 | 1 … 9 khi đang mở menu (NPC, vật phẩm) | Chọn dòng 1 … 9 |
 
+- Khi đang mở menu, số n chọn dòng n: phím 5 không còn là "chạy dòng đang sáng", 2/4/6/8 không còn dời dòng sáng như
+  game gốc. Tắt thẻ để trở lại như cũ.
 - Phím không chạy khi đang gõ chat, có hộp thoại, có captcha quái (chữ lúc đó gửi cho server như game gốc).
 - `I` không dùng cho hành trang: game gốc dùng q, w, e, r, t, y, u, i, o, p cho ô skill.
 - Tắt thẻ thì B, K, Z, M mở ô chat như game gốc.

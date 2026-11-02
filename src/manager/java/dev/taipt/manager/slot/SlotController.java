@@ -254,7 +254,12 @@ public final class SlotController implements LoginTarget {
     public void setPrivacy(boolean on) {
         if (privacy == on) return;
         privacy = on;
-        worker.execute(() -> safely(this::publish));
+        worker.execute(() -> safely(() -> {
+            for (Session s : sessions.values()) { // tab titles follow at once, not only at the next load
+                if (s.slotId > 0 && s.state != AccountSession.State.LOADING) titleSlot(s.slotId, Badges.alias(s.account, s.slotId, on));
+            }
+            publish();
+        }));
     }
 
     /** The emulator view (any thread): the strip, focus, "mịn" and motion go through it (client-ui.md 3.5.3). */

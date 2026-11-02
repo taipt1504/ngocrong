@@ -468,15 +468,15 @@ public final class ManagerWindow extends JFrame {
     private List<Command> dynamicCommands() {
         List<Command> out = new ArrayList<>();
         for (Account a : accounts) {
-            out.add(new Command("acc.login." + a.id, "Đăng nhập " + a.label, "Tài khoản", a.server, null,
+            out.add(new Command("acc.login." + a.id, "Đăng nhập " + Privacy.label(a), "Tài khoản", a.server, null,
                 () -> loginOne(a), () -> session(a).state == AccountSession.State.IDLE
                 || session(a).state == AccountSession.State.FAILED));
-            out.add(new Command("acc.logout." + a.id, "Thoát " + a.label, "Tài khoản", a.server, null,
+            out.add(new Command("acc.logout." + a.id, "Thoát " + Privacy.label(a), "Tài khoản", a.server, null,
                 () -> logoutOne(a, true), () -> session(a).state != AccountSession.State.IDLE));
-            out.add(new Command("acc.view." + a.id, "Chi tiết " + a.label, "Tài khoản", "chi tiet su phu de hanh trang",
+            out.add(new Command("acc.view." + a.id, "Chi tiết " + Privacy.label(a), "Tài khoản", "chi tiet su phu de hanh trang",
                 null, () -> quickView(a), null));
-            out.add(new Command("acc.edit." + a.id, "Sửa " + a.label, "Tài khoản", a.server, null, () -> editAccount(a), null));
-            out.add(new Command("acc.log." + a.id, "Nhật ký của " + a.label, "Tài khoản", "su kien log", null, () -> {
+            out.add(new Command("acc.edit." + a.id, "Sửa " + Privacy.label(a), "Tài khoản", a.server, null, () -> editAccount(a), null));
+            out.add(new Command("acc.log." + a.id, "Nhật ký của " + Privacy.label(a), "Tài khoản", "su kien log", null, () -> {
                 nav.select(NavState.EVENTS);
                 eventsPage.showAccount(a.id);
             }, null));

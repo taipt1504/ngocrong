@@ -45,6 +45,8 @@ public final class FirstRunWizard extends Overlay {
     private final JButton back = new JButton("Quay lại");
     private final JButton next = new JButton("Tiếp");
     private int step;
+    /** the notes, muted again after a theme switch (built while the window had the other theme) */
+    private final java.util.List<JLabel> notes = new java.util.ArrayList<>();
 
     public FirstRunWizard(JRootPane root, Host host) {
         super(root, 560, 400);
@@ -117,7 +119,7 @@ public final class FirstRunWizard extends Overlay {
         card.add(bar, BorderLayout.SOUTH);
     }
 
-    private static JComponent step(String title, String what, String note, JComponent action, JComponent extra) {
+    private JComponent step(String title, String what, String note, JComponent action, JComponent extra) {
         JPanel p = new JPanel();
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
@@ -138,6 +140,7 @@ public final class FirstRunWizard extends Overlay {
         p.add(javax.swing.Box.createVerticalStrut(Theme.S3));
         JLabel n = new JLabel("<html><div style='width:400px'>" + note + "</div></html>");
         Theme.mute(n);
+        notes.add(n);
         p.add(left(n));
         return p;
     }
@@ -149,6 +152,8 @@ public final class FirstRunWizard extends Overlay {
 
     /** Opens on the first step not done: step 1 while there is no account, else step 2. */
     public void start() {
+        SwingUtilities.updateComponentTreeUI(this); // built under the theme of the start, maybe switched since
+        for (JLabel n : notes) Theme.mute(n);
         open();
         go(host.accountCount() == 0 ? 0 : 1);
     }

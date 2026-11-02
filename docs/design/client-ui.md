@@ -760,6 +760,8 @@ Kiểm chứng chung cho mọi giai đoạn:
    Thiết kế hiện tại không cần nó, vì chữ nét đã đến từ đường vector.
 4. **Phím tắt.** `Z` (đổi khu), `I`, `K`, `M`: có trùng thói quen hay phím mod cũ người dùng muốn tránh không? Có cần
    cho đổi bản đồ phím trong manager không, hay một bộ cố định là đủ?
+   Đã làm (mục 7.1): `B` thay `I` (i là ô skill 8 dưới qwerty); số 1-9 trên menu thay nghĩa gốc 2/4/5/6/8 (5 = chạy dòng
+   đang sáng). Cần người dùng chốt hai điểm này.
 5. **Mặc định HUD.** Giai đoạn 2 để `hud = Gốc` mặc định. Khi nào chuyển mặc định sang Mới: sau giai đoạn 3 hay ngay khi
    HUD ổn? Ở giai đoạn 5, xoá hẳn HUD gốc và key `hud` (nguyên tắc 6), hay giữ HUD gốc như một lựa chọn thật?
 6. **Đổi khu gửi ngay.** Gói `requestChangeZone` sẽ rời client sớm hơn khoảng 240-320 ms so với client gốc. Người chơi
@@ -799,6 +801,10 @@ Làm khác thiết kế:
 - Handler đúng như nút: `B` / `K` = lệnh 11000 (`setTypeMain`, `show`) với tab đã chọn; `Z` = `doFireTool` trên dòng
   đầu "Chức năng" (Đổi khu, kiểm chết rồi `openUIZone`); `M` = tab Nhiệm vụ rồi `setTypeMap`; số = đường phím chọn của
   `Menu` (`waitToPerform = 2`). `UiKeys` không có chữ `Service`.
+- **Số 1-9 trên menu thay nghĩa gốc của 2/4/5/6/8.** Với `isMoveNumberPad` (mặc định bật) game gốc dùng 2/4/6/8 để
+  dời dòng sáng và 5 để chạy dòng đang sáng; nay số n chạy dòng n. Người quen bấm 5 để xác nhận sẽ chạy dòng 5 (có thể
+  là mua, bán, dịch chuyển). Theo đúng bảng 3.3.4 nên giữ, nhưng ghi vào câu hỏi mở 4 để người dùng chốt; tắt `uikeys`
+  là trở lại như gốc.
 - Nhấp đúp có hai đường: lần chạm thứ hai tới khi panel còn chờ 10 frame của nó (menu mở ra là chọn luôn "Dùng"), hoặc
   khi menu vật phẩm đã mở (chạm lên ô thay vì đóng menu thì chạy "Dùng"). Cả hai qua đường chạm của menu.
 - Điểm gọi `UiBag.opened` nằm thẳng trong `Panel.java` (đi vào `game.patch`): dòng neo của nó là dòng của lưới hành
@@ -809,6 +815,8 @@ Hoãn lại (cần kiểm trong game thật hoặc người dùng chốt):
 - Shop dạng lưới, cột chi tiết item khi panel ≥ 240, kéo-thả skill vào thanh skill, menu NPC xếp dọc. `Menu` tính chạm
   và cuộn theo trục ngang (`cmtoX`, `menuW`); xếp dọc phải viết lại phần đó và chỉ kiểm được trong game.
 - Chuột phải trên ô item: MIDP không có nút chuột thứ hai, emulator chưa có đường sạch để báo.
+- Lưới khu chỉ vẽ ở `type == 3`: `paintZone` chỉ được gọi từ nhánh `case 3` của panel (chọn map `type 14` không qua
+  nó; `UiZoneGridTest` khoá việc này).
 - Lưới khu: trái / phải chưa đi từng ô (lên / xuống đi một hàng). Ảnh PNG của panel chưa có trong `UiRenderTest`
   (`Panel` không dựng được trong JUnit); bố cục được kiểm bằng hàm thuần.
 - Test chuỗi gói bằng session ghi lại: `Panel` / `Menu` không dựng được trong JUnit, nên test kiểm trên mã nguồn
