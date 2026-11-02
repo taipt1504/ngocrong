@@ -10,7 +10,7 @@ import nro.hook.core.Body;
 import nro.hook.core.Travel;
 import nro.hook.core.Values;
 import nro.hook.core.MapChange;
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -28,7 +28,7 @@ import nro.screen.GameScr;
  *   climb over a wall the walk stops at. With TDLT, as Tàn sát: always teleport onto it (one jump, any distance) and send
  *   the stock attack packet as soon as the skill is cooled down (no animation).
  * - A Zombie blows itself up when it dies: the zone is left at once (the stock "any zone" request).
- * - Zone changes through ZoneKeeper (one request, 5 s apart, as a player); trips through Travel under a Body trip claim.
+ * - Zone changes through ZoneCore (one request, 5 s apart, as a player); trips through Travel under a Body trip claim.
  * While on, the farm engine, auto attack and the stock TDLT loop stand back. Game thread only.
  */
 public final class EventHunter {
@@ -317,8 +317,8 @@ public final class EventHunter {
          return;
       }
 
-      if (ZoneKeeper.busy()) {
-         state = "zone:" + ZoneKeeper.state(); // a zone change (the scan, or leaving a Zombie that blows up) owns us
+      if (ZoneCore.busy()) {
+         state = "zone:" + ZoneCore.state(); // a zone change (the scan, or leaving a Zombie that blows up) owns us
          return;
       }
 
@@ -634,11 +634,11 @@ public final class EventHunter {
          }
 
          GameScr g = GameScr.gI();
-         int z = ZoneKeeper.gapLeft(now) == 0L && scanMap == TileMap.mapID && g.zones != null
+         int z = ZoneCore.gapLeft(now) == 0L && scanMap == TileMap.mapID && g.zones != null
             ? rankedZone(g, TileMap.mapID, TileMap.zoneID, now) : -1;
          if (z >= 0) {
             visited.put(new Integer(z), Boolean.TRUE);
-            ZoneKeeper.join(z); // the best zone we know of, not the one the server picks
+            ZoneCore.join(z, ZoneCore.HUNT); // the best zone we know of, not the one the server picks
             Vector v = (Vector)hot.get(new Integer(TileMap.mapID));
             if (v != null) v.removeElement(new Integer(TileMap.zoneID));
             if (TRACE) trace("ESCAPE m" + TileMap.mapID + "z" + TileMap.zoneID + " to z" + z);
@@ -646,7 +646,7 @@ public final class EventHunter {
          }
       }
 
-      ZoneKeeper.escape(fromX);
+      ZoneCore.escape(fromX);
       Vector v = (Vector)hot.get(new Integer(TileMap.mapID));
       if (v != null) v.removeElement(new Integer(TileMap.zoneID));
       if (TRACE) trace("ESCAPE m" + TileMap.mapID + "z" + TileMap.zoneID);
@@ -717,17 +717,17 @@ public final class EventHunter {
          zoneAt = now;
       }
 
-      if (ZoneKeeper.busy() || now - zoneAt < SETTLE_MS) {
+      if (ZoneCore.busy() || now - zoneAt < SETTLE_MS) {
          state = "scan:khu " + TileMap.zoneID;
          return;
       }
 
-      ZoneKeeper.takeFailedZone();
+      ZoneCore.takeFailedZone();
       mem(TileMap.mapID, TileMap.zoneID)[LOOKED] = now; // settled, and find() saw nothing to hunt
       GameScr g = GameScr.gI();
       if (g.zones == null || g.zones == listSeen) {
          if (listAskedAt == 0L || now - listAskedAt > LIST_WAIT_MS) {
-            Service.gI().openUIZone(); // silent: only fills GameScr.zones
+            ZoneCore.askList(now); // silent: only fills GameScr.zones; right before the choice (E15)
             listAskedAt = now;
          }
 
@@ -749,7 +749,7 @@ public final class EventHunter {
       }
 
       visited.put(new Integer(z), Boolean.TRUE); // a zone that refuses us is not asked again this round
-      ZoneKeeper.join(z);
+      ZoneCore.join(z, ZoneCore.HUNT);
       state = "scan:sang khu " + z;
    }
 

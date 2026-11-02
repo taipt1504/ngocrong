@@ -5,7 +5,7 @@ import java.util.Hashtable;
 import nro.hook.core.Body;
 import nro.hook.core.MoveCore;
 import nro.hook.core.Travel;
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
@@ -15,7 +15,7 @@ import nro.model.Char;
  * event hunter) wants the body and the master's HP or KI is at or under eatpct with no bean the bean keeper would eat
  * (the bag at or under beanreserve) and no clan request of ours still open, the character goes home as a trip
  * (Travel: the capsule when the Phương tiện card allows it, else the way there), lets HomeHeal eat the chicken, then
- * goes back to the map, the zone and the spot it left. At most once per 10 min; a trip that came back still without
+ * goes back to the map, the zone (unless a feature picks the zone itself, ZoneCore) and the spot it left. At most once per 10 min; a trip that came back still without
  * beans makes the next times a report only, until beans are there again. Ends at once (the trip stopped, the body
  * released) when eatbean goes off (Dừng tất cả turns it off too) or the character dies (the stock way home and Go back
  * take over); stays at home when no attack owner wants the body any more by the end of the stay. Game thread only.
@@ -143,11 +143,11 @@ public final class HomeRest {
             }
          }
       } else if (step == TO_ZONE) {
-         if (TileMap.zoneID == fromZone || zoneAsked && !ZoneKeeper.busy()) {
+         if (TileMap.zoneID == fromZone || zoneAsked && !ZoneCore.busy()) {
             to(TO_SPOT, now); // there, or the zone would not take us: the spot in this one
-         } else if (!zoneAsked && !ZoneKeeper.busy()) {
-            ZoneKeeper.join(fromZone);
-            zoneAsked = true;
+         } else if (!zoneAsked && !ZoneCore.busy()) {
+            zoneAsked = true; // a feature that picks the zone itself (Tự đổi khu, a hunter) keeps this one: only asks
+            ZoneCore.join(fromZone, ZoneCore.ASK);
          }
       } else if (step == TO_SPOT) {
          if (TileMap.mapID != fromMap || MoveCore.go(fromX, fromY, 24, now) != MoveCore.MOVING) {

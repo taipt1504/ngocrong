@@ -15,7 +15,7 @@ import nro.hook.core.Perf;
 import nro.hook.core.Scheduler;
 import nro.hook.core.Travel;
 import nro.hook.core.Values;
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.hook.farm.FarmEngine;
 import nro.hook.item.BuffScheduler;
 import nro.hook.item.DropQueue;
@@ -371,7 +371,7 @@ public final class ManagerHook {
          }
 
          try {
-            ZoneKeeper.tick();
+            ZoneCore.tick();
             FarmEngine.tick();
             nro.hook.farm.EventHunter.tick();
          } catch (Throwable t) {
@@ -1041,8 +1041,8 @@ public final class ManagerHook {
          nro.hook.combat.SkillKeeper.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
-         h.put("zone.state", ZoneKeeper.state());
-         ZoneKeeper.report(h); // who attacked us last and made us leave (C21)
+         h.put("zone.state", ZoneCore.state());
+         ZoneCore.report(h); // who attacked us last and made us leave (C21)
          h.put("bagFree", String.valueOf(Item.getEmptyBagSlotCount()));
          h.put("stat.mydrops", String.valueOf(myDrops));
          h.put("goto", gotoState);

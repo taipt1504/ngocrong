@@ -120,12 +120,12 @@ public class MapChangeTest {
       int alive = src.indexOf("deadSince = 0L;", hunt);
       int check = src.indexOf("MapChange.guard(now, \"event\");", hunt);
       int loading = src.indexOf("if (Char.isLoadingMap) {", hunt);
-      int zone = src.indexOf("if (ZoneKeeper.busy()) {", hunt);
+      int zone = src.indexOf("if (ZoneCore.busy()) {", hunt);
       int scan = src.indexOf("scan(me, now);", hunt);
       assertTrue(hunt > 0 && alive > hunt && check > alive && loading > check && zone > check && scan > check);
    }
 
-   /** Tàn sát looks every frame it drives the character (its farmhop waits in ZoneKeeper inside decide). */
+   /** Tàn sát looks every frame it drives the character (its farmhop waits in ZoneCore inside decide). */
    @Test
    public void tanSatLooksBeforeItDecides() throws java.io.IOException {
       String src = read("manager/nro/hook/farm/FarmEngine.java");

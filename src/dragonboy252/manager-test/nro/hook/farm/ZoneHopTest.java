@@ -100,4 +100,16 @@ public class ZoneHopTest {
       assertFalse(ZoneHop.waits(false, false));
       assertFalse("a boss in the zone moves at once", ZoneHop.waits(true, true));
    }
+
+   @Test
+   public void leavingIsJudgedWithoutTheZoneList() {
+      Hashtable known = new Hashtable();
+      assertFalse("good zone: stay, no 29", ZoneHop.worthLeaving(0, 90, 20, known, 1000L, true));
+      assertFalse("too few deaths", ZoneHop.worthLeaving(0, 40, 5, known, 1000L, true));
+      assertTrue("exploring is due", ZoneHop.worthLeaving(0, 60, 20, known, 1000L, true));
+      assertFalse("nothing known better, no explore", ZoneHop.worthLeaving(0, 60, 20, known, 1000L, false));
+      known.put(new Integer(2), new long[] {75, 900L, 10, 8});
+      assertTrue("a known zone 15 points higher", ZoneHop.worthLeaving(0, 60, 20, known, 1000L, false));
+      assertFalse("forgotten after KNOWN_MS", ZoneHop.worthLeaving(0, 60, 20, known, 900L + ZoneHop.KNOWN_MS + 1L, false));
+   }
 }

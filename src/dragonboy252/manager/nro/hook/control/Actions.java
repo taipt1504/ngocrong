@@ -1,7 +1,7 @@
 package nro.hook.control;
 
 import nro.hook.core.Values;
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.mod.auto.AutoUpPotential;
 import nro.model.Item;
 import nro.net.Service;
@@ -23,7 +23,7 @@ public final class Actions {
       } else if (name.equals("earring")) {
          useFirst(new short[] {454, 921}, "Không có Bông tai");
       } else if (name.equals("zone")) {
-         ZoneKeeper.join(Values.clamp(arg, 0, 99));
+         ZoneCore.join(Values.clamp(arg, 0, 99), ZoneCore.MANAGER); // a player's command or Rà boss: above every chooser
       } else if (name.equals("move")) {
          int sp = arg.indexOf(','); // "x,y"
          if (sp < 0) {

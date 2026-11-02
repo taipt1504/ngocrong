@@ -3,9 +3,8 @@ package nro.hook.farm;
 import java.util.Enumeration;
 import java.util.Hashtable;
 
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.map.TileMap;
-import nro.net.Service;
 import nro.screen.GameScr;
 
 /**
@@ -21,15 +20,17 @@ import nro.screen.GameScr;
  *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
  * - Leave at once for a boss, or after 45 s without a live mob.
- * - The zone list is read in the background, silently (no panel), at most every 15 s, from 10 s before a bucket ends.
- *   The move itself goes through ZoneKeeper (one request, ≥ 5 s apart, as a player). Game thread only.
+ * - Whether to leave is judged on the zone's own numbers and the memory of the zones visited; only then is the zone
+ *   list asked for (one 29, ZoneCore.askList, FEATURES.md E15, X17) and the zone to go to chosen on it. The move goes
+ *   through ZoneCore (one request, ≥ 5 s apart, as a player; only while no hunter holds the zone choice). Game thread
+ *   only.
  */
 final class ZoneHop {
    static final long WINDOW_MS = 30000L;
    /** The window must hold at least this much history before a zone is judged. */
    static final long MIN_HISTORY_MS = 20000L;
-   static final long LIST_EVERY_MS = 15000L;
-   static final long LIST_FRESH_MS = 20000L;
+   /** A choice waits this long at most for its zone list. */
+   static final long PENDING_MS = 10000L;
    static final int MIN_GAIN = 2;
    static final long AVOID_MS = 180000L;
    static final long BUCKET_MS = 60000L;
@@ -61,9 +62,18 @@ final class ZoneHop {
 
    private static int map = -1;
    private static int zone = -1;
-   private static long listAskedAt;
-   private static int[] listRef;
-   private static long listGotAt;
+   /** The choice made, waiting for its zone list: none, leave at once (a boss, a dead zone), judged on a bucket. */
+   private static final int NONE = 0;
+   private static final int URGENT = 1;
+   private static final int JUDGE = 2;
+   private static int pending = NONE;
+   private static long pendingAt;
+   /** The list the choice needs is one that came after this. */
+   private static long listBase;
+   private static int pendingCeil;
+   private static int pendingDeaths;
+   private static boolean pendingExplore;
+   private static String why = "";
    /** Zone id (Integer) -> when we left it, this map. */
    private static final Hashtable leftAt = new Hashtable();
    private static long aliveSeenAt;
@@ -89,6 +99,7 @@ final class ZoneHop {
       zone = -1;
       hops = 0;
       exploredAt = -EXPLORE_GAP_MS;
+      pending = NONE;
       last = "";
       leftAt.clear();
       known.clear();
@@ -170,34 +181,38 @@ final class ZoneHop {
          zone = TileMap.zoneID;
          aliveSeenAt = now;
          count = 0; // a new zone is judged on its own
+         pending = NONE;
          newBucket(now);
       }
 
-      int refused = ZoneKeeper.takeFailedZone();
+      int refused = ZoneCore.takeFailedZone();
       if (refused >= 0) {
          leftAt.put(new Integer(refused), new Long(now)); // not tried again for AVOID_MS: pick another zone
       }
 
-      GameScr g = GameScr.gI();
-      if (g.zones != null && g.zones != listRef) {
-         listRef = g.zones;
-         listGotAt = now;
-      }
-
-      if (!on || ZoneKeeper.busy()) {
+      if (!on || ZoneCore.busy() || !ZoneCore.mayChoose(ZoneCore.HOP)) {
+         pending = NONE;
          return false;
       }
 
-      boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
-      boolean urgent = boss != null || dead;
-      boolean judge = now - bucketAt >= BUCKET_MS && !waits(boss != null, held);
-      if ((urgent || now - bucketAt >= BUCKET_MS - 10000L) && now - listAskedAt >= LIST_EVERY_MS
-         && now - listGotAt >= LIST_EVERY_MS) {
-         Service.gI().openUIZone(); // silent: only fills GameScr.zones
-         listAskedAt = now;
+      if (pending == NONE && !leaveNow(now, boss, held)) {
+         return false;
       }
 
-      if (!urgent && !judge || now - listGotAt > LIST_FRESH_MS || g.zones == null) {
+      // decided to leave: one zone list (29) right before the choice of the zone to go to (E15)
+      if (now - pendingAt > PENDING_MS) {
+         pending = NONE;
+         last = "ở lại (không có danh sách khu)";
+         return false;
+      }
+
+      if (pending == JUDGE && waits(boss != null, held)) {
+         return false; // kill through: the move waits for the target's death
+      }
+
+      GameScr g = GameScr.gI();
+      if (ZoneCore.listGotAt() <= listBase || !ZoneCore.listFresh(now) || g.zones == null) {
+         ZoneCore.askList(now);
          return false;
       }
 
@@ -212,11 +227,40 @@ final class ZoneHop {
       }
 
       int z;
-      String why;
-      if (urgent) {
+      if (pending == URGENT) {
          z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt, Integer.MIN_VALUE);
-         why = boss != null ? "boss " + boss : "không còn quái sống";
       } else {
+         z = decide(TileMap.zoneID, pendingCeil, pendingDeaths, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt,
+            pendingExplore);
+         long[] target = z >= 0 ? (long[])known.get(new Integer(z)) : null;
+         if (z >= 0 && (target == null || now - target[1] > KNOWN_MS)) {
+            exploredAt = now;
+         }
+      }
+
+      pending = NONE;
+      if (z < 0) {
+         last = "ở lại (" + why + ")";
+         return false;
+      }
+
+      last = "khu " + TileMap.zoneID + " → " + z + " (" + why + ")";
+      hops++;
+      ZoneCore.join(z, ZoneCore.HOP);
+      return true;
+   }
+
+   /**
+    * Whether to leave the zone, judged on what was measured here and the memory of the zones visited, without a zone
+    * list: at once for a boss or a zone dead for DEAD_ZONE_MS; after a bucket only when another zone may be better
+    * (worthLeaving). Sets the pending choice and asks for the list.
+    */
+   private static boolean leaveNow(long now, String boss, boolean held) {
+      boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
+      if (boss != null || dead) {
+         pending = URGENT;
+         why = boss != null ? "boss " + boss : "không còn quái sống";
+      } else if (now - bucketAt >= BUCKET_MS && !waits(false, held)) {
          long elapsed = Math.max(1L, now - bucketAt);
          long rate = bucketExp * 60000L / elapsed;
          int deaths = bucketDeaths;
@@ -229,26 +273,51 @@ final class ZoneHop {
 
          int ceil = deaths > 0 ? winnable * 100 / deaths : 0;
          known.put(new Integer(TileMap.zoneID), new long[] {ceil, now, bucketDeaths, bucketWinnable});
-         z = decide(TileMap.zoneID, ceil, deaths, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt,
-            now - exploredAt >= EXPLORE_GAP_MS);
-         long[] target = z >= 0 ? (long[])known.get(new Integer(z)) : null;
-         if (z >= 0 && (target == null || now - target[1] > KNOWN_MS)) {
-            exploredAt = now;
-         }
          why = "trần " + ceil + " % (" + winnable + "/" + deaths + "), trúng " + bucketTags + "/" + bucketSpawns
             + " lần hồi sinh, " + rate / 1000L + " k/phút";
+         boolean explore = now - exploredAt >= EXPLORE_GAP_MS;
          newBucket(now);
-      }
+         if (!worthLeaving(TileMap.zoneID, ceil, deaths, known, now, explore)) {
+            last = "ở lại (" + why + ")";
+            return false;
+         }
 
-      if (z < 0) {
-         last = "ở lại (" + why + ")";
+         pending = JUDGE;
+         pendingCeil = ceil;
+         pendingDeaths = deaths;
+         pendingExplore = explore;
+      } else {
          return false;
       }
 
-      last = "khu " + TileMap.zoneID + " → " + z + " (" + why + ")";
-      hops++;
-      ZoneKeeper.join(z);
+      pendingAt = now;
+      listBase = ZoneCore.listFresh(now) ? Long.MIN_VALUE : ZoneCore.listGotAt();
+      ZoneCore.askList(now);
       return true;
+   }
+
+   /**
+    * After a bucket: whether decide could move us at all, without the zone list (stay when the zone is good or too
+    * few died; else only when exploring is due or a known zone is BETTER_POINTS higher). Pure.
+    */
+   static boolean worthLeaving(int here, int ceil, int deaths, Hashtable known, long now, boolean mayExplore) {
+      if (deaths < MIN_SPAWNS || ceil >= GOOD_PERCENT) {
+         return false;
+      }
+
+      if (mayExplore) {
+         return true;
+      }
+
+      for (Enumeration e = known.keys(); e.hasMoreElements(); ) {
+         Integer z = (Integer)e.nextElement();
+         long[] k = (long[])known.get(z);
+         if (z.intValue() != here && now - k[1] <= KNOWN_MS && k[2] >= MIN_SPAWNS && k[0] >= ceil + BETTER_POINTS) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    /** A move judged on the bucket waits while Tàn sát holds a live target (kill through); a boss never waits. Pure. */

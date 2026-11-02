@@ -11,7 +11,7 @@ import nro.hook.core.Clock;
 import nro.hook.core.MapChange;
 import nro.hook.core.PickCore;
 import nro.hook.core.Values;
-import nro.hook.core.ZoneKeeper;
+import nro.hook.core.ZoneCore;
 import nro.map.MovePoint;
 import nro.map.TileMap;
 import nro.map.Waypoint;
@@ -465,8 +465,8 @@ public final class FarmEngine {
          return;
       }
 
-      if (ZoneKeeper.busy()) {
-         state = "zone:" + ZoneKeeper.state();
+      if (ZoneCore.busy()) {
+         state = "zone:" + ZoneCore.state();
          return;
       }
 
@@ -475,7 +475,7 @@ public final class FarmEngine {
       boolean held = holding();
       String boss = bossInZone(); // left at once even with "Tự đổi khu" off: a boss kills a farming character
       if (ZoneHop.tick(now, hopZone || boss != null, boss, held)) {
-         state = "zone:" + ZoneKeeper.state();
+         state = "zone:" + ZoneCore.state();
          return;
       }
 

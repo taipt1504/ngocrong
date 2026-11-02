@@ -79,8 +79,10 @@ public final class ModControl {
    /** Per-frame work of the mod settings (game thread, in game). */
    public static void tick() {
       // Go back to the map only while a feature picks the zone itself: Tự đổi khu, Săn boss sự kiện (FEATURES.md 2.1)
-      nro.mod.auto.GoBack.mapOnly = zoneChosenByMod(Values.on(FarmEngine.get("farmhop")),
-         Values.on(nro.hook.farm.EventHunter.get("evhunt")));
+      boolean hop = Values.on(FarmEngine.get("farmhop"));
+      boolean hunt = Values.on(nro.hook.farm.EventHunter.get("evhunt"));
+      nro.mod.auto.GoBack.mapOnly = zoneChosenByMod(hop, hunt);
+      nro.hook.core.ZoneCore.choosers(hop, hunt); // who decides the zone (FEATURES.md 4.5); the others only ask
       long now = System.currentTimeMillis();
       nro.hook.core.MoveCore.tick(now); // a trip leg (Auto map, Go back) goes on between its steps
       if (modPace.due(now)) {

@@ -123,7 +123,7 @@ public class EventHunterTest {
       assertTrue(body.indexOf("if (rates.lastDropOurs())") < body.indexOf("escape(c.cx)"));
       int hunt = hunter.indexOf("private static void hunt(long now)");
       String h = hunter.substring(hunt, hunter.indexOf("\n   }\n", hunt));
-      assertTrue("the window before the zone change owns the frame", h.indexOf("ownLoot(me, now)") < h.indexOf("ZoneKeeper.busy()"));
+      assertTrue("the window before the zone change owns the frame", h.indexOf("ownLoot(me, now)") < h.indexOf("ZoneCore.busy()"));
       assertTrue(hunter.contains("h.put(\"event.ownSeen\""));
    }
 
