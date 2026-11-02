@@ -429,7 +429,9 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   có trong khu: lúc đó `BossAttack` (chủ `akb`, cả khi `akb` tắt nhờ cờ `BossAttack.hunt`) đánh. Dò khu qua ZoneCore hạng
   HUNT (`ModControl` đưa `BossHunt.hunting()` vào `choosers`): `29` ngay trước lựa chọn, ≥ 5 s giữa hai `21`, bỏ khu đầy, khu
   từ chối, tối đa 15 khu, lắng 1,5 s mỗi khu. Boss chết (HP 0 hoặc rời ở ≤ 5 %) thì nhặt đồ của mình 4 s (PickCore, theo
-  `pickids`), rồi Go back: `GoBackTask.resume(map, khu, chỗ)` lúc bắt đầu (theo `gb`; `gb` = 0 thì đứng lại). Dừng khi có
+  `pickids`), rồi Go back: `GoBackTask.resume(map, khu, chỗ)` lúc bắt đầu (theo `gb`; `gb` = 0 thì đứng lại, không để lại
+  yêu cầu về; chết giữa chuyến cũng về chỗ lúc bắt đầu, không về map boss). Boss của thông báo khớp `bossnames` theo mục không
+  rỗng, không phân biệt hoa thường (`BossHunt.watched`; `BossInfo.isWatchedBoss` của `akb` coi mục rỗng như "Broly;" là mọi boss). Dừng khi có
   thông báo "… tiêu diệt" có tên boss, dò hết khu, quá 10 phút, rời map, chết (Go back và đường về nhà gốc lo), `evhunt` bật,
   tắt `bosshunt` (cả Dừng tất cả). Chưa làm: "khu từng gặp boss xem trước" (chưa có bộ nhớ khu cho boss thường). Test:
   `BossHuntTest` (các dạng chữ `93`, thông báo tiêu diệt, chọn map).

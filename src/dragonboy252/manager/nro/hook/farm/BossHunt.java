@@ -12,7 +12,6 @@ import nro.hook.core.Values;
 import nro.hook.core.ZoneCore;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
-import nro.mod.auto.BossInfo;
 import nro.model.Char;
 import nro.net.Cmd;
 import nro.screen.GameScr;
@@ -181,6 +180,31 @@ public final class BossHunt {
       return best;
    }
 
+   /**
+    * Whether a boss name is in bossnames (";" separated, any case). Unlike BossInfo.isWatchedBoss, an empty entry
+    * ("Broly;", "a;;b") matches nothing: here a match is a trip across maps. Pure.
+    */
+   static boolean watched(String name, String list) {
+      if (name == null || list == null) {
+         return false;
+      }
+
+      String n = name.toLowerCase();
+      int from = 0;
+      while (from <= list.length()) {
+         int end = list.indexOf(';', from);
+         if (end < 0) end = list.length();
+         String t = list.substring(from, end).trim().toLowerCase();
+         if (t.length() > 0 && n.indexOf(t) >= 0) {
+            return true;
+         }
+
+         from = end + 1;
+      }
+
+      return false;
+   }
+
    /** One server notice (93, also -25 and 94): a hunt to start, or the end of ours. */
    static void onNotice(String text, long now) {
       if (!enabled) {
@@ -196,7 +220,7 @@ public final class BossHunt {
       }
 
       String[] p = parse(text);
-      if (p == null || !BossInfo.isWatchedBoss(p[0])) {
+      if (p == null || !watched(p[0], TaiptMod.bossNames)) {
          return;
       }
 
@@ -256,7 +280,7 @@ public final class BossHunt {
       }
 
       if (TaiptMod.isMeDead()) {
-         finish("chết", false); // the stock way home and Go back take over
+         finish("chết", true); // Go back: home by its one -15, then to where the hunt started (not the boss map)
          return;
       }
 
@@ -384,7 +408,9 @@ public final class BossHunt {
       BossAttack.hunt = false;
       fought = null;
       state = why.equals("ok") ? "" : why;
-      if (goBack && fromMap >= 0 && (TileMap.mapID != fromMap || TileMap.zoneID != fromZone)) {
+      // only while Go back is on: a resume under gb 0 would stay wanted and fire once gb is turned on later
+      if (goBack && GoBackTask.mode() != 0 && fromMap >= 0
+         && (TaiptMod.isMeDead() || TileMap.mapID != fromMap || TileMap.zoneID != fromZone)) {
          GoBackTask.resume(fromMap, fromZone, fromX, fromY);
       }
 
