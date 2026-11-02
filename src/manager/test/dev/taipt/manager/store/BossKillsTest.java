@@ -32,6 +32,14 @@ public class BossKillsTest {
     }
 
     @Test
+    public void theLogLineSaysWhoseTheLastHitWas() {
+        assertEquals("hạ boss Broly ở Rừng nấm khu 3 (đòn cuối của mình).",
+            BossKills.logLine(new BossKills.Kill(1000L, "Broly", 5, 3, true), "Rừng nấm"));
+        assertEquals("hạ boss Cooler ở Thành phố khu 0 (đòn cuối không phải của mình).",
+            BossKills.logLine(new BossKills.Kill(2000L, "Cooler", 19, 0, false), "Thành phố"));
+    }
+
+    @Test
     public void theFileKeepsEveryKillInOrder() throws Exception {
         Path f = BossKills.file(tmp.getRoot().toPath(), "acc");
         BossKills.append(f, BossKills.newKills("1|1000|Broly;x|5|3|1", new int[] {0}));

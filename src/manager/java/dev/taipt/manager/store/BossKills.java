@@ -35,6 +35,12 @@ public final class BossKills {
     private BossKills() {
     }
 
+    /** The manager log's line for a kill, saying whose the last hit was; mapLabel is the map's name as shown. */
+    public static String logLine(Kill k, String mapLabel) {
+        return "hạ boss " + k.boss + " ở " + mapLabel + " khu " + k.zone
+            + (k.ours ? " (đòn cuối của mình)." : " (đòn cuối không phải của mình).");
+    }
+
     public static Path file(Path accountsDir, String accountId) {
         return accountsDir.resolve(accountId).resolve("bosskills.csv");
     }

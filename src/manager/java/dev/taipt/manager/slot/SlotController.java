@@ -1621,8 +1621,7 @@ public final class SlotController implements LoginTarget {
         List<dev.taipt.manager.store.BossKills.Kill> kills = dev.taipt.manager.store.BossKills.newKills(slot.kills, s.killSeq);
         if (kills.isEmpty()) return;
         for (dev.taipt.manager.store.BossKills.Kill k : kills) {
-            ManagerLog.info(s.account, "hạ boss " + k.boss + " ở " + MapNames.label(k.map) + " khu " + k.zone
-                + (k.ours ? " (đòn cuối của mình)." : "."));
+            ManagerLog.info(s.account, dev.taipt.manager.store.BossKills.logLine(k, MapNames.label(k.map)));
         }
         if ("0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
         Path f = killFile(s.account.id);
