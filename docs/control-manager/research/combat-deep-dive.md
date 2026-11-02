@@ -135,8 +135,12 @@ khu đông.
 **Bằng chứng.**
 
 - Đồ của boss thuộc đòn cuối [NGUỒN].
-- HP của boss đọc được mỗi khung (không có gói `-9` cho Char). Đòn của mình nhận ra bằng HP tụt cùng khung với `-3` type
-  0 sau gói gửi; lớp `HitRates` tách đòn của mình và tốc độ của người khác.
+- HP của boss đọc được mỗi khung (không có gói `-9` cho Char). Đòn của mình nhận ra bằng HP tụt cùng khung với một `-3`
+  (loại bất kỳ) sau gói gửi; lớp `HitRates` tách đòn của mình và tốc độ của người khác.
+- Sinh vật sự kiện **không cho exp** (lượt E1 của `bench-2026-11-02.md`: không có `-3` nào trong 40 phút đánh). Với
+  chúng, `HitRates.target(hp, true)` nhận đòn của mình là lần HP tụt đầu tiên trong 400 ms sau gói (một lần mỗi gói), và
+  lần tụt về 0 không tính làm mẫu sát thương. Trước bản `1817782`, sát thương luôn là −1 nên `ks` không bao giờ giữ đòn:
+  ở E1, `ks` chạy y như `kt`.
 
 **Quyết định (`KillShot.hold`).** Khi cổng mở, giữ đòn lại nếu cả hai điều kiện đúng:
 
@@ -148,6 +152,9 @@ hoặc chưa đo được d thì không giữ. Áp cho `akb` và săn sự kiệ
 một nhịp).
 
 **Lợi ích dự kiến.** Tăng đòn cuối (KS) trên boss đông người.
+
+**Đo.** Chưa có số đo hợp lệ: E1 không đánh giá được (xem trên). Chỉ số từ nay: `event.lastHits`, `event.kills`,
+`event.drops` trong dòng `[bench]`; `killExp` của dòng `A` kind c (đòn cuối của mình) và phần "bosses" của `ctrace.py`.
 
 **Rủi ro.**
 
@@ -177,6 +184,11 @@ một nhịp).
   3. bỏ quái vì không tới được.
 
   Chỉ dùng input của client gốc (`MovePoint`), không tự gửi `charMove`.
+
+  Từ `4cf2217` (sau lượt N1): khoảng cách đo tới chỗ quái đang đứng, không phải điểm sinh. Trong hộp tầm của auto bắn gốc
+  (`|dx| ≤ dx`, `|dy| ≤ dy` của skill) thì không bao giờ là kẹt. Một lần bắn của mình vào quái đó, hoặc một đòn trúng có
+  exp, trong `max(3 s, hồi chiêu + 1 s)` được tính là có tiến triển. Không được gọi trong 500 ms (quái chết rồi hồi, nhặt
+  đồ) thì bắt đầu đếm lại.
 - TODO: chuyển sang MoveCore (agent khác đang làm) khi MoveCore nhận mục tiêu đánh.
 
 **Lợi ích dự kiến.** `farm.resets` không tăng thành bão nhảy. Ít thời gian đứng `TRAVEL`/`STALL` khi đi bộ.
@@ -189,6 +201,15 @@ một nhịp).
   - Với skill tầm ngắn (đấm, Liên hoàn), map toàn quái bay có thể mất phần lớn TN.
   - Nếu benchmark cho thấy mất, cần người dùng chọn lại giữa "đáp lên mặt đất" (E9) và "đáp ngang quái như client gốc".
 - Đo bằng dòng trace `NOGROUND` và `STUCK`.
+
+**Đo (lượt N1, không TDLT, Vũ trụ 4).** `kt-ks-st` kém `kt-ks`: quái hạ/phút 14,0 với 17,2, tiềm năng/phút −19 %. 107
+bước `STUCK`, không bước nào là tường thật: 74 bước tới trong 1,5 s sau khi chính auto bắn gốc bắn vào quái đó, đứng
+cách 29 px. Nguyên nhân là `Stuck` chỉ đo khoảng cách, mà `inReach` của mod (`dx − 20`) hẹp hơn tầm bắn thật của auto
+bắn gốc (`dx`). Cùng chỗ lệch đó làm số TRAVEL 66–81 % của lượt bị thổi phồng.
+
+**Quyết định.** `st` tắt mặc định (`DEFAULT_VARIANT = "kt-ks"`) tới khi đo lại bản đã sửa trên map có tường hoặc bậc
+thật. Luật qua như mục 6, thêm điều kiện: số bước `STUCK` trong lúc đang bắn trúng (dòng `FIRE` của quái đó trong 3 s
+trước) bằng 0.
 
 ## 5. Các sửa lỗi khác
 
