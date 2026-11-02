@@ -20,7 +20,7 @@ Nút **"Đi tới map…"** ở tab Tài khoản, áp cho các tài khoản đan
   theo nhiệm vụ (84/104, 92–103 tới nhiệm vụ 24, 105–110, 131–133) báo lỗi thay vì đi.
 - Mỗi bước đi bằng bộ thực thi của mod (`XMap.goToNextMap`), cách nhau theo "delay xmap" của mod (tối thiểu 0,5 s):
   - cổng chuyển map: dịch chuyển thẳng tới cổng rồi xin chuyển map (kiểu "Dịch Chuyển" của Xmap, giống phím J/K/L của
-    mod), không chạy bộ qua map;
+    mod), không chạy bộ qua map; có TDLT thì một bước, không TDLT thì từng 150 px (FEATURES.md, `mapmove`);
   - đứng một map quá 12 s mà chưa qua được (không tìm thấy cổng, server kéo nhân vật lại) thì chuyển sang chạy theo
     đường tới cổng (kiểu A* của mod);
   - menu NPC: mở menu và chọn như người chơi.
