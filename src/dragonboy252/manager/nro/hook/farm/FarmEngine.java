@@ -135,8 +135,11 @@ public final class FarmEngine {
    /** Deaths right after one of our exp-confirmed hits (likely our last hit), and Viên Capsule kì bí drops of ours. */
    private static int lastHits;
    private static int capDrops;
-   /** Server cooldown corrections (UPDATE_COOLDOWN): each one is an attack the server refused as too early. */
-   private static int cdSyncs;
+   /**
+    * CombatCore.syncs() when the farm started: farm.cdsync is the server cooldown corrections (UPDATE_COOLDOWN) applied
+    * since, counted where they are applied (each one an attack the server refused as too early).
+    */
+   private static int cdSyncBase;
    /** Server pull-backs (RESET_POINT, statusMe ST_RESET) while the farm was on. */
    private static int resets;
    private static long syncSeen;
@@ -224,7 +227,7 @@ public final class FarmEngine {
          rttCount = 0;
          reactCount = 0;
          capDrops = 0;
-         cdSyncs = 0;
+         cdSyncBase = CombatCore.syncs();
          resets = 0;
          lastExpSeen = -1L;
          expFireAt = -1L;
@@ -275,7 +278,7 @@ public final class FarmEngine {
       h.put("farm.rttMs", String.valueOf(median(rttSamples, rttCount)));
       h.put("farm.reactMs", String.valueOf(median(reactSamples, reactCount)));
       h.put("farm.capDrops", String.valueOf(capDrops));
-      h.put("farm.cdsync", String.valueOf(cdSyncs));
+      h.put("farm.cdsync", String.valueOf(CombatCore.syncs() - cdSyncBase));
       h.put("farm.resets", String.valueOf(resets));
       h.put("farm.idle", String.valueOf(ZoneHop.idlePercent(System.currentTimeMillis())));
       h.put("farm.hops", String.valueOf(ZoneHop.hops()));
@@ -716,7 +719,6 @@ public final class FarmEngine {
          // comes after an attack the server refused as too early (Vũ trụ 4, s90: 235 of 344 missed attacks)
          lastFireSeen = sk.lastTimeUseThisSkill;
          syncSeen = CombatCore.syncAt();
-         cdSyncs++;
          if (TRACE) trace(now, "CDSYNC left=" + CombatCore.syncLeft() + " sinceSent="
             + (sentAt > 0L ? now - sentAt : -1L));
       } else if (sk != null && sk.lastTimeUseThisSkill != lastFireSeen) {

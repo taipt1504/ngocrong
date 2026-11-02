@@ -170,7 +170,7 @@ public class Driver {
     static final String[] BENCH = {"sec", "fps", "zone", "zoneChanges", "players", "mobs", "ground", "powerGain",
         "tnGain", "pos", "npcs", "others", "task", "gate", "stash", "capsuleBag", "hp", "deaths", "capsules", "capsuleGain", "detector", "tdlt", "beans",
         "pick.sent", "pick.got", "pkt.54", "pkt.-7", "pkt.21", "pkt.-20"};
-    static final String[] FARM = {"state", "kills", "kph", "picks", "drops", "dmg", "dmgTotal", "landed", "wasted", "wastedLow", "wastedContested", "expOrphan", "tags", "lastHits", "capDrops", "castMs", "rttMs", "reactMs", "idle", "hops", "hop", "respawnMs", "fires", "clicks", "resets"};
+    static final String[] FARM = {"state", "kills", "kph", "picks", "drops", "dmg", "dmgTotal", "landed", "wasted", "wastedLow", "wastedContested", "expOrphan", "tags", "lastHits", "capDrops", "castMs", "rttMs", "reactMs", "idle", "hops", "hop", "respawnMs", "fires", "clicks", "resets", "cdsync"};
     static boolean benchHeader;
 
     /** Prints one CSV row per in-game slot every period seconds, for seconds. */

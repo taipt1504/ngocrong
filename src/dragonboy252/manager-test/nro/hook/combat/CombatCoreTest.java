@@ -291,6 +291,17 @@ public class CombatCoreTest {
    }
 
    @Test
+   public void syncsCountsTheCorrectionsAppliedOnly() {
+      me.vSkill.removeAllElements();
+      me.vSkill.addElement(punch);
+      CombatCore.onCooldown(punch.skillId, 200); // applied: less than the cooldown left
+      CombatCore.onCooldown(punch.skillId, 600); // not less than the cooldown: no stamp move, not counted
+      CombatCore.onCooldown(99, 0); // a skill we do not have
+      assertEquals(1, CombatCore.syncs());
+      me.vSkill.removeAllElements();
+   }
+
+   @Test
    public void e4OnlyInTheStockReachBox() {
       mob.x = me.cx + 41; // dx 60 - 20 = 40
       mob.xFirst = mob.x;

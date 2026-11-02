@@ -144,6 +144,8 @@ public final class CombatCore {
    /** The server's last cooldown correction: when (Clock) and the ms it said were left. */
    private static long syncAt;
    private static int syncLeft;
+   /** Server cooldown corrections applied so far (farm.cdsync counts them from the farm's start). */
+   private static int syncs;
    /** The stock TDLT auto-play is held off by us, and what it was before. */
    private static boolean autoPlayHeld;
    private static boolean autoPlayWas;
@@ -166,6 +168,7 @@ public final class CombatCore {
       selected = null;
       selectedAt = 0L;
       selectedOver = null;
+      syncs = 0;
    }
 
    /**
@@ -426,14 +429,25 @@ public final class CombatCore {
    public static void onCooldown(int skillId, int left) {
       long now = Clock.now();
       Char me = Char.myCharz();
+      boolean applied = false;
       for (int i = 0; me.vSkill != null && i < me.vSkill.size(); i++) {
          Skill skill = (Skill)me.vSkill.elementAt(i);
          if (skill != null && skill.skillId == skillId && left < skill.coolDown) {
             skill.lastTimeUseThisSkill = now - (skill.coolDown - left);
             syncAt = now;
             syncLeft = left;
+            applied = true;
          }
       }
+
+      if (applied) {
+         syncs++;
+      }
+   }
+
+   /** Server cooldown corrections applied so far (each one an attack the server refused as too early). */
+   public static int syncs() {
+      return syncs;
    }
 
    /** When the last server cooldown correction was applied (0 none). */
