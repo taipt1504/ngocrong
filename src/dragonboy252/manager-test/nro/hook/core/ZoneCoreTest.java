@@ -47,6 +47,19 @@ public class ZoneCoreTest {
       assertEquals(0L, ZoneCore.wait(t + 8000L, t - 4000L, t + 8000L));
    }
 
+   /** Go back and Về nhà hồi phục take their own zone's refusal after their join, never another zone's. */
+   @Test
+   public void theAskersTakeTheirOwnRefusal() throws IOException {
+      assertTrue(ZoneCore.refusedZone(5, 5));
+      assertFalse("another zone's refusal stays for its caller", ZoneCore.refusedZone(4, 5));
+      assertFalse("nothing refused", ZoneCore.refusedZone(-1, 5));
+      assertFalse(ZoneCore.refusedZone(-1, -1));
+      String gb = new String(Files.readAllBytes(new File("manager/nro/hook/core/GoBackTask.java").toPath()), StandardCharsets.UTF_8);
+      String hr = new String(Files.readAllBytes(new File("manager/nro/hook/supply/HomeRest.java").toPath()), StandardCharsets.UTF_8);
+      assertTrue(gb.contains("ZoneCore.takeFailedZone(zone)"));
+      assertTrue(hr.contains("ZoneCore.takeFailedZone(fromZone)"));
+   }
+
    /** In the hook only ZoneCore sends 21 and 29; the zone grid's tap (hook/ui) is the player's own. */
    @Test
    public void onlyZoneCoreSendsZonePackets() throws IOException {

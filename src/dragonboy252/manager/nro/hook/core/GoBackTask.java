@@ -229,6 +229,7 @@ public final class GoBackTask {
       if (step == TO_ZONE) {
          boolean ask = zoneWanted(TileMap.zoneID, zone, ZoneCore.mayChoose(ZoneCore.ASK));
          if (!ask || zoneAsked && !ZoneCore.busy()) {
+            if (zoneAsked) ZoneCore.takeFailedZone(zone); // our zone's refusal, not one for a hunter or Tự đổi khu
             step = TO_SPOT; // there, a chooser keeps its zone, or the zone would not take us: the spot in this one
          } else if (!zoneAsked && !ZoneCore.busy()) {
             zoneAsked = true;

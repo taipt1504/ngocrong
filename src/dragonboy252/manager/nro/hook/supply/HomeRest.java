@@ -144,6 +144,7 @@ public final class HomeRest {
          }
       } else if (step == TO_ZONE) {
          if (TileMap.zoneID == fromZone || zoneAsked && !ZoneCore.busy()) {
+            if (zoneAsked) ZoneCore.takeFailedZone(fromZone); // our zone's refusal, not one for a hunter or Tự đổi khu
             to(TO_SPOT, now); // there, or the zone would not take us: the spot in this one
          } else if (!zoneAsked && !ZoneCore.busy()) {
             zoneAsked = true; // a feature that picks the zone itself (Tự đổi khu, a hunter) keeps this one: only asks

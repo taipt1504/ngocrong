@@ -187,6 +187,21 @@ public final class ZoneCore {
       return z;
    }
 
+   /**
+    * Whether zone refused us (then forgotten), for a caller that only asks (Go back, Về nhà hồi phục): its refusal is
+    * not left for a hunter or Tự đổi khu to read as one of theirs; another zone's refusal stays for its caller.
+    */
+   public static boolean takeFailedZone(int zone) {
+      if (!refusedZone(failedZone, zone)) return false;
+      failedZone = -1;
+      return true;
+   }
+
+   /** Whether the refused zone failed is zone. Pure. */
+   static boolean refusedZone(int failed, int zone) {
+      return failed >= 0 && failed == zone;
+   }
+
    public static boolean busy() {
       return target != -1;
    }
