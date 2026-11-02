@@ -130,3 +130,53 @@ của cửa sổ. **M3 chưa đạt** ở bản mới: khoảng một lượt v�
 và tìm; dưới tải này bản cũ cũng có lúc vượt 50 ms. Việc tiếp: đo lại trên máy rảnh, rồi thu nhỏ vùng vẽ khi ack về (thẻ
 Tổng quan, thanh trên, thanh trạng thái vẽ lại theo ô thay vì cả panel) và mô tả thẻ dạng nhẹ hơn `JTextArea`.
 
+
+## Sau khi thu nhỏ vùng vẽ (M3, commit `403860d`)
+
+Thay đổi: thẻ Tổng quan chỉ thay phần đổi và tự vẽ lại cả thẻ khi loại trạng thái đổi (ack về chỉ vẽ lại dòng Mod); nút
+Dừng tất cả chỉ đổi kiểu khi trạng thái dừng đổi (không theo "Đã áp"); mô tả thẻ tính năng là `WrapText` (vẽ dòng chữ,
+không document, không caret) thay `JTextArea`; Nhóm mod được bố cục và vẽ ngoài màn hình sau khi cửa sổ mở, mỗi sự kiện
+EDT một mảnh (một cột hoặc một thẻ), thay vì ở lần chuyển mục đầu.
+
+Bộ đo thêm: mục "first switch to Nhóm mod" (chuyển sang Nhóm mod lần đầu, tách khỏi pha tìm), `edt.paint` và
+`edt.dirty_kpx` ở mỗi pha. `edt.dirty_kpx` là diện tích xin vẽ lại trong một lượt `RepaintManager`, chỉ tính component
+đang hiện; bảng in giá trị chia 1 000 nên cột "ms" đọc là kpx. Số này gần như không phụ thuộc tải máy. Dòng `[perf]
+edt.paint` của lượt > 30 ms nay liệt kê ba lớp có vùng bẩn lớn nhất (trước đây tính cả component đang ẩn, nên từng chỉ
+nhầm vào bảng C30 ẩn).
+
+So sánh xen kẽ, 10 slot, 2026-11-02, load average 5–6 (máy vẫn bận, nhẹ hơn lần đo trước). **Bản trước** = mã manager
+của `5833277` cộng đúng các thay đổi bộ đo trên (cùng kịch bản, cùng probe), **bản mới** = `403860d`. Thứ tự chạy
+B1, N1, B2, N2, B3, N3.
+
+| Chỉ số | B1 | B2 | B3 | N1 | N2 | N3 |
+|---|---|---|---|---|---|---|
+| Vùng vẽ pha áp, p95 (kpx) | 537 | 537 | 537 | 262 | 262 | 262 |
+| Vùng vẽ pha dừng/tiếp tục, p95 (kpx) | 596 | 596 | 596 | 324 | 324 | 324 |
+| `edt.paint` pha áp, p95 / p99 | 14,5 / 20,2 | 10,6 / 14,8 | 9,7 / 14,5 | 7,6 / 13,5 | 7,7 / 14,3 | 7,2 / 14,4 |
+| `edt.event` p99 áp / dừng / tìm | 19,9 / 14,6 / 11,4 | 18,1 / 18,0 / 10,1 | 18,1 / 16,7 / 15,3 | 16,1 / 19,7 / 18,2 | 17,0 / 10,4 / 19,5 | 17,2 / 9,7 / 8,9 |
+| Chuyển sang Nhóm mod lần đầu, lượt vẽ max | 63 | 25 | 29 | 21 | 21 | 19 |
+| Vẽ ngoài màn hình Nhóm mod: số sự kiện / max | — | — | — | 115 / 6,4 | 115 / 5,3 | 115 / 7,0 |
+| Sự kiện EDT > 50 ms sau khi cửa sổ đã mở | 1 (63, chuyển Nhóm mod) | 1 (53, lúc đăng nhập) | 0 | 0 | 0 | 0 |
+| Lượt vẽ > 30 ms sau khi cửa sổ đã mở | 1 | 5 (đều có 10 thẻ Tổng quan) | 0 | 1 (31, thanh trên) | 1 (32, bảng thành viên) | 0 |
+
+M1 (`apply.e2e` p95 52–54), M5 (`stop.e2e`) và M6 (`ui.search` p50 125–129) như nhau ở cả hai bản. Không tính các
+sự kiện của lúc mở cửa sổ (dựng giao diện 0,5–0,8 s, lượt vẽ đầu của cửa sổ emulator, `WINDOW_GAINED_FOCUS` tới 1 s): có ở
+cả hai bản, trước khi kịch bản chạy.
+
+Đọc số:
+
+- Vùng vẽ khi ack về giảm một nửa (537 → 262 kpx p95): trước đây mỗi ack vẽ lại nguyên 10 thẻ (240 kpx) cùng nút Dừng.
+  Phần còn lại là dòng Mod của các thẻ, "Đã áp n/m" ở thanh trên và thanh trạng thái.
+- Lần chuyển sang Nhóm mod đầu tiên: lượt vẽ max 19–21 ms thay 25–63 ms; việc vẽ trước chia thành 115 sự kiện, sự kiện
+  lớn nhất ≤ 7 ms.
+- p99 pha tìm không so được với bảng giai đoạn 2–3 phía trên: lần chuyển sang Nhóm mod đầu tiên nay nằm ở mục riêng.
+  Giữa bản trước và bản mới ở cùng kịch bản, p99 pha tìm dao động 9–20 ms ở cả hai, chưa thấy khác biệt rõ.
+- Nhảy cuộn: ảnh `PerfShots` cảnh Nhóm mod của bản trước mở ra ở giữa danh sách (thẻ "Trạng thái đệ", caret của
+  `JTextArea` cuộn tới chính nó sau khi dựng lại); bản mới mở ở đầu danh sách. Ảnh đã xem rồi xoá, không commit.
+- Lần chạy thử trước đó ở load 8–17 có những sự kiện 63–238 ms trong pha áp. Đó không phải lượt vẽ: đó là chính
+  `perfSaveAndApply` của bộ đo trên EDT (`ui.groups.save` p99 tới 232 ms), xảy ra cùng lúc ghi đĩa chậm (`store.write`
+  max 2,2 s). `StoreWriter.submit` chỉ giữ khoá rất ngắn, nên nghi là EDT chờ I/O khác trong đường lưu, ví dụ
+  `ManagerLog` in ra stdout đã chuyển hướng vào file. Chưa chứng minh. Ở load 5–6 thì không có.
+
+**M3**: ba lần chạy bản mới đều không có sự kiện EDT > 50 ms sau khi cửa sổ mở. p99 sự kiện EDT của pha áp 16–17 ms, vẫn
+quanh ngưỡng 16 ms. Chưa đo trên máy rảnh.

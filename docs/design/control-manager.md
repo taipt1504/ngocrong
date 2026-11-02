@@ -1139,6 +1139,15 @@ M5 p95 45–52 ms, M6 125–137 ms (lọc ≤ 6 ms) giữ như giai đoạn 1. *
 (chuyển sang Nhóm mod lần đầu, vẽ lại vùng lớn khi ack về), p99 pha áp / tìm ở 10 slot 18–24 ms so với 9–15 ms của bản
 `81d276a` đo xen kẽ cùng tải. Probe `edt.paint` / `edt.layout` cho thấy thời gian nằm ở vẽ, không ở bố cục.
 
+Tiếp theo (commit `403860d`, mục "Sau khi thu nhỏ vùng vẽ" của file số đo):
+- Thẻ Tổng quan chỉ vẽ lại phần đổi: vùng vẽ khi ack về p95 537 → 262 kpx.
+- Nút Dừng không đổi kiểu theo "Đã áp".
+- Mô tả thẻ là `WrapText` thay `JTextArea`: hết nhảy cuộn sau khi dựng lại, và lần dựng lại giữ nguyên vị trí cuộn.
+- Nhóm mod được vẽ trước, ngoài màn hình, thành từng mảnh ≤ 7 ms: lần chuyển đầu còn 19–21 ms.
+- Ba lần chạy 10 slot ở load 5–6 không có sự kiện EDT > 50 ms sau khi cửa sổ mở. p99 pha áp 16–17 ms, vẫn quanh ngưỡng.
+- Việc tiếp: đo trên máy rảnh. Tìm vì sao `ui.groups.save` trên EDT tới 232 ms khi đĩa chậm (load 8–17, cùng lúc
+  `store.write` 2,2 s; nghi stdout của `ManagerLog`).
+
 Ảnh chụp: 20 ảnh (10 cảnh × sáng / tối) từ một lần chạy `PerfShots` với 6 tài khoản giả, xem trong phiên rồi xoá, không
 commit.
 
