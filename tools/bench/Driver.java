@@ -53,10 +53,10 @@ public class Driver {
             case "wait": Thread.sleep(Long.parseLong(s[1]) * 1000); break;
             case "shot": shot(w, s[1]); break;
             case "shotmain": shot((Window) find("TaiPT.DEV"), s[1]); break;
-            case "add": click(w, "Thêm tài khoản", false); fill(s[1], s[2], s[3], s[4]); break;
+            case "add": openAdd(w); fill(s[1], s[2], s[3], s[4]); break;
             case "addfile": {
                 List<String> c = Files.readAllLines(new File(s[2]).toPath());
-                click(w, "Thêm tài khoản", false);
+                openAdd(w);
                 fill(s[1], c.get(0), c.get(1), s[3]);
                 break;
             }
@@ -233,6 +233,34 @@ public class Driver {
             b.doClick();
         });
         Thread.sleep(300);
+    }
+
+    /**
+     * Opens "Thêm tài khoản" by the Tài khoản page's "Thêm" (tooltip "Thêm tài khoản (⌘N)"). With no account the window
+     * opens the first-run steps (FirstRunWizard) and the empty Tổng quan's "Thêm tài khoản" reopens them instead of the
+     * dialog: the steps are closed first (their "Bỏ qua") and that button is never the one pressed.
+     */
+    static void openAdd(JFrame w) throws Exception {
+        Object wizard = field(w, "wizard");
+        onEdt(() -> wizard.getClass().getMethod("dismiss").invoke(wizard));
+        onEdtLater(() -> {
+            AbstractButton b = tip(w, "Thêm tài khoản (");
+            if (b == null) throw new IllegalStateException("no button Thêm tài khoản");
+            b.doClick();
+        });
+        Thread.sleep(300);
+    }
+
+    static AbstractButton tip(Container c, String prefix) {
+        for (Component k : c.getComponents()) {
+            String t = k instanceof AbstractButton ? ((AbstractButton) k).getToolTipText() : null;
+            if (t != null && t.startsWith(prefix)) return (AbstractButton) k;
+            if (k instanceof Container) {
+                AbstractButton b = tip((Container) k, prefix);
+                if (b != null) return b;
+            }
+        }
+        return null;
     }
 
     static AbstractButton button(Container c, String text) {
