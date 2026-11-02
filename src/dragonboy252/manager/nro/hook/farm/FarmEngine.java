@@ -108,6 +108,11 @@ public final class FarmEngine {
    private static final Hashtable tracks = new Hashtable();
    /** Variant st: the stuck walk without TDLT. */
    private static final Stuck stuck = new Stuck();
+   /**
+    * Variant st: a fire of ours at the target this recently (or within its cooldown + 1 s) means it is in reach: in
+    * run N1 the stock fire's casts at one mob came 0.7 s apart (median), 1.6 s at p90.
+    */
+   static final long ENGAGED_MS = 3000L;
    /** E9 back-off of the jumps (combat audit bug 1). */
    private static final PullBack pull = new PullBack();
    private static long lastDecide;
@@ -418,8 +423,8 @@ public final class FarmEngine {
          return TimeBudget.STALL;
       }
 
-      if (!inReach(me, mob)) {
-         return TimeBudget.TRAVEL;
+      if (quick() ? !inReach(me, mob) : !stockReach(me, mob)) {
+         return TimeBudget.TRAVEL; // without TDLT the stock fire's own reach (N1: it fires at 26-48 px, inReach is 24)
       }
 
       return CombatCore.ready(me.myskill, now) ? TimeBudget.ATTACK_READY : TimeBudget.COOLDOWN_WAIT;
@@ -603,7 +608,7 @@ public final class FarmEngine {
          return;
       }
 
-      if (!teleporting() && !inReach(me, mob) && CombatCore.has("st")) {
+      if (!teleporting() && !stockReach(me, mob) && CombatCore.has("st")) {
          if (unstick(me, mob, now)) {
             return;
          }
@@ -704,8 +709,11 @@ public final class FarmEngine {
     * TODO(MoveCore): MoveCore (hook/core) has the same recovery for trip legs; share it once it takes attack targets.
     */
    private static boolean unstick(Char me, Mob mob, long now) {
-      int dist = Math.abs(me.cx - mob.xFirst) + Math.abs(me.cy - mob.yFirst);
-      int a = stuck.step(mob.mobId, dist, now);
+      // to where the stock walk heads (the mob, not its spawn point); our fire at it lately: in reach, not stuck
+      int dist = Math.abs(me.cx - mob.getX()) + Math.abs(me.cy - mob.getY());
+      long cd = me.myskill != null ? me.myskill.coolDown : 0L;
+      boolean engaged = lastFireTarget == mob.mobId && now - lastFireAt <= Math.max(ENGAGED_MS, cd + 1000L);
+      int a = stuck.step(mob.mobId, dist, engaged, now);
       if (a == Stuck.NONE) {
          return false;
       }
@@ -746,6 +754,15 @@ public final class FarmEngine {
       me.cdir = d;
       me.currentMovePoint = p;
       if (TRACE) trace(now, "CLIMB " + me.cx + "," + me.cy + " -> " + p.xEnd + "," + p.yEnd);
+   }
+
+   /**
+    * Where the stock auto-fire casts without walking (GameScr: |dx| <= skill dx and |dy| <= skill dy, at the mob's
+    * place now): its walk stops here, so a stand here is never a stuck walk.
+    */
+   static boolean stockReach(Char me, Mob mob) {
+      Skill s = me.myskill;
+      return s != null && Math.abs(me.cx - mob.getX()) <= s.dx && Math.abs(me.cy - mob.getY()) <= s.dy;
    }
 
    /** Close enough to fire without the stock walk: within the skill's reach, as doFire measures it (dx - 20). */

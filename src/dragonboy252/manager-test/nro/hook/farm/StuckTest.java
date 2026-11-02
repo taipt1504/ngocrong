@@ -1,34 +1,107 @@
 package nro.hook.farm;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
+import nro.model.Char;
+import nro.model.Mob;
+import nro.model.Skill;
 import org.junit.Test;
 
 /** Variant st: a walk without TDLT that gets no closer: jump, the other side, give up. */
 public class StuckTest {
+   private static final long FRAME = 40L;
+
+   /** Steps every frame from t0 to t1 (inclusive of t0, exclusive of t1) at dist; the first action seen, or NONE. */
+   private static int walk(Stuck s, int target, int dist, boolean engaged, long t0, long t1) {
+      for (long t = t0; t < t1; t += FRAME) {
+         int a = s.step(target, dist, engaged, t);
+         if (a != Stuck.NONE) return a;
+      }
+
+      return Stuck.NONE;
+   }
+
    @Test
    public void noProgressForOneAndAHalfSecondsStepsUp() {
       Stuck s = new Stuck();
-      assertEquals(Stuck.NONE, s.step(7, 400, 0L));
-      assertEquals(Stuck.NONE, s.step(7, 395, 1000L)); // 5 px: no progress
-      assertEquals(Stuck.JUMP, s.step(7, 395, 1500L));
-      assertEquals(Stuck.NONE, s.step(7, 395, 2999L));
-      assertEquals(Stuck.OTHER_SIDE, s.step(7, 395, 3000L));
-      assertEquals(Stuck.GIVE_UP, s.step(7, 395, 4500L));
-      assertEquals("once given up, nothing more", Stuck.NONE, s.step(7, 395, 9000L));
+      assertEquals(Stuck.NONE, walk(s, 7, 400, false, 0L, 1480L));
+      assertEquals(Stuck.NONE, s.step(7, 395, false, 1480L)); // 5 px: no progress
+      assertEquals(Stuck.JUMP, s.step(7, 395, false, 1500L));
+      assertEquals(Stuck.NONE, walk(s, 7, 395, false, 1540L, 3000L));
+      assertEquals(Stuck.OTHER_SIDE, s.step(7, 395, false, 3000L));
+      assertEquals(Stuck.NONE, walk(s, 7, 395, false, 3040L, 4500L));
+      assertEquals(Stuck.GIVE_UP, s.step(7, 395, false, 4500L));
+      assertEquals("once given up, nothing more", Stuck.NONE, walk(s, 7, 395, false, 4540L, 9000L));
    }
 
    @Test
    public void progressOrANewTargetStartsOver() {
       Stuck s = new Stuck();
-      s.step(7, 400, 0L);
-      assertEquals(Stuck.NONE, s.step(7, 380, 1400L)); // 20 px closer
-      assertEquals(Stuck.NONE, s.step(7, 380, 2800L));
-      assertEquals(Stuck.JUMP, s.step(7, 380, 2900L));
-      assertEquals(Stuck.NONE, s.step(8, 380, 3000L)); // another mob
-      assertEquals(Stuck.NONE, s.step(8, 380, 4400L));
-      assertEquals(Stuck.JUMP, s.step(8, 380, 4500L));
+      s.step(7, 400, false, 0L);
+      assertEquals(Stuck.NONE, walk(s, 7, 400, false, 40L, 1400L));
+      assertEquals(Stuck.NONE, s.step(7, 380, false, 1400L)); // 20 px closer
+      assertEquals(Stuck.NONE, walk(s, 7, 380, false, 1440L, 2900L));
+      assertEquals(Stuck.JUMP, s.step(7, 380, false, 2900L));
+      assertEquals(Stuck.NONE, s.step(8, 380, false, 2940L)); // another mob
+      assertEquals(Stuck.NONE, walk(s, 8, 380, false, 2980L, 4440L));
+      assertEquals(Stuck.JUMP, s.step(8, 380, false, 4440L));
       s.clear();
-      assertEquals(Stuck.NONE, s.step(8, 380, 4600L));
+      assertEquals(Stuck.NONE, s.step(8, 380, false, 4480L));
+   }
+
+   /** N1: the stock fire stands 29 px from a 100 HP mob and hits it every 0.5-0.7 s; that was taken for a wall. */
+   @Test
+   public void standingAndHittingIsNeverStuck() {
+      Stuck s = new Stuck();
+      for (long t = 0L; t < 20000L; t += FRAME) {
+         boolean fired = t % 600L < FRAME; // a cast every 600 ms: the caller says engaged for a while after each
+         assertEquals("t=" + t, Stuck.NONE, s.step(3, 29, fired || t % 600L < 3 * FRAME, t));
+      }
+   }
+
+   @Test
+   public void aCooldownGapWhileEngagedIsNoStuck() {
+      Stuck s = new Stuck();
+      // engaged (a fire within the caller's window) all along, then the walk resumes without progress
+      assertEquals(Stuck.NONE, walk(s, 3, 50, true, 0L, 3000L));
+      assertEquals(Stuck.NONE, walk(s, 3, 50, false, 3000L, 4480L));
+      assertEquals("no fire and no progress for 1.5 s after it", Stuck.JUMP, s.step(3, 50, false, 4500L));
+   }
+
+   /** N1: the walk's last step was before the mob died; it came back and the old clock fired at once. */
+   @Test
+   public void aWalkNotSteppedForAWhileStartsOver() {
+      Stuck s = new Stuck();
+      assertEquals(Stuck.NONE, walk(s, 3, 29, false, 0L, 1000L));
+      // the mob dead, picks in between: no step for 3 s; back on it at the same distance
+      assertEquals(Stuck.NONE, s.step(3, 29, false, 4000L));
+      assertEquals(Stuck.NONE, walk(s, 3, 29, false, 4040L, 5480L));
+      assertEquals(Stuck.JUMP, s.step(3, 29, false, 5500L));
+   }
+
+   /** N1, skill 4 (dx 42): the stock fire casts from 26-48 px; inReach (dx - 20 = 24) said out of reach. */
+   @Test
+   public void theStockFireReachIsTheSkillBox() {
+      Char me = new Char();
+      Skill s = new Skill();
+      s.dx = 42;
+      s.dy = 40;
+      me.myskill = s;
+      me.cx = 100;
+      me.cy = 360;
+      Mob m = new Mob();
+      m.x = 129;
+      m.y = 360;
+      assertTrue("29 px: where the stock fire stands and casts", FarmEngine.stockReach(me, m));
+      m.x = 143;
+      assertFalse("43 px: the stock walk goes on", FarmEngine.stockReach(me, m));
+      m.x = 129;
+      m.y = 410;
+      assertFalse(FarmEngine.stockReach(me, m));
+      me.myskill = null;
+      m.y = 360;
+      assertFalse(FarmEngine.stockReach(me, m));
    }
 }
