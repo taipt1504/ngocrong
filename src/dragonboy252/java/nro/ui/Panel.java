@@ -427,7 +427,7 @@ public final class Panel implements IActionListener, IChatable {
 
          if (flag) {
             this.cmtoY = (this.invGrid ? this.invRowY(this.selected)
-               : this.zoneGrid && this.type == 3 ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) : this.selected * this.ITEM_HEIGHT) - this.hScroll / 2;
+               : this.zoneGrid && this.type == 3 || this.shopGrid() ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) : this.selected * this.ITEM_HEIGHT) - this.hScroll / 2;
             if (this.cmtoY > this.cmyLim) {
                this.cmtoY = this.cmyLim;
             }
@@ -1673,6 +1673,9 @@ public final class Panel implements IActionListener, IChatable {
             Item[] aitem = Char.myCharz().arrItemShop[this.currentTabIndex];
             if (this.typeShop == 2 && (this.currentTabIndex == 4 || this.type == 17) && (aitem = Char.myCharz().arrItemShop[4]).length == 0) {
                mFont.tahoma_7_grey.drawString(g, mResources.noItemForSale, this.xScroll + this.wScroll / 2, this.yScroll + this.hScroll / 2 - 10, 2);
+            } else if (this.shopGrid()) {
+               this.paintShopGrid(g, aitem); // the items as a grid of cells (client-ui.md 3.3.1)
+               this.paintScrollArrow(g);
             } else {
                int i = aitem.length;
 
@@ -2359,6 +2362,73 @@ public final class Panel implements IActionListener, IChatable {
       }
    }
 
+   /**
+    * The shop's items as a grid (client-ui.md 3.3.1, UiShopGrid): the new HUD, an NPC shop (not Ký gửi, whose pages
+    * load by dragging past the list's edge), a tab of items (not the bag tab). Touch, keys and the menu's place follow
+    * the cells; a cell is the list index the stock row was, so the tap opens the same buy menu.
+    */
+   public boolean shopGrid() {
+      return this.type == 1 && this.currentTabName != null
+         && nro.hook.ui.UiShopGrid.on(this.type, this.typeShop, this.currentTabIndex, this.currentTabName.length, GameCanvas.panel2 == null);
+   }
+
+   /** The shop's items as cells (UiZoneGrid's geometry): icon, level, the price under it; the name is in the detail. */
+   private void paintShopGrid(mGraphics g, Item[] aitem) {
+      int cols = nro.hook.ui.UiZoneGrid.cols(this.wScroll);
+      int cell = nro.hook.ui.UiZoneGrid.cell(this.wScroll);
+      for (int j = 0; j < aitem.length; j++) {
+         int x = this.xScroll + j % cols * cell;
+         int y = this.yScroll + j / cols * cell;
+         if (y - this.cmy > this.yScroll + this.hScroll || y - this.cmy < this.yScroll - cell) {
+            continue;
+         }
+
+         Item item = aitem[j];
+         int bg = j == this.selected ? 16383818 : 15723751;
+         if (item != null && item.itemOption != null) {
+            for (int l2 = 0; l2 < item.itemOption.length; l2++) {
+               byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
+               if (item.itemOption[l2].optionTemplate.id == 72 && item.itemOption[l2].param > 0 && getColorItemBg(b0) != -1) {
+                  bg = getColorItemBg(b0);
+               }
+            }
+         }
+
+         g.setColor(bg);
+         g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
+         g.setColor(j == this.selected ? 9541120 : 11837316);
+         g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
+         if (item == null) {
+            continue;
+         }
+
+         SmallImage.drawSmallImage(g, item.template.iconID, x + cell / 2, y + cell / 2 - 5, 0, 3);
+         String level = "";
+         if (item.itemOption != null) {
+            for (int j4 = 0; j4 < item.itemOption.length; j4++) {
+               if (item.itemOption[j4].optionTemplate.id == 72) {
+                  level = "+" + item.itemOption[j4].param;
+               }
+            }
+         }
+
+         if (level.length() > 0) {
+            mFont.tahoma_7_green2.drawString(g, level, x + 3, y + 2, 0);
+         }
+
+         int kind = nro.hook.ui.UiShopGrid.priceKind(item.buySpec, item.buyGold, item.buyCoin, item.powerRequire);
+         if (kind != nro.hook.ui.UiShopGrid.NONE) {
+            long price = kind == nro.hook.ui.UiShopGrid.SPEC ? item.buySpec : kind == nro.hook.ui.UiShopGrid.GEM ? item.buyGold : item.buyCoin;
+            mFont pf = kind == nro.hook.ui.UiShopGrid.SPEC ? mFont.tahoma_7b_blue : kind == nro.hook.ui.UiShopGrid.GEM ? mFont.tahoma_7b_green : mFont.tahoma_7b_yellow;
+            pf.drawString(g, Res.formatNumber2(price), x + cell / 2, y + cell - 13, 2);
+         }
+
+         if (item.newItem && GameCanvas.gameTick % 10 > 5) {
+            g.drawImage(imgNew, x + cell / 2, y + cell - 6, 3);
+         }
+      }
+   }
+
    /** The bag grid is shown (set by paintInventory, cleared at each paint): touch and keys work on cells. */
    public boolean invGrid;
 
@@ -2405,7 +2475,7 @@ public final class Panel implements IActionListener, IChatable {
 
    /** The list index under a point: a row of the list, or a cell of the bag grid (-1 beside the grid). */
    public int listIndexAt(int px, int py) {
-      if (this.zoneGrid && this.type == 3) {
+      if (this.zoneGrid && this.type == 3 || this.shopGrid()) {
          return nro.hook.ui.UiZoneGrid.indexAt(px - this.xScroll, this.cmtoY + py - this.yScroll, this.wScroll, this.currentListLength);
       }
 
@@ -3596,7 +3666,8 @@ public final class Panel implements IActionListener, IChatable {
 
                         if (this.currItem != null) {
                            Char.myCharz().setPartTemp(this.currItem.headTemp, this.currItem.bodyTemp, this.currItem.legTemp, this.currItem.bagTemp);
-                           GameCanvas.menu.startAt(myvector3, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
+                           GameCanvas.menu.startAt(myvector3, this.X, (this.shopGrid() ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) + nro.hook.ui.UiZoneGrid.cell(this.wScroll)
+                              : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
                            this.addItemDetail(this.currItem);
                         } else {
                            this.cp = null;
@@ -5833,7 +5904,8 @@ public final class Panel implements IActionListener, IChatable {
          this.cmyLim = this.invContentHeight(Char.myCharz().arrItemBody.length, count) - this.hScroll; // the bag grid (paintInventory)
       } else {
          this.currentListLength = Char.myCharz().arrItemShop[this.currentTabIndex].length;
-         this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
+         this.cmyLim = (this.shopGrid() ? nro.hook.ui.UiZoneGrid.height(this.currentListLength, this.wScroll)
+            : this.currentListLength * this.ITEM_HEIGHT) - this.hScroll;
       }
 
       if (this.cmyLim < 0) {
