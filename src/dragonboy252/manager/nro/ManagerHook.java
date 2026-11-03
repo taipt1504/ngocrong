@@ -307,6 +307,7 @@ public final class ManagerHook {
       if (scr == GameCanvas.serverScreen || scr == GameCanvas.loginScr || scr == GameCanvas.selectCharScr) {
          GoBackTask.offline(); // logged out: after a drop the manager feeds the spot back (goto map zone x,y)
          nro.hook.core.TnGain.offline();
+         nro.hook.core.DeadHome.offline();
       }
 
       if (inGame()) {

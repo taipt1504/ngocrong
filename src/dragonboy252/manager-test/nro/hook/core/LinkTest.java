@@ -36,6 +36,15 @@ public class LinkTest {
    }
 
    @Test
+   public void probesOnlyWhereAZoneListWasAnswered() {
+      assertTrue("S1: farmhop got lists in map 94", Link.probeHere(true, false, false, true));
+      assertFalse("one zone or an instance: mobs need not come back", Link.probeHere(true, false, false, false));
+      assertFalse(Link.probeHere(false, false, false, true));
+      assertFalse("dead: Về nhà's", Link.probeHere(true, true, false, true));
+      assertFalse("a map change waited: MapChange's", Link.probeHere(true, false, true, true));
+   }
+
+   @Test
    public void atMostOncePerGap() {
       assertTrue(Link.mayClose(Link.GAP_MS, 0L));
       assertFalse(Link.mayClose(Link.GAP_MS - 1L, 0L));
@@ -46,6 +55,8 @@ public class LinkTest {
    public void closesLikeTheSilenceCheckAndAsksNoPanel() throws IOException {
       String link = read("manager/nro/hook/core/Link.java");
       assertTrue(link.contains("session.close();"));
+      assertTrue("as a real drop: close alone never reports it", link.indexOf("nro.util.mSystem.onDisconnected(true);")
+         > link.indexOf("session.close();"));
       assertTrue("the zone list without a panel", link.contains("ZoneCore.askList(now);"));
       assertFalse(link.contains("openUIZone"));
       String hook = read("manager/nro/ManagerHook.java");

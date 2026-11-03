@@ -11,12 +11,15 @@ import nro.screen.GameScr;
  * A session that stays connected but no longer answers (run S1, bench-2026-11-02.md): bytes kept coming, so the
  * manager's "nothing received" check never fired, but from 00:27 no mob update, no map change, no zone change and no
  * -15 got an answer, and what came in parsed as garbage (a power of 1.7e18, a death at 8333/10151, UTFDataFormat).
- * Link closes such a session, as that check does, and the manager's auto login takes the character back in (Go back
- * returns to the spot). It closes on the first of:
+ * Link closes such a session and takes the client the way a real drop does (mSystem.onDisconnected: the "Máy chủ tắt
+ * hoặc mất sóng" dialog, back to the login screen; Session_ME.close alone clears connected first, so the collector
+ * thread never reports the drop), and the manager's auto login takes the character back in (Go back returns to the
+ * spot). It closes on the first of:
  * - HUNG map change waits in a row (MapChange cleared them, 20 s each) with no map loaded in between;
  * - dead and TOWN -15 sent (DeadHome) with no answer RETRY_MS after the last;
  * - Tàn sát with no mob alive in the map for EMPTY_MS: a zone list asked (ZoneCore, no panel) and not answered within
- *   PROBE_MS, PROBES times; an answered one starts the wait over.
+ *   PROBE_MS, PROBES times; an answered one starts the wait over. Only in a map where a zone list was answered
+ *   before (a map with one zone or an instance, where mobs do not come back, may not answer one).
  * At most once per GAP_MS. Game thread only.
  */
 public final class Link {
@@ -29,6 +32,7 @@ public final class Link {
 
    private static int unlocksAtLoad = -1;
    private static int mapSeen = -1;
+   private static long mapSince;
    private static int zoneSeen = -1;
    private static long emptySince = -1L;
    private static long probeAt;
@@ -65,6 +69,10 @@ public final class Link {
 
    public static void tick() {
       long now = System.currentTimeMillis();
+      if (TileMap.mapID != mapSeen) {
+         mapSince = now;
+      }
+
       if (Char.isLoadingMap || TileMap.mapID != mapSeen || TileMap.zoneID != zoneSeen || unlocksAtLoad < 0) {
          mapSeen = TileMap.mapID;
          zoneSeen = TileMap.zoneID;
@@ -95,11 +103,18 @@ public final class Link {
       probeAt = 0L;
       probesLost = 0;
       session.close();
+      nro.util.mSystem.onDisconnected(true);
+   }
+
+   /** Whether an empty zone may be probed: Tàn sát on, alive, no map change waited, a zone list answered in this map. Pure. */
+   static boolean probeHere(boolean farm, boolean dead, boolean changing, boolean listedHere) {
+      return farm && !dead && !changing && listedHere;
    }
 
    /** Tàn sát in a map with mobs and none alive EMPTY_MS: is the server still there? */
    private static void probe(long now) {
-      boolean empty = nro.hook.farm.FarmEngine.running() && !TaiptMod.isMeDead() && !Char.ischangingMap && noMobAlive();
+      boolean empty = probeHere(nro.hook.farm.FarmEngine.running(), TaiptMod.isMeDead(), Char.ischangingMap,
+         ZoneCore.listGotAt() >= mapSince) && noMobAlive();
       if (!empty) {
          emptySince = -1L;
          probeAt = 0L;

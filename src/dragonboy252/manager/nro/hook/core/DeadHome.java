@@ -61,6 +61,12 @@ public final class DeadHome {
       }
    }
 
+   /** Logged out: the next login counts its own death. */
+   public static void offline() {
+      deadSince = -1L;
+      asks = 0;
+   }
+
    /** -15 sent this death (0 alive). */
    public static int asks() {
       return asks;

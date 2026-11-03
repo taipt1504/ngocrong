@@ -297,8 +297,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   Tàn sát, săn sự kiện, `akb`, Đi săn boss): 2 s sau khi chết (45 s khi săn sự kiện bật: map sự kiện có thể tự hồi sinh),
   lại mỗi 20 s khi vẫn chết, dòng `[deadhome]`; không còn chờ `statusMe 14` (lượt S1 nằm ở `statusMe 5` suốt lúc chết).
   Phiên vẫn nối mà server không trả lời gì (3 lần đổi map treo liền, 3 lần `-15` không trả lời, Tàn sát 45 s không quái
-  sống và 2 lần hỏi danh sách khu không trả lời) thì `Link` đóng phiên, dòng `[login] ... closing`, auto login vào lại,
-  tối đa một lần mỗi 5 phút. Ra khỏi map đã lưu 5 s (không do chuyến của mình) hoặc manager gửi `goto map khu x,y`
+  sống và 2 lần hỏi danh sách khu không trả lời, ở map đã từng trả lời danh sách khu) thì `Link` đóng phiên như một lần
+  rớt mạng thật (`mSystem.onDisconnected`), dòng `[login] ... closing`, auto login vào lại, tối đa một lần mỗi 5 phút. Ra khỏi map đã lưu 5 s (không do chuyến của mình) hoặc manager gửi `goto map khu x,y`
   sau khi đăng nhập lại: claim TRIP `goback`, `Travel.to` (chờ HomeHeal, capsule theo thẻ Phương tiện), rồi khu qua
   `ZoneCore.join(khu, ASK)` một lần (ZoneCore thử tối đa 2 lần với khu đó, cách ≥ 5 s; khi `farmhop` hoặc `evhunt` giữ quyền
   chọn khu thì bỏ qua bước này), rồi `gb` 2 thì `MoveCore.go` tới chỗ đứng (theo `mapmove`, như Go back cũ). Chuyến hỏng thì
