@@ -1,0 +1,160 @@
+package nro.hook.core;
+
+import nro.map.TileMap;
+import nro.mod.TaiptMod;
+import nro.model.Char;
+import nro.model.Mob;
+import nro.net.Session_ME;
+import nro.screen.GameScr;
+
+/**
+ * A session that stays connected but no longer answers (run S1, bench-2026-11-02.md): bytes kept coming, so the
+ * manager's "nothing received" check never fired, but from 00:27 no mob update, no map change, no zone change and no
+ * -15 got an answer, and what came in parsed as garbage (a power of 1.7e18, a death at 8333/10151, UTFDataFormat).
+ * Link closes such a session, as that check does, and the manager's auto login takes the character back in (Go back
+ * returns to the spot). It closes on the first of:
+ * - HUNG map change waits in a row (MapChange cleared them, 20 s each) with no map loaded in between;
+ * - dead and TOWN -15 sent (DeadHome) with no answer RETRY_MS after the last;
+ * - Tàn sát with no mob alive in the map for EMPTY_MS: a zone list asked (ZoneCore, no panel) and not answered within
+ *   PROBE_MS, PROBES times; an answered one starts the wait over.
+ * At most once per GAP_MS. Game thread only.
+ */
+public final class Link {
+   static final int HUNG = 3;
+   static final int TOWN = 3;
+   static final long EMPTY_MS = 45000L;
+   static final long PROBE_MS = 15000L;
+   static final int PROBES = 2;
+   static final long GAP_MS = 300000L;
+
+   private static int unlocksAtLoad = -1;
+   private static int mapSeen = -1;
+   private static int zoneSeen = -1;
+   private static long emptySince = -1L;
+   private static long probeAt;
+   private static int probesLost;
+   private static long closedAt = -GAP_MS;
+   private static int closes;
+   private static String why = "";
+
+   private Link() {
+   }
+
+   /**
+    * Why to close the session now, "" to keep it. Pure.
+    * @param hung          hung map changes cleared since the last map load
+    * @param townUnanswered dead, TOWN -15 sent and the last one RETRY_MS ago
+    * @param lost          zone lists asked and not answered in a row
+    */
+   static String verdict(int hung, boolean townUnanswered, int lost) {
+      if (hung >= HUNG) return hung + " lần đổi map không được trả lời";
+      if (townUnanswered) return TOWN + " lần Về nhà không được trả lời";
+      if (lost >= PROBES) return lost + " lần hỏi danh sách khu không được trả lời";
+      return "";
+   }
+
+   /** Dead with TOWN -15 out and none answered RETRY_MS after the last. Pure. */
+   static boolean townUnanswered(boolean dead, int asks, long sinceAsked) {
+      return dead && asks >= TOWN && sinceAsked >= DeadHome.RETRY_MS;
+   }
+
+   /** A close is allowed: GAP_MS since the last. Pure. */
+   static boolean mayClose(long now, long lastClosedAt) {
+      return now - lastClosedAt >= GAP_MS;
+   }
+
+   public static void tick() {
+      long now = System.currentTimeMillis();
+      if (Char.isLoadingMap || TileMap.mapID != mapSeen || TileMap.zoneID != zoneSeen || unlocksAtLoad < 0) {
+         mapSeen = TileMap.mapID;
+         zoneSeen = TileMap.zoneID;
+         unlocksAtLoad = MapChange.unlocks();
+         emptySince = -1L;
+         probeAt = 0L;
+         probesLost = 0;
+      }
+
+      probe(now);
+      String w = verdict(MapChange.unlocks() - unlocksAtLoad,
+         townUnanswered(TaiptMod.isMeDead(), DeadHome.asks(), DeadHome.sinceAsked(now)), probesLost);
+      if (w.length() == 0 || !mayClose(now, closedAt)) {
+         return;
+      }
+
+      Session_ME session = Session_ME.gI();
+      if (session == null || !session.isConnected()) {
+         return;
+      }
+
+      System.out.println("[login] " + now + " the server answers nothing (" + w + "): closing");
+      closedAt = now;
+      closes++;
+      why = w;
+      unlocksAtLoad = MapChange.unlocks();
+      emptySince = -1L;
+      probeAt = 0L;
+      probesLost = 0;
+      session.close();
+   }
+
+   /** Tàn sát in a map with mobs and none alive EMPTY_MS: is the server still there? */
+   private static void probe(long now) {
+      boolean empty = nro.hook.farm.FarmEngine.running() && !TaiptMod.isMeDead() && !Char.ischangingMap && noMobAlive();
+      if (!empty) {
+         emptySince = -1L;
+         probeAt = 0L;
+         probesLost = 0;
+         return;
+      }
+
+      if (emptySince < 0L) {
+         emptySince = now;
+      }
+
+      if (probeAt > 0L) {
+         if (ZoneCore.listGotAt() >= probeAt) {
+            probeAt = 0L;
+            probesLost = 0;
+            emptySince = now; // answered: the server is there, the zone is only empty
+         } else if (now - probeAt >= PROBE_MS) {
+            probeAt = 0L;
+            probesLost++;
+         }
+
+         return;
+      }
+
+      if (now - emptySince >= EMPTY_MS) {
+         if (ZoneCore.listFresh(now)) {
+            emptySince = now;
+         } else {
+            ZoneCore.askList(now);
+            probeAt = now;
+         }
+      }
+   }
+
+   private static boolean noMobAlive() {
+      int mobs = 0;
+      for (int i = 0; i < GameScr.vMob.size(); i++) {
+         Mob m = (Mob)GameScr.vMob.elementAt(i);
+         if (m != null && !m.isMobMe) {
+            mobs++;
+            if (m.status != 0 && m.status != 1 && m.hp > 0) {
+               return false;
+            }
+         }
+      }
+
+      return mobs > 0;
+   }
+
+   /** Sessions closed, and why the last one: the farm report. */
+   public static int closes() {
+      return closes;
+   }
+
+   public static String why() {
+      return why;
+   }
+}

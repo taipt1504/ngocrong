@@ -104,14 +104,6 @@ public class GoBackTaskTest {
    }
 
    @Test
-   public void deadSendsOneTownRequestUnlessTheHunterDoes() {
-      assertTrue(GoBackTask.askTown(true, false, GoBackTask.TOWN_RETRY_MS));
-      assertFalse("not before the server shows us dead", GoBackTask.askTown(false, false, GoBackTask.TOWN_RETRY_MS));
-      assertFalse("once, not every 5 s", GoBackTask.askTown(true, false, 5000L));
-      assertFalse("the event hunter sends its own", GoBackTask.askTown(true, true, GoBackTask.TOWN_RETRY_MS));
-   }
-
-   @Test
    public void theZoneOnlyWhenNoChooserHoldsItAndTheSpotOnlyWithGb2() {
       assertTrue(GoBackTask.zoneWanted(3, 5, true));
       assertFalse("already there", GoBackTask.zoneWanted(5, 5, true));

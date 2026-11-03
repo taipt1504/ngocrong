@@ -170,7 +170,7 @@ public class Driver {
 
     static final String[] BENCH = {"sec", "fps", "zone", "zoneChanges", "players", "mobs", "ground", "powerGain",
         "tnGain", "pos", "npcs", "others", "task", "gate", "stash", "capsuleBag", "hp", "deaths", "capsules", "capsuleGain", "detector", "tdlt", "beans",
-        "pick.sent", "pick.got", "pkt.54", "pkt.-7", "pkt.21", "pkt.-20", "combat.variant", "trip"};
+        "pick.sent", "pick.got", "pkt.54", "pkt.-7", "pkt.21", "pkt.-20", "pkt.-15", "combat.variant", "trip"};
     static final String[] FARM = {"state", "kills", "kph", "picks", "drops", "dmg", "dmgTotal", "landed", "wasted", "wastedLow", "wastedContested", "expOrphan", "tags", "lastHits", "capDrops", "castMs", "rttMs", "reactMs", "idle", "hops", "hop", "respawnMs", "fires", "clicks", "resets", "cdsync",
         "t.RESPAWN_WAIT", "t.TRAVEL", "t.ATTACK_READY", "t.COOLDOWN_WAIT", "t.PICK", "t.ZONE_HOP", "t.PREEMPTED", "t.STALL", "t.RECOVER"};
     /** The event hunter's (SlotInfo.event, EventHunter.report): kills per creature ("Zombie:3"), last hits, picks. */

@@ -22,8 +22,8 @@ public final class Bench {
    private static final int CAPSULE = 380;
    private static final int DETECTOR = 379;
    private static final int TDLT = 521;
-   /** Client messages counted since the game started (bench.pkt.<id>): attack a mob, move, change zone, pick. */
-   private static final int[] PKT = {54, -7, 21, -20};
+   /** Client messages counted since the game started (bench.pkt.<id>): attack a mob, move, change zone, pick, Về nhà. */
+   private static final int[] PKT = {54, -7, 21, -20, -15};
 
    /** A bench run (-Dnro.bench=true): the manager may set the A/B variant (Actions "variant"). */
    public static final boolean ON = "true".equals(System.getProperty("nro.bench"));

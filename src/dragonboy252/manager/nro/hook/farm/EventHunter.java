@@ -15,7 +15,6 @@ import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Skill;
-import nro.net.Service;
 import nro.screen.GameScr;
 
 /**
@@ -128,10 +127,6 @@ public final class EventHunter {
    /** The bag when the last kill happened, and what we picked since: what else came, the boss gave straight to the bag. */
    private static Hashtable bagAtKill;
    private static final Hashtable pickedSinceKill = new Hashtable();
-   /** Dead this long without the server reviving us: the dead menu's free "Về nhà", then the trip back. */
-   private static final long HOME_AFTER_DEAD_MS = 45000L;
-   private static final long HOME_RETRY_MS = 30000L;
-   private static long deadSince, homeAskedAt;
 
    /** -1 until the first scan: then a start that differs by character, so several accounts spread over the maps. */
    private static int mapIndex = -1;
@@ -276,19 +271,12 @@ public final class EventHunter {
    private static void hunt(long now) {
       settleLoot(now);
       if (TaiptMod.isMeDead()) {
-         if (deadSince == 0L) deadSince = now;
          target = null;
          ownLootAt = -1L;
-         state = "wait:chết";
-         if (now - deadSince >= HOME_AFTER_DEAD_MS && now - homeAskedAt >= HOME_RETRY_MS) {
-            Service.gI().returnTownFromDead(); // the dead menu's free "Về nhà"; never the gem revive
-            homeAskedAt = now;
-         }
-
+         state = "wait:chết"; // nro.hook.core.DeadHome sends the -15 (HUNTER_FIRST_MS: an event map may revive us)
          return;
       }
 
-      deadSince = 0L;
       // run E1: 5.3 min still in the zone scan, no -7 (the stock client sends no move while ischangingMap holds)
       MapChange.guard(now, "event");
       if (Char.isLoadingMap) {

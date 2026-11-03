@@ -6,7 +6,6 @@ import java.util.Hashtable;
 import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
-import nro.net.Service;
 
 /**
  * Go back (key gb: 0 off, 1 map + zone, 2 map + zone + spot; FEATURES.md 2.1, P1.7, X9): the one way back to where the
@@ -20,8 +19,7 @@ import nro.net.Service;
  *   that trip brought us back). Any other trip (Đi tới map, Auto map, the stash command, the event hunter's trips)
  *   forgets the spot, which starts over where that trip ends; an explicit goto cancels Go back. Logging out forgets
  *   it too (the manager feeds the spot after a drop).
- * - Dead: once the server shows us dead (statusMe 14), one -15 (the dead menu's free "Về nhà"), again only after
- *   TOWN_RETRY_MS still dead; none while the event hunter runs (it sends its own).
+ * - Dead: the -15 (the dead menu's free "Về nhà") is DeadHome's; Go back starts again once home and alive.
  * - Back: a trip (Body TRIP "goback") through Travel (the capsule when Phương tiện allows it; it waits while HomeHeal
  *   eats the chicken at home), then the zone through ZoneCore as an asker (a feature that picks the zone itself,
  *   Tự đổi khu or a hunter, keeps its own; the manager leaves the zone out while Rà boss is on), then with gb 2 the spot
@@ -32,7 +30,6 @@ public final class GoBackTask {
    static final String WHO = "goback";
    /** Out of the saved map this long (not by a trip of ours) before going back. */
    static final long OUT_MS = 5000L;
-   static final long TOWN_RETRY_MS = 30000L;
    /** A hold never outlives this (a holder that failed to let go): Đi săn boss ends at 10 minutes. */
    static final long HOLD_MAX_MS = 900000L;
 
@@ -57,8 +54,6 @@ public final class GoBackTask {
    private static boolean wanted;
    private static long outSince = -1L;
    private static boolean zoneAsked;
-   private static long townAskedAt = -TOWN_RETRY_MS;
-   private static boolean deadSeen;
    private static String state = "";
    /** Who holds Go back (a trip that brings us back itself) -> since when (Long, ms). */
    private static final Hashtable holders = new Hashtable();
@@ -216,11 +211,6 @@ public final class GoBackTask {
       return outLong ? START : STAY;
    }
 
-   /** Dead: whether to send the one -15 now. Pure. */
-   static boolean askTown(boolean serverDead, boolean hunterOn, long sinceAsked) {
-      return serverDead && !hunterOn && sinceAsked >= TOWN_RETRY_MS;
-   }
-
    /** In the map: whether to ask for the saved zone (one asker's join; a zone chooser keeps its own). Pure. */
    static boolean zoneWanted(int here, int saved, boolean mayChoose) {
       return saved >= 0 && here != saved && mayChoose;
@@ -244,21 +234,10 @@ public final class GoBackTask {
             save(me); // died before a spot was saved: where we died
          }
 
-         if (!deadSeen) {
-            deadSeen = true;
-            townAskedAt = -TOWN_RETRY_MS;
-         }
-
-         if (askTown(me.statusMe == 14, Values.on(nro.hook.farm.EventHunter.get("evhunt")), now - townAskedAt)) {
-            Service.gI().returnTownFromDead(); // the dead menu's free "Về nhà"; never the gem revive
-            townAskedAt = now;
-         }
-
-         state = "chết: về nhà";
+         state = "chết: về nhà"; // DeadHome sends the -15
          return;
       }
 
-      deadSeen = false;
       if (Char.isLoadingMap) {
          return;
       }

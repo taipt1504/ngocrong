@@ -317,6 +317,13 @@ public final class ManagerHook {
          }
 
          watchStall();
+         try {
+            nro.hook.core.DeadHome.tick(); // dead: the free "Về nhà" for every mod feature
+            nro.hook.core.Link.tick(); // connected but answering nothing: close, the auto login takes us back
+         } catch (Throwable t) {
+            error = "link: " + t;
+         }
+
          countMyDrops();
          nro.hook.core.TnGain.tick(); // view5's TN/hour counts whether view5 is shown or not
          try {

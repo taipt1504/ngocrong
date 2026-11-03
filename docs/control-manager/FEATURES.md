@@ -293,8 +293,12 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   chuyến đó chạy; chuyến xong thì Go back đi tiếp (ngay nếu nó đang chạy dở, không thì sau 5 s ngoài map đã lưu, kể cả từ nhà
   sau Về nhà hồi phục khi không còn gì để đánh), hoặc chỗ lại theo nhân vật nếu chuyến kia đã đưa về. Đi săn boss chỉ
   `resume` chỗ lúc bắt đầu săn khi Go back không còn giữ chỗ nào. Giữ quá 15 phút thì bỏ (chủ quên nhả). `goto` vẫn huỷ Go back; ra màn chọn server, đăng nhập hay chọn nhân
-  vật cũng quên (manager gửi lại sau khi rớt mạng). Chết: khi `statusMe 14`, một `-15`, lần nữa chỉ sau 30 s vẫn chết; không
-  gửi khi săn sự kiện bật (nó tự gửi). Ra khỏi map đã lưu 5 s (không do chuyến của mình) hoặc manager gửi `goto map khu x,y`
+  vật cũng quên (manager gửi lại sau khi rớt mạng). Chết: `-15` do `DeadHome` gửi (một nơi cho mọi tính năng: `gb` 1/2,
+  Tàn sát, săn sự kiện, `akb`, Đi săn boss): 2 s sau khi chết (45 s khi săn sự kiện bật: map sự kiện có thể tự hồi sinh),
+  lại mỗi 20 s khi vẫn chết, dòng `[deadhome]`; không còn chờ `statusMe 14` (lượt S1 nằm ở `statusMe 5` suốt lúc chết).
+  Phiên vẫn nối mà server không trả lời gì (3 lần đổi map treo liền, 3 lần `-15` không trả lời, Tàn sát 45 s không quái
+  sống và 2 lần hỏi danh sách khu không trả lời) thì `Link` đóng phiên, dòng `[login] ... closing`, auto login vào lại,
+  tối đa một lần mỗi 5 phút. Ra khỏi map đã lưu 5 s (không do chuyến của mình) hoặc manager gửi `goto map khu x,y`
   sau khi đăng nhập lại: claim TRIP `goback`, `Travel.to` (chờ HomeHeal, capsule theo thẻ Phương tiện), rồi khu qua
   `ZoneCore.join(khu, ASK)` một lần (ZoneCore thử tối đa 2 lần với khu đó, cách ≥ 5 s; khi `farmhop` hoặc `evhunt` giữ quyền
   chọn khu thì bỏ qua bước này), rồi `gb` 2 thì `MoveCore.go` tới chỗ đứng (theo `mapmove`, như Go back cũ). Chuyến hỏng thì

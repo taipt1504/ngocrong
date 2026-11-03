@@ -117,7 +117,7 @@ public class MapChangeTest {
    public void theEventHunterLooksBeforeItsWaits() throws java.io.IOException {
       String src = read("manager/nro/hook/farm/EventHunter.java");
       int hunt = src.indexOf("private static void hunt(long now) {");
-      int alive = src.indexOf("deadSince = 0L;", hunt);
+      int alive = src.indexOf("state = \"wait:chết\";", hunt); // the dead branch returns first
       int check = src.indexOf("MapChange.guard(now, \"event\");", hunt);
       int loading = src.indexOf("if (Char.isLoadingMap) {", hunt);
       int zone = src.indexOf("if (ZoneCore.busy()) {", hunt);
