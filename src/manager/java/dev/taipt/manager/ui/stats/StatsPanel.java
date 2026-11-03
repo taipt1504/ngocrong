@@ -122,7 +122,7 @@ public final class StatsPanel extends JPanel {
     private final DropTable drops = new DropTable();
     private final AtomicInteger generation = new AtomicInteger();
     private final Timer live = new Timer(60_000, e -> reload());
-    private final JPanel head = new JPanel();
+    private final JPanel head = new WidthPanel(new FlowLayout()); // BoxLayout set in the constructor
     private final Content content = new Content();
     private StatsQuery.StatsView view;
     private String shownKey = "";
@@ -178,7 +178,7 @@ public final class StatsPanel extends JPanel {
             + " hiện");
         export.addActionListener(e -> exportCsv());
 
-        JPanel filters = new JPanel(new WrapLayout(FlowLayout.LEFT, Theme.S2, Theme.S1));
+        JPanel filters = new WidthPanel(new WrapLayout(FlowLayout.LEFT, Theme.S2, Theme.S1));
         filters.setOpaque(false);
         filters.add(who);
         filters.add(ranges);
@@ -215,6 +215,7 @@ public final class StatsPanel extends JPanel {
         tables.addTab("Theo biến thể đánh", byVariant.scroll());
         tables.addTab("Vật phẩm nhặt", drops.scroll());
         tables.setPreferredSize(new Dimension(Theme.px(900), Theme.px(320)));
+        tables.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.px(320)));
 
         content.setLayout(new javax.swing.BoxLayout(content, javax.swing.BoxLayout.Y_AXIS));
         content.setBorder(BorderFactory.createEmptyBorder(0, Theme.S4, Theme.S4, Theme.S4));
@@ -845,6 +846,11 @@ public final class StatsPanel extends JPanel {
             }
             return super.getPreferredSize();
         }
+
+        @Override
+        public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); // never stretched nor squeezed
+        }
     }
 
     /** The scrolled content follows the viewport's width (the grid decides its columns from it). */
@@ -854,6 +860,16 @@ public final class StatsPanel extends JPanel {
             boolean wider = w != getWidth();
             super.setBounds(x, y, w, h);
             if (wider) invalidate(); // heights follow the width: lay out again at the new one
+        }
+
+        /** Asked by the viewport before it sizes us: answer for the width we are about to get. */
+        @Override
+        public Dimension getPreferredSize() {
+            Container p = getParent();
+            if (p instanceof javax.swing.JViewport && p.getWidth() > 0 && p.getWidth() != getWidth()) {
+                setSize(p.getWidth(), Math.max(1, getHeight()));
+            }
+            return super.getPreferredSize();
         }
 
         @Override
