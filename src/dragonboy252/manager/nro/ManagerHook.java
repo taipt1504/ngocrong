@@ -306,6 +306,7 @@ public final class ManagerHook {
       mScreen scr = GameCanvas.currentScreen;
       if (scr == GameCanvas.serverScreen || scr == GameCanvas.loginScr || scr == GameCanvas.selectCharScr) {
          GoBackTask.offline(); // logged out: after a drop the manager feeds the spot back (goto map zone x,y)
+         nro.hook.core.TnGain.offline();
       }
 
       if (inGame()) {
@@ -317,6 +318,7 @@ public final class ManagerHook {
 
          watchStall();
          countMyDrops();
+         nro.hook.core.TnGain.tick(); // view5's TN/hour counts whether view5 is shown or not
          try {
             nro.hook.supply.HomeHeal.tick();
          } catch (Throwable t) {

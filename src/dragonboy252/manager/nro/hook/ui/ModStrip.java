@@ -246,14 +246,7 @@ public final class ModStrip {
          add("TimeUp: " + FarmStats.formatDuration(secs), UiTheme.ACCENT);
          add("SM Sư phụ: +" + NinjaUtil.getMoneys(power) + " (Avg/h: " + NinjaUtil.getMoneys(power * 3600L / secs) + ")", UiTheme.ACCENT);
          add("Vàng nhặt: +" + NinjaUtil.getMoneys(gold) + " (Avg/h: " + NinjaUtil.getMoneys(gold * 3600L / secs) + ")", UiTheme.ACCENT);
-         if (tnSince != FarmStats.startTime) { // the gains started over (FarmStats.reset): so does the potential
-            tnSince = FarmStats.startTime;
-            tnGained = 0L;
-            tnLast = me.cTiemNang;
-         }
-
-         tnGained += tnGain(tnLast, me.cTiemNang);
-         tnLast = me.cTiemNang;
+         long tnGained = nro.hook.core.TnGain.gained(); // counted every frame, shown or not (TnGain)
          add("TN Sư phụ: +" + NinjaUtil.getMoneys(tnGained) + " (Avg/h: " + NinjaUtil.getMoneys(tnGained * 3600L / secs) + ")", UiTheme.ACCENT);
          Char pet = Char.myPetz();
          if (me.havePet && pet != null) {
@@ -271,16 +264,6 @@ public final class ModStrip {
       } else {
          FarmStats.reset();
       }
-   }
-
-   /** The potential gained since the gains started (view5): what the server added, never what was spent on points. */
-   private static long tnSince = -2L;
-   private static long tnGained;
-   private static long tnLast;
-
-   /** The potential gained between two looks: a drop is points spent (cộng điểm), not a gain. Pure. */
-   static long tnGain(long before, long now) {
-      return now > before ? now - before : 0L;
    }
 
    private static void figures(String title, Char c) {

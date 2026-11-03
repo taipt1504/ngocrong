@@ -550,7 +550,9 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   "Buff:" (tên item theo icon) vào `ModStrip`. Thôi miên, choáng, khiên, khỉ, huýt sáo, TDHS lấy số giây client gốc tự đếm; bị trói
   và mọi hiệu ứng trên quái không có số giây trong client nên chỉ hiện tên; trói của mình có `holdSeconds`; hoá đá đếm từ lúc mod thấy
   (client không có đồng hồ). Socola không có cờ riêng trong client 2.5.2, chưa hiện. `view3` thêm HP, KI dạng số/tối đa và
-  "Cấp N +x,yz%"; `view5` thêm "TN Sư phụ" (chỉ cộng phần TN tăng, cộng điểm không trừ) và TN/giờ, đặt lại cùng `FarmStats`.
+  "Cấp N +x,yz%"; `view5` thêm "TN Sư phụ" (chỉ cộng phần TN tăng, cộng điểm không trừ) và TN/giờ, đặt lại cùng `FarmStats`; số này
+  đếm mỗi khung trong game cả khi `view5` tắt (`H/hook/core/TnGain`, mốc bắt đầu là khung đầu vào game), bật `view5` chỉ
+  để hiện.
 
 #### Thông báo boss: `view1` (0 tắt, 1 mọi boss, 2 chỉ boss trong `bossnames`; mặc định 0) · an toàn · sửa (nhận `bossnotice`)
 
