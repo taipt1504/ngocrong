@@ -269,6 +269,11 @@ public final class CombatCore {
          }
 
          GameScr.isAutoPlay = false;
+         Char me = Char.myCharz();
+         if (stockBean(GameScr.canAutoPlay, nro.hook.core.Values.on(nro.hook.supply.BeanKeeper.get("eatbean")),
+            TaiptMod.isMeDead(), me.cHP, me.cHPFull, me.cMP, me.cMPFull)) {
+            GameScr.gI().doUseHP(); // the stock auto-play's own step, with its 10 s cooldown
+         }
       } else if (autoPlayHeld) {
          autoPlayHeld = false;
          GameScr.isAutoPlay = autoPlayWas;
@@ -276,6 +281,16 @@ public final class CombatCore {
 
       watchTick(Clock.now());
       CombatTrace.tick(Clock.now());
+   }
+
+   /**
+    * While the stock TDLT auto-play is held off for an attack owner, whether to eat a bean now as that auto-play would
+    * (GameScr.update: HP or KI at most 20 % -> doUseHP; under TDLT the stock client turns auto-play on at the first
+    * attack). Run R1 of bench-2026-11-02.md: 5 deaths in zone 15 with 8 beans in the bag, none eaten, each revive at
+    * 7-10 % HP straight back into the fight. Auto đậu thần (eatbean) on keeps its own percentages and reserve. Pure.
+    */
+   static boolean stockBean(boolean canAutoPlay, boolean eatOn, boolean dead, long hp, long hpFull, long mp, long mpFull) {
+      return canAutoPlay && !eatOn && !dead && (hpFull > 0L && hp <= hpFull * 20L / 100L || mpFull > 0L && mp <= mpFull * 20L / 100L);
    }
 
    /** Under TDLT (and not suspended by a player's attack): quick attacks and teleports; else the stock fire and walk. */
