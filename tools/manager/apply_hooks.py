@@ -272,6 +272,25 @@ PATCHES = [
      '            panel2.chatTField.paint(this.g);\n         }\n      }\n',
      '         if (panel2 != null && panel2.chatTField != null && panel2.chatTField.isShow) {\n'
      '            panel2.chatTField.paint(this.g);\n         }\n      }\n' + ui_line(6, 'nro.hook.ui.UiSkillDrag.paint(this.g);')),
+    # the menu as a vertical list with the new HUD (3.3.2, UiMenuV): the geometry after the stock one, the rows drawn
+    # and touched on the vertical axis; each call leaves a horizontal menu to the stock code
+    ('ui/Menu.java',
+     '            this.w = items.size() * this.menuW - 1;\n            if (this.w > GameCanvas.w - 2) {\n'
+     '               this.w = GameCanvas.w - 2;\n            }\n',
+     '            this.w = items.size() * this.menuW - 1;\n            if (this.w > GameCanvas.w - 2) {\n'
+     '               this.w = GameCanvas.w - 2;\n            }\n' + ui_line(12, 'nro.hook.ui.UiMenuV.layout(this);')),
+    ('ui/Menu.java',
+     '      while (this.menuY + this.menuH > GameCanvas.h) {\n         this.menuY -= 2;\n      }\n',
+     '      while (this.menuY + this.menuH > GameCanvas.h) {\n         this.menuY -= 2;\n      }\n'
+     + ui_line(6, 'nro.hook.ui.UiMenuV.fit(this);')),
+    ('ui/Menu.java',
+     '   public final void paintMenu(mGraphics g) {\n',
+     '   public final void paintMenu(mGraphics g) {\n' + ui_line(6, 'if (nro.hook.ui.UiMenuV.paint(this, g)) {')
+     + ui_line(9, 'return;') + ui_line(6, '}')),
+    ('ui/Menu.java',
+     '   public final void updateMenuKey() {\n',
+     '   public final void updateMenuKey() {\n' + ui_line(6, 'if (nro.hook.ui.UiMenuV.updateKey(this)) {')
+     + ui_line(9, 'return;') + ui_line(6, '}')),
 ]
 
 for name, old, new in PATCHES:

@@ -272,6 +272,49 @@ public class UiRenderTest {
       }
    }
 
+   /** The vertical menu (UiMenuV, hud = Mới): an NPC's long rows, then the skill slot menu with its digits. */
+   @Test
+   public void rendersTheVerticalMenuToPng() throws Exception {
+      String[][] menus = {
+         {"Nói chuyện", "Cửa hàng bùa", "Nâng cấp vật phẩm", "Đổi đồ hủy diệt", "Dịch chuyển tới Namếc", "Từ chối"},
+         {"Vào ô thứ 1", "Vào ô thứ 2", "Vào ô thứ 3", "Vào ô thứ 4", "Vào ô thứ 5", "Vào ô thứ 6", "Vào ô thứ 7",
+            "Vào ô thứ 8", "Vào ô thứ 9", "Vào ô thứ 10"},
+      };
+      for (int[] sc : SCREENS) {
+         for (int s = 1; s <= 3; s++) {
+            for (int k = 0; k < menus.length; k++) {
+               int w = sc[0];
+               int h = sc[1];
+               J2SEMutableImage img = new J2SEMutableImage(w * s, h * s);
+               Graphics2D g2 = (Graphics2D)img.getImage().getGraphics();
+               g2.scale(s, s);
+               g2.setClip(0, 0, w, h);
+               Graphics g = new J2SEDisplayGraphics(g2, img);
+               g.setColor(0x6FB7E9);
+               g.fillRect(0, 0, w, h);
+               g.setColor(0x4E8C3A);
+               g.fillRect(0, h * 2 / 3, w, h / 3);
+               String[] cap = menus[k];
+               int maxText = 0;
+               for (int i = 0; i < cap.length; i++) {
+                  maxText = Math.max(maxText, UiText.width(cap[i], UiText.BODY));
+               }
+
+               boolean numbers = k == 1;
+               int[] r = UiMenuV.place(maxText, cap.length, numbers, w, h);
+               boolean[] warn = new boolean[cap.length];
+               warn[1] = numbers; // a slot that already holds a skill
+               UiMenuV.render(g, cap, warn, 2, r[0], r[1], r[2], r[3], r[4], 0, numbers);
+               BufferedImage shot = (BufferedImage)img.getImage();
+               assertTrue(ImageIO.write(shot, "png", new File(dir, "menu" + k + "-" + w + "x" + h + "-s" + s + ".png")));
+               assertTrue("on the screen", r[0] >= 0 && r[0] + r[2] <= w && r[1] >= 0 && r[1] + r[3] <= h);
+               assertTrue("rows of 24 and more", r[4] >= 24);
+               assertTrue("the upper half left to the chat popup", r[1] >= h / 2 - UiMenuV.BOTTOM);
+            }
+         }
+      }
+   }
+
    /** The HUD's cost per frame, alone and with the status block (budget 3.1.5: 1 ms p95 at s = 2, 0.5 ms at s = 1). */
    @Test
    public void timesTheNewHudPerFrame() throws Exception {

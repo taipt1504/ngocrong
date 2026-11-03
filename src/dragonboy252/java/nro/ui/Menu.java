@@ -57,6 +57,7 @@ public final class Menu {
       while (this.menuY + this.menuH > GameCanvas.h) {
          this.menuY -= 2;
       }
+      nro.hook.ui.UiMenuV.fit(this); // Control Manager: UI
    }
 
    public final void updateMenu() {
@@ -219,6 +220,7 @@ public final class Menu {
             if (this.w > GameCanvas.w - 2) {
                this.w = GameCanvas.w - 2;
             }
+            nro.hook.ui.UiMenuV.layout(this); // Control Manager: UI
 
             if (GameCanvas.isTouch) {
                this.menuSelectedItem = -1;
@@ -228,6 +230,9 @@ public final class Menu {
    }
 
    public final void paintMenu(mGraphics g) {
+      if (nro.hook.ui.UiMenuV.paint(this, g)) { // Control Manager: UI
+         return; // Control Manager: UI
+      } // Control Manager: UI
       if (!GameScr.gI().activeRongThan || !GameScr.gI().isUseFreez) {
          g.translate(-g.getTranslateX(), -g.getTranslateY());
          g.translate(-cmx, 0);
@@ -294,6 +299,9 @@ public final class Menu {
    }
 
    public final void updateMenuKey() {
+      if (nro.hook.ui.UiMenuV.updateKey(this)) { // Control Manager: UI
+         return; // Control Manager: UI
+      } // Control Manager: UI
       if ((!GameScr.gI().activeRongThan || !GameScr.gI().isUseFreez) && this.showMenu && !this.isScrolling()) {
          boolean i = false;
          int iDelta;
