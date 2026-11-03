@@ -56,7 +56,7 @@ public final class FirstRunWizard extends Overlay {
         JPanel head = new JPanel(new BorderLayout());
         head.setOpaque(false);
         head.add(Theme.header("Bắt đầu", Icons.HOME), BorderLayout.WEST);
-        progress.setFont(progress.getFont().deriveFont(Font.BOLD, 12f));
+        progress.setFont(progress.getFont().deriveFont(Font.BOLD, Theme.pt(12f)));
         head.add(progress, BorderLayout.EAST);
         card.add(head, BorderLayout.NORTH);
         body.setOpaque(false);
@@ -124,7 +124,7 @@ public final class FirstRunWizard extends Overlay {
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         JLabel t = new JLabel(title);
-        t.setFont(t.getFont().deriveFont(Font.BOLD, 15f));
+        t.setFont(t.getFont().deriveFont(Font.BOLD, Theme.pt(15f)));
         p.add(left(t));
         p.add(javax.swing.Box.createVerticalStrut(Theme.S2));
         p.add(left(new JLabel("<html><div style='width:400px'>" + what + "</div></html>")));

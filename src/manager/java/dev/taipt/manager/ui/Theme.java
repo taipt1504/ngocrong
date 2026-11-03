@@ -56,7 +56,29 @@ public final class Theme {
                 ManagerLog.warn("Không đọc được " + f + ": " + e);
             }
         }
+        useScale(p); // read once by FlatLaf: before its first install below
         apply("dark".equals(p.getProperty("theme")));
+    }
+
+    /** The saved Cỡ chữ as flatlaf.uiScale, unless one was given on the command line. */
+    static void useScale(Properties p) {
+        String scale = p.getProperty("ui.scale", "");
+        if (SCALES.contains(scale) && !scale.equals("1") && System.getProperty("flatlaf.uiScale") == null) {
+            System.setProperty("flatlaf.uiScale", scale);
+        }
+    }
+
+    /** Cỡ chữ of Cài đặt → Hiển thị (3.5): flatlaf.uiScale values, taken at the next start. */
+    public static final java.util.List<String> SCALES = java.util.Arrays.asList("0.9", "1", "1.15", "1.3");
+
+    /** A font size of the type scale (13 body, 18 title...) times the UI scale: what deriveFont takes. */
+    public static float pt(float size) {
+        return com.formdev.flatlaf.util.UIScale.scale(size);
+    }
+
+    /** A size in px (row heights) times the UI scale. */
+    public static int px(int size) {
+        return com.formdev.flatlaf.util.UIScale.scale(size);
     }
 
     public static boolean dark() {
@@ -215,7 +237,7 @@ public final class Theme {
     public static JLabel header(String text, String icon) {
         JLabel l = new JLabel(text, icon != null ? Icons.icon(icon, 14) : null, JLabel.LEFT);
         l.setIconTextGap(6);
-        l.setFont(l.getFont().deriveFont(Font.BOLD, 13f));
+        l.setFont(l.getFont().deriveFont(Font.BOLD, Theme.pt(13f)));
         l.setBorder(BorderFactory.createEmptyBorder(S1, S1, S1, 0));
         return l;
     }

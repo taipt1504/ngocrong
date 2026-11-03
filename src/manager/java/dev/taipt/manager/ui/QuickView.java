@@ -420,7 +420,7 @@ final class QuickView {
             p.add(Theme.note(empty), g);
         } else {
             JLabel name = new JLabel(Privacy.character(s.getOrDefault(prefix + "name", "")));
-            name.setFont(name.getFont().deriveFont(Font.BOLD, 15f));
+            name.setFont(name.getFont().deriveFont(Font.BOLD, Theme.pt(15f)));
             g.gridy = y++;
             g.gridwidth = 2;
             p.add(name, g);

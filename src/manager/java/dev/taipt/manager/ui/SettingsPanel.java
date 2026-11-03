@@ -89,6 +89,8 @@ final class SettingsPanel extends JPanel {
     private final JCheckBox privacy = new JCheckBox("Chế độ riêng tư: che tên tài khoản và tên nhân vật trên màn hình");
     private final JCheckBox smooth = new JCheckBox("Emulator: hiển thị mịn (phóng ảnh slot bằng nội suy ở mọi cỡ)");
     private final JCheckBox reduced = new JCheckBox("Giảm chuyển động (không nhấp nháy viền captcha, không mờ dần)");
+    private final javax.swing.JComboBox<String> scale = new javax.swing.JComboBox<>(new String[] {"90 %", "100 %", "115 %",
+        "130 %"});
     private final JRadioButton compact = new JRadioButton("Gọn");
     private final JRadioButton roomy = new JRadioButton("Thoáng");
     private final JLabel iconCount = new JLabel();
@@ -127,6 +129,11 @@ final class SettingsPanel extends JPanel {
             Theme.remember("motion.reduced", reduced.isSelected() ? "1" : "0");
             host.viewPrefsChanged();
         });
+        scale.addActionListener(e -> {
+            if (loading) return;
+            Theme.remember("ui.scale", Theme.SCALES.get(scale.getSelectedIndex()));
+            host.saved("Cỡ chữ " + scale.getSelectedItem() + ": áp dụng khi mở lại Control Manager.");
+        });
         ButtonGroup density = new ButtonGroup();
         density.add(compact);
         density.add(roomy);
@@ -163,7 +170,7 @@ final class SettingsPanel extends JPanel {
         jvm.setBorder(Theme.lines(1, 1, 1, 1));
 
         JLabel title = new JLabel("Cài đặt");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, Theme.pt(18f)));
         title.setBorder(BorderFactory.createEmptyBorder(0, 0, Theme.S2, 0));
         form.add(title, form.full());
         section("Chung");
@@ -185,9 +192,11 @@ final class SettingsPanel extends JPanel {
         form.row("", username);
         form.row("", privacy);
         form.row("Mật độ bảng", row(compact, roomy));
+        form.row("Cỡ chữ", row(scale, null));
+        form.note("Cỡ chữ áp dụng khi mở lại Control Manager (cả menu của cửa sổ emulator); các mục khác áp ngay.");
         form.row("", reduced);
         form.row("", smooth);
-        form.note("Các mục này áp ngay, không cần Lưu cài đặt.");
+        form.note("Không cần Lưu cài đặt.");
         section("Dữ liệu");
         form.row("Thư mục dữ liệu", new JLabel(String.valueOf(host.storeDir())));
         form.note("Tài khoản lưu dạng văn bản rõ trong thư mục này (thư mục 0700, file 0600), giống cách game lưu trong RMS.");
@@ -236,6 +245,10 @@ final class SettingsPanel extends JPanel {
                 reduced.setSelected("1".equals(Theme.recall("motion.reduced", "0")));
                 boolean c = !"roomy".equals(Theme.recall("density", "compact"));
                 compact.setSelected(c);
+                boolean was = loading;
+                loading = true; // showing the saved choice is no change
+                scale.setSelectedIndex(Math.max(0, Theme.SCALES.indexOf(Theme.recall("ui.scale", "1"))));
+                loading = was;
                 roomy.setSelected(!c);
             }
         });
@@ -244,7 +257,7 @@ final class SettingsPanel extends JPanel {
 
     private void section(String name) {
         JLabel h = new JLabel(name);
-        h.setFont(h.getFont().deriveFont(Font.BOLD, 15f));
+        h.setFont(h.getFont().deriveFont(Font.BOLD, Theme.pt(15f)));
         h.setBorder(BorderFactory.createCompoundBorder(Theme.lines(0, 0, 1, 0),
             BorderFactory.createEmptyBorder(Theme.S4, 0, Theme.S1, 0)));
         GridBagConstraints c = form.full();

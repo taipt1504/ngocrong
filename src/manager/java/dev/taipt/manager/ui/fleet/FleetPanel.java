@@ -86,13 +86,14 @@ public final class FleetPanel extends JPanel {
     private final JPanel empty = new JPanel();
     private final JLabel emptyText = new JLabel();
     private final JButton emptyAction = new JButton();
+    private final JPanel head = new JPanel();
     private String selected = "";
     private boolean syncing;
 
     public FleetPanel(Host host) {
         super(new BorderLayout());
         this.host = host;
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, Theme.pt(18f)));
         kpis.setOpaque(false);
         tile("in", "Trong game");
         tile("busy", "Đang đăng nhập");
@@ -131,7 +132,6 @@ public final class FleetPanel extends JPanel {
         tools.add(stateFilter);
         tools.add(groupFilter);
 
-        JPanel head = new JPanel();
         head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
         head.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S3, Theme.S2, Theme.S3));
         for (JComponent c : new JComponent[] {title, gap(), kpis, gap(), alerts, tools}) {
@@ -146,7 +146,7 @@ public final class FleetPanel extends JPanel {
         gridScroll.getVerticalScrollBar().setUnitIncrement(24);
 
         table.setRowSorter(sorter);
-        table.setRowHeight(28);
+        table.setRowHeight(Theme.px(28));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDefaultRenderer(Object.class, new Cell());
         table.setDefaultRenderer(Long.class, new Cell());
@@ -183,7 +183,7 @@ public final class FleetPanel extends JPanel {
 
         empty.setLayout(new BoxLayout(empty, BoxLayout.Y_AXIS));
         empty.setBorder(BorderFactory.createEmptyBorder(48, 0, 0, 0));
-        emptyText.setFont(emptyText.getFont().deriveFont(Font.BOLD, 15f));
+        emptyText.setFont(emptyText.getFont().deriveFont(Font.BOLD, Theme.pt(15f)));
         emptyText.setAlignmentX(CENTER_ALIGNMENT);
         emptyAction.setAlignmentX(CENTER_ALIGNMENT);
         Theme.primary(emptyAction);
@@ -206,6 +206,12 @@ public final class FleetPanel extends JPanel {
         });
     }
 
+    /** The "Bắt đầu" card under the title (control-manager.md 3.6); hidden with setVisible by its owner. */
+    public void setStartCard(JComponent card) {
+        card.setAlignmentX(LEFT_ALIGNMENT);
+        head.add(card, 2); // the card keeps its own gap below, so a hidden card leaves none
+    }
+
     private static JComponent gap() {
         return (JComponent) javax.swing.Box.createVerticalStrut(Theme.S2);
     }
@@ -225,7 +231,7 @@ public final class FleetPanel extends JPanel {
         JLabel name = new JLabel(label);
         Theme.mute(name);
         JLabel value = new JLabel("—");
-        value.setFont(value.getFont().deriveFont(Font.BOLD, 20f));
+        value.setFont(value.getFont().deriveFont(Font.BOLD, Theme.pt(20f)));
         t.add(name, BorderLayout.NORTH);
         t.add(value, BorderLayout.CENTER);
         kpi.put(key, new JLabel[] {name, value});
@@ -234,7 +240,7 @@ public final class FleetPanel extends JPanel {
 
     /** Mật độ Thoáng: rows this many px taller than the compact 28. */
     public void setRowExtra(int extra) {
-        table.setRowHeight(28 + extra);
+        table.setRowHeight(Theme.px(28 + extra));
     }
 
     /** The detail drawer's account, highlighted in the grid and the table ("" for none). */
@@ -427,7 +433,7 @@ public final class FleetPanel extends JPanel {
         };
         p.setOpaque(false);
         p.setBorder(BorderFactory.createEmptyBorder(4, Theme.S3, 4, Theme.S1));
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.px(34)));
         JLabel text = new JLabel(r.label + ": " + r.state + (r.place.isEmpty() ? "" : " · " + r.place), new StatusIcon(k),
             JLabel.LEFT);
         text.setIconTextGap(8);

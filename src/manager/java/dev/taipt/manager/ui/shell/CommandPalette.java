@@ -47,7 +47,7 @@ public final class CommandPalette extends Overlay {
         card.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S3, Theme.S2, Theme.S3));
         Theme.search(field, "Tìm hoặc gõ lệnh: đăng nhập, tàn sát, tk 2… (không cần dấu)");
         field.putClientProperty("JTextField.showClearButton", false);
-        field.setFont(field.getFont().deriveFont(15f));
+        field.setFont(field.getFont().deriveFont(Theme.pt(15f)));
         noFocusTraversal(field);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.setCellRenderer(new Row());
@@ -148,7 +148,7 @@ public final class CommandPalette extends Overlay {
         Row() {
             super(new BorderLayout(Theme.S2, 0));
             setBorder(BorderFactory.createEmptyBorder(5, Theme.S2, 5, Theme.S2));
-            side.setFont(side.getFont().deriveFont(Font.PLAIN, 11.5f));
+            side.setFont(side.getFont().deriveFont(Font.PLAIN, Theme.pt(11.5f)));
             add(title, BorderLayout.CENTER);
             add(side, BorderLayout.EAST);
         }

@@ -58,9 +58,9 @@ final class DetailDrawer extends JPanel {
         super(new BorderLayout());
         this.host = host;
         this.quick = new QuickView(slots);
-        setPreferredSize(new Dimension(WIDTH, 400));
+        setPreferredSize(new Dimension(Theme.px(WIDTH), Theme.px(400)));
         setBorder(Theme.lines(0, 1, 0, 0));
-        name.setFont(name.getFont().deriveFont(Font.BOLD, 16f));
+        name.setFont(name.getFont().deriveFont(Font.BOLD, Theme.pt(16f)));
         state.setIconTextGap(6);
         JButton close = Theme.tool(new JButton(Icons.icon(Icons.CLOSE, 14)));
         close.setToolTipText("Đóng (Esc)");

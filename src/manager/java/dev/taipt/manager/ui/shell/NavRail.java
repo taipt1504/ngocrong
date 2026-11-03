@@ -76,9 +76,9 @@ public final class NavRail extends JPanel {
             setFocusable(false); // ⌘/Ctrl+1…5 reach every section; a focused rail item read as a second selection
             setContentAreaFilled(false);
             setBorderPainted(false);
-            setFont(getFont().deriveFont(Font.PLAIN, 11.5f));
+            setFont(getFont().deriveFont(Font.PLAIN, Theme.pt(11.5f)));
             setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S1, Theme.S2, Theme.S1));
-            Dimension d = new Dimension(76, 56);
+            Dimension d = new Dimension(Theme.px(76), Theme.px(56));
             setPreferredSize(d);
             setMaximumSize(d);
             setMinimumSize(d);
@@ -110,7 +110,7 @@ public final class NavRail extends JPanel {
                 Graphics2D b = (Graphics2D) g0.create();
                 b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 String t = badge > 99 ? "99+" : String.valueOf(badge);
-                b.setFont(getFont().deriveFont(Font.BOLD, 10f));
+                b.setFont(getFont().deriveFont(Font.BOLD, Theme.pt(10f)));
                 int w = Math.max(16, b.getFontMetrics().stringWidth(t) + 8);
                 int x = getWidth() / 2 + 6;
                 b.setColor(Theme.err());

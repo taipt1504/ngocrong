@@ -214,7 +214,7 @@ public final class ManagerWindow extends JFrame {
         buildCommands();
         JComponent accountsPage = accountsPage();
         JTable slotTable = new EmptyTable(slotModel, "Chưa có slot nào");
-        slotTable.setRowHeight(26);
+        slotTable.setRowHeight(Theme.px(26));
         slotTable.setDefaultRenderer(Object.class, new SlotRenderer());
         slotTable.getColumnModel().getColumn(0).setMaxWidth(40);
 
@@ -233,6 +233,18 @@ public final class ManagerWindow extends JFrame {
 
         shell.top.palette.addActionListener(e -> palette.open(""));
         shell.top.stop.addActionListener(e -> stopOrResume());
+        shell.top.stop.setToolTipText("Dừng mod của mọi tài khoản (chuột phải: dừng cả hàng \"Đăng nhập tất cả\")");
+        shell.top.stop.addMouseListener(new MouseAdapter() { // the button's menu (7.2): stop the login queue too
+            @Override
+            public void mousePressed(MouseEvent e) {
+                stopMenu(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                stopMenu(e);
+            }
+        });
         shell.top.theme.addActionListener(e -> toggleTheme());
         shell.top.privacy.addActionListener(e -> setPrivacy(shell.top.privacy.isSelected()));
         shell.top.keys.addActionListener(e -> keyHelp.display());
@@ -240,8 +252,11 @@ public final class ManagerWindow extends JFrame {
         Shortcuts.bind(getRootPane(), commands);
         toasts = new dev.taipt.manager.ui.shell.Toasts(getRootPane());
         getContentPane().add(shell, BorderLayout.CENTER);
-        setSize(1320, 800);
-        setMinimumSize(new Dimension(960, 600));
+        // the type scale grows with Cỡ chữ (flatlaf.uiScale): the window too, within the screen
+        java.awt.Rectangle screen = java.awt.GraphicsEnvironment.isHeadless() ? new java.awt.Rectangle(0, 0, 4000, 4000)
+            : java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(Theme.px(1320), screen.width), Math.min(Theme.px(800), screen.height));
+        setMinimumSize(new Dimension(Math.min(Theme.px(960), screen.width), Math.min(Theme.px(600), screen.height)));
         boundsRestored = dev.taipt.manager.ui.shell.WindowBounds.restoreAndTrack(this, Theme.recall("win.bounds", ""),
             "1".equals(Theme.recall("win.max", "0")), Theme::remember);
         new javax.swing.Timer(5000, e -> heap()).start(); // heap only: everything else follows the data
@@ -359,7 +374,7 @@ public final class ManagerWindow extends JFrame {
         slots.view().setDisplay("1".equals(Theme.recall("emu.smooth", "0")));
         slots.view().setMotion(!"1".equals(Theme.recall("motion.reduced", "0")));
         int extra = "roomy".equals(Theme.recall("density", "compact")) ? 8 : 0; // Thoáng: 8 px more per row
-        table.setRowHeight(28 + extra);
+        table.setRowHeight(Theme.px(28 + extra));
         if (fleet != null) fleet.setRowExtra(extra);
         eventsPage.setRowExtra(extra);
     }
@@ -424,6 +439,8 @@ public final class ManagerWindow extends JFrame {
             keyHelp::display, null));
         commands.add(new Command("stop", "Dừng tất cả / Tiếp tục", cmd, "khẩn cấp dừng mod tiếp tục",
             Shortcuts.menuShift(KeyEvent.VK_PERIOD), this::stopOrResume, null));
+        commands.add(new Command("stop.queue", "Dừng tất cả và dừng hàng đăng nhập", cmd, "khan cap dung mod hang doi dang nhap",
+            null, this::stopAllAndQueue, () -> !slots.anyStopped() || loginAll.running()));
         commands.add(new Command("drawer.close", "Đóng ngăn chi tiết", cmd, "", KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
             nav::closeDrawer, nav::drawerVisible));
         commands.add(new Command("find", "Tìm trong mục đang mở", cmd, "tìm kiếm lọc", Shortcuts.menu(KeyEvent.VK_F),
@@ -604,7 +621,7 @@ public final class ManagerWindow extends JFrame {
             public void removeUpdate(DocumentEvent e) { filter(); }
             public void changedUpdate(DocumentEvent e) { filter(); }
         });
-        accountsTitle.setFont(accountsTitle.getFont().deriveFont(Font.BOLD, 18f));
+        accountsTitle.setFont(accountsTitle.getFont().deriveFont(Font.BOLD, Theme.pt(18f)));
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S3, 0));
         left.add(accountsTitle);
         left.add(search);
@@ -618,7 +635,7 @@ public final class ManagerWindow extends JFrame {
         head.add(right, BorderLayout.EAST);
 
         table.setRowSorter(sorter);
-        table.setRowHeight(28);
+        table.setRowHeight(Theme.px(28));
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setDefaultRenderer(Object.class, new StatusRenderer());
         int[] widths = {30, 130, 110, 100, 110, 160, 130, 70, 80, 240};
@@ -713,6 +730,8 @@ public final class ManagerWindow extends JFrame {
                 confirmLoginAll();
             }
         });
+        startCard.setVisible(false);
+        fleet.setStartCard(startCard);
         JScrollPane slotScroll = new JScrollPane(slotTable);
         slotScroll.setPreferredSize(new Dimension(400, 150));
         slotScroll.setBorder(Theme.lines(1, 0, 0, 0));
@@ -735,6 +754,55 @@ public final class ManagerWindow extends JFrame {
         page.add(fleet, BorderLayout.CENTER);
         page.add(slotsSection, BorderLayout.SOUTH);
         return page;
+    }
+
+    private boolean[] perfStart;
+    private final dev.taipt.manager.ui.fleet.StartCard startCard = new dev.taipt.manager.ui.fleet.StartCard(this::startStep,
+        () -> {
+            Theme.remember("start.done", "1");
+            updateStartCard();
+        });
+
+    private void startStep(int step) {
+        if (step == 0) {
+            if (accounts.isEmpty()) wizard.start();
+            else addAccount();
+        } else if (step == 1) {
+            nav.select(NavState.GROUPS);
+        } else {
+            confirmLoginAll();
+        }
+    }
+
+    /**
+     * The "Bắt đầu" card (3.6): an account, an account in a mod group, an account in game once (remembered: a logout
+     * does not untick it). All three done or the card closed: hidden for good.
+     */
+    private void updateStartCard() {
+        if (perfStart != null) { // screenshots: a card half done, whatever the fake accounts did
+            startCard.update(perfStart);
+            startCard.setVisible(true);
+            return;
+        }
+        if ("1".equals(Theme.recall("start.done", "0"))) {
+            if (startCard.isVisible()) startCard.setVisible(false);
+            return;
+        }
+        boolean grouped = false;
+        boolean inGame = "1".equals(Theme.recall("start.ingame", "0"));
+        for (Account a : accounts) {
+            if (!groupName(a.profileId).equals("—")) grouped = true;
+            if (session(a).state == AccountSession.State.IN_GAME) inGame = true;
+        }
+        if (inGame) Theme.remember("start.ingame", "1");
+        boolean[] done = {!accounts.isEmpty(), grouped, inGame};
+        if (done[0] && done[1] && done[2]) {
+            Theme.remember("start.done", "1");
+            startCard.setVisible(false);
+            return;
+        }
+        startCard.update(done);
+        if (!startCard.isVisible()) startCard.setVisible(true);
     }
 
     private Account account(String id) {
@@ -1616,6 +1684,7 @@ public final class ManagerWindow extends JFrame {
             shell.status.queueText.setText("Đăng nhập tất cả: " + loginAll.done() + "/" + loginAll.total() + " xong"
                 + (next.isEmpty() ? "" : " · tiếp theo: " + next + " sau " + settings.loginGapSec + " s"));
         }
+        updateStartCard();
         updateFleet();
         int rows = fireChangedRows(model, accountRows) + fireChangedRows(slotModel, slotRows);
         dev.taipt.manager.perf.Perf.record("ui.pump.rows", rows);
@@ -1695,6 +1764,24 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         slots.resumeAll();
+        refresh();
+    }
+
+    private void stopMenu(MouseEvent e) {
+        if (!e.isPopupTrigger()) return;
+        JPopupMenu m = new JPopupMenu();
+        Command c = commands.get("stop.queue");
+        JMenuItem i = new JMenuItem(c.title);
+        i.setEnabled(c.enabled());
+        i.addActionListener(ev -> c.run());
+        m.add(i);
+        m.show(shell.top.stop, e.getX(), e.getY());
+    }
+
+    /** "Dừng cả đăng nhập" (open question 5's option): the mods stop as with Dừng tất cả, and the queue stops too. */
+    private void stopAllAndQueue() {
+        if (!slots.anyStopped()) slots.stopAll(loginAll.queued());
+        loginAll.stop();
         refresh();
     }
 
@@ -2054,7 +2141,22 @@ public final class ManagerWindow extends JFrame {
         if (Privacy.on() != scene.equals("privacy")) setPrivacy(scene.equals("privacy"));
         shell.banners.hide("perf.link");
         shell.banners.hide("perf.api1");
+        perfStart = scene.equals("start") ? new boolean[] {true, false, false} : null;
         switch (scene) {
+            case "settings-view":
+                nav.select(NavState.SETTINGS);
+                settingsPage.showSection("Hiển thị");
+                break;
+            case "start":
+                nav.select(NavState.OVERVIEW);
+                fleet.showTable(false);
+                break;
+            case "alert": // the toast of a player's attack (ZoneAlerts), as a slot reporting zone.attackedby would show it
+                nav.select(NavState.OVERVIEW);
+                fleet.showTable(false);
+                refresh();
+                if (!accounts.isEmpty()) toasts.show(Privacy.label(accounts.get(0)) + ": bị người chơi Kẻ lạ đánh, đã rời khu.", true);
+                return;
             case "wizard":
                 nav.select(NavState.OVERVIEW);
                 wizard.start();
@@ -2065,8 +2167,8 @@ public final class ManagerWindow extends JFrame {
             case "bands": // the two link bands as a broken slot and an old game.jar would show them
                 nav.select(NavState.OVERVIEW);
                 shell.banners.show("perf.link", dev.taipt.manager.ui.shell.Banners.Kind.ERROR,
-                    "Không gửi được tới slot 3 (liên kết hỏng): mod không áp, không dừng được ở đó. Thoát rồi đăng nhập lại"
-                        + " tài khoản để nạp lại slot.", "Sao chép chi tiết lỗi", (Runnable) () -> { }, "Mở slot", (Runnable) () -> { });
+                    "Không gửi được tới slot 3 (liên kết hỏng): mod không áp, không dừng được ở đó. \"Nạp lại slot\" thoát"
+                        + " rồi đăng nhập lại tài khoản.", "Nạp lại slot", (Runnable) () -> { }, "Sao chép chi tiết lỗi", (Runnable) () -> { }, "Mở slot", (Runnable) () -> { });
                 shell.banners.show("perf.api1", dev.taipt.manager.ui.shell.Banners.Kind.WARN,
                     "Game bản cũ ở slot 5: cập nhật chậm hơn (1 lần/giây) và Dừng tất cả chỉ tới được khi vào game.",
                     "Hướng dẫn cập nhật", (Runnable) () -> { });

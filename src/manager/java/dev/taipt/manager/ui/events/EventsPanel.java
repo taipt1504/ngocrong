@@ -103,7 +103,7 @@ public final class EventsPanel extends JPanel {
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.S2, 0));
         if (!compact) {
             JLabel title = new JLabel("Nhật ký");
-            title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+            title.setFont(title.getFont().deriveFont(Font.BOLD, Theme.pt(18f)));
             tools.add(title);
             tools.add(account);
         }
@@ -114,7 +114,7 @@ public final class EventsPanel extends JPanel {
         tools.add(count);
         tools.setBorder(BorderFactory.createEmptyBorder(compact ? Theme.S2 : Theme.S3, Theme.S2, Theme.S2, Theme.S2));
 
-        table.setRowHeight(24);
+        table.setRowHeight(Theme.px(24));
         table.setShowHorizontalLines(false);
         table.setDefaultRenderer(Object.class, new Cell());
         table.getColumnModel().getColumn(0).setPreferredWidth(70);
@@ -283,6 +283,6 @@ public final class EventsPanel extends JPanel {
 
     /** Mật độ Thoáng: rows this many px taller than the compact 24. */
     public void setRowExtra(int extra) {
-        table.setRowHeight(24 + extra);
+        table.setRowHeight(Theme.px(24 + extra));
     }
 }

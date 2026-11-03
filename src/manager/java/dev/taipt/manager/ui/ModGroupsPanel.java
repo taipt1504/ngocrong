@@ -233,7 +233,7 @@ final class ModGroupsPanel extends JPanel {
         top.add(groupButtons, BorderLayout.SOUTH);
 
         EmptyTable memberTable = new EmptyTable(members, "Chưa có tài khoản.\nThêm ở Tài khoản.");
-        memberTable.setRowHeight(26);
+        memberTable.setRowHeight(Theme.px(26));
         memberTable.setTableHeader(null);
         memberTable.getColumnModel().getColumn(0).setMaxWidth(30);
         memberTable.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
@@ -261,7 +261,7 @@ final class ModGroupsPanel extends JPanel {
         JPanel col = new JPanel(new GridLayout(2, 1));
         col.add(top);
         col.add(bottom);
-        col.setPreferredSize(new Dimension(220, 400));
+        col.setPreferredSize(new Dimension(Theme.px(220), Theme.px(400)));
         col.setBorder(Theme.lines(0, 0, 0, 1));
         return col;
     }
@@ -296,7 +296,7 @@ final class ModGroupsPanel extends JPanel {
             {
                 row.setBorder(BorderFactory.createEmptyBorder(0, Theme.S2, 0, Theme.S2));
                 name.setIconTextGap(8);
-                count.setFont(count.getFont().deriveFont(Font.PLAIN, 11.5f));
+                count.setFont(count.getFont().deriveFont(Font.PLAIN, Theme.pt(11.5f)));
                 row.add(name, BorderLayout.CENTER);
                 row.add(count, BorderLayout.EAST);
             }
@@ -325,7 +325,7 @@ final class ModGroupsPanel extends JPanel {
         JPanel col = new JPanel(new BorderLayout());
         col.add(top, BorderLayout.NORTH);
         col.add(scroll, BorderLayout.CENTER);
-        col.setPreferredSize(new Dimension(210, 400));
+        col.setPreferredSize(new Dimension(Theme.px(210), Theme.px(400)));
         col.setBorder(Theme.lines(0, 0, 0, 1));
         return col;
     }
@@ -381,7 +381,7 @@ final class ModGroupsPanel extends JPanel {
         col.add(changesTitle, BorderLayout.NORTH);
         col.add(scroll, BorderLayout.CENTER);
         col.add(bottom, BorderLayout.SOUTH);
-        col.setPreferredSize(new Dimension(290, 400));
+        col.setPreferredSize(new Dimension(Theme.px(290), Theme.px(400)));
         col.setBorder(Theme.lines(0, 1, 0, 0));
         return col;
     }

@@ -32,8 +32,8 @@ public final class StatusBar extends JPanel {
         super(new BorderLayout(Theme.S4, 0));
         setBorder(BorderFactory.createCompoundBorder(Theme.lines(1, 0, 0, 0),
             BorderFactory.createEmptyBorder(3, Theme.S3, 3, Theme.S3)));
-        for (JLabel l : new JLabel[] {counts, queueText, heap, result}) l.setFont(l.getFont().deriveFont(Font.PLAIN, 12f));
-        queueBar.setPreferredSize(new Dimension(140, 8));
+        for (JLabel l : new JLabel[] {counts, queueText, heap, result}) l.setFont(l.getFont().deriveFont(Font.PLAIN, Theme.pt(12f)));
+        queueBar.setPreferredSize(new Dimension(Theme.px(140), Theme.px(8)));
         queue.setOpaque(false);
         queue.add(queueText, BorderLayout.WEST);
         JPanel bar = new JPanel(new java.awt.GridBagLayout());

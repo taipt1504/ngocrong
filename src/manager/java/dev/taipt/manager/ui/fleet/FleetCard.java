@@ -19,7 +19,7 @@ import dev.taipt.manager.ui.Theme;
  * size, texts swapped in place on update (never rebuilt). Swing thread only.
  */
 final class FleetCard extends JPanel {
-    static final Dimension SIZE = new Dimension(250, 96);
+    static final Dimension SIZE = new Dimension(Theme.px(250), Theme.px(96));
     final String id;
     private final JLabel name = new JLabel();
     private final JLabel slot = new JLabel();
@@ -37,11 +37,11 @@ final class FleetCard extends JPanel {
         setFocusable(true);
         setBorder(BorderFactory.createEmptyBorder(Theme.S2, Theme.S3, Theme.S2, Theme.S3));
         setPreferredSize(SIZE);
-        name.setFont(name.getFont().deriveFont(Font.BOLD, 13f));
+        name.setFont(name.getFont().deriveFont(Font.BOLD, Theme.pt(13f)));
         name.setIconTextGap(6);
-        slot.setFont(slot.getFont().deriveFont(Font.PLAIN, 11.5f));
-        for (JLabel l : new JLabel[] {place, engine}) l.setFont(l.getFont().deriveFont(Font.PLAIN, 12f));
-        mod.setFont(mod.getFont().deriveFont(Font.BOLD, 11.5f));
+        slot.setFont(slot.getFont().deriveFont(Font.PLAIN, Theme.pt(11.5f)));
+        for (JLabel l : new JLabel[] {place, engine}) l.setFont(l.getFont().deriveFont(Font.PLAIN, Theme.pt(12f)));
+        mod.setFont(mod.getFont().deriveFont(Font.BOLD, Theme.pt(11.5f)));
         mod.setIconTextGap(5);
         JPanel head = new JPanel(new BorderLayout(Theme.S2, 0));
         head.setOpaque(false);

@@ -198,14 +198,14 @@ final class FeatureCards extends JPanel implements Scrollable {
         toggle.setContentAreaFilled(false);
         toggle.setFocusable(false);
         toggle.setMargin(new Insets(0, 0, 0, 0));
-        toggle.setPreferredSize(new Dimension(20, 24));
+        toggle.setPreferredSize(new Dimension(Theme.px(20), Theme.px(24)));
         toggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         toggle.setToolTipText(open ? "Thu gọn" : "Mở rộng");
         toggle.addActionListener(e -> flip.run());
         JCheckBox manage = new JCheckBox("Quản lý", on);
         manage.setOpaque(false);
         manage.setEnabled(editable);
-        manage.setFont(manage.getFont().deriveFont(11.5f));
+        manage.setFont(manage.getFont().deriveFont(Theme.pt(11.5f)));
         manage.setToolTipText("Không tích: nhóm không đụng tới tính năng này, để nguyên như trong game");
         manage.addActionListener(e -> {
             setManaged(c, manage.isSelected());
@@ -214,7 +214,7 @@ final class FeatureCards extends JPanel implements Scrollable {
         });
         JLabel title = new JLabel(c.title, Icons.icon(Icons.ofCategory(c.category), 16), JLabel.LEFT);
         title.setIconTextGap(6);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 13f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, Theme.pt(13f)));
         title.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         title.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -340,7 +340,7 @@ final class FeatureCards extends JPanel implements Scrollable {
         JLabel title = new JLabel(c.title, Icons.icon(Icons.ofCategory(c.category), 16, Theme.muted()), JLabel.LEFT);
         title.setIconTextGap(6);
         title.setForeground(Theme.muted());
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 13f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, Theme.pt(13f)));
         GridBagConstraints g = new GridBagConstraints();
         g.gridy = 0;
         g.anchor = GridBagConstraints.WEST;
@@ -819,7 +819,7 @@ final class FeatureCards extends JPanel implements Scrollable {
             }
         };
         l.setForeground(c);
-        l.setFont(l.getFont().deriveFont(Font.BOLD, 10.5f));
+        l.setFont(l.getFont().deriveFont(Font.BOLD, Theme.pt(10.5f)));
         l.setBorder(BorderFactory.createEmptyBorder(1, 7, 1, 7));
         return l;
     }
@@ -828,7 +828,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     private JComponent wrapped(String text) {
         WrapText a = new WrapText(text);
         a.setForeground(Theme.muted());
-        a.setFont(new JLabel().getFont().deriveFont(11.5f));
+        a.setFont(new JLabel().getFont().deriveFont(Theme.pt(11.5f)));
         return a;
     }
 
@@ -925,7 +925,7 @@ final class FeatureCards extends JPanel implements Scrollable {
     private static JLabel muted(String text) {
         JLabel l = new JLabel(text);
         l.setForeground(Theme.muted());
-        l.setFont(l.getFont().deriveFont(11.5f));
+        l.setFont(l.getFont().deriveFont(Theme.pt(11.5f)));
         return l;
     }
 

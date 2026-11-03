@@ -36,7 +36,7 @@ public final class TopBar extends JPanel {
             BorderFactory.createEmptyBorder(Theme.S2, Theme.S3, Theme.S2, Theme.S3)));
         JLabel title = new JLabel("Control Manager", Icons.icon(Icons.DRAGON_BALL, 22), JLabel.LEFT);
         title.setIconTextGap(8);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, Theme.pt(15f)));
         title.setToolTipText("TaiPT.DEV Control Manager");
 
         palette.setLayout(new BorderLayout());
@@ -50,14 +50,14 @@ public final class TopBar extends JPanel {
         palette.add(hint, BorderLayout.EAST);
         palette.putClientProperty("FlatLaf.style", "foreground: $Label.disabledForeground; background: $TextField.background;"
             + " borderColor: $Component.borderColor; focusedBorderColor: $Component.focusedBorderColor");
-        palette.setPreferredSize(new Dimension(380, 30));
+        palette.setPreferredSize(new Dimension(Theme.px(380), Theme.px(30)));
         palette.setFocusable(false); // ⌘/Ctrl+K from anywhere; the field never sits there looking focused
         palette.setToolTipText("Bảng lệnh: mọi thao tác, tài khoản, tính năng, cài đặt");
         JPanel middle = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         middle.setOpaque(false);
         middle.add(palette);
 
-        applied.setFont(applied.getFont().deriveFont(Font.BOLD, 12f));
+        applied.setFont(applied.getFont().deriveFont(Font.BOLD, Theme.pt(12f)));
         applied.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, Theme.S2));
         stop.setToolTipText("Tắt ngay mọi mod đang chạy ở mọi slot (không đóng game, không hỏi); bấm lại để Tiếp tục ("
             + Shortcuts.text(Shortcuts.menuShift(KeyEvent.VK_PERIOD)) + ")");
