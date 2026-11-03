@@ -15,9 +15,10 @@ import nro.screen.GameScr;
  *   last accepted us, so a jump from the gate we came in by took us back through that gate, 16 <-> 26 for 3 minutes).
  *   The jump is FarmEngine.teleportToward (the codebase's one charMove, CharMoveTest), at most one every
  *   TELE_GAP_MS and never closer than the shared gap of the farm and the hunter (FarmEngine.teleportDue). When the
- *   server pulls us back (RESET_POINT, statusMe 16) within RESET_WINDOW_MS of a jump, no jump for BACKOFF_MS, then the
- *   leg goes on in hops of HOP_PX; after PULLBACKS_TO_WALK pull-backs it walks. An arrived leg stays arrived (other
- *   movers, the farm's teleports, never reopen it) unless the server pulls that jump back.
+ *   server pulls us back (RESET_POINT, statusMe 16) within the reset window of a jump (resetWindow: RESET_WINDOW_MS,
+ *   or twice the p90 round trip of our hits when longer, up to RESET_WINDOW_MAX_MS), no jump for BACKOFF_MS, then
+ *   the leg goes on in hops of HOP_PX; after PULLBACKS_TO_WALK pull-backs it walks. An arrived leg stays arrived
+ *   (other movers, the farm's teleports, never reopen it) unless the server pulls that jump back.
  * - WALK (0): the stock walk (a MovePoint, as a tap there), never a teleport.
  * A walk that gets no closer for STUCK_MS (a corner, a wall the stock walk drops its point at) recovers: the stock
  * jump, then a climb (a point straight up, then across), then a retry from another approach x; after that a teleport
@@ -37,8 +38,13 @@ public final class MoveCore {
    /** A walk that gets no closer than PROGRESS_PX for this long is stuck. */
    static final long STUCK_MS = 1300L;
    static final int PROGRESS_PX = 8;
-   /** A pull-back this soon after one of our jumps is the server refusing it. */
+   /** A pull-back this soon after one of our jumps is the server refusing it (at least; resetWindow). */
    static final long RESET_WINDOW_MS = 1500L;
+   /**
+    * The window never grows past this: a slow night (Vũ trụ 4, rtt median up to about 1 s) brought a pull-back 1.9 s
+    * after the jump, read as no refusal at 1.5 s.
+    */
+   static final long RESET_WINDOW_MAX_MS = 4000L;
    /** No jump for this long after a pull-back (E9). */
    static final long BACKOFF_MS = 2000L;
    static final int HOP_PX = 150;
@@ -97,6 +103,9 @@ public final class MoveCore {
       int ground(int x, int y, int maxDy);
 
       int width();
+
+      /** The p90 send-to-own-exp round trip of our hits (CombatCore.rttP90), -1 unknown. */
+      long rttP90();
    }
 
    private static Wire wire = new GameWire();
@@ -229,7 +238,7 @@ public final class MoveCore {
 
       int x = wire.x();
       int y = wire.y();
-      if (jumpAt > 0L && now - jumpAt <= RESET_WINDOW_MS && (wire.resetting() || resetAt >= jumpAt)) {
+      if (jumpAt > 0L && now - jumpAt <= resetWindow(wire.rttP90()) && (wire.resetting() || resetAt >= jumpAt)) {
          jumpAt = 0L;
          pulledAt = now;
          pullbacks++;
@@ -361,8 +370,17 @@ public final class MoveCore {
    }
 
    /** The game: Char.myCharz(), the stock walk and jump, FarmEngine's one teleport and ground. */
+   /** How long after a jump a pull-back is its refusal: max(RESET_WINDOW_MS, 2 x rtt p90) up to RESET_WINDOW_MAX_MS. Pure. */
+   static long resetWindow(long rttP90) {
+      return Math.min(RESET_WINDOW_MAX_MS, Math.max(RESET_WINDOW_MS, 2L * rttP90));
+   }
+
    static final class GameWire implements Wire {
       private boolean listening;
+
+      public long rttP90() {
+         return nro.hook.combat.CombatCore.rttP90();
+      }
 
       public int map() {
          return TileMap.mapID;

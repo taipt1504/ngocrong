@@ -76,6 +76,10 @@ public class MoveCoreTest {
 
       public int width() { return 2000; }
 
+      long rtt = -1L;
+
+      public long rttP90() { return rtt; }
+
       int count(String prefix) {
          int n = 0;
          for (String c : calls) if (c.startsWith(prefix)) n++;
@@ -173,6 +177,37 @@ public class MoveCoreTest {
       MoveCore.go(1900, 264, 12, t + 2300L);
       assertEquals(2, f.teleports);
       assertEquals("tele 250,264", f.calls.get(1));
+   }
+
+   @Test
+   public void theResetWindowFollowsTheRoundTripOfOurHits() {
+      assertEquals("no hit measured yet", 1500L, MoveCore.resetWindow(-1L));
+      assertEquals("a fast server keeps the floor", 1500L, MoveCore.resetWindow(400L));
+      assertEquals("twice the p90", 2400L, MoveCore.resetWindow(1200L));
+      assertEquals("capped", 4000L, MoveCore.resetWindow(3000L));
+   }
+
+   /** Vũ trụ 4 at night: a pull-back 1.9 s after the jump, rtt p90 about 1 s, is the server refusing that jump. */
+   @Test
+   public void aLatePullBackCountsWhenTheServerIsSlow() {
+      f.rtt = 1000L;
+      MoveCore.go(1900, 264, 12, t);
+      assertEquals(MoveCore.ARRIVED, MoveCore.go(1900, 264, 12, t + 100L));
+      f.x = 100;
+      MoveCore.onReset(t + 1900L);
+      MoveCore.tick(t + 1900L);
+      assertEquals(MoveCore.MOVING, MoveCore.go(1900, 264, 12, t + 2000L));
+      assertEquals("backs off after the refusal", 1, f.teleports);
+   }
+
+   @Test
+   public void aLatePullBackOnAFastServerIsNotOurJumps() {
+      MoveCore.go(1900, 264, 12, t);
+      assertEquals(MoveCore.ARRIVED, MoveCore.go(1900, 264, 12, t + 100L));
+      f.x = 100;
+      MoveCore.onReset(t + 1900L);
+      MoveCore.tick(t + 1900L);
+      assertEquals("1.5 s window: the arrived leg stays arrived", MoveCore.ARRIVED, MoveCore.go(1900, 264, 12, t + 2000L));
    }
 
    @Test

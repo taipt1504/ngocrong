@@ -763,6 +763,22 @@ public class CombatCoreTest {
       assertTrue(CombatCore.arm(Body.AK, mob, true, clock.t + 1002));
    }
 
+   /** MoveCore's pull-back window (2 x p90): kept with the trace off, unknown until RTT_MIN hits. */
+   @Test
+   public void theRoundTripP90OfOurHitsIsAlwaysKept() {
+      assertEquals(-1L, CombatCore.rttP90());
+      CombatCore.noteRtt(300L);
+      CombatCore.noteRtt(400L);
+      CombatCore.noteRtt(500L);
+      assertEquals("fewer than RTT_MIN hits", -1L, CombatCore.rttP90());
+      CombatCore.noteRtt(1900L);
+      assertEquals(1900L, CombatCore.rttP90());
+      for (int i = 0; i < CombatCore.RTT_N; i++) CombatCore.noteRtt(i < 14 ? 600L : 1000L);
+      assertEquals("the last RTT_N only", 1000L, CombatCore.rttP90());
+      CombatCore.reset();
+      assertEquals(-1L, CombatCore.rttP90());
+   }
+
    @Test
    public void skillDuocChonOnlyInTheSlotAfterAnAttack() {
       assertTrue(CombatCore.slot(false, 500L, 0L)); // nobody attacks

@@ -168,6 +168,16 @@ public final class CombatCore {
    private static long anyExpAt = -1L;
    /** An exp and the HP drop of our hit come this close (the same frame, in practice). */
    static final long HP_EXP_MS = 100L;
+   /**
+    * Send-to-own-exp round trips of the last RTT_N own hits, always kept (CombatTrace's ring fills only with the trace
+    * on), and their p90, -1 until RTT_MIN samples: MoveCore sizes its pull-back window on it.
+    */
+   static final int RTT_N = 16;
+   static final int RTT_MIN = 4;
+   private static final long[] rtts = new long[RTT_N];
+   private static final long[] rttSorted = new long[RTT_N];
+   private static int rttCount;
+   private static long rttP90 = -1L;
    /** A target stays watched for its HP drop this long after our attack packet at it (CombatTrace.RESOLVE_MS). */
    static final long WATCH_MS = 1500L;
    static final int WATCH = 8;
@@ -238,6 +248,8 @@ public final class CombatCore {
       ownExpAt = -1L;
       ownExpAmount = 0L;
       anyExpAt = -1L;
+      rttCount = 0;
+      rttP90 = -1L;
       for (int i = 0; i < WATCH; i++) {
          wTarget[i] = null;
       }
@@ -476,6 +488,29 @@ public final class CombatCore {
       ownExps++;
       ownExpAt = now;
       ownExpAmount = amount;
+      noteRtt(now - wSent[slot]);
+   }
+
+   /** One send-to-own-exp round trip (ms): the p90 of the last RTT_N is worked out here, not on every read. */
+   static void noteRtt(long ms) {
+      if (ms < 0L) {
+         return;
+      }
+
+      rtts[rttCount++ % RTT_N] = ms;
+      int n = Math.min(rttCount, RTT_N);
+      if (n < RTT_MIN) {
+         return;
+      }
+
+      System.arraycopy(rtts, 0, rttSorted, 0, n);
+      java.util.Arrays.sort(rttSorted, 0, n);
+      rttP90 = rttSorted[Math.min(n - 1, n * 9 / 10)];
+   }
+
+   /** The p90 of our last own hits' send-to-exp round trips (ms), -1 until RTT_MIN of them. */
+   public static long rttP90() {
+      return rttP90;
    }
 
    /** Attack packets the floor dropped (attackPacket). */

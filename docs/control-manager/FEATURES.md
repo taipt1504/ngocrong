@@ -356,7 +356,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   chuyến `goto 20` qua lại 16 ↔ 26 tới khi hết giờ; sửa ở `MoveCore`, thay một phần quyết định "mọi khoảng cách, có
   TDLT hay không" ngày 2026-11-02). Bước nhảy là `FarmEngine.teleportToward` (gói `charMove` duy nhất
   của mod, `CharMoveTest`), cách bước trước ≥ 400 ms (chung nhịp với Tàn sát, `teleportDue`). Server kéo lại (`46`
-  RESET_POINT, `statusMe 16`) trong 1,5 s sau bước nhảy: không nhảy trong 2 s (E9), rồi chặng đó nhảy từng 150 px; bị kéo lại
+  RESET_POINT, `statusMe 16`) trong khung sau bước nhảy (1,5 s, hoặc 2 × p90 thời gian gửi tới exp của đòn trúng
+  `CombatCore.rttP90` nếu dài hơn, tối đa 4 s; đêm ở Vũ trụ 4 có lần kéo về 1,9 s sau bước nhảy): không nhảy trong 2 s (E9), rồi chặng đó nhảy từng 150 px; bị kéo lại
   3 lần thì đi bộ. Chặng đã tới thì giữ là đã tới (Tàn sát hay thứ khác dời nhân vật đi không mở lại chặng), trừ khi server
   kéo lại chính bước nhảy đó. Tới nơi thì đổi map gốc. Không có chỗ đứng ở điểm đó (biển, trời): đi bộ.
 - **Đi bộ (0):** `MovePoint` gốc, không bao giờ dịch chuyển.
