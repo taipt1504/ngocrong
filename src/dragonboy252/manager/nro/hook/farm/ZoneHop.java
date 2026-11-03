@@ -265,6 +265,9 @@ final class ZoneHop {
       if (boss != null || dead) {
          pending = URGENT;
          why = boss != null ? "boss " + boss : "không còn quái sống";
+         if (boss != null) {
+            leftForBoss(known, TileMap.zoneID);
+         }
       } else if (now - bucketAt >= BUCKET_MS && !waits(false, held)) {
          long elapsed = Math.max(1L, now - bucketAt);
          long rate = bucketExp * 60000L / elapsed;
@@ -323,6 +326,15 @@ final class ZoneHop {
       }
 
       return false;
+   }
+
+   /**
+    * Leaving zone for a boss: its ceiling, measured before the boss came, is forgotten, so decide never sends us back
+    * to it from a known zone while the boss may still be there (run R1 of bench-2026-11-02.md: one Thỏ đại ca in zone
+    * 15, the farm went 15 → 3 → 15 → 10 → 1 → 15 → 4 in 2.5 min). After AVOID_MS it is an unjudged zone again.
+    */
+   static void leftForBoss(Hashtable known, int zone) {
+      known.remove(new Integer(zone));
    }
 
    /** A move judged on the bucket waits while Tàn sát holds a live target (kill through); a boss never waits. Pure. */

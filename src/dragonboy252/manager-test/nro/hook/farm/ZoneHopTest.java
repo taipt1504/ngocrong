@@ -95,6 +95,21 @@ public class ZoneHopTest {
    }
 
    @Test
+   public void neverGoesBackToTheZoneItLeftForABoss() {
+      Hashtable known = new Hashtable();
+      known.put(new Integer(3), new long[] {90L, 0L, 20L, 18L}); // measured before the boss came
+      known.put(new Integer(1), new long[] {60L, 0L, 20L, 12L});
+      Hashtable left = new Hashtable();
+      left.put(new Integer(3), new Long(0L));
+      int[] num = {4, 4, 4, 4, 4};
+      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false));
+      ZoneHop.leftForBoss(known, 3);
+      assertEquals(-1, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false));
+      assertEquals("not tried while it is recently left", 2,
+         ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, new int[] {4, 4, 1, 0, 4}, MAX, left, true));
+   }
+
+   @Test
    public void aBucketMoveWaitsForTheHeldTargetButABossDoesNot() {
       assertTrue("kill through: the live target first", ZoneHop.waits(false, true));
       assertFalse(ZoneHop.waits(false, false));
