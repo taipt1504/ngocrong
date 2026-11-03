@@ -43,6 +43,28 @@ public class UiMenuVTest {
       assertEquals("", UiMenuV.number(0, false));
    }
 
+   /** An NPC's text, capped by the stock code at h - 80 high, keeps its first line on the screen above the menu. */
+   @Test
+   public void aTallPopupAboveTheMenuStaysOnTheScreen() {
+      int[][] screens = {{320, 240}, {480, 320}, {640, 360}, {800, 480}};
+      for (int[] sc : screens) {
+         int h = sc[1];
+         int rh = 24;
+         int menuH = UiMenuV.visible(10, rh, h) * rh;
+         int menuY = h - menuH - UiMenuV.BOTTOM;
+         for (int ch = 20; ch <= h - 80; ch += 10) {
+            int kept = UiMenuV.keepRows(menuY, menuH, rh, ch, UiMenuV.POPUP_TOP);
+            int top = menuY + (menuH - kept) - ch;
+            assertTrue(h + " ch " + ch + ": top " + top, top >= UiMenuV.POPUP_TOP || kept == 2 * rh);
+            assertTrue("never fewer than two rows", kept >= Math.min(menuH, 2 * rh));
+            assertTrue("the stock cap h - 80 always fits with two rows", top >= 0);
+         }
+      }
+
+      assertEquals("a short popup keeps every row", 6 * 24, UiMenuV.keepRows(150, 6 * 24, 24, 40, 10));
+      assertEquals(4 * 24, UiMenuV.keepRows(150, 6 * 24, 24, 180, 10));
+   }
+
    @Test
    public void theRowsAreTheStockMenusAndSendNothing() throws IOException {
       String v = read("manager/nro/hook/ui/UiMenuV.java");

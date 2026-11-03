@@ -53,6 +53,7 @@ public class ApplyHooksTest {
          "                        if (this.currentTabIndex == 2) {\n"},
       {"      popup.cy = nro.hook.ui.UiDetail.top(this, popup, GameCanvas.menu.menuY - popup.ch);",
          "      popup.cy = GameCanvas.menu.menuY - popup.ch;\n"},
+      {"         this.cy = nro.hook.ui.UiMenuV.popupTop(GameCanvas.menu, this.ch);", "         this.cy = GameCanvas.menu.menuY - this.ch;\n"},
    };
 
    @Test

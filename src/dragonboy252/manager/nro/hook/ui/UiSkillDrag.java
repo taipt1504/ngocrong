@@ -190,6 +190,8 @@ public final class UiSkillDrag {
 
       try {
          Graphics gr = g.cachedTextures;
+         gr.translate(-gr.getTranslateX(), -gr.getTranslateY()); // Panel.paint leaves its list's clip and scroll
+         gr.setClip(0, 0, GameCanvas.w, GameCanvas.h);
          gr.setColor(UiTheme.ACCENT);
          gr.drawRect(dragX - 13, dragY - 13, 26, 26);
          SmallImage.drawSmallImage(g, s.template.iconId, dragX, dragY, 0, 3);

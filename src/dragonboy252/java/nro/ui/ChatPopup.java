@@ -637,7 +637,7 @@ public final class ChatPopup extends Effect2 implements IActionListener {
       if (GameCanvas.menu.showMenu) {
          this.strY = 0;
          this.cx = GameCanvas.w / 2 - this.sayWidth / 2 - 1;
-         this.cy = GameCanvas.menu.menuY - this.ch;
+         this.cy = nro.hook.ui.UiMenuV.popupTop(GameCanvas.menu, this.ch); // Control Manager: UI (client-ui.md)
       } else {
          this.strY = 0;
          if (GameScr.gI().right == null && GameScr.gI().left == null && GameScr.gI().center == null && this.cmdNextLine == null && this.cmdMsg1 == null) {

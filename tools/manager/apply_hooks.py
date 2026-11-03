@@ -295,6 +295,10 @@ PATCHES = [
     ('ui/Panel.java',
      '      popup.cy = GameCanvas.menu.menuY - popup.ch;\n',
      ui_call(6, 'popup.cy = nro.hook.ui.UiDetail.top(this, popup, GameCanvas.menu.menuY - popup.ch);')),
+    # an NPC's text above the vertical menu stays on the screen: the menu drops rows first (UiMenuV.popupTop)
+    ('ui/ChatPopup.java',
+     '         this.cy = GameCanvas.menu.menuY - this.ch;\n',
+     ui_call(9, 'this.cy = nro.hook.ui.UiMenuV.popupTop(GameCanvas.menu, this.ch);')),
 ]
 
 for name, old, new in PATCHES:

@@ -29,6 +29,8 @@ public final class UiMenuV {
    static int rowH = 24;
    /** room left under the menu for the stock command bar (mScreen.cmdH and a gap) */
    static final int BOTTOM = 30;
+   /** a popup above the menu keeps its top at least here (the stock detail popup's floor, popUpDetailInit) */
+   static final int POPUP_TOP = 10;
    static final int MIN_W = 120;
    static final int MAX_W = 260;
    private static String[] captions = new String[0];
@@ -155,6 +157,43 @@ public final class UiMenuV {
       } catch (Throwable t) {
          active = false; // the stock horizontal menu
       }
+   }
+
+   /**
+    * The rows to keep so a popup ch high still fits above the menu with its top at top or lower: rows are dropped from
+    * the top (the menu's bottom stays), down to two; the rest scroll.
+    */
+   static int keepRows(int menuY, int menuH, int rowH, int ch, int top) {
+      int h = menuH;
+      while (menuY + (menuH - h) - ch < top && h > 2 * rowH) {
+         h -= rowH;
+      }
+
+      return h;
+   }
+
+   /**
+    * The top of a popup ch high placed right above the menu (ChatPopup's NPC text every frame, Panel.popUpDetailInit's
+    * detail): with the vertical menu, rows are dropped first so the popup's first lines stay on the screen (the stock
+    * code never clamps that top). Unchanged once it fits, so it may run every frame.
+    */
+   public static int popupTop(Menu m, int ch) {
+      if (active) {
+         try {
+            int h = keepRows(m.menuY, m.menuH, rowH, ch, POPUP_TOP);
+            if (h != m.menuH) {
+               m.menuY += m.menuH - h;
+               m.menuH = h;
+               Menu.cmxLim = Math.max(0, m.menuItems.size() * rowH - h);
+               Menu.cmtoX = Math.min(Menu.cmtoX, Menu.cmxLim);
+               Menu.cmx = Math.min(Menu.cmx, Menu.cmxLim);
+            }
+         } catch (Throwable t) {
+            // the stock top
+         }
+      }
+
+      return m.menuY - ch;
    }
 
    /** After Menu.startAt(items, x, y) placed a panel's item menu at x: keep it on the screen. */

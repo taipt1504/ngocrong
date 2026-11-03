@@ -26,7 +26,8 @@ public final class UiDetail {
 
    /**
     * popUpDetailInit, in place of the stock top (menuY - ch): the column's top with the popup moved right of the
-    * panel, or stockTop unchanged (hud = Gốc, two panels, a panel not on the left, no room).
+    * panel, or the stock top (hud = Gốc, two panels, a panel not on the left; with no room, after a vertical menu
+    * dropped rows so the stock loop need not push it down).
     */
    public static int top(Panel p, ChatPopup popup, int stockTop) {
       try {
@@ -36,7 +37,7 @@ public final class UiDetail {
 
          int x = column(p.X, p.W, GameCanvas.w, popup.sayWidth);
          if (x < 0) {
-            return stockTop;
+            return UiMenuV.popupTop(GameCanvas.menu, popup.ch); // the stock place: a vertical menu drops rows first
          }
 
          popup.cx = x;
