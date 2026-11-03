@@ -120,6 +120,8 @@ public final class MoveCore {
    // teleport
    private static int pullbacks;
    private static boolean walkOnly;
+   /** The leg was asked for on foot (walk): walkOnly and teleportRetried stay set. */
+   private static boolean onFoot;
    private static boolean teleportRetried;
    private static long jumpAt;
    private static long pulledAt = -1000000L;
@@ -150,8 +152,23 @@ public final class MoveCore {
     * @return MOVING, ARRIVED or STUCK
     */
    public static int go(int x, int y, int within, long now) {
-      if (!active || x != tx || y != ty || wire.map() != legMap) {
+      return leg(x, y, within, now, false);
+   }
+
+   /**
+    * As go, on foot whatever mapmove says: the stock walk and its recoveries only, never a teleport, also not as the
+    * last recovery of a stuck walk (E9: no jump to a spot that is no attack target; the low-HP guard, Recover).
+    */
+   public static int walk(int x, int y, int within, long now) {
+      return leg(x, y, within, now, true);
+   }
+
+   private static int leg(int x, int y, int within, long now, boolean foot) {
+      if (!active || x != tx || y != ty || wire.map() != legMap || foot != onFoot) {
          start(x, y, within, now);
+         onFoot = foot;
+         walkOnly = foot;
+         teleportRetried = foot;
       }
 
       askedAt = now;

@@ -252,7 +252,7 @@ public final class EventHunter {
     */
    private static int bucket(long now) {
       if (Body.busyAt(Body.TRIP) && !Body.ownerAt(Body.TRIP).equals("event") || Body.attackOwnerAbove(Body.EVENT)) {
-         return TimeBudget.PREEMPTED;
+         return Body.ownerAt(Body.TRIP).equals(nro.hook.supply.Recover.WHO) ? TimeBudget.RECOVER : TimeBudget.PREEMPTED;
       }
 
       int b = TimeBudget.of(state);
@@ -297,7 +297,8 @@ public final class EventHunter {
       }
 
       if (Body.busyAt(Body.TRIP) && !Body.ownerAt(Body.TRIP).equals("event")) {
-         state = "wait:" + Body.ownerAt(Body.TRIP);
+         String trip = Body.ownerAt(Body.TRIP);
+         state = trip.equals(nro.hook.supply.Recover.WHO) ? nro.hook.supply.Recover.state() : "wait:" + trip;
          return;
       }
 

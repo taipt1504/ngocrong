@@ -311,6 +311,36 @@ public class MoveCoreTest {
       assertFalse(MoveCore.stuck());
    }
 
+   /**
+    * The low-HP guard's leg (Recover, E9: no jump to a spot that is no attack target): on foot under mapmove 1 and
+    * TDLT, and a stuck walk ends STUCK after its recoveries instead of the jump a trip leg makes.
+    */
+   @Test
+   public void aWalkLegNeverTeleportsEvenInTeleportModeOrWhenStuck() {
+      assertEquals(MoveCore.TELEPORT, MoveCore.mode);
+      assertTrue(f.tdlt);
+      assertEquals(MoveCore.MOVING, MoveCore.walk(1900, 264, 12, t));
+      assertEquals("walk 1900,264", f.calls.get(0));
+      int r = MoveCore.MOVING;
+      for (int i = 1; i <= 80 && r != MoveCore.STUCK; i++) {
+         t += 100L;
+         f.walking = false; // no x progress: a wall
+         if (i % 10 == 0) {
+            r = MoveCore.walk(1900, 264, 12, t);
+         } else {
+            MoveCore.tick(t);
+            r = MoveCore.stuck() ? MoveCore.STUCK : MoveCore.MOVING;
+         }
+      }
+
+      assertEquals(MoveCore.STUCK, r);
+      assertEquals(0, f.teleports);
+      assertTrue(f.count("jump") == 1 && f.count("rise") == 1);
+      // the same point asked by a trip (go) is a new leg, which may jump again
+      MoveCore.go(1900, 264, 12, t + 100L);
+      assertEquals(1, f.teleports);
+   }
+
    @Test
    public void walkingThatProgressesIsNeverStuck() {
       MoveCore.mode = MoveCore.WALK;

@@ -27,7 +27,8 @@ public class TimeBudgetTest {
       b.report(h, "farm");
       assertEquals("540", h.get("farm.t.COOLDOWN_WAIT"));
       assertEquals(TimeBudget.NAMES.length, h.size());
-      assertEquals("RESPAWN_WAIT=0,TRAVEL=40,ATTACK_READY=10,COOLDOWN_WAIT=540,PICK=0,ZONE_HOP=0,PREEMPTED=0,STALL=0",
+      assertEquals("RESPAWN_WAIT=0,TRAVEL=40,ATTACK_READY=10,COOLDOWN_WAIT=540,PICK=0,ZONE_HOP=0,PREEMPTED=0,STALL=0,"
+         + "RECOVER=0",
          b.line());
       b.reset(T0 + 1000);
       b.step(T0 + 1100, TimeBudget.PICK);
@@ -50,6 +51,8 @@ public class TimeBudgetTest {
       assertEquals(TimeBudget.ZONE_HOP, TimeBudget.of("zone:đổi khu"));
       assertEquals(TimeBudget.ZONE_HOP, TimeBudget.of("scan:khu 4"));
       assertEquals(TimeBudget.PREEMPTED, TimeBudget.of("trip:stash"));
+      assertEquals(TimeBudget.RECOVER, TimeBudget.of("recover"));
+      assertEquals(TimeBudget.RECOVER, TimeBudget.of("recover:đi khỏi tầm quái"));
       assertEquals(TimeBudget.RESPAWN_WAIT, TimeBudget.of("wait"));
       assertEquals(TimeBudget.RESPAWN_WAIT, TimeBudget.of("wait:5"));
       assertEquals(TimeBudget.STALL, TimeBudget.of("wait:chết"));

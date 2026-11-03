@@ -17,6 +17,17 @@ import org.junit.Test;
 
 /** ZoneCore (FEATURES.md 4.5, P1.5): the chooser, the server's back-off, the one sender of 21 and 29. */
 public class ZoneCoreTest {
+   /** The low-HP guard's zone (Recover): the most crowded other zone that is not full, whatever the gain. */
+   @Test
+   public void theBusiestOtherZoneThatIsNotFull() {
+      int[] zones = {0, 1, 2, 3};
+      int[] max = {15, 15, 15, 15};
+      assertEquals(2, ZoneCore.busiest(zones, new int[]{3, 1, 9, 15}, max, 0)); // 3 is full
+      assertEquals(1, ZoneCore.busiest(zones, new int[]{9, 2, 2, 0}, max, 0)); // ours never; the first of equals
+      assertEquals(3, ZoneCore.busiest(zones, new int[]{0, 0, 0, 1}, max, 2)); // also with fewer players than ours
+      assertEquals(-1, ZoneCore.busiest(new int[]{0, 1}, new int[]{4, 15}, new int[]{15, 15}, 0)); // only full ones
+   }
+
    @Test
    public void oneChooserDecidesTheOthersOnlyAsk() {
       assertEquals(0, ZoneCore.holderRank(false, false));

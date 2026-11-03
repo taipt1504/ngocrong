@@ -501,7 +501,8 @@ public final class FarmEngine {
       }
 
       if (Body.busyAt(Body.TRIP)) {
-         state = "trip:" + Body.ownerAt(Body.TRIP); // a drop/stash trip owns the character
+         String trip = Body.ownerAt(Body.TRIP); // a drop/stash trip owns the character, or the low-HP guard (RECOVER)
+         state = trip.equals(nro.hook.supply.Recover.WHO) ? nro.hook.supply.Recover.state() : "trip:" + trip;
          return;
       }
 

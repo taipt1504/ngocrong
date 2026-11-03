@@ -40,9 +40,10 @@ public final class ZoneCore {
    public static final int HUNT = 3;
    public static final int MANAGER = 4;
 
-   /** -1 idle, -2 least crowded, ESCAPE, else a zone id. */
+   /** -1 idle, -2 least crowded, ESCAPE, BUSIEST, else a zone id. */
    private static int target = -1;
    private static final int ESCAPE = -3;
+   private static final int BUSIEST = -4;
    private static int mapAtStart = -1;
    private static int zoneAtStart = -1;
    private static int tries;
@@ -103,6 +104,16 @@ public final class ZoneCore {
    public static boolean leastCrowded(int rank) {
       if (!mayChoose(rank)) return false;
       start(-2);
+      return true;
+   }
+
+   /**
+    * The most crowded other zone that is not full (as a chooser of this rank): the low-HP guard (Recover), where other
+    * players keep the mobs dead and take their hits; false when a higher chooser holds the zone (nothing sent).
+    */
+   public static boolean busiest(int rank) {
+      if (!mayChoose(rank)) return false;
+      start(BUSIEST);
       return true;
    }
 
@@ -340,6 +351,10 @@ public final class ZoneCore {
 
    /** @return the zone to request, or -1 when there is none worth moving to */
    private static int choose(GameScr g) {
+      if (target == BUSIEST) {
+         return busiest(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID);
+      }
+
       int here = -1;
       int best = -1;
       for (int i = 0; i < g.zones.length; i++) {
@@ -362,6 +377,18 @@ public final class ZoneCore {
       }
 
       return here >= 0 && g.numPlayer[here] - g.numPlayer[best] < MIN_GAIN ? -1 : g.zones[best];
+   }
+
+   /** The other zone with the most players that is not full, or -1 (the first of equals). Pure. */
+   static int busiest(int[] zones, int[] num, int[] max, int here) {
+      int best = -1;
+      for (int i = 0; i < zones.length && i < num.length && i < max.length; i++) {
+         if (zones[i] != here && num[i] < max[i] && (best < 0 || num[i] > num[best])) {
+            best = i;
+         }
+      }
+
+      return best < 0 ? -1 : zones[best];
    }
 
    /**

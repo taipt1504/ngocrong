@@ -87,6 +87,9 @@ public final class BeanKeeper {
             askOpen(me, now)); // C1: out of beans, go home
       }
 
+      // low HP with no bean to eat now: out of mob reach until HP is back (after HomeRest, which goes first)
+      Recover.tick(Recover.beanUsable(eat, stock, canEat(me), now - GameScr.gI().lastUsePotion));
+
       if (!eat && !harvest && !ask && !donate) {
          return;
       }
@@ -397,6 +400,7 @@ public final class BeanKeeper {
 
    public static void report(Hashtable h) {
       HomeRest.report(h);
+      Recover.report(h);
       if (eat || harvest || ask || donate) {
          h.put("buff.eatbean", state());
          h.put("spend.bean", String.valueOf(eaten));

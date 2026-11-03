@@ -135,13 +135,13 @@ public final class HomeRest {
       }
 
       boolean low = BeanKeeper.low(me.cHP, me.cHPFull, masterPct) || BeanKeeper.low(me.cMP, me.cMPFull, masterPct);
-      // a running Go back gives way and goes on after this trip (GoBackTask.takeTrip)
-      boolean here = TileMap.mapID == home(me) || TaiptMod.isMeDead() || Char.isLoadingMap || !GoBackTask.tripFree()
-         || Body.busyAt(Body.HOME);
+      // a running Go back gives way and goes on after this trip (GoBackTask.takeTrip), the low-HP guard too (Recover)
+      boolean here = TileMap.mapID == home(me) || TaiptMod.isMeDead() || Char.isLoadingMap
+         || !GoBackTask.tripFree() && !Recover.on() || Body.busyAt(Body.HOME);
       int d = decide(on, fighting, low, noBeans, askOpen, here, now - lastTripAt, triedEmpty);
       if (d == REPORT) {
          state = "need:hết đậu, HP/KI thấp (đã về nhà một lần)";
-      } else if (d == GO && GoBackTask.takeTrip(WHO)) {
+      } else if (d == GO && stopRecover() && GoBackTask.takeTrip(WHO)) {
          fromMap = TileMap.mapID;
          fromZone = TileMap.zoneID;
          fromX = me.cx;
@@ -151,6 +151,12 @@ public final class HomeRest {
          zoneAsked = false;
          to(TO_HOME, now);
       }
+   }
+
+   /** Going home ends the low-HP guard's wait first (its trip claim). Always true. */
+   private static boolean stopRecover() {
+      Recover.stop();
+      return true;
    }
 
    private static void tripStep(Char me, long now, boolean fighting) {
