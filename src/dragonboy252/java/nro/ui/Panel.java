@@ -355,10 +355,13 @@ public final class Panel implements IActionListener, IChatable {
 
             this.lastSelect[this.currentTabIndex] = this.selected;
             this.cSelected = 0;
-         } else if (this.zoneGrid && this.type == 3 && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8])) {
-            // the zone grid: up and down move one row of cells
+         } else if (this.zoneGrid && this.type == 3
+            && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8] || GameCanvas.keyPressed[4] || GameCanvas.keyPressed[6])) {
+            // the zone grid: up and down move one row of cells, left and right one cell (the one tab has nothing to switch)
             flag = true;
-            this.selected = nro.hook.ui.UiZoneGrid.step(this.selected, GameCanvas.keyPressed[2], this.wScroll, this.currentListLength);
+            this.selected = GameCanvas.keyPressed[4] || GameCanvas.keyPressed[6]
+               ? nro.hook.ui.UiZoneGrid.side(this.selected, GameCanvas.keyPressed[4], this.currentListLength)
+               : nro.hook.ui.UiZoneGrid.step(this.selected, GameCanvas.keyPressed[2], this.wScroll, this.currentListLength);
             this.lastSelect[this.currentTabIndex] = this.selected;
             this.cSelected = 0;
          } else if (GameCanvas.keyPressed[2]) {

@@ -71,6 +71,19 @@ public final class UiZoneGrid {
       return i < n ? i : -1;
    }
 
+   /** Left / right: one cell, in list order (the end of a row goes on to the next row), kept on the grid. */
+   public static int side(int selected, boolean left, int n) {
+      if (n <= 0) {
+         return -1;
+      }
+
+      if (selected < 0) {
+         return 0;
+      }
+
+      return left ? Math.max(0, selected - 1) : Math.min(n - 1, selected + 1);
+   }
+
    /** Up / down: one row of cells, kept on the grid (the stock list moves one row as well). */
    public static int step(int selected, boolean up, int w, int n) {
       if (n <= 0) {

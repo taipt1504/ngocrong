@@ -58,6 +58,23 @@ public class UiZoneGridTest {
    }
 
    @Test
+   public void leftAndRightMoveOneCell() throws IOException {
+      assertEquals(3, UiZoneGrid.side(4, true, 12));
+      assertEquals(5, UiZoneGrid.side(4, false, 12));
+      assertEquals("end of a row: on to the next", 5, UiZoneGrid.side(4, false, 12));
+      assertEquals("first zone stays", 0, UiZoneGrid.side(0, true, 12));
+      assertEquals("last zone stays", 11, UiZoneGrid.side(11, false, 12));
+      assertEquals("nothing picked yet", 0, UiZoneGrid.side(-1, false, 12));
+      assertEquals(-1, UiZoneGrid.side(0, false, 0));
+      String panel = new String(Files.readAllBytes(new File("java/nro/ui/Panel.java").toPath()), StandardCharsets.UTF_8);
+      String keys = panel.substring(panel.indexOf("public void updateKeyScrollView() {"));
+      keys = keys.substring(0, keys.indexOf("} else if (GameCanvas.keyPressed[2]) {"));
+      assertTrue(keys.contains("this.zoneGrid && this.type == 3\n            && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8] || GameCanvas.keyPressed[4] || GameCanvas.keyPressed[6])"));
+      assertTrue(keys.contains("nro.hook.ui.UiZoneGrid.side(this.selected, GameCanvas.keyPressed[4], this.currentListLength)"));
+      assertFalse("moving sends nothing", keys.substring(keys.indexOf("the zone grid")).contains("Service."));
+   }
+
+   @Test
    public void theTapStillFiresTheZoneItPicks() throws IOException {
       String panel = new String(Files.readAllBytes(new File("java/nro/ui/Panel.java").toPath()), StandardCharsets.UTF_8);
       String at = panel.substring(panel.indexOf("public int listIndexAt(int px, int py) {"));
