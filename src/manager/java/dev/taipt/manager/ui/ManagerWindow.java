@@ -263,6 +263,43 @@ public final class ManagerWindow extends JFrame {
     }
 
     private String linkBand = "";
+    private final dev.taipt.manager.ui.accounts.SlotReload reload = new dev.taipt.manager.ui.accounts.SlotReload();
+
+    /** "Nạp lại slot": every account on a broken slot is logged out, then in again once idle (refresh drains it). */
+    private void reloadBrokenSlots() {
+        List<Account> list = new ArrayList<>();
+        StringBuilder names = new StringBuilder();
+        for (Integer slot : slots.brokenLinks().keySet()) {
+            Account a = account(slots.accountOfSlot(slot));
+            if (a == null) continue;
+            list.add(a);
+            names.append(names.length() > 0 ? ", " : "").append("slot ").append(slot).append(" (").append(Privacy.label(a)).append(')');
+        }
+        if (list.isEmpty()) {
+            toasts.show("Slot liên kết hỏng không thuộc tài khoản nào của manager: đóng nó trong emulator.", true);
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this, "Nạp lại " + names + ": thoát rồi đăng nhập lại?", "Nạp lại slot",
+            JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        List<String> ids = new ArrayList<>();
+        for (Account a : list) {
+            ids.add(a.id);
+            logoutOne(a, false);
+        }
+        reload.start(ids, System.currentTimeMillis());
+        refresh();
+    }
+
+    /** Accounts of "Nạp lại slot" whose session is idle again: logged in now. */
+    private void reloadDue() {
+        for (String id : reload.due(id -> account(id) == null || session(account(id)).state == AccountSession.State.IDLE,
+            System.currentTimeMillis())) {
+            Account a = account(id);
+            if (a != null) loginOne(a);
+        }
+    }
     private String apiBand = "";
 
     /** The link bands (control-manager.md 3.7): red for a broken link, amber for a game.jar with the old hook. */
@@ -275,7 +312,7 @@ public final class ManagerWindow extends JFrame {
             detail.append("slot ").append(e.getKey()).append(": ").append(e.getValue()).append('\n');
         }
         String text = t.length() == 0 ? "" : "Không gửi được tới slot " + t + " (liên kết hỏng): mod không áp, không dừng được ở đó."
-            + " Thoát rồi đăng nhập lại tài khoản để nạp lại slot.";
+            + " \"Nạp lại slot\" thoát rồi đăng nhập lại tài khoản.";
         if (!text.equals(linkBand)) {
             linkBand = text;
             if (text.isEmpty()) {
@@ -284,6 +321,7 @@ public final class ManagerWindow extends JFrame {
                 String copy = detail.toString();
                 int first = broken.keySet().iterator().next();
                 shell.banners.show("link", dev.taipt.manager.ui.shell.Banners.Kind.ERROR, text,
+                    "Nạp lại slot", (Runnable) this::reloadBrokenSlots,
                     "Sao chép chi tiết lỗi", (Runnable) () -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
                         .setContents(new java.awt.datatransfer.StringSelection(copy), null),
                     "Mở slot", (Runnable) () -> slots.view().requestFocus(first, true));
@@ -1492,6 +1530,7 @@ public final class ManagerWindow extends JFrame {
     private void refresh() {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
         linkBands();
+        reloadDue();
         zoneAlerts();
         if (Privacy.on()) {
             java.util.Set<String> names = new java.util.HashSet<>(zoneAlerts.attackers());
