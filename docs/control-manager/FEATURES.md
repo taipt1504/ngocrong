@@ -212,7 +212,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 - **Mod tự làm:** chọn mục tiêu theo đường đi và thời gian giết (`FarmPlanner`, nhìn trước 6 bước), bám tới khi chết, bỏ quái
   người khác đang đánh, đứng sẵn ở điểm hồi sinh, đo trễ cast + RTT, leo tường, bỏ quái sát cổng map, nhặt đồ của mình, rời
   khu khi có boss không nằm trong `bossnames`, rời khu một lần khi bị người chơi đánh như auto gốc (C21), về nhà hồi phục khi
-  máu thấp mà hết đậu (C1), tạm dừng khi chết, tải map, captcha, hết thể lực, HomeHeal.
+  máu thấp mà hết đậu (C1), ra khỏi tầm quái chờ hồi HP khi máu thấp mà không ăn được đậu (`Recover`, mục 2.6), tạm
+  dừng khi chết, tải map, captcha, hết thể lực, HomeHeal.
 - **Hành vi:** giữ thuật toán chọn mục tiêu và nhịp đã đo (s91–s101). Đổi phần thực thi:
   - đánh qua **CombatCore** (mục 4.3): có TDLT thì gói đánh gốc gửi ngay theo E3; không TDLT thì auto-fire của client gốc
     (`doSelectSkill` + `doDoubleClickToObj`);
@@ -519,6 +520,40 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   hạt cuối) thay cho `eatbean`: HP/KI ≤ 20 % và túi hết hẳn đậu thì cũng về nhà như trên. Chuyến này dừng khi không còn chủ
   đánh nào (Dừng tất cả tắt `farm`) hoặc chết. `requestPean` của vòng auto gốc (bị CombatCore giữ tắt) chưa được gửi lại:
   nếu server ghi nó thành yêu cầu xin đậu bang của mình thì `askOpen` chặn chuyến về nhà tới 5 phút. Cần kiểm live trước.
+- **Hành vi mới không có setting (hồi HP ngoài tầm quái, `Recover`, sau lượt V1):** đây là chiến lược của mod (nguyên tắc 2),
+  không phải setting. Lượt V1: hết đậu thì HP bị server giữ ở 1 trong 31 % thời gian giữa đám quái; 45 % gói `54` gửi lúc HP
+  < 5 % và chỉ 1 % trúng (≥ 5 % trúng 50 %); HP chỉ hồi khi không còn quái trong tầm (24 k lên đầy trong 90 s). Về nhà hồi
+  phục chỉ chạy một lần mỗi đợt hết đậu, sau đó chỉ báo.
+  - **Khi nào:** có chủ đánh xin thân (Tàn sát, `akb`, săn sự kiện); HP ≤ một đòn gần đây; không có hạt nào ăn được ngay;
+    không có chuyến đi, Về nhà hồi phục, HomeHeal, Go back hay đổi khu đang chạy.
+    - "Một đòn gần đây" là trung vị các lần HP tụt trong 60 s, không tính lúc HP đang bị giữ ở 1. Kẹp trong khoảng 10–20 % HP
+      tối đa. Ở V1, đòn trung vị là 30 k (10 % của 302 k), p90 là 60 k (20 %). Mức trên 20 % là ngưỡng của Về nhà hồi phục.
+    - "Không có hạt ăn được": luật đang áp không có hạt để ăn, hoặc hồi chiêu 10 s của `doUseHP` chưa xong. Luật là
+      `eatbean` (`BeanKeeper.canEat`), hoặc luật gốc khi có TDLT (túi còn hạt). Không TDLT và `eatbean` tắt thì không ai ăn đậu.
+  - **Làm gì:**
+    - Giữ thân ở mức TRIP (`recover`, qua `GoBackTask.takeTrip`, nên Go back giữ chỗ cũ). Các chủ đánh không gửi gói đánh
+      nào. Auto-fire gốc bị tắt (`auto = 0`, bỏ focus).
+    - Đi bộ tới chỗ đứng gần nhất mà trong 150 px không có quái sống, điểm hồi sinh hay boss. Server cho quái đánh người gần
+      nhất trong 100 px, cộng thêm biên. Có tính điểm hồi sinh vì quái sống lại sau khoảng 5,6 s.
+    - **Không dịch chuyển, kể cả khi có TDLT:** E9 chỉ cho dịch chuyển tới mục tiêu đánh, và chỗ đứng chờ không phải mục tiêu
+      đánh. `MoveCore.walk` không bao giờ nhảy, kể cả khi đi bộ bị kẹt.
+    - Không có chỗ an toàn trong khu: hỏi đổi sang khu đông người nhất chưa đầy (`ZoneCore.busiest`). Khu đông có người khác
+      giết quái và chịu đòn. Lượt R1 và V1 cho thấy khu ít người nhận sát thương nhiều nhất. Danh sách `29` chỉ có số người,
+      không có số quái.
+      - Hạng chọn khu như Tự đổi khu (`HOP`). Khi thợ săn giữ khu thì không đổi.
+      - Giữ khoảng 5 s giữa hai gói `21` (E14), không gửi `-1`.
+      - Tối đa 1 lần mỗi đợt và 1 lần mỗi 10 phút. Mọi khu của một map có cùng bố trí quái, nên đổi khu chỉ đổi độ đông.
+    - Trong lúc chờ đổi khu, hoặc khi không còn lần đổi khu nào, đứng ở chỗ xa quái nhất và vẫn không đánh.
+  - **Hết khi:**
+    - HP về 80 %, hoặc có hạt ăn được (chủ đánh lấy lại thân, luật đậu ăn ngay).
+    - Chết, hoặc không còn chủ đánh nào (kể cả Dừng tất cả).
+    - Về nhà hồi phục định về nhà: nó lấy chuyến đi từ guard.
+  - **Chọn mức hồi 80 %:** hồi HP ngoài tầm quái và sát thương nhận vào đều gần tuyến tính, nên tỉ lệ đánh/chờ gần như không
+    đổi theo mức hồi. Mức hồi cao thì chia đều chi phí mỗi lần đi ra, quay lại cho một đoạn đánh dài hơn, và còn khoảng 4 đòn
+    p90 làm biên. Từ 10 % lên 80 % mất khoảng 70 s.
+  - **Báo cáo:** `farm.state` và `event.state` là `recover:<bước>`; `buff.recover` cho `akb`; ô thời gian mới `RECOVER`
+    (`farm.t.RECOVER`, `event.t.RECOVER`).
+  - Test: `RecoverTest`, `MoveCoreTest` (đi bộ không nhảy), `ZoneCoreTest` (`busiest`). Chưa kiểm live.
 - **Gói:** `-43` (ăn đậu theo template), `-114`, `-34`, `22`, `-51` type 1, `-54`.
 
 ### 2.7 Cấu hình đồ hoạ
@@ -711,6 +746,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 | Rời khu khi có boss lạ (Tàn sát) | sửa | Mở rộng (C7): áp cho mọi chủ đứng một chỗ lâu trong khu (Tàn sát, Up đệ Kaioken, Chống mất kết nối, Đánh quái khi đệ gọi), không áp khi `bossscan`, `bosshunt`, `evhunt` hay Go back mode 2 đang giữ khu. Qua ZoneCore (E14). Không key, vì người dùng đã bỏ `nb` dạng setting và chọn "Tàn sát tự rời khu". **Đã làm (P2.4, 2026-11-03):** `H/hook/core/BossDodge`, một chỗ nhận diện boss lạ (`BossInfo.isBossChar` và tên không khớp `bossnames`; danh sách trống thì mọi boss là lạ). Tàn sát dùng chính chỗ đó cho lần rời khu của `ZoneHop` (boss trong danh sách không làm Tàn sát rời khu nữa, `akb` lấy thân khi bật). Chủ đứng một chỗ khác (`akb` đang chờ, Auto nhặt, `kok`, `antiidle`, `petcall`) rời khu vì boss không phải quái sự kiện (Bí ma, Ma trơi, Zombie, Dơi nhí vẫn chỉ làm Tàn sát rời khu như trước), một lần mỗi lần vào khu và tối đa 3 lần/10 phút (sau đó chỉ báo), bằng `ZoneCore.escape` (đi xa trong lúc chờ 5 s, một `-1`); không áp khi Tàn sát chạy, săn sự kiện giữ quyền chọn khu, có chuyến đi hoặc Go back đang quay lại (cách hiểu "Go back mode 2 giữ khu"), `akb` đang đánh, chết, tải map. Báo `zone.dodged`. Chưa biết `bossscan` của manager (bên manager). Test: `BossDodgeTest`. | `29`, `21` |
 | Phản ứng khi bị người chơi đánh (C21) | mới | **Đã làm (P1.10):** `ZoneKeeper` (nay `ZoneCore`, P1.5) nghe `-60`, chủ của mod giữ thân (`Body.attackOwnerAbove(AK)`) thì `escape` (đi xa trong lúc chờ 5 s, đúng một `-1`), một lần mỗi lần vào khu (đặt lại ở `MAP_READY`); không đặt `isAutoPlaySuspended` (nó tắt dịch chuyển của Tàn sát), không đánh trả; báo `zone.attackedby`, `zone.attackedat` (cảnh báo phía manager còn chờ). Như auto gốc (`Controller.java:3407-3410`): khi đang có chủ đánh mà nhận `-60` có mình là mục tiêu từ một người chơi (`charID > 0`), đúng **một** đường gửi `requestChangeZone(-1)`: nếu auto gốc đang chạy (không chủ nào của mod giữ thân) thì để client gốc tự gửi như hiện có; nếu mod đang giữ thân (auto gốc bị tạm dừng, mục 4.2) thì ZoneCore gửi một gói, chỉ khi mốc đổi khu chung (mục 4.5) đã qua 5 s (E14). Báo manager tên người đánh. | `21` |
 | Về nhà hồi phục khi hết đậu (C1) | mới | Mô tả ở thẻ Đậu thần. **Đã làm (P1.10):** `H/hook/supply/HomeRest`. | như Go back |
+| Hồi HP ngoài tầm quái (sau lượt V1) | mới | Mô tả ở thẻ Đậu thần (mục 2.6). **Đã làm:** `H/hook/supply/Recover`, không key. | `-7` của `Char` gốc, `29`, `21` |
 | Bỏ cảnh tàu vũ trụ khi đổi hành tinh (C8) | **không làm** (P2.5, 2026-11-03) | Đọc mã (`J/map/Teleport.java`, `Controller.java` `TELEPORT` và `loadCurrMap`): client 2.5.2 **đã bỏ phần bay**: đầu `Teleport.update` đặt `y = -80` khi tàu lên và `y = y2` khi tàu xuống, nên tàu chạm đất ngay khung đầu. Cảnh kết thúc không gửi gói nào: `Teleport` không gọi `Service`; khi tàu đi (type 0, của mình) chạm `y <= -80` thì client chỉ trả `Controller.isStopReadMessage = false` (luồng mạng thôi chờ ở `mSystem.waitWhileStopRead`, ngủ từng 1 s) rồi đặt `Char.ischangingMap = true`; tàu đến (type 1) chỉ tắt `isTeleport` ngay khung chạm đất. Thứ còn lại là lúc tàu đứng chờ `tPrepare` (11 khung ở hành tinh 0–2, 31 khung ở hành tinh khác, khoảng 0,4–1 s) và nhịp ngủ 1 s của luồng mạng. Tua nhanh `Teleport.update` giữ đúng chuỗi gói nhưng chỉ bớt tối đa khoảng 1 s mỗi lần đổi hành tinh, không đáng một nhánh mã; bớt nhịp 1 s thì phải sửa chỗ chờ của luồng mạng, ngoài phạm vi. Không có code. | gói gốc |
 | Giới hạn số lần thử nhặt (C12) | mới | Trong PickCore: 3 lần mỗi món, bỏ món sau 5 s. | bớt `-20` |
 | Chống thoát vì không bấm phím (`ManagerHook.guard`), ngắt khi kết nối im lặng 60 s (`STALL_MS`) | giữ | Không gửi gói. | không |
