@@ -1839,9 +1839,8 @@ public final class Panel implements IActionListener, IChatable {
                         }
 
                         SmallImage.drawSmallImage(g, item.template.iconID, k1 + 12, l1 + i2 / 2, 0, 3);
-                        if (item.quantity > 1) {
-                           mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 24, l1 + i2 - mFont.tahoma_7_yellow.getWidth(), 1);
-                        }
+                        nro.hook.ui.UiItemCell.quantity(g, item, k1 + 24, l1 + i2); // Control Manager: UI (a pill under the quantity)
+                        nro.hook.ui.UiItemCell.time(g, item, k1 + 23, l1 + 1); // Control Manager: UI (time left)
 
                         if (item.newItem && GameCanvas.gameTick % 10 > 5) {
                            g.drawImage(imgNew, k1 + 12, l + 19, 3);
@@ -2414,6 +2413,7 @@ public final class Panel implements IActionListener, IChatable {
             mFont.tahoma_7_green2.drawString(g, level, x + 3, y + 2, 0);
          }
 
+         nro.hook.ui.UiItemCell.time(g, item, x + cell - 3, y + 3); // Control Manager: UI (time left)
          int kind = nro.hook.ui.UiShopGrid.priceKind(item.buySpec, item.buyGold, item.buyCoin, item.powerRequire);
          if (kind != nro.hook.ui.UiShopGrid.NONE) {
             long price = kind == nro.hook.ui.UiShopGrid.SPEC ? item.buySpec : kind == nro.hook.ui.UiShopGrid.GEM ? item.buyGold : item.buyCoin;
@@ -4242,9 +4242,8 @@ public final class Panel implements IActionListener, IChatable {
                   }
                }
 
-               if (item.quantity > 1) {
-                  mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l1 + i2 - mFont.tahoma_7_yellow.getWidth(), 1);
-               }
+               nro.hook.ui.UiItemCell.quantity(g, item, k1 + 34, l1 + i2); // Control Manager: UI (a pill under the quantity)
+               nro.hook.ui.UiItemCell.time(g, item, k1 + 33, l1 + 1); // Control Manager: UI (time left)
             }
          }
       }
@@ -4447,9 +4446,8 @@ public final class Panel implements IActionListener, IChatable {
                      }
                   }
 
-                  if (item.quantity > 1) {
-                     mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, j1 + 34, k1 + l1 - mFont.tahoma_7_yellow.getWidth(), 1);
-                  }
+                  nro.hook.ui.UiItemCell.quantity(g, item, j1 + 34, k1 + l1); // Control Manager: UI (a pill under the quantity)
+                  nro.hook.ui.UiItemCell.time(g, item, j1 + 33, k1 + 1); // Control Manager: UI (time left)
                }
             }
          }
@@ -8431,9 +8429,8 @@ public final class Panel implements IActionListener, IChatable {
                         }
                      }
 
-                     if (item.quantity > 1) {
-                        mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, j1 + 34, k1 + l1 - mFont.tahoma_7_yellow.getWidth(), 1);
-                     }
+                     nro.hook.ui.UiItemCell.quantity(g, item, j1 + 34, k1 + l1); // Control Manager: UI (a pill under the quantity)
+                     nro.hook.ui.UiItemCell.time(g, item, j1 + 33, k1 + 1); // Control Manager: UI (time left)
                   }
                }
             }

@@ -267,4 +267,61 @@ public class UiItemCellTest {
          }
       }
    }
+
+   /**
+    * The other item places with the same labels: a shop row (24 px icon box, Panel.paintShop), a pet, trade or
+    * combine row (34 px box), and a shop grid cell (level top left, time top right, price at the bottom).
+    */
+   @Test
+   public void drawsTheShopTradeAndCombineLabelsToPng() throws Exception {
+      Item stack = item(457, "Thỏi vàng", 27, 520, new ItemOption[] {option(65, 45)});
+      Item many = item(14, "Ngọc rồng 1 sao", 12, 99, new ItemOption[] {option(93, 3)});
+      Item sold = item(1, "Áo", 0, 1, new ItemOption[] {option(72, 11), option(93, 7)});
+      int rowH = 24;
+      int cell = 42;
+      int w = 200;
+      int h = 2 * rowH + cell + 6;
+      for (int s = 1; s <= 2; s++) {
+         J2SEMutableImage img = new J2SEMutableImage(w * s, h * s);
+         Graphics2D g2 = (Graphics2D)img.getImage().getGraphics();
+         g2.scale(s, s);
+         g2.setClip(0, 0, w, h);
+         mGraphics g = new mGraphics();
+         g.cachedTextures = new J2SEDisplayGraphics(g2, img);
+         g.setColor(0x6E5A3C);
+         g.fillRect(0, 0, w, h);
+         int[] box = {24, 34};
+         Item[] its = {stack, many};
+         int[][] at = new int[2][];
+         for (int r = 0; r < 2; r++) {
+            int l = 2 + r * rowH;
+            g.setColor(16383818); // the selected row, the hardest colour
+            g._fillRect(2, l, w - 4, rowH - 1);
+            g.setColor(9993045);
+            g._fillRect(2, l, box[r], rowH - 1);
+            mFont.tahoma_7_green2.drawString(g, its[r].template.name, 2 + box[r] + 5, l + 1, 0);
+            UiItemCell.quantity(g, its[r], 2 + box[r], l + rowH - 1);
+            UiItemCell.time(g, its[r], 2 + box[r] - 1, l + 1);
+            at[r] = new int[] {2 + box[r], l + rowH - 1 - mFont.tahoma_7_yellow.getWidth()};
+         }
+
+         int x = 2;
+         int y = 2 + 2 * rowH + 2;
+         g.setColor(16383818);
+         g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
+         g.setColor(9541120);
+         g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
+         mFont.tahoma_7_green2.drawString(g, "+11", x + 3, y + 2, 0);
+         UiItemCell.time(g, sold, x + cell - 3, y + 3);
+         mFont.tahoma_7b_red.drawString(g, "12K", x + cell / 2, y + cell - 13, 2);
+         BufferedImage shot = (BufferedImage)img.getImage();
+         assertTrue(ImageIO.write(shot, "png", new File(dir, "item-rows-s" + s + ".png")));
+         for (int r = 0; r < 2; r++) {
+            String q = String.valueOf(its[r].quantity);
+            int[] p = UiItemCell.pill(at[r][0], at[r][1], mFont.tahoma_7_yellow.getWidth(q), mFont.tahoma_7_yellow.getWidth());
+            double c = contrast(brightest(shot, p[0] * s, p[1] * s, p[2] * s, p[3] * s), UiItemCell.PILL);
+            assertTrue("quantity " + q + " contrast " + c, c >= 4.5);
+         }
+      }
+   }
 }
