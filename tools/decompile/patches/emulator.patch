@@ -1769,6 +1769,64 @@ index 004240d..58d4746 100644
                 if (this.displayRepaintListener != null) {
                    this.displayRepaintListener.repaintInvoked(j2semutableimage);
                 }
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseListener.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseListener.java
+index 26c543f..5cb46fe 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseListener.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseListener.java
+@@ -23,8 +23,24 @@ import org.microemu.device.j2se.J2SEInputMethod;
+ public final class SwingDisplayComponentMouseListener extends MouseAdapter {
+    public final SwingDisplayComponent displayComponent;
+ 
++   /**
++    * A right click: one key code carrying the point (the game's UiKeys opens the item menu under it at once, as a tap
++    * would after its wait), never a tap, so it neither moves the character nor counts towards a double tap. MIDP has no
++    * second button; the code sits far below every key code the game knows. RightClickTest pins the formula, which
++    * UiKeys.rightClick decodes.
++    */
++   public static final int RIGHT_CLICK = -0x10000000;
++
++   public static int rightClickCode(int x, int y) {
++      return RIGHT_CLICK - ((Math.max(0, Math.min(x, 0xFFF)) << 12) | Math.max(0, Math.min(y, 0xFFF)));
++   }
++
+    @Override
+    public final void mouseReleased(MouseEvent event) {
++      if (SwingUtilities.isRightMouseButton(event)) {
++         return; // the press sent the right click
++      }
++
+       Point point = this.displayComponent.translateToGameCoords(event.getX(), event.getY());
+       int i = point.x;
+       int j = point.y;
+@@ -108,7 +124,12 @@ public final class SwingDisplayComponentMouseListener extends MouseAdapter {
+ 
+       if (device != null) {
+          DeviceFactory.setThreadDevice(device);
+-         if (SwingUtilities.isMiddleMouseButton(event)) {
++         if (SwingUtilities.isRightMouseButton(event)) {
++            if (displayaccess != null && device.hasPointerEvents()) {
++               Point point1 = SwingDisplayComponent.deviceCoordinate(device.getDeviceDisplay(), point);
++               displayaccess.keyPressed(rightClickCode(point1.x, point1.y));
++            }
++         } else if (SwingUtilities.isMiddleMouseButton(event)) {
+             if (SwingDisplayComponent.getDeviceComponent(this.displayComponent) != null) {
+                KeyEvent keyevent = new KeyEvent(SwingDisplayComponent.getDeviceComponent(this.displayComponent), 0, System.currentTimeMillis(), 0, 10, '\uffff');
+                SwingDisplayComponent.getDeviceComponent(this.displayComponent).keyPressed(keyevent);
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseMotionListener.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseMotionListener.java
+index 94efc04..5fb2fc3 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseMotionListener.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SwingDisplayComponentMouseMotionListener.java
+@@ -21,6 +21,10 @@ public final class SwingDisplayComponentMouseMotionListener implements MouseMoti
+ 
+    @Override
+    public final void mouseDragged(MouseEvent event) {
++      if (javax.swing.SwingUtilities.isRightMouseButton(event) && !javax.swing.SwingUtilities.isLeftMouseButton(event)) {
++         return; // a right click is no tap (SwingDisplayComponentMouseListener.rightClickCode): nothing to drag
++      }
++
+       Point point = this.displayComponent.translateToGameCoords(event.getX(), event.getY());
+       int i = point.x;
+       int j = point.y;
 diff --git b/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java a/src/taipt-emulator/java/org/microemu/app/util/ProxyAuthenticator.java
 new file mode 100644
 index 0000000..112b445
@@ -1995,8 +2053,95 @@ index 71ce9b4..b49b3ca 100644
              return;
           case 1:
              if (value < 0) {
+diff --git b/src/taipt-emulator/java/org/microemu/device/j2se/BundledFont.java a/src/taipt-emulator/java/org/microemu/device/j2se/BundledFont.java
+new file mode 100644
+index 0000000..b3e3f7f
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/device/j2se/BundledFont.java
+@@ -0,0 +1,81 @@
++package org.microemu.device.j2se;
++
++import java.awt.Font;
++import java.io.InputStream;
++
++/**
++ * The font of the new UI's text (docs/design/client-ui.md 3.1.3, 3.4.2): Be Vietnam Pro, Regular and Bold, OFL 1.1,
++ * shipped unmodified in org/microemu/fonts with its licence (OFL.txt), from github.com/google/fonts at commit
++ * c13390277dfb1fcc7415d84ef7ef9cfc1e52f8c1 (ofl/bevietnampro). The device files name it for the proportional face,
++ * the one UiText asks for; the stock game draws its own bitmap fonts and never sees it. Each file is read once per
++ * JVM; when it cannot be read, get returns null and the caller uses the system font.
++ */
++public final class BundledFont {
++   public static final String NAME = "Be Vietnam Pro";
++   static String dir = "/org/microemu/fonts/";
++   private static Font regular;
++   private static Font bold;
++   private static boolean regularTried;
++   private static boolean boldTried;
++
++   private BundledFont() {
++   }
++
++   /** The bundled face at an AWT style and size, or null when name is not NAME or the file cannot be read. */
++   public static Font get(String name, int style, int size) {
++      if (!NAME.equals(name)) {
++         return null;
++      }
++
++      Font base = base((style & Font.BOLD) != 0);
++      return base == null ? null : base.deriveFont(style & Font.ITALIC, (float)size); // bold is its own file, never synthetic
++   }
++
++   /** The system font standing in for name: the logical SansSerif for the bundled face, else name itself. */
++   public static Font system(String name, int style, int size) {
++      return new Font(NAME.equals(name) ? "SansSerif" : name, style, size);
++   }
++
++   private static synchronized Font base(boolean isBold) {
++      if (isBold) {
++         if (!boldTried) {
++            boldTried = true;
++            bold = load("BeVietnamPro-Bold.ttf");
++         }
++
++         return bold;
++      }
++
++      if (!regularTried) {
++         regularTried = true;
++         regular = load("BeVietnamPro-Regular.ttf");
++      }
++
++      return regular;
++   }
++
++   private static Font load(String file) {
++      InputStream in = null;
++      try {
++         in = BundledFont.class.getResourceAsStream(dir + file);
++         return in == null ? null : Font.createFont(Font.TRUETYPE_FONT, in);
++      } catch (Exception e) {
++         return null;
++      } finally {
++         if (in != null) {
++            try {
++               in.close();
++            } catch (Exception e) {
++               // nothing to do
++            }
++         }
++      }
++   }
++
++   /** Tests: forget what was loaded, read from another resource directory. */
++   static synchronized void reset(String resourceDir) {
++      dir = resourceDir;
++      regular = bold = null;
++      regularTried = boldTried = false;
++   }
++}
 diff --git b/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java a/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java
-index ce7f17c..f564abe 100644
+index ce7f17c..9b3bc34 100644
 --- b/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java
 +++ a/src/taipt-emulator/java/org/microemu/device/j2se/J2SEDisplayGraphics.java
 @@ -1,6 +1,9 @@
@@ -2064,7 +2209,16 @@ index ce7f17c..f564abe 100644
     @Override
     public int getClipY() {
        return this.clip.y;
-@@ -240,6 +284,25 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
+@@ -165,6 +209,8 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
+       J2SEFontManager j2sefontmanager;
+       J2SEFont j2sefont = (J2SEFont)(j2sefontmanager = (J2SEFontManager)(device = DeviceFactory.getDevice()).getFontManager()).getFont(this.currentFont);
+       this.g.setFont(j2sefont.getFont());
++      // fractional advances: the bundled UI font's narrow space rounds to almost nothing at small sizes otherwise
++      this.g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+       if (j2sefontmanager.getAntialiasing()) {
+          this.g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+       } else {
+@@ -240,6 +286,25 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
              throw new IllegalArgumentException("Bad Anchor");
           }
  
@@ -2088,5 +2242,33 @@ index ce7f17c..f564abe 100644
 +         }
 +
           this.g.copyArea(x_src, y_src, width, height, x_dest - x_src, y_dest - y_src);
+       }
+    }
+diff --git b/src/taipt-emulator/java/org/microemu/device/j2se/J2SEFontManager.java a/src/taipt-emulator/java/org/microemu/device/j2se/J2SEFontManager.java
+index 7204cd8..5bc55e6 100644
+--- b/src/taipt-emulator/java/org/microemu/device/j2se/J2SEFontManager.java
++++ a/src/taipt-emulator/java/org/microemu/device/j2se/J2SEFontManager.java
+@@ -9,7 +9,7 @@ import org.microemu.device.impl.FontManagerImpl;
+ public class J2SEFontManager implements FontManagerImpl {
+    public static String FACE_SYSTEM_NAME = "SansSerif";
+    public static String FACE_MONOSPACE_NAME = "Monospaced";
+-   public static String FACE_PROPORTIONAL_NAME = "SansSerif";
++   public static String FACE_PROPORTIONAL_NAME = BundledFont.NAME;
+    public static int SIZE_SMALL = 9;
+    public static int SIZE_MEDIUM = 11;
+    public static int SIZE_LARGE = 13;
+diff --git b/src/taipt-emulator/java/org/microemu/device/j2se/J2SESystemFont.java a/src/taipt-emulator/java/org/microemu/device/j2se/J2SESystemFont.java
+index 079c0be..c84d449 100644
+--- b/src/taipt-emulator/java/org/microemu/device/j2se/J2SESystemFont.java
++++ a/src/taipt-emulator/java/org/microemu/device/j2se/J2SESystemFont.java
+@@ -63,7 +63,9 @@ public class J2SESystemFont implements J2SEFont {
+             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+          }
+ 
+-         this.fontMetrics = graphics.getFontMetrics(new Font(this.name, b0, this.size));
++         graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON); // as J2SEDisplayGraphics draws
++         Font font = BundledFont.get(this.name, b0, this.size);
++         this.fontMetrics = graphics.getFontMetrics(font != null ? font : BundledFont.system(this.name, b0, this.size));
+          this.initialized = true;
        }
     }

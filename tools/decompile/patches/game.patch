@@ -1,5 +1,5 @@
 diff --git b/src/dragonboy252/java/nro/GameCanvas.java a/src/dragonboy252/java/nro/GameCanvas.java
-index a0efd80..9537f12 100644
+index c9ff401..1d817f9 100644
 --- b/src/dragonboy252/java/nro/GameCanvas.java
 +++ a/src/dragonboy252/java/nro/GameCanvas.java
 @@ -16,7 +16,6 @@ import nro.gfx.mGraphics;
@@ -11669,7 +11669,7 @@ index 29d68cc..e25f23f 100644
           if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
              if (this.info.infoWaitToShow.size() > 10) {
 diff --git b/src/dragonboy252/java/nro/ui/Panel.java a/src/dragonboy252/java/nro/ui/Panel.java
-index 98acc93..be09f83 100644
+index c594669..963f953 100644
 --- b/src/dragonboy252/java/nro/ui/Panel.java
 +++ a/src/dragonboy252/java/nro/ui/Panel.java
 @@ -14,11 +14,7 @@ import nro.gfx.SoundMn;
@@ -11684,7 +11684,7 @@ index 98acc93..be09f83 100644
  import nro.mod.auto.PetHelper;
  import nro.model.Archivement;
  import nro.model.Char;
-@@ -339,7 +335,33 @@ public final class Panel implements IActionListener, IChatable {
+@@ -339,7 +335,36 @@ public final class Panel implements IActionListener, IChatable {
     public void updateKeyScrollView() {
        if (this.currentListLength > 0) {
           boolean flag = false;
@@ -11709,27 +11709,30 @@ index 98acc93..be09f83 100644
 +
 +            this.lastSelect[this.currentTabIndex] = this.selected;
 +            this.cSelected = 0;
-+         } else if (this.zoneGrid && this.type == 3 && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8])) {
-+            // the zone grid: up and down move one row of cells
++         } else if (this.zoneGrid && this.type == 3
++            && (GameCanvas.keyPressed[2] || GameCanvas.keyPressed[8] || GameCanvas.keyPressed[4] || GameCanvas.keyPressed[6])) {
++            // the zone grid: up and down move one row of cells, left and right one cell (the one tab has nothing to switch)
 +            flag = true;
-+            this.selected = nro.hook.ui.UiZoneGrid.step(this.selected, GameCanvas.keyPressed[2], this.wScroll, this.currentListLength);
++            this.selected = GameCanvas.keyPressed[4] || GameCanvas.keyPressed[6]
++               ? nro.hook.ui.UiZoneGrid.side(this.selected, GameCanvas.keyPressed[4], this.currentListLength)
++               : nro.hook.ui.UiZoneGrid.step(this.selected, GameCanvas.keyPressed[2], this.wScroll, this.currentListLength);
 +            this.lastSelect[this.currentTabIndex] = this.selected;
 +            this.cSelected = 0;
 +         } else if (GameCanvas.keyPressed[2]) {
              flag = true;
              this.selected--;
              if (this.type == 24) {
-@@ -401,7 +423,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -401,7 +426,8 @@ public final class Panel implements IActionListener, IChatable {
           }
  
           if (flag) {
 -            this.cmtoY = this.selected * this.ITEM_HEIGHT - this.hScroll / 2;
 +            this.cmtoY = (this.invGrid ? this.invRowY(this.selected)
-+               : this.zoneGrid && this.type == 3 ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) : this.selected * this.ITEM_HEIGHT) - this.hScroll / 2;
++               : this.zoneGrid && this.type == 3 || this.shopGrid() ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) : this.selected * this.ITEM_HEIGHT) - this.hScroll / 2;
              if (this.cmtoY > this.cmyLim) {
                 this.cmtoY = this.cmyLim;
              }
-@@ -422,21 +445,14 @@ public final class Panel implements IActionListener, IChatable {
+@@ -422,21 +448,14 @@ public final class Panel implements IActionListener, IChatable {
  
                 this.pointerDownFirstX = GameCanvas.py;
                 this.pointerIsDowning = true;
@@ -11753,7 +11756,7 @@ index 98acc93..be09f83 100644
                    if (this.selected >= this.currentListLength) {
                       this.selected = -1;
                    }
-@@ -480,7 +496,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -480,7 +499,7 @@ public final class Panel implements IActionListener, IChatable {
                 this.cmRun = 0;
                 this.cmtoY = this.cmy;
                 this.pointerDownFirstX = -1000;
@@ -11762,7 +11765,7 @@ index 98acc93..be09f83 100644
                 if (this.selected >= this.currentListLength) {
                    this.selected = -1;
                 }
-@@ -975,25 +991,13 @@ public final class Panel implements IActionListener, IChatable {
+@@ -975,25 +994,13 @@ public final class Panel implements IActionListener, IChatable {
           int i1 = this.ITEM_HEIGHT - 1;
           if (k - this.cmy <= this.yScroll + this.hScroll && k - this.cmy >= this.yScroll - this.ITEM_HEIGHT) {
              Command command = (Command)this.vPlayerMenu.elementAt(i);
@@ -11794,7 +11797,17 @@ index 98acc93..be09f83 100644
              }
           }
        }
-@@ -2014,7 +2018,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -1666,6 +1673,9 @@ public final class Panel implements IActionListener, IChatable {
+             Item[] aitem = Char.myCharz().arrItemShop[this.currentTabIndex];
+             if (this.typeShop == 2 && (this.currentTabIndex == 4 || this.type == 17) && (aitem = Char.myCharz().arrItemShop[4]).length == 0) {
+                mFont.tahoma_7_grey.drawString(g, mResources.noItemForSale, this.xScroll + this.wScroll / 2, this.yScroll + this.hScroll / 2 - 10, 2);
++            } else if (this.shopGrid()) {
++               this.paintShopGrid(g, aitem); // the items as a grid of cells (client-ui.md 3.3.1)
++               this.paintScrollArrow(g);
+             } else {
+                int i = aitem.length;
+ 
+@@ -2014,7 +2024,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void onChatFromMe(String text, String to) {
@@ -11803,7 +11816,7 @@ index 98acc93..be09f83 100644
           if (this.chatTField.tfChat.getText() == null || this.chatTField.tfChat.getText().equals("") || text.equals("") || text == null) {
              this.chatTField.isShow = false;
           } else if (this.chatTField.strChat.equals(mResources.inputClanName)) {
-@@ -2170,126 +2174,109 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2170,126 +2180,109 @@ public final class Panel implements IActionListener, IChatable {
        }
     }
  
@@ -12012,7 +12025,7 @@ index 98acc93..be09f83 100644
              }
           }
        } catch (Exception exception) {
-@@ -2298,6 +2285,149 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2298,6 +2291,216 @@ public final class Panel implements IActionListener, IChatable {
        this.paintScrollArrow(g);
     }
  
@@ -12087,6 +12100,73 @@ index 98acc93..be09f83 100644
 +      }
 +   }
 +
++   /**
++    * The shop's items as a grid (client-ui.md 3.3.1, UiShopGrid): the new HUD, an NPC shop (not Ký gửi, whose pages
++    * load by dragging past the list's edge), a tab of items (not the bag tab). Touch, keys and the menu's place follow
++    * the cells; a cell is the list index the stock row was, so the tap opens the same buy menu.
++    */
++   public boolean shopGrid() {
++      return this.type == 1 && this.currentTabName != null
++         && nro.hook.ui.UiShopGrid.on(this.type, this.typeShop, this.currentTabIndex, this.currentTabName.length, GameCanvas.panel2 == null);
++   }
++
++   /** The shop's items as cells (UiZoneGrid's geometry): icon, level, the price under it; the name is in the detail. */
++   private void paintShopGrid(mGraphics g, Item[] aitem) {
++      int cols = nro.hook.ui.UiZoneGrid.cols(this.wScroll);
++      int cell = nro.hook.ui.UiZoneGrid.cell(this.wScroll);
++      for (int j = 0; j < aitem.length; j++) {
++         int x = this.xScroll + j % cols * cell;
++         int y = this.yScroll + j / cols * cell;
++         if (y - this.cmy > this.yScroll + this.hScroll || y - this.cmy < this.yScroll - cell) {
++            continue;
++         }
++
++         Item item = aitem[j];
++         int bg = j == this.selected ? 16383818 : 15723751;
++         if (item != null && item.itemOption != null) {
++            for (int l2 = 0; l2 < item.itemOption.length; l2++) {
++               byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
++               if (item.itemOption[l2].optionTemplate.id == 72 && item.itemOption[l2].param > 0 && getColorItemBg(b0) != -1) {
++                  bg = getColorItemBg(b0);
++               }
++            }
++         }
++
++         g.setColor(bg);
++         g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
++         g.setColor(j == this.selected ? 9541120 : 11837316);
++         g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
++         if (item == null) {
++            continue;
++         }
++
++         SmallImage.drawSmallImage(g, item.template.iconID, x + cell / 2, y + cell / 2 - 5, 0, 3);
++         String level = "";
++         if (item.itemOption != null) {
++            for (int j4 = 0; j4 < item.itemOption.length; j4++) {
++               if (item.itemOption[j4].optionTemplate.id == 72) {
++                  level = "+" + item.itemOption[j4].param;
++               }
++            }
++         }
++
++         if (level.length() > 0) {
++            mFont.tahoma_7_green2.drawString(g, level, x + 3, y + 2, 0);
++         }
++
++         int kind = nro.hook.ui.UiShopGrid.priceKind(item.buySpec, item.buyGold, item.buyCoin, item.powerRequire);
++         if (kind != nro.hook.ui.UiShopGrid.NONE) {
++            long price = kind == nro.hook.ui.UiShopGrid.SPEC ? item.buySpec : kind == nro.hook.ui.UiShopGrid.GEM ? item.buyGold : item.buyCoin;
++            mFont pf = kind == nro.hook.ui.UiShopGrid.SPEC ? mFont.tahoma_7b_blue : kind == nro.hook.ui.UiShopGrid.GEM ? mFont.tahoma_7b_green : mFont.tahoma_7b_yellow;
++            pf.drawString(g, Res.formatNumber2(price), x + cell / 2, y + cell - 13, 2);
++         }
++
++         if (item.newItem && GameCanvas.gameTick % 10 > 5) {
++            g.drawImage(imgNew, x + cell / 2, y + cell - 6, 3);
++         }
++      }
++   }
++
 +   /** The bag grid is shown (set by paintInventory, cleared at each paint): touch and keys work on cells. */
 +   public boolean invGrid;
 +
@@ -12133,7 +12213,7 @@ index 98acc93..be09f83 100644
 +
 +   /** The list index under a point: a row of the list, or a cell of the bag grid (-1 beside the grid). */
 +   public int listIndexAt(int px, int py) {
-+      if (this.zoneGrid && this.type == 3) {
++      if (this.zoneGrid && this.type == 3 || this.shopGrid()) {
 +         return nro.hook.ui.UiZoneGrid.indexAt(px - this.xScroll, this.cmtoY + py - this.yScroll, this.wScroll, this.currentListLength);
 +      }
 +
@@ -12162,7 +12242,7 @@ index 98acc93..be09f83 100644
     public void paintClans(mGraphics g) {
        try {
           g.setClip(this.xScroll, this.yScroll, this.wScroll, this.hScroll);
-@@ -2564,22 +2694,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2564,22 +2767,10 @@ public final class Panel implements IActionListener, IChatable {
                    }
                 }
  
@@ -12173,14 +12253,14 @@ index 98acc93..be09f83 100644
 -                  } else {
 -                     myvector.addElement(new Command("Thêm vào danh sách nhặt", this, 31001, this.currItem));
 -                  }
- 
+-
 -                  if (Item.isInNoPickList(s)) {
 -                     myvector.addElement(new Command("Xoá khỏi danh sách không nhặt", this, 31004, this.currItem));
 -                  } else {
 -                     myvector.addElement(new Command("Thêm vào danh sách không nhặt", this, 31003, this.currItem));
 -                  }
 -               }
--
+ 
 -               GameCanvas.menu.startAt(myvector, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
 +               GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
 +                  : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
@@ -12188,7 +12268,7 @@ index 98acc93..be09f83 100644
                 this.addItemDetail(this.currItem);
              } else {
                 this.cp = null;
-@@ -2727,12 +2845,6 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2727,12 +2918,6 @@ public final class Panel implements IActionListener, IChatable {
                                         myvector9.addElement(new Command(mResources.assignShortcut, this, 9003, skill.template));
                                      }
  
@@ -12201,7 +12281,17 @@ index 98acc93..be09f83 100644
                                   } else {
                                      skill1 = skilltemplate.skills[0];
                                      myvector9.addElement(new Command(mResources.learn, this, 9004, skill1));
-@@ -4792,11 +4904,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -3481,7 +3666,8 @@ public final class Panel implements IActionListener, IChatable {
+ 
+                         if (this.currItem != null) {
+                            Char.myCharz().setPartTemp(this.currItem.headTemp, this.currItem.bodyTemp, this.currItem.legTemp, this.currItem.bagTemp);
+-                           GameCanvas.menu.startAt(myvector3, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
++                           GameCanvas.menu.startAt(myvector3, this.X, (this.shopGrid() ? nro.hook.ui.UiZoneGrid.rowY(this.selected, this.wScroll) + nro.hook.ui.UiZoneGrid.cell(this.wScroll)
++                              : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
+                            this.addItemDetail(this.currItem);
+                         } else {
+                            this.cp = null;
+@@ -4792,11 +4978,7 @@ public final class Panel implements IActionListener, IChatable {
        (itemobject = new ItemObject()).type = itemAction;
        itemobject.id = index;
        itemobject.where = where;
@@ -12214,7 +12304,7 @@ index 98acc93..be09f83 100644
     }
  
     public final void openTabClanIcon() {
-@@ -4842,6 +4950,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4842,6 +5024,10 @@ public final class Panel implements IActionListener, IChatable {
        g.translate(0, -this.cmy);
        int[] aint = GameScr.gI().zones;
        int[] aint1 = GameScr.gI().pts;
@@ -12225,7 +12315,7 @@ index 98acc93..be09f83 100644
  
        for (int i = 0; i < aint1.length; i++) {
           int j = this.xScroll + 36;
-@@ -4871,12 +4983,38 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4871,12 +5057,38 @@ public final class Panel implements IActionListener, IChatable {
                 mFont.tahoma_7_grey.drawString(g, GameScr.gI().rankName2[i] + "(Top " + GameScr.gI().rank2[i] + ")", j + l - 2, k + 11, 1);
              }
  
@@ -12270,7 +12360,7 @@ index 98acc93..be09f83 100644
           }
        }
  
-@@ -5215,9 +5353,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5215,9 +5427,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabInventory(boolean resetSelect) {
@@ -12283,7 +12373,7 @@ index 98acc93..be09f83 100644
        int i = this.cmyLast[this.currentTabIndex];
        this.cmtoY = i;
        this.cmy = i;
-@@ -5243,35 +5382,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5243,35 +5456,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void perform(int idAction, Object p) {
@@ -12320,7 +12410,7 @@ index 98acc93..be09f83 100644
           Service.gI().sendThachDau(((TopInfo)p).pId);
        } else if (idAction == 170391) {
           Rms.clearAll();
-@@ -5714,12 +5825,14 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5714,12 +5899,15 @@ public final class Panel implements IActionListener, IChatable {
     public final void setTabShop() {
        this.ITEM_HEIGHT = 24;
        if (this.currentTabIndex == this.currentTabName.length - 1 && GameCanvas.panel2 == null && this.typeShop != 2) {
@@ -12330,14 +12420,15 @@ index 98acc93..be09f83 100644
 +         this.cmyLim = this.invContentHeight(Char.myCharz().arrItemBody.length, count) - this.hScroll; // the bag grid (paintInventory)
        } else {
           this.currentListLength = Char.myCharz().arrItemShop[this.currentTabIndex].length;
-+         this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
++         this.cmyLim = (this.shopGrid() ? nro.hook.ui.UiZoneGrid.height(this.currentListLength, this.wScroll)
++            : this.currentListLength * this.ITEM_HEIGHT) - this.hScroll;
        }
  
 -      this.cmyLim = this.currentListLength * this.ITEM_HEIGHT - this.hScroll;
        if (this.cmyLim < 0) {
           this.cmyLim = 0;
        }
-@@ -5744,9 +5857,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5744,9 +5932,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabBox() {
@@ -12350,7 +12441,7 @@ index 98acc93..be09f83 100644
        if (this.cmyLim < 0) {
           this.cmyLim = 9;
        }
-@@ -5992,6 +6106,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5992,6 +6181,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void paint(mGraphics g) {
@@ -12358,7 +12449,7 @@ index 98acc93..be09f83 100644
        g.translate(-g.getTranslateX(), -g.getTranslateY());
        g.translate(-this.cmx, 0);
        g.translate(this.X, 0);
-@@ -6669,119 +6784,11 @@ public final class Panel implements IActionListener, IChatable {
+@@ -6669,119 +6859,11 @@ public final class Panel implements IActionListener, IChatable {
        }
     }
  
@@ -12481,7 +12572,7 @@ index 98acc93..be09f83 100644
     }
  
     public void setType(int pos) {
-@@ -7075,13 +7082,15 @@ public final class Panel implements IActionListener, IChatable {
+@@ -7075,13 +7157,15 @@ public final class Panel implements IActionListener, IChatable {
                 myvector.addElement(new Command(mResources.MOVEOUT, this, 2011, this.currItem));
              }
  
@@ -12499,7 +12590,7 @@ index 98acc93..be09f83 100644
        }
     }
  
-@@ -7528,7 +7537,9 @@ public final class Panel implements IActionListener, IChatable {
+@@ -7528,7 +7612,9 @@ public final class Panel implements IActionListener, IChatable {
     public void setTabZone() {
        this.ITEM_HEIGHT = 24;
        this.currentListLength = GameScr.gI().zones.length;
@@ -12510,7 +12601,7 @@ index 98acc93..be09f83 100644
        boolean flag = false;
        this.cmtoY = 0;
        this.cmy = 0;
-@@ -8165,15 +8176,14 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8165,15 +8251,14 @@ public final class Panel implements IActionListener, IChatable {
           SmallImage.drawSmallImage(g, i, 25, 48, 0, 33);
        }
  
@@ -12529,7 +12620,7 @@ index 98acc93..be09f83 100644
     }
  
     public void paintFriend(mGraphics g) {
-@@ -8952,7 +8962,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8952,7 +9037,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public static void paintToolInfo(mGraphics g) {
@@ -12538,7 +12629,7 @@ index 98acc93..be09f83 100644
        mFont.tahoma_7_yellow.drawString(g, mResources.character + ": " + Char.myCharz().cName, 60, 16, 0, mFont.tahoma_7_grey);
        mFont.tahoma_7_yellow
           .drawString(
-@@ -9005,11 +9015,21 @@ public final class Panel implements IActionListener, IChatable {
+@@ -9005,11 +9090,21 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void onCancelChat() {
