@@ -392,6 +392,40 @@ public final class FarmEngine {
          tracedState = state;
          trace(Clock.now(), "STATE " + state);
       }
+
+      if (TRACE) traceHurt(now);
+   }
+
+   private static boolean hurtWired;
+   private static long tracedMyHp = -1L;
+
+   /**
+    * Trace only: who hits us (a mob's NPC_ATTACK_ME, a player's PLAYER_ATTACK_PLAYER on us, with our HP when the game
+    * thread takes the event) and every change of our HP, so a run tells what killed the character (run R1: 5 deaths,
+    * the attacker not in the log).
+    */
+   private static void traceHurt(long now) {
+      if (!hurtWired) {
+         hurtWired = true;
+         nro.hook.core.EventBus.listen(nro.net.Cmd.NPC_ATTACK_ME, new nro.hook.core.EventBus.Listener() {
+            public void on(nro.hook.core.EventBus.Event e) {
+               Mob m = (Mob)e.obj;
+               trace(Clock.now(), "HURT mob=" + (m != null ? m.mobId + " tpl=" + m.templateId : "?") + " hp="
+                  + Char.myCharz().cHP + "/" + Char.myCharz().cHPFull);
+            }
+         });
+         nro.hook.core.EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_PLAYER, new nro.hook.core.EventBus.Listener() {
+            public void on(nro.hook.core.EventBus.Event e) {
+               trace(Clock.now(), "HURT char=" + e.a + " hp=" + Char.myCharz().cHP + "/" + Char.myCharz().cHPFull);
+            }
+         });
+      }
+
+      long hp = Char.myCharz().cHP;
+      if (hp != tracedMyHp) {
+         trace(now, "MEHP " + tracedMyHp + "->" + hp + "/" + Char.myCharz().cHPFull);
+         tracedMyHp = hp;
+      }
    }
 
    private static void stepBudget(long now, int bucket) {
