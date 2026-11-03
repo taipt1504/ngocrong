@@ -10641,7 +10641,7 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 73d5cb4..db6e6fe 100644
+index 73d5cb4..e22b352 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
 @@ -26,8 +26,7 @@ import nro.map.BgItem;
@@ -10824,8 +10824,16 @@ index 73d5cb4..db6e6fe 100644
                 }
  
                 boolean flag4 = msg.reader().readBoolean();
+@@ -5864,6 +5876,7 @@ public final class Controller implements IMessageHandler {
+                return;
+          }
+       } catch (Exception exception40) {
++         nro.hook.core.NetTrace.failed(msg.command, exception40); // Control Manager: nettrace
+          new StringBuffer(String.valueOf(exception40.getMessage())).append(" ").append(exception40.toString()).toString();
+          exception40.printStackTrace();
+          return;
 diff --git b/src/dragonboy252/java/nro/net/Controller2.java a/src/dragonboy252/java/nro/net/Controller2.java
-index 70d5711..ad43345 100644
+index 70d5711..097489e 100644
 --- b/src/dragonboy252/java/nro/net/Controller2.java
 +++ a/src/dragonboy252/java/nro/net/Controller2.java
 @@ -589,7 +589,7 @@ public class Controller2 {
@@ -10846,11 +10854,19 @@ index 70d5711..ad43345 100644
                 return;
              case Cmd.KIGUI:
                 InfoDlg.hide();
+@@ -1226,6 +1226,7 @@ public class Controller2 {
+                return;
+          }
+       } catch (Exception exception5) {
++         nro.hook.core.NetTrace.failed(msg.command, exception5); // Control Manager: nettrace
+       }
+    }
+ 
 diff --git b/src/dragonboy252/java/nro/net/MessageCollector.java a/src/dragonboy252/java/nro/net/MessageCollector.java
-index d5efac4..87911ab 100644
+index d5efac4..7bdbcc6 100644
 --- b/src/dragonboy252/java/nro/net/MessageCollector.java
 +++ a/src/dragonboy252/java/nro/net/MessageCollector.java
-@@ -1,17 +1,20 @@
+@@ -1,17 +1,21 @@
  package nro.net;
  
 +import java.io.DataInputStream;
@@ -10869,11 +10885,12 @@ index d5efac4..87911ab 100644
 +         while (this.session.isConnected() && this.session.dis == this.in) {
              MessageCollector messagecollector = this;
 -            byte b0 = this.session.dis.readByte();
++            int start = this.session.curR; // nettrace: key index at the frame's first byte
 +            byte b0 = this.in.readByte();
              if (this.session.getKeyComplete) {
                 b0 = Session_ME.readKey(this.session, b0);
              }
-@@ -20,11 +23,11 @@ public final class MessageCollector implements Runnable {
+@@ -20,19 +24,21 @@ public final class MessageCollector implements Runnable {
              if (b0 != -32 && b0 != -66 && b0 != 11 && b0 != -67 && b0 != -74 && b0 != -87 && b0 != 66 && b0 != 12) {
                 int k1;
                 if (this.session.getKeyComplete) {
@@ -10887,8 +10904,10 @@ index d5efac4..87911ab 100644
 +                  k1 = this.in.readUnsignedShort();
                 }
  
++               nro.hook.core.NetTrace.header(this.in, b0, k1, start, System.currentTimeMillis()); // Control Manager: nettrace
++
                 byte[] abyte1 = new byte[k1];
-@@ -32,7 +35,7 @@ public final class MessageCollector implements Runnable {
+                int l1 = 0;
                 int i2 = 0;
  
                 while (l1 != -1 && i2 < k1) {
@@ -10897,7 +10916,7 @@ index d5efac4..87911ab 100644
                       i2 += l1;
                       Session_ME session_me1 = messagecollector.session;
                       session_me1.recvByteCount += i2 + 5;
-@@ -50,15 +53,15 @@ public final class MessageCollector implements Runnable {
+@@ -50,15 +56,16 @@ public final class MessageCollector implements Runnable {
                 message = new Message(b0, abyte1);
              } else {
                 messagecollector = this;
@@ -10908,6 +10927,7 @@ index d5efac4..87911ab 100644
                 int k;
 -               byte[] abyte = new byte[k = ((Session_ME.readKey(this.session, this.session.dis.readByte()) + 128 << 8) + j << 8) + i];
 +               byte[] abyte = new byte[k = ((Session_ME.readKey(this.session, this.in.readByte()) + 128 << 8) + j << 8) + i];
++               nro.hook.core.NetTrace.header(this.in, b0, k, start, System.currentTimeMillis()); // Control Manager: nettrace
                 int l = 0;
                 int i1 = 0;
  
@@ -10917,18 +10937,29 @@ index d5efac4..87911ab 100644
                       i1 += l;
                       Session_ME session_me = messagecollector.session;
                       session_me.recvByteCount += i1 + 5;
-@@ -77,8 +80,8 @@ public final class MessageCollector implements Runnable {
+@@ -77,8 +84,9 @@ public final class MessageCollector implements Runnable {
              }
  
              Message message1 = message;
 -            if (message == null) {
 -               break;
++            nro.hook.core.NetTrace.body(this.session.curR); // Control Manager: nettrace
 +            if (message == null || this.session.dis != this.in) {
 +               break; // read after the session closed or connected again: not this connection's to handle
              }
  
              try {
-@@ -94,7 +97,7 @@ public final class MessageCollector implements Runnable {
+@@ -87,14 +95,17 @@ public final class MessageCollector implements Runnable {
+                } else {
+                   this.session.messageHandler.onMessage(message1);
+                }
++
++               nro.hook.core.NetTrace.handled(message1.bais.available()); // Control Manager: nettrace
+             } catch (Exception exception) {
++               nro.hook.core.NetTrace.failed(message1.command, exception); // Control Manager: nettrace
+                exception.printStackTrace();
+             }
+          }
        } catch (Exception exception1) {
        }
  
@@ -10937,7 +10968,7 @@ index d5efac4..87911ab 100644
           if (this.session.messageHandler != null) {
              if (System.currentTimeMillis() - this.session.timeConnected > 500L) {
                 this.session.messageHandler.onDisconnected(this.session.isMainSession);
-@@ -111,6 +114,7 @@ public final class MessageCollector implements Runnable {
+@@ -111,6 +122,7 @@ public final class MessageCollector implements Runnable {
  
     public MessageCollector(Session_ME sessionMe) {
        this.session = sessionMe;
