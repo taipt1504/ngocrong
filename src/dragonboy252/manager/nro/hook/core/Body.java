@@ -163,7 +163,8 @@ public final class Body {
 
    /**
     * Whether an attack owner above this level (below the trips: the event hunter, Tàn sát) wants the body: the
-    * features that only ask stand aside while one does. A trip does not stop them today (X26 for the pet keeper).
+    * features that only ask stand aside while one does. A trip is asked apart (busyAt(TRIP): ak, Auto nhặt, the pet
+    * keeper, X26).
     */
    public static boolean attackOwnerAbove(int level) {
       for (int i = 0; i < claims.size(); i++) {

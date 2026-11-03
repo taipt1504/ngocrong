@@ -799,7 +799,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X23 | Bộ đếm hỏng của `petmode` và `tdlt` kẹt sau 3 lần, bật tắt lại không reset | 1.9, 3.4.9 | Đặt lại khi áp lại nhóm hoặc bật lại | — | P0 |
 | X24 | Code chết: TdltKeeper mua ở Santa + `ShopVisit`; `TargetKeeper` keep/rotate | 1.9, 3.4.8 | Xoá | — | P0 |
 | X25 | `flagoff` coi mọi lần HP giảm là bị đánh | 1.9 | Chỉ tính `-11` và `-60` có mình là mục tiêu. **Xong (P1.11):** nghe `-11`, `-60` qua EventBus; cờ chạy cả khi không có đệ (`FlagTest`). | — | P1 |
-| X26 | Nhóm đệ (trừ `antiidle`) không kiểm TripLock | 1.9 | Mọi chủ xin thân qua Body (mục 4.2), Body biết chuyến đi đang chạy | — | P1 (Body đã có; đổi hành vi còn chờ, mục 4.2) |
+| X26 | Nhóm đệ (trừ `antiidle`) không kiểm TripLock | 1.9 | Mọi chủ xin thân qua Body (mục 4.2), Body biết chuyến đi đang chạy | — | P1 (xong 2026-11-03 cho "đệ gọi", mục 4.2) |
 | X27 | `tdlt` nằm trong thẻ "Item cho đệ" | 2.4.9 | Thẻ "TDLT" trong nhóm Auto item | — | P1 |
 | X28 | `xdh` che `bgcolor`; `bg` và `bgcolor` hai công tắc | 1.7, 2.4.12 | `xdh` dùng `bgcolor` nếu đã đặt. Giữ `bg` riêng vì ảnh nền và màu nền là hai lựa chọn khác nhau. **Xong (P1.11):** `GameCanvas.paintBGGameScr` (`UpInfoTest`). | — | P1 |
 | X29 | Bật `view5` thì reset `FarmStats` | 1.7 | Không reset khi bật; thêm thao tác "đặt lại số đo" trong manager nếu cần. **Xong (P1.11):** `ModFlags.setView` (`UpInfoTest`); chưa có nút đặt lại số đo. | — | P1 |
@@ -886,9 +886,10 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   thứ tự trên: HomeHeal (`HOME`) trên chuyến đi (`TRIP`: `goto`, `event` khi săn sự kiện đi map, `stash`), trên săn sự kiện
   (`EVENT`), trên Tàn sát (`FARM`); `akb` vẫn đứng ngoài khi Tàn sát chạy (P0.3), đổi lên trên Tàn sát ở P1.3. `akb`, `ak`,
   Auto nhặt, PetKeeper, DropQueue, TDLT, đậu chỉ hỏi (`attackOwnerAbove`, `busyAt(TRIP)`), chưa claim; callback của các chủ
-  đã chuyển đều rỗng. `BodyTest` so mọi câu hỏi mới với câu hỏi cũ trong cả 64 trạng thái. **Chưa làm:** X26 (nhóm đệ chờ
-  chuyến đi) đổi hành vi nên để sau, một dòng: thêm `|| Body.busyAt(Body.TRIP)` vào điều kiện "đệ gọi" của
-  `PetKeeper.callStep`.
+  đã chuyển đều rỗng. `BodyTest` so mọi câu hỏi mới với câu hỏi cũ trong cả 64 trạng thái. **X26 (2026-11-03):** "đệ gọi"
+  (`PetKeeper.callStep`) chờ khi có chuyến đi hoặc HomeHeal (`busyAt(TRIP)`, `busyAt(HOME)`): lượt đánh dở thì dừng auto
+  bắn, lời gọi chưa tính là đã trả lời nên còn hạn thì đánh sau chuyến (`PetCallTest`). Up đệ Kaioken (`AutoKaioken`, mã
+  client) mới chỉ đứng ngoài Go back và lúc nhặt.
 - **P1.3 (2026-11-02).** `akb` claim mức `AKB` = 45, trên Tàn sát (40), dưới săn sự kiện (50), và chỉ muốn thân khi trong khu
   có boss nó đánh được (đúng danh sách, đủ điều kiện HP, chưa bị bỏ qua). Khi đó Tàn sát chờ, không đổi khu né boss, rồi
   chạy lại khi boss chết hoặc biến mất. Tàn sát và săn sự kiện có `onPreempt` thật: dừng auto-fire gốc, huỷ `MovePoint`

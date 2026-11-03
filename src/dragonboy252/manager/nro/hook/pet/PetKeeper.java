@@ -358,6 +358,18 @@ public final class PetKeeper {
    }
 
    private static void callStep(Char me, long now) {
+      if (Body.busyAt(Body.TRIP) || Body.busyAt(Body.HOME)) {
+         // X26: a trip or HomeHeal moves the character; the call stays fresh for after it (not answered now)
+         if (hitStep > 0) {
+            GameScr.gI().auto = 0;
+            hitStep = 0;
+            hitMob = null;
+            hitCast = false;
+         }
+
+         return;
+      }
+
       if (hitStep > 0) {
          hitStep(me, now);
          return;
