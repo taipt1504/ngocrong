@@ -517,8 +517,8 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   Dừng ngay khi tắt `eatbean` (kể cả Dừng tất cả) hoặc chết; hết chuyến mà không còn chủ đánh nào thì ở lại nhà. Test: `HomeRestTest`.
   **Sau lượt V1 (bench-2026-11-02.md):** `eatbean` tắt mà TDLT bật thì luật ăn đậu gốc (`CombatCore.stockBean`: 20 %, ăn tới
   hạt cuối) thay cho `eatbean`: HP/KI ≤ 20 % và túi hết hẳn đậu thì cũng về nhà như trên. Chuyến này dừng khi không còn chủ
-  đánh nào (Dừng tất cả tắt `farm`) hoặc chết. Cũng trong luật gốc đó, túi hết đậu thì gửi `requestPean` mỗi 12 s như vòng
-  auto gốc (bị CombatCore giữ tắt nên không tự gửi) (`BeanKeeper.stockAsk`).
+  đánh nào (Dừng tất cả tắt `farm`) hoặc chết. `requestPean` của vòng auto gốc (bị CombatCore giữ tắt) chưa được gửi lại:
+  nếu server ghi nó thành yêu cầu xin đậu bang của mình thì `askOpen` chặn chuyến về nhà tới 5 phút. Cần kiểm live trước.
 - **Gói:** `-43` (ăn đậu theo template), `-114`, `-34`, `22`, `-51` type 1, `-54`.
 
 ### 2.7 Cấu hình đồ hoạ

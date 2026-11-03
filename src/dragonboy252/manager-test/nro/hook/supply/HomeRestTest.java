@@ -50,15 +50,6 @@ public class HomeRestTest {
    }
 
    @Test
-   public void theStockRuleAsksTheClanAsTheStockAutoPlayWould() {
-      assertTrue(BeanKeeper.stockAsk(true, true, 0, 12000L));
-      assertFalse(BeanKeeper.stockAsk(true, true, 0, 11999L)); // at most once per 12 s
-      assertFalse(BeanKeeper.stockAsk(true, true, 1, 12000L)); // a bean left
-      assertFalse(BeanKeeper.stockAsk(true, false, 0, 12000L)); // no owner holds the stock auto-play off
-      assertFalse(BeanKeeper.stockAsk(false, true, 0, 12000L)); // eatbean on or no TDLT: eatStep or nobody asks
-   }
-
-   @Test
    public void theStayEndsHealedOrWhenNothingHeals() {
       assertTrue(HomeRest.stayOver(true, 0L, true, true));
       assertFalse(HomeRest.stayOver(false, HomeRest.STAY_MS - 1L, false, false));
