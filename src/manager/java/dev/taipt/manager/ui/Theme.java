@@ -74,14 +74,18 @@ public final class Theme {
         return saved.getProperty(key, def);
     }
 
+    /** Kept at once; the file is written on manager-io 200 ms after the last change (a page switch never waits on disk). */
     public static void remember(String key, String value) {
+        if (value.equals(saved.getProperty(key))) return;
         saved.setProperty(key, value);
         if (dir == null) return;
-        try (OutputStream out = Files.newOutputStream(dir.resolve(FILE))) {
-            saved.store(out, "Control Manager UI");
-        } catch (IOException e) {
-            ManagerLog.warn("Không lưu được " + FILE + ": " + e);
-        }
+        Path f = dir.resolve(FILE);
+        Properties copy = (Properties) saved.clone();
+        dev.taipt.manager.store.StoreWriter.shared().submit(FILE, 200, () -> {
+            try (OutputStream out = Files.newOutputStream(f)) {
+                copy.store(out, "Control Manager UI");
+            }
+        }, e -> ManagerLog.warn("Không lưu được " + FILE + ": " + e));
     }
 
     private static void apply(boolean on) {

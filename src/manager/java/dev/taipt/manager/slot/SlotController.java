@@ -949,7 +949,7 @@ public final class SlotController implements LoginTarget {
         SlotInfo before = infos.put(id, info);
         if (fast != null) Perf.end("poll.slot", t0); // snapshot + SlotInfo of one slot
         if (!info.equals(lastLogged.get(id))) {
-            System.out.println("[manager] " + info.summary()); // stdout only: too chatty for the window
+            ManagerLog.stdout("[manager] " + info.summary()); // stdout only (manager-log thread): too chatty for the window
             lastLogged.put(id, info);
         }
         if (h == null || h.api < 2 || slowChanged) {

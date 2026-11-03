@@ -132,7 +132,7 @@ public final class Perf {
             long us = (System.nanoTime() - t0) / 1000L;
             record("edt.layout", us);
             if (us > SLOW_PAINT_US) {
-                System.out.println("[perf] edt.layout " + us + "us last invalid " + (inv != null ? inv.getClass().getName() : ""));
+                dev.taipt.manager.ManagerLog.stdout("[perf] edt.layout " + us + "us last invalid " + (inv != null ? inv.getClass().getName() : ""));
             }
         }
 
@@ -148,7 +148,7 @@ public final class Perf {
             long us = (System.nanoTime() - t0) / 1000L;
             record("edt.paint", us);
             if (us > SLOW_PAINT_US) {
-                System.out.println("[perf] edt.paint " + us + "us biggest " + (big != null ? big.getClass().getName() : "")
+                dev.taipt.manager.ManagerLog.stdout("[perf] edt.paint " + us + "us biggest " + (big != null ? big.getClass().getName() : "")
                     + " " + area + " px; " + top);
             }
         }
@@ -260,7 +260,7 @@ public final class Perf {
                 if (us > SLOW_EDT_US) {
                     record("edt.slow", us);
                     Object src = event.getSource();
-                    System.out.println("[perf] edt.slow " + us + "us " + event.getClass().getSimpleName() + " "
+                    dev.taipt.manager.ManagerLog.stdout("[perf] edt.slow " + us + "us " + event.getClass().getSimpleName() + " "
                         + (src != null ? src.getClass().getName() : "") + " " + paramOf(event));
                 }
             }
