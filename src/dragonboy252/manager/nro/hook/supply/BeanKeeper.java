@@ -81,8 +81,14 @@ public final class BeanKeeper {
    public static void tick() {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
-      if (eat || HomeRest.step != HomeRest.IDLE) {
-         HomeRest.tick(eat, masterPct, beans(me.arrItemBag) <= reserve, askOpen(me, now)); // C1: out of beans, go home
+      boolean stock = !eat && GameScr.canAutoPlay; // the stock bean rule (CombatCore.stockBean) stands in for eatbean
+      if (eat || stock || HomeRest.step != HomeRest.IDLE) {
+         int beans = beans(me.arrItemBag);
+         HomeRest.tick(eat, stock, HomeRest.pct(eat, masterPct), HomeRest.noBeans(eat, beans, reserve), askOpen(me, now)); // C1
+         if (stockAsk(stock, Body.attackOwnerAbove(Body.AK), beans, now - lastPeanRequest)) {
+            Service.gI().requestPean(); // the stock TDLT loop's ask, which CombatCore's hold of the auto-play stops
+            lastPeanRequest = now;
+         }
       }
 
       if (!eat && !harvest && !ask && !donate) {
@@ -145,6 +151,14 @@ public final class BeanKeeper {
       GameScr.gI().doUseHP(); // stock path, 10 s cooldown inside
       lastEatSent = now;
       state = "";
+   }
+
+   /**
+    * Under the stock bean rule (eatbean off, TDLT on) while an attack owner holds the stock auto-play off: requestPean
+    * with an empty bag every REQUEST_PEAN_MS, as that auto-play would (GameScr.update, every 150 ticks). Pure.
+    */
+   static boolean stockAsk(boolean stock, boolean fighting, int bag, long sinceLast) {
+      return stock && fighting && bag == 0 && sinceLast >= REQUEST_PEAN_MS;
    }
 
    /** requestPean only under TDLT, and never beside the stock auto-play, whose loop then asks on its own. */

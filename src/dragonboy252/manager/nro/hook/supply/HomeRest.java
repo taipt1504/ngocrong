@@ -19,13 +19,20 @@ import nro.model.Char;
  * goes back to the map, the zone (unless a feature picks the zone itself, ZoneCore) and the spot it left. At most once per 10 min; a trip that came back still without
  * beans makes the next times a report only, until beans are there again. Ends at once (the trip stopped, the body
  * released) when eatbean goes off (Dừng tất cả turns it off too) or the character dies (the stock way home and Go back
- * take over); stays at home when no attack owner wants the body any more by the end of the stay. Game thread only.
+ * take over); stays at home when no attack owner wants the body any more by the end of the stay.
+ * With eatbean off under TDLT, the stock bean rule CombatCore keeps for an attack owner (20 %, every bean) stands in
+ * for eatbean's: out of beans at 20 % the character goes home the same way (run V1 of bench-2026-11-02.md: 8 beans
+ * gone in 3 min, then 15 of 38 min with HP held at 1-1581 among the mobs, 89 attack packets a minute and 1-2 % of them
+ * landed); that trip ends when the owner stops (Dừng tất cả turns it off) instead of eatbean. Game thread only.
  */
 public final class HomeRest {
    static final String WHO = "homerest";
    static final long EVERY_MS = 600000L;
    /** At home with nothing healing us (no chicken, HomeHeal idle), the stay ends this long after arriving. */
    static final long STAY_MS = 15000L;
+
+   /** The stock TDLT auto-play's bean threshold (GameScr.update), CombatCore.stockBean's. */
+   static final int STOCK_PCT = 20;
 
    static final int NONE = 0;
    static final int GO = 1;
@@ -74,7 +81,25 @@ public final class HomeRest {
       return sinceLast >= EVERY_MS ? GO : NONE;
    }
 
-   /** Whether the trip must end now: eatbean off (Dừng tất cả included) or dead. Pure. */
+   /**
+    * Whether a bean rule is in force for this: eatbean on, or (stock: eatbean off, TDLT on) the stock rule while an
+    * attack owner fights (its claim stays during the trip, so a running trip stays active). Pure.
+    */
+   static boolean active(boolean eat, boolean stock, boolean fighting) {
+      return eat || stock && fighting;
+   }
+
+   /** The HP/KI percentage that counts as low: eatpct with eatbean on, the stock 20 % otherwise. Pure. */
+   static int pct(boolean eat, int masterPct) {
+      return eat ? masterPct : STOCK_PCT;
+   }
+
+   /** Out of beans: at or under beanreserve with eatbean on, an empty bag under the stock rule (it eats every one). Pure. */
+   static boolean noBeans(boolean eat, int bag, int reserve) {
+      return eat ? bag <= reserve : bag == 0;
+   }
+
+   /** Whether the trip must end now: no bean rule in force any more (Dừng tất cả included) or dead. Pure. */
    static boolean abort(boolean eat, boolean dead) {
       return !eat || dead;
    }
@@ -89,17 +114,18 @@ public final class HomeRest {
       return step == STAY;
    }
 
-   /** From BeanKeeper.tick every frame in game. */
-   static void tick(boolean eat, int masterPct, boolean noBeans, boolean askOpen) {
+   /** From BeanKeeper.tick every frame in game. stock: eatbean off and TDLT on (the stock bean rule). */
+   static void tick(boolean eat, boolean stock, int masterPct, boolean noBeans, boolean askOpen) {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       boolean fighting = Body.attackOwnerAbove(Body.AK);
+      boolean on = active(eat, stock, fighting);
       if (!noBeans) {
          triedEmpty = false;
       }
 
       if (step != IDLE) {
-         if (abort(eat, TaiptMod.isMeDead())) {
+         if (abort(on, TaiptMod.isMeDead())) {
             finish(step == TO_HOME || step == TO_MAP ? "dừng" : state);
          } else {
             tripStep(me, now, fighting);
@@ -112,7 +138,7 @@ public final class HomeRest {
       // a running Go back gives way and goes on after this trip (GoBackTask.takeTrip)
       boolean here = TileMap.mapID == home(me) || TaiptMod.isMeDead() || Char.isLoadingMap || !GoBackTask.tripFree()
          || Body.busyAt(Body.HOME);
-      int d = decide(eat, fighting, low, noBeans, askOpen, here, now - lastTripAt, triedEmpty);
+      int d = decide(on, fighting, low, noBeans, askOpen, here, now - lastTripAt, triedEmpty);
       if (d == REPORT) {
          state = "need:hết đậu, HP/KI thấp (đã về nhà một lần)";
       } else if (d == GO && GoBackTask.takeTrip(WHO)) {

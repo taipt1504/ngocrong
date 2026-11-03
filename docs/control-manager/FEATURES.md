@@ -515,6 +515,10 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   về nhà, HomeHeal (mức HOME) ăn đùi gà, cho thu đậu trong lúc ở nhà; ở nhà tới khi đầy HP/KI hoặc 15 s không có gì hồi; rồi
   Travel về map cũ, `ZoneCore.join` khu cũ (chỉ hỏi, hạng `ASK`: `farmhop`/`evhunt` giữ khu thì bỏ qua), MoveCore tới chỗ cũ. Go back cũ không dùng ở đây (nó bị xoá mốc khi có chuyến đi).
   Dừng ngay khi tắt `eatbean` (kể cả Dừng tất cả) hoặc chết; hết chuyến mà không còn chủ đánh nào thì ở lại nhà. Test: `HomeRestTest`.
+  **Sau lượt V1 (bench-2026-11-02.md):** `eatbean` tắt mà TDLT bật thì luật ăn đậu gốc (`CombatCore.stockBean`: 20 %, ăn tới
+  hạt cuối) thay cho `eatbean`: HP/KI ≤ 20 % và túi hết hẳn đậu thì cũng về nhà như trên. Chuyến này dừng khi không còn chủ
+  đánh nào (Dừng tất cả tắt `farm`) hoặc chết. Cũng trong luật gốc đó, túi hết đậu thì gửi `requestPean` mỗi 12 s như vòng
+  auto gốc (bị CombatCore giữ tắt nên không tự gửi) (`BeanKeeper.stockAsk`).
 - **Gói:** `-43` (ăn đậu theo template), `-114`, `-34`, `22`, `-51` type 1, `-54`.
 
 ### 2.7 Cấu hình đồ hoạ

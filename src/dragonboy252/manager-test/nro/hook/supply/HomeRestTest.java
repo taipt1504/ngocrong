@@ -35,6 +35,30 @@ public class HomeRestTest {
    }
 
    @Test
+   public void theStockBeanRuleGoesHomeTooWhileAnOwnerFights() {
+      assertTrue(HomeRest.active(true, false, false)); // eatbean on: its own rule, as before
+      assertTrue(HomeRest.active(false, true, true)); // eatbean off, TDLT on, Tàn sát fights: the stock rule (run V1)
+      assertFalse(HomeRest.active(false, true, false)); // the owner stopped (Dừng tất cả turns farm off): the trip ends
+      assertFalse(HomeRest.active(false, false, true)); // no TDLT: the stock client eats nothing by itself
+      // the trip holds the body above the farm, whose claim stays: still active at every step of the trip
+      assertFalse(HomeRest.abort(HomeRest.active(false, true, true), false));
+      assertEquals(HomeRest.STOCK_PCT, HomeRest.pct(false, 35));
+      assertEquals(35, HomeRest.pct(true, 35));
+      assertTrue(HomeRest.noBeans(false, 0, 5)); // the stock rule: an empty bag, no reserve
+      assertFalse(HomeRest.noBeans(false, 1, 5));
+      assertTrue(HomeRest.noBeans(true, 5, 5)); // eatbean: at or under beanreserve
+   }
+
+   @Test
+   public void theStockRuleAsksTheClanAsTheStockAutoPlayWould() {
+      assertTrue(BeanKeeper.stockAsk(true, true, 0, 12000L));
+      assertFalse(BeanKeeper.stockAsk(true, true, 0, 11999L)); // at most once per 12 s
+      assertFalse(BeanKeeper.stockAsk(true, true, 1, 12000L)); // a bean left
+      assertFalse(BeanKeeper.stockAsk(true, false, 0, 12000L)); // no owner holds the stock auto-play off
+      assertFalse(BeanKeeper.stockAsk(false, true, 0, 12000L)); // eatbean on or no TDLT: eatStep or nobody asks
+   }
+
+   @Test
    public void theStayEndsHealedOrWhenNothingHeals() {
       assertTrue(HomeRest.stayOver(true, 0L, true, true));
       assertFalse(HomeRest.stayOver(false, HomeRest.STAY_MS - 1L, false, false));
