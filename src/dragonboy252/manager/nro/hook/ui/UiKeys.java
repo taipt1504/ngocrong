@@ -4,6 +4,7 @@ import nro.GameCanvas;
 import nro.screen.GameScr;
 import nro.ui.ChatPopup;
 import nro.ui.ChatTextField;
+import nro.ui.Command;
 import nro.ui.Menu;
 import nro.ui.Panel;
 
@@ -16,7 +17,11 @@ import nro.ui.Panel;
  * <li>K: main panel, Kỹ năng tab;</li>
  * <li>Z: the Đổi khu row of Chức năng (Panel.doFireTool on that row: the dead check, then openUIZone);</li>
  * <li>M: the map panel (the Nhiệm vụ tab's tap, Panel.setTypeMap, with its own guards);</li>
- * <li>1-9 while a menu is open: row n, as moving the selection there and pressing fire (waits 2 frames as a key).</li>
+ * <li>1-9 while a menu is open: row n, as moving the selection there and pressing fire (waits 2 frames as a key),
+ * only on a menu with no row that spends or moves the character (digitSafe): an NPC or server menu, or one whose
+ * rows name a purchase, sale, upgrade, exchange, use, travel or a price, keeps the stock keys (2/4/6/8 move, 5 runs
+ * the lit row), so a digit never buys or teleports by accident;</li>
+ * <li>0-9 on the zone panel (type 3): the zone of that number, as selecting its row and pressing fire.</li>
  * </ul>
  *
  * B and not I for the bag: under qwerty (on once any letter was typed in a TField) the stock client gives q..p to
@@ -36,6 +41,27 @@ public final class UiKeys {
    static final int MAP = 4;
    /** MENU_ROW + n: row n (0-based) of the open menu */
    static final int MENU_ROW = 100;
+   /** ZONE_PICK + n: zone number n on the zone panel */
+   static final int ZONE_PICK = 200;
+
+   /**
+    * idAction of the commands of a menu an NPC or the server opens: GameScr.createMenu (11057), Controller's
+    * OPEN_UI_NEWMENU (88817), OPEN_MENU_ID (88819), OPEN_UI_MENU (88820, 88822), magic tree (888392) and
+    * GameCanvas' NPC sub-menu (88821). Digits never run their rows.
+    */
+   static final int[] NPC_ACTIONS = {11057, 88817, 88819, 88820, 88821, 88822, 888392};
+
+   /**
+    * Words (lower case, with and without tones) of a row that spends, sells, upgrades, exchanges, uses, drops or moves
+    * the character. Matched as substrings, so a few harmless rows also match ("phép", "bạn"): that only leaves the
+    * stock keys on, never runs anything.
+    */
+   static final String[] RISK = {
+      "mua", "bán", "ban", "cửa hàng", "cua hang", "shop", "nâng", "nang cap", "ép", "ep sao", "đổi", "doi", "dịch chuyển", "dich chuyen", "đi tới",
+      "di toi", "tới", "đến", "về", "bay", "dùng", "dung", "sử dụng", "su dung", "bỏ", "vứt", "xoá", "xóa", "huỷ",
+      "hủy", "nạp", "nap", "giao dịch", "trao", "rút", "gửi", "gui", "ký gửi", "quay", "đập", "khảm", "pha lê", "cược",
+      "đặt", "học", "hoc", "giá", "lệ phí", "mất phí", "vàng", "vang", "ngọc", "ngoc", "xu", "tiền", "tien", "triệu", "tỷ", "hồi sinh"
+   };
 
    /** main panel tabs: 0 Nhiệm vụ, 1 Hành trang, 2 Kỹ năng, (3 Bang,) last Chức năng (Panel.setTypeMain) */
    static final int TAB_TASK = 0;
@@ -72,6 +98,80 @@ public final class UiKeys {
       return keyCode >= '1' && keyCode <= '9' ? keyCode - '1' : -1;
    }
 
+   /** 0-9 as a zone number, -1 for any other key. */
+   static int digitZone(int keyCode) {
+      return keyCode >= '0' && keyCode <= '9' ? keyCode - '0' : -1;
+   }
+
+   /**
+    * Whether digits may run the rows of a menu: no row from an NPC or server menu (NPC_ACTIONS), no row naming a risky
+    * action (RISK) or a price ("500k", "5 tr"). Anything else (the skill slot menu, Chức năng's own menus) takes them.
+    */
+   static boolean digitSafe(String[] captions, int[] actions) {
+      for (int i = 0; i < actions.length; i++) {
+         for (int j = 0; j < NPC_ACTIONS.length; j++) {
+            if (actions[i] == NPC_ACTIONS[j]) {
+               return false;
+            }
+         }
+      }
+
+      for (int i = 0; i < captions.length; i++) {
+         String c = captions[i] == null ? "" : captions[i].toLowerCase().replace('\n', ' ');
+         for (int j = 0; j < RISK.length; j++) {
+            if (c.indexOf(RISK[j]) >= 0) {
+               return false;
+            }
+         }
+
+         if (price(c)) {
+            return false;
+         }
+      }
+
+      return true;
+   }
+
+   /** A number followed by k, tr or m (spaces, dots and commas between allowed): "500k", "5 tr", "1.000m". */
+   static boolean price(String c) {
+      int n = c.length();
+      for (int i = 0; i < n; i++) {
+         if (!Character.isDigit(c.charAt(i))) {
+            continue;
+         }
+
+         int j = i + 1;
+         while (j < n && (Character.isDigit(c.charAt(j)) || c.charAt(j) == '.' || c.charAt(j) == ',' || c.charAt(j) == ' ')) {
+            j++;
+         }
+
+         if (j < n && (c.charAt(j) == 'k' || c.charAt(j) == 'm' || c.startsWith("tr", j))) {
+            int e = c.charAt(j) == 't' ? j + 2 : j + 1;
+            if (e >= n || !Character.isLetter(c.charAt(e))) {
+               return true;
+            }
+         }
+
+         i = j;
+      }
+
+      return false;
+   }
+
+   /** digitSafe on the commands of a menu (a null row reads as an empty caption). */
+   static boolean menuSafe(Menu m) {
+      int n = m.menuItems.size();
+      String[] captions = new String[n];
+      int[] actions = new int[n];
+      for (int i = 0; i < n; i++) {
+         Command c = (Command)m.menuItems.elementAt(i);
+         captions[i] = c == null ? null : c.caption;
+         actions[i] = c == null ? 0 : c.idAction;
+      }
+
+      return digitSafe(captions, actions);
+   }
+
    /**
     * Whether a letter shortcut may take the key: the game screen in front with no input layer above it. A main panel
     * already open may switch tab; any other panel (shop, chest, zone list...) keeps the key as stock.
@@ -82,10 +182,19 @@ public final class UiKeys {
          && (!panelOpen || panelType == 0);
    }
 
-   /** Whether a digit may pick a menu row: a menu open, in front (no dialog, chat or chat popup), row on the list. */
+   /**
+    * Whether a digit may pick a menu row: a menu open, in front (no dialog, chat or chat popup), row on the list, the
+    * menu safe for digits (digitSafe).
+    */
    static boolean digitFree(boolean on, boolean menu, boolean dialog, boolean chatField, boolean chatPopup, int row,
-                            int rows) {
-      return on && menu && !dialog && !chatField && !chatPopup && row >= 0 && row < rows;
+                            int rows, boolean safe) {
+      return on && menu && !dialog && !chatField && !chatPopup && row >= 0 && row < rows && safe;
+   }
+
+   /** Whether a digit may pick a zone: the zone panel in front, no menu, dialog, chat or chat popup above it. */
+   static boolean zoneDigitFree(boolean on, boolean panelOpen, int panelType, boolean menu, boolean dialog,
+                                boolean chatField, boolean panelChat, boolean chatPopup) {
+      return on && panelOpen && panelType == 3 && !menu && !dialog && !chatField && !panelChat && !chatPopup;
    }
 
    /**
@@ -100,7 +209,8 @@ public final class UiKeys {
 
          int shortcut = letter(keyCode);
          int row = digitRow(keyCode);
-         if (shortcut == NONE && row < 0) {
+         int zone = digitZone(keyCode);
+         if (shortcut == NONE && zone < 0) {
             return false;
          }
 
@@ -109,19 +219,30 @@ public final class UiKeys {
          boolean chatPopup = ChatPopup.currChatPopup != null || ChatPopup.serverChatPopUp != null;
          Menu menu = GameCanvas.menu;
          boolean menuOpen = menu != null && menu.showMenu;
-         if (row >= 0) {
-            int rows = menuOpen && menu.menuItems != null ? menu.menuItems.size() : 0;
-            if (!digitFree(true, menuOpen, dialog, chatField, chatPopup, row, rows)) {
-               return false;
+         Panel panel = GameCanvas.panel;
+         boolean panelChat = panel != null && panel.chatTField != null && panel.chatTField.isShow;
+         if (zone >= 0) {
+            if (menuOpen) {
+               int rows = menu.menuItems != null ? menu.menuItems.size() : 0;
+               if (!digitFree(true, true, dialog, chatField, chatPopup, row, rows, rows > 0 && menuSafe(menu))) {
+                  return false;
+               }
+
+               pending = MENU_ROW + row;
+               return true;
             }
 
-            pending = MENU_ROW + row;
+            if (!zoneDigitFree(true, panel != null && panel.isShow, panel != null ? panel.type : -1, false, dialog,
+               chatField, panelChat, chatPopup)
+               || GameScr.instance == null || zoneIndex(GameScr.instance.zones, zone, panel.currentListLength) < 0) {
+               return false; // no such zone: the stock keys keep moving the list
+            }
+
+            pending = ZONE_PICK + zone;
             return true;
          }
 
          GameScr scr = GameScr.instance;
-         Panel panel = GameCanvas.panel;
-         boolean panelChat = panel != null && panel.chatTField != null && panel.chatTField.isShow;
          if (!letterFree(true, scr != null && GameCanvas.currentScreen == scr, dialog, chatField, panelChat, chatPopup,
             scr != null && scr.mobCapcha != null, menuOpen, panel != null && panel.isShow, panel != null ? panel.type : -1)) {
             return false;
@@ -143,6 +264,11 @@ public final class UiKeys {
 
       pending = NONE;
       try {
+         if (k >= ZONE_PICK) {
+            zonePick(GameCanvas.panel, k - ZONE_PICK);
+            return;
+         }
+
          if (k >= MENU_ROW) {
             menuRow(GameCanvas.menu, k - MENU_ROW);
             return;
@@ -174,9 +300,13 @@ public final class UiKeys {
       }
    }
 
-   /** The menu's own fire path on row n (Menu.updateMenuKey, keyPressed[5]): select it, perform after 2 frames. */
+   /**
+    * The menu's own fire path on row n (Menu.updateMenuKey, keyPressed[5]): select it, perform after 2 frames. The
+    * menu is judged again here, on the game thread: the server may have opened another one since the key.
+    */
    static void menuRow(Menu m, int row) {
-      if (m == null || !m.showMenu || m.menuItems == null || row < 0 || row >= m.menuItems.size() || m.isScrolling()) {
+      if (m == null || !m.showMenu || m.menuItems == null || row < 0 || row >= m.menuItems.size() || m.isScrolling()
+         || !menuSafe(m)) {
          return;
       }
 
@@ -187,6 +317,45 @@ public final class UiKeys {
 
       m.menuSelectedItem = row;
       m.waitToPerform = 2;
+   }
+
+   /**
+    * Zone n on the zone panel: its row selected, then the panel's fire key (Panel.updateKey, keyPressed[5]: the
+    * select command's action, or doFireZone after 2 frames). Nothing when the list has no zone n.
+    */
+   static void zonePick(Panel p, int zone) {
+      GameScr scr = GameScr.instance;
+      if (p == null || !p.isShow || p.type != 3 || scr == null || GameCanvas.menu.showMenu
+         || GameCanvas.currentDialog != null) {
+         return;
+      }
+
+      int at = zoneIndex(scr.zones, zone, p.currentListLength);
+      if (at < 0) {
+         return;
+      }
+
+      p.selected = at;
+      if (p.cmdSelect != null && p.cmdSelect.idAction > 0) {
+         p.perform(p.cmdSelect.idAction, p.cmdSelect.p);
+      } else {
+         p.waitToPerform = 2;
+      }
+   }
+
+   /** The list index of zone number zone among the first n of zones, -1 when it is not there. */
+   static int zoneIndex(int[] zones, int zone, int n) {
+      if (zones == null) {
+         return -1;
+      }
+
+      for (int i = 0; i < zones.length && i < n; i++) {
+         if (zones[i] == zone) {
+            return i;
+         }
+      }
+
+      return -1;
    }
 
    /** The main panel on a tab, as Menu command 11000 (setTypeMain, show) with the tab the player would tap. */

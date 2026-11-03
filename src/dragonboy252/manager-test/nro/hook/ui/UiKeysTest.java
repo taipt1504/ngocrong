@@ -53,14 +53,72 @@ public class UiKeysTest {
 
    @Test
    public void aDigitPicksARowOfTheMenuInFront() {
-      assertTrue(UiKeys.digitFree(true, true, false, false, false, 0, 3));
-      assertTrue(UiKeys.digitFree(true, true, false, false, false, 2, 3));
-      assertFalse("no such row: the stock client keeps the key", UiKeys.digitFree(true, true, false, false, false, 3, 3));
-      assertFalse("no menu: digits move or chat as stock", UiKeys.digitFree(true, false, false, false, false, 0, 0));
-      assertFalse(UiKeys.digitFree(false, true, false, false, false, 0, 3));
-      assertFalse(UiKeys.digitFree(true, true, true, false, false, 0, 3));
-      assertFalse(UiKeys.digitFree(true, true, false, true, false, 0, 3));
-      assertFalse(UiKeys.digitFree(true, true, false, false, true, 0, 3));
+      assertTrue(UiKeys.digitFree(true, true, false, false, false, 0, 3, true));
+      assertTrue(UiKeys.digitFree(true, true, false, false, false, 2, 3, true));
+      assertFalse("no such row: the stock client keeps the key", UiKeys.digitFree(true, true, false, false, false, 3, 3, true));
+      assertFalse("no menu: digits move or chat as stock", UiKeys.digitFree(true, false, false, false, false, 0, 0, true));
+      assertFalse(UiKeys.digitFree(false, true, false, false, false, 0, 3, true));
+      assertFalse(UiKeys.digitFree(true, true, true, false, false, 0, 3, true));
+      assertFalse(UiKeys.digitFree(true, true, false, true, false, 0, 3, true));
+      assertFalse(UiKeys.digitFree(true, true, false, false, true, 0, 3, true));
+      assertFalse("a menu that spends or teleports keeps 2/4/6/8/5", UiKeys.digitFree(true, true, false, false, false, 0, 3, false));
+      assertEquals(0, UiKeys.digitZone('0'));
+      assertEquals(9, UiKeys.digitZone('9'));
+      assertEquals(-1, UiKeys.digitZone('a'));
+   }
+
+   private static final int[] PLAIN = {0, 0, 0};
+
+   @Test
+   public void digitsRunOnlyMenusThatNeitherSpendNorTeleport() {
+      // the skill slot menus (GameScr.doSetOnScreenSkill / doSetKeySkill): the menu digits are for
+      assertTrue(UiKeys.digitSafe(new String[]{"Vào ô\nthứ 1", "Vào ô\nthứ 2", "Vào ô\nthứ 3"}, new int[]{11120, 11120, 11120}));
+      assertTrue(UiKeys.digitSafe(new String[]{"Vào\nphím Q", "Vào\nphím W"}, new int[]{11121, 11121}));
+      assertTrue(UiKeys.digitSafe(new String[]{"Gán phím", "Đóng"}, new int[]{9003, 2}));
+      assertTrue(UiKeys.digitSafe(new String[]{"Kiệt sức", "Chờ"}, new int[]{110381, 110382}));
+      // a menu opened by an NPC or the server, whatever its rows say
+      assertFalse(UiKeys.digitSafe(new String[]{"Nói chuyện", "Từ chối"}, new int[]{11057, 11057}));
+      assertFalse(UiKeys.digitSafe(new String[]{"Ok"}, new int[]{88817}));
+      assertFalse(UiKeys.digitSafe(new String[]{"Thu hoạch"}, new int[]{888392}));
+      assertFalse(UiKeys.digitSafe(new String[]{"A", "B"}, new int[]{88819, 88820}));
+      assertFalse(UiKeys.digitSafe(new String[]{"A"}, new int[]{88821}));
+      assertFalse(UiKeys.digitSafe(new String[]{"A"}, new int[]{88822}));
+      // shop, upgrade, exchange, travel, use, drop, prices: any one row is enough
+      String[][] risky = {
+         {"Cửa hàng"}, {"Mua"}, {"Bán"}, {"Nâng cấp", "Đóng"}, {"Ép sao"}, {"Đổi đồ"}, {"Dịch chuyển"}, {"Đi tới Namếc"},
+         {"Về nhà"}, {"Hồi sinh\nngay\n(1 ngọc)"}, {"Sử dụng", "Bỏ ra", "Đóng"}, {"Dùng"}, {"Giá 5 tr"}, {"500k"},
+         {"Quay 1 lần"}, {"Ký gửi"}, {"MUA NGAY"}, {"10 vàng"}, {"Xóa"}, {"Học"}
+      };
+      for (int i = 0; i < risky.length; i++) {
+         int[] actions = new int[risky[i].length];
+         assertFalse(risky[i][0], UiKeys.digitSafe(risky[i], actions));
+         String last = risky[i][risky[i].length - 1].equals("Đóng") ? risky[i][0] : risky[i][risky[i].length - 1];
+         String[] withSafe = new String[]{"Vào ô\nthứ 1", last};
+         assertFalse("one risky row among safe ones: " + last, UiKeys.digitSafe(withSafe, new int[]{11120, 11120}));
+      }
+
+      assertTrue("a slot number is no price", UiKeys.price("5k") && !UiKeys.price("thứ 1") && !UiKeys.price("ô 12 khu"));
+      assertTrue(UiKeys.price("1.000m") && UiKeys.price("5 tr") && !UiKeys.price("2 trận") && !UiKeys.price("3 kẻ"));
+      assertTrue(UiKeys.digitSafe(new String[]{null, ""}, PLAIN));
+   }
+
+   @Test
+   public void aDigitOnTheZonePanelPicksThatZoneNumber() {
+      assertTrue(UiKeys.zoneDigitFree(true, true, 3, false, false, false, false, false));
+      assertFalse("another panel", UiKeys.zoneDigitFree(true, true, 1, false, false, false, false, false));
+      assertFalse("panel closed", UiKeys.zoneDigitFree(true, false, 3, false, false, false, false, false));
+      assertFalse(UiKeys.zoneDigitFree(false, true, 3, false, false, false, false, false));
+      assertFalse(UiKeys.zoneDigitFree(true, true, 3, true, false, false, false, false));
+      assertFalse(UiKeys.zoneDigitFree(true, true, 3, false, true, false, false, false));
+      assertFalse(UiKeys.zoneDigitFree(true, true, 3, false, false, true, false, false));
+      assertFalse(UiKeys.zoneDigitFree(true, true, 3, false, false, false, true, false));
+      assertFalse(UiKeys.zoneDigitFree(true, true, 3, false, false, false, false, true));
+      int[] zones = {0, 1, 2, 5, 7};
+      assertEquals(3, UiKeys.zoneIndex(zones, 5, 5));
+      assertEquals("the number shown, not the row", 0, UiKeys.zoneIndex(zones, 0, 5));
+      assertEquals(-1, UiKeys.zoneIndex(zones, 3, 5));
+      assertEquals("beyond the list shown", -1, UiKeys.zoneIndex(zones, 7, 4));
+      assertEquals(-1, UiKeys.zoneIndex(null, 1, 5));
    }
 
    @Test
@@ -91,6 +149,11 @@ public class UiKeysTest {
       String row = body(code, "static void menuRow(Menu m, int row) {");
       assertTrue(row.contains("m.menuSelectedItem = row;") && row.contains("m.waitToPerform = 2;"));
       assertTrue("updateMenuKey's own guard", row.contains("scr.activeRongThan && scr.isUseFreez"));
+      assertTrue("judged again on the game thread", row.contains("!menuSafe(m)"));
+      // 0-9 on the zone panel: the row of that zone, then the panel's fire key (Panel.updateKey, keyPressed[5])
+      String pick = body(code, "static void zonePick(Panel p, int zone) {");
+      assertTrue(pick.indexOf("p.selected = at;") < pick.indexOf("p.waitToPerform = 2;"));
+      assertTrue(pick.contains("p.perform(p.cmdSelect.idAction, p.cmdSelect.p);"));
 
       String panel = read("java/nro/ui/Panel.java");
       String tool = panel.substring(panel.indexOf("public void doFireTool() {"));
@@ -98,6 +161,9 @@ public class UiKeysTest {
          tool.indexOf("Char.myCharz().statusMe == 14") < tool.indexOf("Service.gI().openUIZone();"));
       String menu = read("java/nro/ui/Menu.java");
       assertTrue(menu.contains("         } else if (GameCanvas.keyPressed[5]) {\n            this.waitToPerform = 2;\n"));
+      assertTrue("the panel's fire key", panel.contains("               if (GameCanvas.keyPressed[12] || GameCanvas.keyPressed[5]) {\n"
+         + "                  if (this.cmdSelect.idAction > 0) {\n                     this.perform(this.cmdSelect.idAction, this.cmdSelect.p);\n"
+         + "                  } else {\n                     this.waitToPerform = 2;\n"));
    }
 
    @Test
