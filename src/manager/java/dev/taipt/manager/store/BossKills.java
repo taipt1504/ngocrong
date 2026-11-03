@@ -12,7 +12,8 @@ import java.util.List;
 /**
  * "Lịch sử diệt boss" (FEATURES.md 2.13, C4, P2.7): every boss that died while the account's akb, Đi săn boss or event
  * hunter fought it, appended to accounts/<id>/bosskills.csv as "time ms;mapId;zone;ours;boss" lines (hook.combat.
- * BossKills; ours 1 when the last hit was ours). Only the server boss's name, never a player's.
+ * BossKills; ours 1 when the last hit was ours, 0 when another's, ? when the hook could not tell). Only the server
+ * boss's name, never a player's.
  */
 public final class BossKills {
     public static final class Kill {
@@ -22,13 +23,25 @@ public final class BossKills {
         public final int zone;
         /** The boss's last HP drop was our hit. */
         public final boolean ours;
+        /** Whose the last HP drop was is known (false: the hook saw no drop, or the killing one was unseen). */
+        public final boolean known;
 
         public Kill(long at, String boss, int map, int zone, boolean ours) {
+            this(at, boss, map, zone, ours, true);
+        }
+
+        public Kill(long at, String boss, int map, int zone, boolean ours, boolean known) {
             this.at = at;
             this.boss = boss;
             this.map = map;
             this.zone = zone;
-            this.ours = ours;
+            this.ours = ours && known;
+            this.known = known;
+        }
+
+        /** The hook's and the file's column: "1" ours, "0" another's, "?" (anything else) unknown. */
+        static Kill of(long at, String boss, int map, int zone, String ours) {
+            return new Kill(at, boss, map, zone, "1".equals(ours), "1".equals(ours) || "0".equals(ours));
         }
     }
 
@@ -38,7 +51,7 @@ public final class BossKills {
     /** The manager log's line for a kill, saying whose the last hit was; mapLabel is the map's name as shown. */
     public static String logLine(Kill k, String mapLabel) {
         return "hạ boss " + k.boss + " ở " + mapLabel + " khu " + k.zone
-            + (k.ours ? " (đòn cuối của mình)." : " (đòn cuối không phải của mình).");
+            + (!k.known ? " (đòn cuối không rõ của ai)." : k.ours ? " (đòn cuối của mình)." : " (đòn cuối không phải của mình).");
     }
 
     public static Path file(Path accountsDir, String accountId) {
@@ -49,7 +62,7 @@ public final class BossKills {
         if (kills.isEmpty()) return;
         StringBuilder b = new StringBuilder();
         for (Kill k : kills) {
-            b.append(k.at).append(';').append(k.map).append(';').append(k.zone).append(';').append(k.ours ? 1 : 0)
+            b.append(k.at).append(';').append(k.map).append(';').append(k.zone).append(';').append(!k.known ? "?" : k.ours ? "1" : "0")
                 .append(';').append(k.boss.replace(';', ',').replace('\n', ' ')).append('\n');
         }
         Files.createDirectories(f.getParent());
@@ -64,7 +77,7 @@ public final class BossKills {
             String[] p = line.split(";", 5);
             if (p.length < 5) continue;
             try {
-                out.add(new Kill(Long.parseLong(p[0]), p[4], Integer.parseInt(p[1]), Integer.parseInt(p[2]), "1".equals(p[3])));
+                out.add(Kill.of(Long.parseLong(p[0]), p[4], Integer.parseInt(p[1]), Integer.parseInt(p[2]), p[3]));
             } catch (NumberFormatException ignored) {
                 // skipped
             }
@@ -95,7 +108,7 @@ public final class BossKills {
         for (String[] p : rows) {
             try {
                 if (Integer.parseInt(p[0]) > last[0]) {
-                    out.add(new Kill(Long.parseLong(p[1]), p[2], Integer.parseInt(p[3]), Integer.parseInt(p[4]), "1".equals(p[5])));
+                    out.add(Kill.of(Long.parseLong(p[1]), p[2], Integer.parseInt(p[3]), Integer.parseInt(p[4]), p[5]));
                 }
             } catch (NumberFormatException ignored) {
                 // skipped

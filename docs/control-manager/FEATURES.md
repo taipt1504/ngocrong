@@ -660,7 +660,8 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   **Đã làm (P2.7, 2026-11-03):** `H/combat/BossKills` (vòng 50 dòng `seq|ms|boss|map|khu|của mình`, khoá `kills` của snapshot chậm)
   ghi khi mục tiêu của `akb` (cả khi Đi săn boss giao cho nó) hết là mục tiêu mà HP về 0, hoặc rời danh sách ở ≤ 5 % HP trong lúc mình
   còn ở đúng map, khu đó, còn sống và không đổi map; Săn boss sự kiện ghi ở chỗ nó đã đếm con hạ. "Của mình" = lần tụt HP cuối là đòn
-  của mình (`HitRates.lastDropOurs`). Manager ghi nhật ký "hạ boss …" và nối vào `accounts/<id>/bosskills.csv` (tắt cùng
+  của mình (`HitRates.lastDrop`: của mình, không phải của mình, hoặc không rõ khi chưa thấy lần tụt HP nào từ lúc nhận
+  mục tiêu hay boss rời map ở ≤ 5 % HP, tức đòn kết liễu không thấy; nhật ký ghi "đòn cuối không rõ của ai", cột `?`). Manager ghi nhật ký "hạ boss …" và nối vào `accounts/<id>/bosskills.csv` (tắt cùng
   `pickhist`), xem ở ngăn chi tiết → Lịch sử nhặt → Diệt boss. Chỉ lưu tên boss của server, không tên người chơi. Chưa làm: món
   nhặt trong 30 s sau và thông báo "vừa bị tiêu diệt" (nhặt vẫn ở Lịch sử nhặt theo giờ).
 

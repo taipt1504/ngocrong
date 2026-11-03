@@ -32,12 +32,23 @@ public class BossKillsTest {
    @Test
    public void linesCarryTheBossTheMapTheZoneAndTheLastHit() {
       BossKills.clear();
-      BossKills.add("Broly|x", 5, 3, 1000L, true);
-      BossKills.add("Cooler", 19, 0, 2000L, false);
+      BossKills.add("Broly|x", 5, 3, 1000L, HitRates.OURS);
+      BossKills.add("Cooler", 19, 0, 2000L, HitRates.NOT_OURS);
+      BossKills.add("Fide", 80, 1, 3000L, HitRates.UNKNOWN);
       String[] l = BossKills.text().split("\n");
-      assertEquals(2, l.length);
+      assertEquals(3, l.length);
       assertTrue(l[0], l[0].endsWith("|1000|Broly/x|5|3|1"));
       assertTrue(l[1], l[1].endsWith("|2000|Cooler|19|0|0"));
+      assertTrue(l[2], l[2].endsWith("|3000|Fide|80|1|?"));
       BossKills.clear();
+   }
+
+   @Test
+   public void aBossGoneWithHpLeftHadItsKillingDropUnseen() {
+      assertEquals(HitRates.OURS, BossKills.whose(0L, HitRates.OURS));
+      assertEquals(HitRates.NOT_OURS, BossKills.whose(0L, HitRates.NOT_OURS));
+      assertEquals(HitRates.UNKNOWN, BossKills.whose(0L, HitRates.UNKNOWN));
+      assertEquals("left at 5 %: the last drop seen is not the killing one", HitRates.UNKNOWN,
+         BossKills.whose(40L, HitRates.OURS));
    }
 }

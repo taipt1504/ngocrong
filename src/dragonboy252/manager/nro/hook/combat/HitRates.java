@@ -23,6 +23,10 @@ public final class HitRates {
     * to the first drop was 0-399 ms for 406 of 556 packets, then fewer (29 at 400-499 ms).
     */
    public static final long DROP_LAND_MS = 400L;
+   /** lastDrop: the target's last HP drop was our hit, another's, or no drop was seen since target(). */
+   public static final int OURS = 1;
+   public static final int NOT_OURS = 0;
+   public static final int UNKNOWN = -1;
 
    private long lastHp = -1L;
    private double otherAcc;
@@ -39,7 +43,7 @@ public final class HitRates {
    /** The target gives no exp: our hits are told by the drop alone; the send whose drop was taken; the last drop's. */
    private boolean dropOnly;
    private long claimedSent = -1L;
-   private boolean lastOurs;
+   private int last = UNKNOWN;
    /** HP drops of the target told ours and the others', since the last target(): the share of the final window. */
    private int ownDrops, otherDrops;
 
@@ -52,7 +56,7 @@ public final class HitRates {
    public void target(long hp, boolean dropOnly) {
       this.dropOnly = dropOnly;
       claimedSent = -1L;
-      lastOurs = false;
+      last = UNKNOWN;
       ownDrops = 0;
       otherDrops = 0;
       lastHp = hp;
@@ -85,7 +89,7 @@ public final class HitRates {
          otherAcc = Math.max(0.0, decayed(now) - pendingDrop * Math.exp(-(now - pendingAt) / TAU_MS));
          otherAt = now;
          pendingAt = -1L;
-         lastOurs = true;
+         last = OURS;
          ownDrops++;
          otherDrops = Math.max(0, otherDrops - 1);
       }
@@ -94,8 +98,8 @@ public final class HitRates {
          long d = lastHp - hp;
          boolean byDrop = dropOnly && sentAt >= 0L && sentAt != claimedSent && now >= sentAt
             && now - sentAt <= DROP_LAND_MS;
-         lastOurs = ownNow || byDrop;
-         if (lastOurs) ownDrops++; else otherDrops++;
+         last = ownNow || byDrop ? OURS : NOT_OURS;
+         if (last == OURS) ownDrops++; else otherDrops++;
          if (byDrop) {
             claimedSent = sentAt;
             rtt[rttCount++ % rtt.length] = now - sentAt;
@@ -117,7 +121,12 @@ public final class HitRates {
 
    /** Whether the target's last HP drop was our hit (its killing one, read on the frame it died or left). */
    public boolean lastDropOurs() {
-      return lastOurs;
+      return last == OURS;
+   }
+
+   /** Whose the target's last HP drop was: OURS, NOT_OURS, or UNKNOWN when no drop was seen since target(). */
+   public int lastDrop() {
+      return last;
    }
 
    /** HP drops of this target that were our hits, since target(). */

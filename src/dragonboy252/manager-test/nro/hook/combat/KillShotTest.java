@@ -86,6 +86,22 @@ public class KillShotTest {
       assertEquals("our damage stays", 500L, r.damage());
    }
 
+   /** The boss-kill log says "không rõ" when no drop of the new target was seen, not "not ours". */
+   @Test
+   public void theLastDropIsUnknownUntilADropIsSeen() {
+      HitRates r = new HitRates();
+      r.target(10000L);
+      assertEquals(HitRates.UNKNOWN, r.lastDrop());
+      assertFalse(r.lastDropOurs());
+      r.observe(9000L, 100L, -1L); // a drop with no send of ours: another's
+      assertEquals(HitRates.NOT_OURS, r.lastDrop());
+      r.sent(200L);
+      r.observe(8000L, 300L, 300L); // with our own exp: ours
+      assertEquals(HitRates.OURS, r.lastDrop());
+      r.target(5000L);
+      assertEquals("a new target forgets it", HitRates.UNKNOWN, r.lastDrop());
+   }
+
    @Test
    public void theOwnersHoldOnlyInVariantKs() throws Exception {
       String akb = new String(java.nio.file.Files.readAllBytes(new java.io.File("manager/nro/hook/combat/BossAttack.java").toPath()), "UTF-8");
