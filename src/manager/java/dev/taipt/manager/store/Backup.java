@@ -78,6 +78,8 @@ public final class Backup {
         s.put("keyWaitMs", (long) st.keyWaitMs);
         s.put("maxDialing", (long) st.maxDialing);
         s.put("maxSlots", (long) st.maxSlots);
+        s.put("statsOn", st.statsOn);
+        s.put("statsDays", (long) st.statsDays);
         root.put("settings", s);
 
         List<Object> groups = new ArrayList<>();
@@ -145,7 +147,7 @@ public final class Backup {
         Settings settings = new Settings(str(s.get("gameJar")), num(s.get("loginGapSec"), d.loginGapSec),
             bool(s.get("stopOnError"), d.stopOnError), num(s.get("ipWarnLimit"), d.ipWarnLimit),
             num(s.get("dialMs"), d.dialMs), num(s.get("keyWaitMs"), d.keyWaitMs), num(s.get("maxDialing"), d.maxDialing),
-            num(s.get("maxSlots"), d.maxSlots));
+            num(s.get("maxSlots"), d.maxSlots), bool(s.get("statsOn"), d.statsOn), num(s.get("statsDays"), d.statsDays));
 
         List<ModProfile> profiles = new ArrayList<>();
         for (Object g : list(root.get("groups"))) {
@@ -234,7 +236,7 @@ public final class Backup {
         Settings s = c.settings;
         if (s.gameJar.isEmpty() || !Files.isRegularFile(java.nio.file.Paths.get(s.gameJar))) {
             s = new Settings(beforeSettings.gameJar, s.loginGapSec, s.stopOnError, s.ipWarnLimit, s.dialMs, s.keyWaitMs,
-                s.maxDialing, s.maxSlots);
+                s.maxDialing, s.maxSlots, s.statsOn, s.statsDays);
         }
 
         deleteTree(dir.resolve("accounts")); // per-account files come only from the backup

@@ -235,6 +235,9 @@ public final class SlotController implements LoginTarget {
     /** Mod group values for an account id (empty: no group). Set by the window, read on the poll thread. */
     private volatile Function<String, Map<String, String>> modValues = id -> Collections.emptyMap();
     private volatile Path accountDataDir = Config.getConfigPath().toPath().resolve("manager").resolve("accounts");
+    /** Thống kê (docs/design/stats-dashboard.md): the recorder samples on this thread, off until the setting is on. */
+    private final dev.taipt.manager.stats.StatsService stats =
+        new dev.taipt.manager.stats.StatsService(accountDataDir, java.time.ZoneId.systemDefault());
 
     /** @param launchJar the game jar the emulator was started with, used when the settings name none */
     public SlotController(MultiScreenPanel screens, String launchJar) {
@@ -251,6 +254,20 @@ public final class SlotController implements LoginTarget {
     private volatile boolean privacy;
     /** The strip last sent per slot (core thread): setBadge only when it changes. */
     private final Map<Integer, org.microemu.app.ui.swing.SlotBadge> badgeSent = new HashMap<>();
+
+    /** The play statistics (recorder, files, queries). */
+    public dev.taipt.manager.stats.StatsService stats() {
+        return stats;
+    }
+
+    /** Writes the statistics minutes still open (window close, before StoreWriter.flush); core thread. */
+    public void flushStats() {
+        try {
+            worker.submit(stats.recorder()::flushAll).get(1, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            ManagerLog.warn("không ghi được phút thống kê cuối: " + e);
+        }
+    }
 
     public void setPrivacy(boolean on) {
         if (privacy == on) return;
@@ -764,6 +781,7 @@ public final class SlotController implements LoginTarget {
         silent.remove(accountId);
         returnTo.remove(accountId);
         Session s = sessions.remove(accountId);
+        stats.recorder().leave(accountId, System.currentTimeMillis());
         if (s == null) {
             return;
         }
@@ -1039,6 +1057,12 @@ public final class SlotController implements LoginTarget {
                 }
             }
             bossScan(now);
+            for (Session s : sessions.values()) {
+                if (s.state != AccountSession.State.IN_GAME) continue;
+                SlotInfo i = slotInfo(s.slotId);
+                if (i != null && i.screen == SlotInfo.Screen.IN_GAME && i.connected) stats.recorder().sample(s.account.id, i, now);
+            }
+            stats.tick(now);
         }
         shareOwners();
         long perfPub = Perf.start();
@@ -1207,6 +1231,7 @@ public final class SlotController implements LoginTarget {
         if (s.slotId > 0 && (slot == null || slot.emu == SlotInfo.Emu.EMPTY)) {
             // closed by hand (the slot's × button) or the tab was removed
             sessions.remove(s.account.id);
+            stats.recorder().leave(s.account.id, now);
             releaseSlot(s.slotId, s.account, null);
             ManagerLog.info(s.account, "slot " + s.slotId + " đã đóng.");
             return;
@@ -1261,6 +1286,7 @@ public final class SlotController implements LoginTarget {
                     s.map = slot.map;
                     s.mapId = slot.mapId;
                     s.inGameSince = now;
+                    stats.recorder().login(s.account.id, now, retries.containsKey(s.account.id), slot.mapId, slot.zone);
                     silent.remove(s.account.id);
                     dev.taipt.manager.store.ItemIcons.retryAbsent();
                     ManagerLog.ok(s.account, "vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
@@ -1308,6 +1334,7 @@ public final class SlotController implements LoginTarget {
                     s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
                 } else if (timerTick && ++s.missing >= MISSING_POLLS) {
                     s.state = AccountSession.State.DISCONNECTED;
+                    stats.recorder().disconnect(s.account.id, now);
                     String why = "Mất kết nối" + (slot.dialog.isEmpty() ? "." : " (game báo: " + slot.dialog + ").");
                     if (autoLogin(s.account) && goBack(s.account) && s.mapId >= 0) {
                         boolean zone = s.zone >= 0 && !zoneChosenByMod(modValues.apply(s.account.id));
@@ -1323,6 +1350,7 @@ public final class SlotController implements LoginTarget {
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.state = AccountSession.State.IN_GAME;
                     s.missing = 0;
+                    stats.recorder().login(s.account.id, now, true, slot.mapId, slot.zone);
                     ManagerLog.ok(s.account, "đã vào lại game.");
                 }
                 break;
@@ -1607,6 +1635,7 @@ public final class SlotController implements LoginTarget {
             dev.taipt.manager.store.PickHistory.newPicks(slot.picks, s.pickSeq);
         if (picks.isEmpty()) return;
         for (dev.taipt.manager.store.PickHistory.Pick p : picks) dev.taipt.manager.store.ItemNames.seeGround(String.valueOf(p.item));
+        stats.recorder().picks(s.account.id, picks);
         if ("0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
         Path f = pickFile(s.account.id);
         Account a = s.account;
@@ -1629,6 +1658,7 @@ public final class SlotController implements LoginTarget {
         for (dev.taipt.manager.store.BossKills.Kill k : kills) {
             ManagerLog.info(s.account, dev.taipt.manager.store.BossKills.logLine(k, MapNames.label(k.map)));
         }
+        stats.recorder().kills(s.account.id, kills, System.currentTimeMillis());
         if ("0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
         Path f = killFile(s.account.id);
         Account a = s.account;

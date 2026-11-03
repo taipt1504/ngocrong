@@ -376,7 +376,9 @@ public final class ManagerStore {
             Integer.parseInt(p.getProperty("dialMs", String.valueOf(d.dialMs))),
             Integer.parseInt(p.getProperty("keyWaitMs", String.valueOf(d.keyWaitMs))),
             Integer.parseInt(p.getProperty("maxDialing", String.valueOf(d.maxDialing))),
-            Integer.parseInt(p.getProperty("maxSlots", String.valueOf(d.maxSlots))));
+            Integer.parseInt(p.getProperty("maxSlots", String.valueOf(d.maxSlots))),
+            Boolean.parseBoolean(p.getProperty("statsOn", String.valueOf(d.statsOn))),
+            Integer.parseInt(p.getProperty("statsDays", String.valueOf(d.statsDays))));
     }
 
     public synchronized void saveSettings(Settings s) throws IOException {
@@ -389,6 +391,8 @@ public final class ManagerStore {
         p.setProperty("keyWaitMs", String.valueOf(s.keyWaitMs));
         p.setProperty("maxDialing", String.valueOf(s.maxDialing));
         p.setProperty("maxSlots", String.valueOf(s.maxSlots));
+        p.setProperty("statsOn", String.valueOf(s.statsOn));
+        p.setProperty("statsDays", String.valueOf(s.statsDays));
         write(SETTINGS, p);
     }
 

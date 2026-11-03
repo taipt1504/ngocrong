@@ -73,7 +73,8 @@ final class SettingsPanel extends JPanel {
         void saved(String message);
     }
 
-    static final String[] SECTIONS = {"Chung", "Đăng nhập", "Server đông", "Hiển thị", "Dữ liệu", "Hiệu năng"};
+    static final String[] SECTIONS = {"Chung", "Đăng nhập", "Server đông", "Hiển thị", "Thống kê", "Dữ liệu",
+        "Hiệu năng"};
     private final Host host;
     private final JTextField gameJar = new JTextField(30);
     private final JSpinner maxSlots = new JSpinner(new SpinnerNumberModel(10, 1, Settings.MAX_SLOTS_LIMIT, 1));
@@ -93,6 +94,9 @@ final class SettingsPanel extends JPanel {
         "130 %"});
     private final JRadioButton compact = new JRadioButton("Gọn");
     private final JRadioButton roomy = new JRadioButton("Thoáng");
+    private final JCheckBox statsOn = new JCheckBox("Ghi thống kê chơi (mỗi phút, từng tài khoản, chỉ lưu trên máy này)");
+    private final JSpinner statsDays = new JSpinner(new SpinnerNumberModel(30, Settings.STATS_DAYS_MIN,
+        Settings.STATS_DAYS_MAX, 1));
     private final JLabel iconCount = new JLabel();
     private final JButton iconImport = new JButton("Nhập thư mục icon…");
     private final JTextArea jvm = new JTextArea();
@@ -197,6 +201,11 @@ final class SettingsPanel extends JPanel {
         form.row("", reduced);
         form.row("", smooth);
         form.note("Không cần Lưu cài đặt.");
+        section("Thống kê");
+        form.row("", statsOn);
+        form.row("Giữ số liệu từng phút (ngày)", row(statsDays, null));
+        form.note("Mặc định tắt. Ghi vào accounts/<id>/stats/ trong thư mục dữ liệu: không gửi đi đâu, không ghi tên người"
+            + " chơi khác. Quá số ngày trên chỉ còn bản gộp theo giờ (giữ mãi). Xem ở mục Thống kê.");
         section("Dữ liệu");
         form.row("Thư mục dữ liệu", new JLabel(String.valueOf(host.storeDir())));
         form.note("Tài khoản lưu dạng văn bản rõ trong thư mục này (thư mục 0700, file 0600), giống cách game lưu trong RMS.");
@@ -231,8 +240,9 @@ final class SettingsPanel extends JPanel {
             public void changedUpdate(DocumentEvent e) { changed(); }
         };
         gameJar.getDocument().addDocumentListener(doc);
-        for (JSpinner s : new JSpinner[] {maxSlots, gap, ipWarn, dial, keyWait, maxDialing}) s.addChangeListener(e -> changed());
+        for (JSpinner s : new JSpinner[] {maxSlots, gap, ipWarn, dial, keyWait, maxDialing, statsDays}) s.addChangeListener(e -> changed());
         stopOnError.addActionListener(e -> changed());
+        statsOn.addActionListener(e -> changed());
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 countIcons();
@@ -286,6 +296,8 @@ final class SettingsPanel extends JPanel {
             dial.setValue(s.dialMs);
             keyWait.setValue(s.keyWaitMs);
             maxDialing.setValue(s.maxDialing);
+            statsOn.setSelected(s.statsOn);
+            statsDays.setValue(s.statsDays);
         } finally {
             loading = false;
         }
@@ -295,7 +307,8 @@ final class SettingsPanel extends JPanel {
     private Settings edited() {
         return new Settings(gameJar.getText().trim(), (Integer) gap.getValue(), stopOnError.isSelected(),
             (Integer) ipWarn.getValue(), (Integer) dial.getValue(), (Integer) keyWait.getValue(),
-            (Integer) maxDialing.getValue(), (Integer) maxSlots.getValue());
+            (Integer) maxDialing.getValue(), (Integer) maxSlots.getValue(), statsOn.isSelected(),
+            (Integer) statsDays.getValue());
     }
 
     boolean dirty() {
@@ -303,7 +316,8 @@ final class SettingsPanel extends JPanel {
         Settings b = edited();
         return !(a.gameJar.equals(b.gameJar) && a.maxSlots == b.maxSlots && a.loginGapSec == b.loginGapSec
             && a.stopOnError == b.stopOnError && a.ipWarnLimit == b.ipWarnLimit && a.dialMs == b.dialMs
-            && a.keyWaitMs == b.keyWaitMs && a.maxDialing == b.maxDialing);
+            && a.keyWaitMs == b.keyWaitMs && a.maxDialing == b.maxDialing && a.statsOn == b.statsOn
+            && a.statsDays == b.statsDays);
     }
 
     private void changed() {

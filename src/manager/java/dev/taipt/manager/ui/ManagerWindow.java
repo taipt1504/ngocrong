@@ -161,7 +161,10 @@ public final class ManagerWindow extends JFrame {
 
             @Override
             public void windowClosing(java.awt.event.WindowEvent e) {
-                Thread t = new Thread(() -> writer.flush(2000), "manager-io-flush"); // pending writes now, not on the EDT
+                Thread t = new Thread(() -> {
+                    slots.flushStats(); // the open statistics minutes join the queue first
+                    writer.flush(2000);
+                }, "manager-io-flush"); // pending writes now, not on the EDT
                 t.setDaemon(true);
                 t.start();
             }
@@ -176,6 +179,7 @@ public final class ManagerWindow extends JFrame {
         }
         slots.setGameJar(settings.gameJar);
         slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
+        slots.stats().configure(settings.statsOn, settings.statsDays);
         slots.setMaxSlots(settings.maxSlots);
         slots.setModValues(this::modValuesFor);
 
@@ -1115,6 +1119,7 @@ public final class ManagerWindow extends JFrame {
         if (!saveSettings(s)) return false;
         slots.setGameJar(s.gameJar);
         slots.setDialing(s.dialMs, s.keyWaitMs, s.maxDialing);
+        slots.stats().configure(s.statsOn, s.statsDays);
         slots.setMaxSlots(s.maxSlots);
         ManagerLog.info("Lưu cài đặt.");
         refresh();
@@ -1246,6 +1251,7 @@ public final class ManagerWindow extends JFrame {
             if (settingsPage != null) settingsPage.load();
             slots.setGameJar(settings.gameJar);
             slots.setDialing(settings.dialMs, settings.keyWaitMs, settings.maxDialing);
+            slots.stats().configure(settings.statsOn, settings.statsDays);
             slots.setMaxSlots(settings.maxSlots);
         slots.setMaxSlots(settings.maxSlots);
             dev.taipt.manager.mod.SkillNames.init(storeDir);

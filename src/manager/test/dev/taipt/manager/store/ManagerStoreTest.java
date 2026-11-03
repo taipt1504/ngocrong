@@ -57,6 +57,12 @@ public class ManagerStoreTest {
         assertEquals(15, out.loginGapSec);
         assertFalse(out.stopOnError);
         assertEquals(3, out.ipWarnLimit);
+        assertFalse(out.statsOn); // Ghi thống kê chơi: off unless turned on
+        assertEquals(30, out.statsDays);
+        s.saveSettings(new Settings("", 15, false, 3, 1500, 3000, 2, 10, true, 90));
+        Settings on = new ManagerStore(dir()).loadSettings();
+        assertTrue(on.statsOn);
+        assertEquals(90, on.statsDays);
     }
 
     @Test
