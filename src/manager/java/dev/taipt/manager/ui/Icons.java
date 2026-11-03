@@ -58,6 +58,7 @@ public final class Icons {
     public static final String CHECK = "check";
     public static final String KEYBOARD = "keyboard";
     public static final String HOME = "home";
+    public static final String CHART = "chart";
 
     static final Color ACCENT = new Color(0xE8, 0x7A, 0x1E);
 
@@ -460,6 +461,13 @@ public final class Icons {
                     g.draw(p);
                     g.draw(new java.awt.geom.Rectangle2D.Double(4, 7, 8, 7));
                     g.draw(new java.awt.geom.Rectangle2D.Double(7, 10, 2, 4));
+                    break;
+                }
+                case CHART: {
+                    g.draw(new java.awt.geom.Line2D.Double(2, 14, 14, 14));
+                    g.draw(new java.awt.geom.Rectangle2D.Double(3.5, 8, 2, 6));
+                    g.draw(new java.awt.geom.Rectangle2D.Double(7, 4, 2, 10));
+                    g.draw(new java.awt.geom.Rectangle2D.Double(10.5, 6.5, 2, 7.5));
                     break;
                 }
                 default:
