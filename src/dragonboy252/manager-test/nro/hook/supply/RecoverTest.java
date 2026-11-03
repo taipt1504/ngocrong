@@ -93,12 +93,24 @@ public class RecoverTest {
       assertTrue("the server's 100 px and a margin", Recover.SAFE_PX > 100);
    }
 
+   /**
+    * The server holds HP at 1 while a mob reaches us (V1: 111 hits at HP 1), so a wait where HP never rises would never
+    * end: no HP gained for STALL_MS asks for another zone, also after the first one, under a cap.
+    */
    @Test
-   public void atMostOneZoneChangePerEpisodeAndTenMinutes() {
-      assertTrue(Recover.leaveDue(false, false, Recover.LEAVE_GAP_MS));
-      assertFalse(Recover.leaveDue(true, false, Recover.LEAVE_GAP_MS)); // a safe spot here
-      assertFalse(Recover.leaveDue(false, true, Recover.LEAVE_GAP_MS)); // once per episode
-      assertFalse(Recover.leaveDue(false, false, Recover.LEAVE_GAP_MS - 1L));
+   public void anotherZoneWhenNoSpotIsSafeOrHpStopsRisingUnderACap() {
+      assertTrue(Recover.leaveDue(false, false, 0L, true)); // no safe spot: at once
+      assertFalse(Recover.leaveDue(true, false, 0L, true)); // a safe spot here
+      assertFalse(Recover.leaveDue(false, true, 0L, true)); // the first leave was made: wait for a stall
+      assertTrue(Recover.leaveDue(false, true, Recover.STALL_MS, true)); // HP still not rising
+      assertTrue(Recover.leaveDue(true, true, Recover.STALL_MS, true)); // "safe" and still hit (a mob not seen)
+      assertFalse(Recover.leaveDue(false, false, Recover.STALL_MS, false)); // the cap: only the state tells
+      long now = 10000000L;
+      long[] at = {now - 1000L, now - 2000L, now - Recover.LEAVE_WINDOW_MS};
+      assertTrue(Recover.underCap(at, now));
+      at[2] = now - 3000L;
+      assertFalse(Recover.underCap(at, now));
+      assertEquals(Recover.MAX_LEAVES, at.length);
    }
 
    /** Source checks: where the guard runs and who gives way to whom. Gradle runs tests from src/dragonboy252. */

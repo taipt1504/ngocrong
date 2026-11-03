@@ -542,8 +542,11 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
       không có số quái.
       - Hạng chọn khu như Tự đổi khu (`HOP`). Khi thợ săn giữ khu thì không đổi.
       - Giữ khoảng 5 s giữa hai gói `21` (E14), không gửi `-1`.
-      - Tối đa 1 lần mỗi đợt và 1 lần mỗi 10 phút. Mọi khu của một map có cùng bố trí quái, nên đổi khu chỉ đổi độ đông.
-    - Trong lúc chờ đổi khu, hoặc khi không còn lần đổi khu nào, đứng ở chỗ xa quái nhất và vẫn không đánh.
+      - Mọi khu của một map có cùng bố trí quái, nên đổi khu chỉ đổi độ đông.
+      - Đổi lần nữa khi HP không tăng trong 30 s (quái vẫn với tới; server giữ HP ở 1 nên chờ mãi không hết). Tối đa 3 lần
+        mỗi 10 phút, như BossDodge. Hết lượt thì báo `recover:HP không hồi, quái vẫn trong tầm`.
+    - Trong lúc chờ đổi khu, hoặc khi không còn lần đổi khu nào, đứng ở chỗ xa quái nhất và vẫn không đánh. Đi bộ bị kẹt thì
+      báo `recover:kẹt`.
   - **Hết khi:**
     - HP về 80 %, hoặc có hạt ăn được (chủ đánh lấy lại thân, luật đậu ăn ngay).
     - Chết, hoặc không còn chủ đánh nào (kể cả Dừng tất cả).

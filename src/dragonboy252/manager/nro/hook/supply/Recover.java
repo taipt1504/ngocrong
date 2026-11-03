@@ -19,9 +19,10 @@ import nro.screen.GameScr;
  * now (none the bean rule would eat, or the bean's 10 s cooldown runs), and no trip, HomeRest or zone change runs:
  * the guard takes the trip claim (the owners stop attacking, the stock fire is disarmed), walks (never jumps, E9) to
  * the nearest standable spot with no mob, spawn point or boss within SAFE_PX, and waits there until HP is back to
- * RESUME_PCT or a bean can be eaten. With no such spot in the zone it asks once (at most once per 10 min) for the most
- * crowded zone that is not full, as a chooser of Tự đổi khu's rank (ZoneCore, the 5 s gap; a hunter's zone is kept),
- * and meanwhile stands at the spot farthest from the mobs. Run V1 of bench-2026-11-02.md: after the beans ran out HP
+ * RESUME_PCT or a bean can be eaten. With no such spot in the zone, or no HP gained for STALL_MS (mobs still reach us:
+ * the server holds HP at 1 rather than letting regen run), it asks for the most crowded zone that is not full, as a
+ * chooser of Tự đổi khu's rank (ZoneCore, the 5 s gap; a hunter's zone is kept), at most MAX_LEAVES in
+ * LEAVE_WINDOW_MS, and meanwhile stands at the spot farthest from the mobs, sending no attack. Run V1 of bench-2026-11-02.md: after the beans ran out HP
  * sat at 1 for 31 % of the run among the mobs, 45 % of the attack packets went out at HP under 5 % and 1 % of them
  * landed (50 % at 5 % or more), and HP came back (24 k to full in 90 s) only once no mob was in reach. HomeRest goes
  * first: it takes the trip over from the guard when it would go home. Ends on death or when no owner fights any more.
@@ -44,8 +45,11 @@ public final class Recover {
    static final long HIT_WINDOW_MS = 60000L;
    /** The spot is looked at again this often (a mob that came back, a new zone). */
    static final long SPOT_MS = 500L;
-   /** One zone change per episode, and no second one in this long. */
-   static final long LEAVE_GAP_MS = 600000L;
+   /** No HP gained in this long while waiting: mobs still reach us, another zone is asked for. */
+   static final long STALL_MS = 30000L;
+   /** At most this many zone changes in LEAVE_WINDOW_MS (as BossDodge), then only the state tells. */
+   static final int MAX_LEAVES = 3;
+   static final long LEAVE_WINDOW_MS = 600000L;
    /** GameScr.doUseHP's cooldown. */
    static final long BEAN_CD_MS = 10000L;
 
@@ -65,7 +69,10 @@ public final class Recover {
    private static boolean spotSafe;
    private static long spotAt;
    private static boolean leftZone;
-   private static long leftAt = -LEAVE_GAP_MS;
+   private static final long[] leftAt = {-LEAVE_WINDOW_MS, -LEAVE_WINDOW_MS, -LEAVE_WINDOW_MS};
+   /** The highest HP seen in this wait, and when it last rose (STALL_MS). */
+   private static long hpBest;
+   private static long gainAt;
 
    private Recover() {
    }
@@ -103,9 +110,22 @@ public final class Recover {
       return !fighting || dead;
    }
 
-   /** Whether to ask for another zone: no safe spot here, none asked this episode, the last one LEAVE_GAP_MS ago. Pure. */
-   static boolean leaveDue(boolean safe, boolean leftThisEpisode, long sinceLastLeave) {
-      return !safe && !leftThisEpisode && sinceLastLeave >= LEAVE_GAP_MS;
+   /**
+    * Whether to ask for another zone: no safe spot here and none asked this episode, or no HP gained for STALL_MS;
+    * only under the cap. Pure.
+    */
+   static boolean leaveDue(boolean safe, boolean leftThisEpisode, long sinceGain, boolean underCap) {
+      return underCap && (!safe && !leftThisEpisode || sinceGain >= STALL_MS);
+   }
+
+   /** Whether another zone change fits: fewer than MAX_LEAVES within LEAVE_WINDOW_MS. Pure. */
+   static boolean underCap(long[] at, long now) {
+      int n = 0;
+      for (int i = 0; i < at.length; i++) {
+         if (now - at[i] < LEAVE_WINDOW_MS) n++;
+      }
+
+      return n < MAX_LEAVES;
    }
 
    /**
@@ -227,6 +247,8 @@ public final class Recover {
          on = true;
          leftZone = false;
          spotMap = -1;
+         hpBest = me.cHP;
+         gainAt = now;
          me.mobFocus = null; // no stock fire left armed at a mob or a boss (without TDLT)
          me.charFocus = null;
          GameScr.gI().auto = 0;
@@ -257,21 +279,43 @@ public final class Recover {
          spot(me, now);
       }
 
+      if (me.cHP > hpBest) {
+         hpBest = me.cHP;
+         gainAt = now;
+      }
+
+      boolean stalled = now - gainAt >= STALL_MS;
+      if (!ZoneCore.busy() && leaveDue(spotSafe, leftZone, now - gainAt, underCap(leftAt, now))
+         && ZoneCore.busiest(ZoneCore.HOP)) {
+         leftZone = true;
+         int oldest = 0;
+         for (int i = 1; i < leftAt.length; i++) {
+            if (leftAt[i] < leftAt[oldest]) oldest = i;
+         }
+
+         leftAt[oldest] = now;
+         gainAt = now; // the next zone gets its own STALL_MS
+         stalled = false;
+         MoveCore.reset();
+      }
+
+      if (ZoneCore.busy()) {
+         state = "recover:đổi khu";
+         return;
+      }
+
       if (spotX < 0) {
          state = "recover:không có chỗ đứng";
          return;
       }
 
-      if (!ZoneCore.busy() && leaveDue(spotSafe, leftZone, now - leftAt) && ZoneCore.busiest(ZoneCore.HOP)) {
-         leftZone = true;
-         leftAt = now;
-      }
-
       int r = MoveCore.walk(spotX, spotY, 12, now);
-      if (ZoneCore.busy()) {
-         state = "recover:đổi khu";
+      if (stalled) {
+         state = "recover:HP không hồi, quái vẫn trong tầm"; // no zone change left (cap, a hunter keeps the zone)
       } else if (r == MoveCore.MOVING) {
          state = "recover:đi khỏi tầm quái";
+      } else if (r == MoveCore.STUCK) {
+         state = "recover:kẹt";
       } else {
          state = spotSafe ? "recover:chờ hồi HP" : "recover:không có chỗ an toàn";
       }
