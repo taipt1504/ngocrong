@@ -178,7 +178,7 @@ public final class UiKeys {
 
          if (j < n && (c.charAt(j) == 'k' || c.charAt(j) == 'm' || c.startsWith("tr", j))) {
             int e = c.charAt(j) == 't' ? j + 2 : j + 1;
-            if (e >= n || !Character.isLetter(c.charAt(e))) {
+            if (e >= n || !isLetter(c.charAt(e))) {
                return true;
             }
          }
@@ -187,6 +187,11 @@ public final class UiKeys {
       }
 
       return false;
+   }
+
+   /** A letter, CLDC only: ASCII case, and any non-ASCII character (the Vietnamese letters) counts as one. */
+   static boolean isLetter(char ch) {
+      return ch > 127 || Character.isLowerCase(ch) || Character.isUpperCase(ch);
    }
 
    /** digitSafe on the commands of a menu (a null row reads as an empty caption). */
