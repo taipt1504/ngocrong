@@ -10846,6 +10846,105 @@ index 70d5711..ad43345 100644
                 return;
              case Cmd.KIGUI:
                 InfoDlg.hide();
+diff --git b/src/dragonboy252/java/nro/net/MessageCollector.java a/src/dragonboy252/java/nro/net/MessageCollector.java
+index d5efac4..87911ab 100644
+--- b/src/dragonboy252/java/nro/net/MessageCollector.java
++++ a/src/dragonboy252/java/nro/net/MessageCollector.java
+@@ -1,17 +1,20 @@
+ package nro.net;
+ 
++import java.io.DataInputStream;
+ import java.io.IOException;
+ import nro.GameCanvas;
+ import nro.TaiptMidlet;
+ 
+ public final class MessageCollector implements Runnable {
+    public Session_ME session;
++   /** This connection's stream: the thread reads only it and stops once the session has another (client 2.5.2). */
++   private final DataInputStream in;
+ 
+    public final void run() {
+       try {
+-         while (this.session.isConnected()) {
++         while (this.session.isConnected() && this.session.dis == this.in) {
+             MessageCollector messagecollector = this;
+-            byte b0 = this.session.dis.readByte();
++            byte b0 = this.in.readByte();
+             if (this.session.getKeyComplete) {
+                b0 = Session_ME.readKey(this.session, b0);
+             }
+@@ -20,11 +23,11 @@ public final class MessageCollector implements Runnable {
+             if (b0 != -32 && b0 != -66 && b0 != 11 && b0 != -67 && b0 != -74 && b0 != -87 && b0 != 66 && b0 != 12) {
+                int k1;
+                if (this.session.getKeyComplete) {
+-                  byte b1 = this.session.dis.readByte();
+-                  byte b2 = this.session.dis.readByte();
++                  byte b1 = this.in.readByte();
++                  byte b2 = this.in.readByte();
+                   k1 = (Session_ME.readKey(this.session, b1) & 255) << 8 | Session_ME.readKey(this.session, b2) & 255;
+                } else {
+-                  k1 = this.session.dis.readUnsignedShort();
++                  k1 = this.in.readUnsignedShort();
+                }
+ 
+                byte[] abyte1 = new byte[k1];
+@@ -32,7 +35,7 @@ public final class MessageCollector implements Runnable {
+                int i2 = 0;
+ 
+                while (l1 != -1 && i2 < k1) {
+-                  if ((l1 = messagecollector.session.dis.read(abyte1, i2, k1 - i2)) > 0) {
++                  if ((l1 = messagecollector.in.read(abyte1, i2, k1 - i2)) > 0) {
+                      i2 += l1;
+                      Session_ME session_me1 = messagecollector.session;
+                      session_me1.recvByteCount += i2 + 5;
+@@ -50,15 +53,15 @@ public final class MessageCollector implements Runnable {
+                message = new Message(b0, abyte1);
+             } else {
+                messagecollector = this;
+-               int i = Session_ME.readKey(this.session, this.session.dis.readByte()) + 128;
+-               int j = Session_ME.readKey(this.session, this.session.dis.readByte()) + 128;
++               int i = Session_ME.readKey(this.session, this.in.readByte()) + 128;
++               int j = Session_ME.readKey(this.session, this.in.readByte()) + 128;
+                int k;
+-               byte[] abyte = new byte[k = ((Session_ME.readKey(this.session, this.session.dis.readByte()) + 128 << 8) + j << 8) + i];
++               byte[] abyte = new byte[k = ((Session_ME.readKey(this.session, this.in.readByte()) + 128 << 8) + j << 8) + i];
+                int l = 0;
+                int i1 = 0;
+ 
+                while (l != -1 && i1 < k) {
+-                  if ((l = messagecollector.session.dis.read(abyte, i1, k - i1)) > 0) {
++                  if ((l = messagecollector.in.read(abyte, i1, k - i1)) > 0) {
+                      i1 += l;
+                      Session_ME session_me = messagecollector.session;
+                      session_me.recvByteCount += i1 + 5;
+@@ -77,8 +80,8 @@ public final class MessageCollector implements Runnable {
+             }
+ 
+             Message message1 = message;
+-            if (message == null) {
+-               break;
++            if (message == null || this.session.dis != this.in) {
++               break; // read after the session closed or connected again: not this connection's to handle
+             }
+ 
+             try {
+@@ -94,7 +97,7 @@ public final class MessageCollector implements Runnable {
+       } catch (Exception exception1) {
+       }
+ 
+-      if (this.session.connected) {
++      if (this.session.connected && this.session.dis == this.in) { // a drop of this connection, not of the next one
+          if (this.session.messageHandler != null) {
+             if (System.currentTimeMillis() - this.session.timeConnected > 500L) {
+                this.session.messageHandler.onDisconnected(this.session.isMainSession);
+@@ -111,6 +114,7 @@ public final class MessageCollector implements Runnable {
+ 
+    public MessageCollector(Session_ME sessionMe) {
+       this.session = sessionMe;
++      this.in = sessionMe.dis;
+    }
+ 
+    public void getKey(Message msg) throws IOException {
 diff --git b/src/dragonboy252/java/nro/net/Sender.java a/src/dragonboy252/java/nro/net/Sender.java
 index 5018129..91ba014 100644
 --- b/src/dragonboy252/java/nro/net/Sender.java
