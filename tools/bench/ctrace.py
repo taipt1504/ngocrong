@@ -2,11 +2,13 @@
 
 python3 tools/bench/ctrace.py WORK/STEP.log [more logs...]
 
-Reads only "[ctrace] ..." lines (H, A, EXP, RESPAWN, VARIANT, BUDGET; format in CombatTrace.java) and "[bench] ..." rows
-(columns by the header's names). Prints aggregates only, never an input line: the bench "others" column and any
-"char" field (player names) are dropped when read and never printed.
+Reads only "[ctrace] ..." lines (H, A, EXP, RESPAWN, VARIANT, BUDGET; format in CombatTrace.java), "[bench] ..." rows
+(columns by the header's names) and "[ftrace] t MEHP a->b/full" lines (our own HP, FarmEngine's farm trace). Prints
+aggregates only, never an input line: the bench "others" column and any "char" field (player names) are dropped when
+read and never printed.
 
-Output, per log: outcome classes (count, %) overall and by variant, owner, target HP %, competitors, distance, skill;
+Output, per log: outcome classes (count, %) overall and by variant, owner, target HP %, competitors, distance, skill,
+and by our own HP at the send (MEHP lines; run V1: packets sent with HP held at 1 landed 1 %);
 exp by -3 type (0 power, 1 potential, 2 both: the stat that rises, not who caused it) count and sum, and own vs
 other by the coincidence rule (own: the exp of LANDED packets, an exp with an HP drop of the target within 100 ms;
 other: the rest); rtt median/p90 (send to the coinciding exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
@@ -19,6 +21,7 @@ LANDED A lines overall and by variant; char targets (bosses, event creatures) pe
 seen, our last hits (killExp of a c line), per hour of the event hunter (its BUDGET time) and hits per kill, and the
 hunter's own event.* counters (kills, lastHits, drops, zones, found) per variant from the bench rows.
 """
+import bisect
 import collections
 import re
 import sys
@@ -363,11 +366,44 @@ def boss_stats(attacks, bench, budgets, marks):
             c['zones'], c['found']))
 
 
+def read_mehp(fn):
+    """(t, hp, full) of each "[ftrace] t MEHP a->b/full" line (FarmEngine, -Dnro.farmtrace=true), in time order."""
+    out = []
+    for line in open(fn, encoding='utf-8', errors='replace'):
+        if line.startswith('[ftrace] ') and ' MEHP ' in line:
+            f = line.split()
+            m = re.match(r'-?\d+->(-?\d+)/(\d+)$', f[3]) if len(f) > 3 else None
+            if m and num(f[1]) is not None:
+                out.append((num(f[1]), int(m.group(1)), int(m.group(2))))
+    out.sort()
+    return out
+
+
+def own_hp_bucket(mehp, times):
+    """Our HP % at a send time from the MEHP lines: me<5%, me5-20%, me20+%, or me? before any line."""
+    def at(t):
+        j = bisect.bisect_right(times, t) - 1
+        if j < 0 or mehp[j][2] <= 0:
+            return 'me?'
+        p = mehp[j][1] * 100.0 / mehp[j][2]
+        return 'me<5%' if p < 5 else ('me5-20%' if p < 20 else 'me20+%')
+    return at
+
+
+def own_hp(attacks, mehp):
+    """Outcome classes by our own HP at the send (run V1: HP held at 1 among the mobs, 1-2 % of those packets landed)."""
+    if not mehp or not attacks:
+        return
+    at = own_hp_bucket(mehp, [m[0] for m in mehp])
+    table('by own HP at send (MEHP lines)', attacks, lambda r: at(num(r.get('sent'), 0)))
+
+
 def main(argv):
     for fn in argv:
         attacks, respawns, budgets, marks, bench, exps = read(fn)
         print('== %s' % fn)
         outcomes(attacks, exps)
+        own_hp(attacks, read_mehp(fn))
         budget(budgets, marks)
         respawn(respawns)
         bench_stats(bench, attacks)

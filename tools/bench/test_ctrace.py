@@ -57,5 +57,15 @@ class CtraceTest(unittest.TestCase):
         self.assertIn('exp per landed hit: n=3 mean 10000 median 9000', out)
 
 
+    def test_outcomes_by_own_hp_at_send(self):
+        def at(t, cls):
+            return '[ctrace] ' + a_line(9000 if cls == 'LANDED' else 0, cls).replace('A,1000,', 'A,%d,' % t, 1)
+        out = self.run_on(['[ftrace] 500 MEHP -1->300000/300000', '[ctrace] ' + HEAD, at(1000, 'LANDED'),
+                           '[ftrace] 1500 MEHP 300000->1/300000', at(2000, 'NO_EXP_OTHER'), at(2500, 'NO_EXP_OTHER')])
+        self.assertIn('by own HP at send (MEHP lines):', out)
+        self.assertIn('me20+%         n=1      LANDED 100%', out)
+        self.assertIn('me<5%          n=2      LANDED 0%  DEAD_BEFORE 0%  STOLEN 0%  NO_EXP_OTHER 100%', out)
+
+
 if __name__ == '__main__':
     unittest.main()
