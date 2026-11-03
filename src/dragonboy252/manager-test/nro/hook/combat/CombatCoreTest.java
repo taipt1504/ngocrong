@@ -161,13 +161,14 @@ public class CombatCoreTest {
    /** Run R1: under TDLT the farm holds the stock auto-play off, so it eats a bean at 20 % HP or KI as that auto-play would. */
    @Test
    public void eatsABeanAtTwentyPercentLikeTheStockAutoPlay() {
-      assertTrue("HP at 20 %", CombatCore.stockBean(true, false, false, 60000L, 300000L, 9000L, 9000L));
-      assertTrue("KI at 10 %", CombatCore.stockBean(true, false, false, 300000L, 300000L, 900L, 9000L));
-      assertFalse("HP 21 %, KI full", CombatCore.stockBean(true, false, false, 63000L, 300000L, 9000L, 9000L));
-      assertFalse("no TDLT: the stock client would not eat", CombatCore.stockBean(false, false, false, 1L, 300000L, 9000L, 9000L));
-      assertFalse("Auto đậu thần on keeps its own rule", CombatCore.stockBean(true, true, false, 1L, 300000L, 9000L, 9000L));
-      assertFalse("dead", CombatCore.stockBean(true, false, true, 0L, 300000L, 9000L, 9000L));
-      assertFalse("not loaded yet", CombatCore.stockBean(true, false, false, 0L, 0L, 0L, 0L));
+      assertTrue("HP at 20 %", CombatCore.stockBean(true, false, false, true, 60000L, 300000L, 9000L, 9000L));
+      assertTrue("KI at 10 %", CombatCore.stockBean(true, false, false, true, 300000L, 300000L, 900L, 9000L));
+      assertFalse("HP 21 %, KI full", CombatCore.stockBean(true, false, false, true, 63000L, 300000L, 9000L, 9000L));
+      assertFalse("no TDLT: the stock client would not eat", CombatCore.stockBean(false, false, false, true, 1L, 300000L, 9000L, 9000L));
+      assertFalse("Auto đậu thần on keeps its own rule", CombatCore.stockBean(true, true, false, true, 1L, 300000L, 9000L, 9000L));
+      assertFalse("dead", CombatCore.stockBean(true, false, true, true, 0L, 300000L, 9000L, 9000L));
+      assertFalse("not loaded yet", CombatCore.stockBean(true, false, false, true, 0L, 0L, 0L, 0L));
+      assertFalse("no bean in the bag: no \"hết đậu\" every frame", CombatCore.stockBean(true, false, false, false, 1L, 300000L, 9000L, 9000L));
    }
 
    @Test
