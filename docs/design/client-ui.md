@@ -833,8 +833,10 @@ Làm khác thiết kế:
 - **Menu dọc** thay hình, không thay luồng: dòng vẫn là danh sách `Command` gốc, dòng chạy trong `Menu.updateMenu` gốc
   (`waitToPerform` rồi `performAction`); phím, chạm ngoài để đóng, chạm lần hai của túi và chờ 2 frame giống
   `updateMenuKey` gốc, đổi trục ngang thành dọc (dùng lại `cmx` / `cmtoX` / `cmxLim` làm độ cuộn dọc). Cao tối đa nửa
-  màn hình: chat popup của NPC đặt ngay trên menu (`ChatPopup`: `cy = menu.menuY - ch`). Menu vật phẩm vẫn mở cạnh dòng
-  được chạm (`startAt(items, x, y)`), chỉ được kéo vào trong màn hình.
+  màn hình: chat popup của NPC đặt ngay trên menu (`ChatPopup`: `cy = menu.menuY - ch`, không chặn mép trên). Popup cao
+  hơn chỗ còn lại thì menu bỏ bớt hàng từ trên xuống (còn ít nhất 2, phần còn lại cuộn) để dòng đầu của popup ở y ≥ 10
+  (`UiMenuV.popupTop`, điểm gọi trong `ChatPopup` và chỗ gốc của popup chi tiết). Menu vật phẩm vẫn mở cạnh dòng được
+  chạm (`startAt(items, x, y)`), chỉ được kéo vào trong màn hình.
 - **Cửa hàng dạng lưới chỉ cho cửa hàng NPC.** Ký gửi (`typeShop == 2`) sang trang bằng gói `kigui` khi kéo quá mép
   hoặc bấm phím quá đầu / cuối danh sách: giữ danh sách gốc để không đổi lúc gói đó đi. Ô có icon, cấp và giá mà dòng
   gốc hiện đầu tiên (tiền đặc biệt, vàng, rồi ngọc; không có giá khi có yêu cầu sức mạnh, như dòng gốc); tên và chỉ số
