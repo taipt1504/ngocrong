@@ -9,7 +9,7 @@ import org.microemu.device.impl.FontManagerImpl;
 public class J2SEFontManager implements FontManagerImpl {
    public static String FACE_SYSTEM_NAME = "SansSerif";
    public static String FACE_MONOSPACE_NAME = "Monospaced";
-   public static String FACE_PROPORTIONAL_NAME = "SansSerif";
+   public static String FACE_PROPORTIONAL_NAME = BundledFont.NAME;
    public static int SIZE_SMALL = 9;
    public static int SIZE_MEDIUM = 11;
    public static int SIZE_LARGE = 13;

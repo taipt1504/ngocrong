@@ -63,7 +63,9 @@ public class J2SESystemFont implements J2SEFont {
             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
          }
 
-         this.fontMetrics = graphics.getFontMetrics(new Font(this.name, b0, this.size));
+         graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON); // as J2SEDisplayGraphics draws
+         Font font = BundledFont.get(this.name, b0, this.size);
+         this.fontMetrics = graphics.getFontMetrics(font != null ? font : BundledFont.system(this.name, b0, this.size));
          this.initialized = true;
       }
    }

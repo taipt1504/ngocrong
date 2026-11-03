@@ -209,6 +209,8 @@ public class J2SEDisplayGraphics extends Graphics implements DisplayGraphics {
       J2SEFontManager j2sefontmanager;
       J2SEFont j2sefont = (J2SEFont)(j2sefontmanager = (J2SEFontManager)(device = DeviceFactory.getDevice()).getFontManager()).getFont(this.currentFont);
       this.g.setFont(j2sefont.getFont());
+      // fractional advances: the bundled UI font's narrow space rounds to almost nothing at small sizes otherwise
+      this.g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
       if (j2sefontmanager.getAntialiasing()) {
          this.g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
       } else {

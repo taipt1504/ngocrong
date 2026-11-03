@@ -96,7 +96,7 @@ public final class UiLayout {
    public static final int HUD_STRIP = 6;
    /** {y} of the focus checks (view6), under the target and toasts */
    public static final int HUD_CENTER = 7;
-   public static final int BUFF_CELL = 24;
+   public static final int BUFF_CELL = 30; // room for "12:00" in the small text under the icon
    public static final int BUFF_ICON = 16;
    /** the stock menu button's bottom (0, 50, 34, 34): the buff row starts right of it */
    static final int MENU_RIGHT = 34;
