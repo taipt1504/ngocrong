@@ -2086,6 +2086,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
             panel2.chatTField.paint(this.g);
          }
       }
+      nro.hook.ui.UiSkillDrag.paint(this.g); // Control Manager: UI
 
       if (GameScr.isShowDebugInfo) {
          Res.paintOnScreenDebug(this.g);

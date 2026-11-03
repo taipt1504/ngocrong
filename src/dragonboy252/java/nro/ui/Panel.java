@@ -8695,7 +8695,7 @@ public final class Panel implements IActionListener, IChatable {
                            this.updateKeyInventory();
                         }
 
-                        if (this.currentTabIndex == 2) {
+                        if (this.currentTabIndex == 2 && !nro.hook.ui.UiSkillDrag.update(this)) { // Control Manager: UI (client-ui.md)
                            this.updateKeyScrollView();
                         }
 

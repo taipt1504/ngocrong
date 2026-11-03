@@ -259,6 +259,19 @@ PATCHES = [
      '                  if (l == this.selectedIndexSkill && GameCanvas.gameTick % 10 > 5 || l == this.touchedSkillIndex) {\n',
      ui_line(18, 'nro.hook.ui.Hud.paintSkill(g, skill, k1, j1);')
      + '                  if (l == this.selectedIndexSkill && GameCanvas.gameTick % 10 > 5 || l == this.touchedSkillIndex) {\n'),
+    # drag a learned skill from the Kỹ năng tab onto a skill bar slot (3.3.1, UiSkillDrag): the drop runs the stock
+    # slot command (11120 / 11121, one changeOnKeyScr); while it holds the pointer the list neither scrolls nor taps
+    ('ui/Panel.java',
+     '                        if (this.currentTabIndex == 1) {\n                           this.updateKeyInventory();\n                        }\n\n'
+     '                        if (this.currentTabIndex == 2) {\n                           this.updateKeyScrollView();\n',
+     '                        if (this.currentTabIndex == 1) {\n                           this.updateKeyInventory();\n                        }\n\n'
+     + ui_call(24, 'if (this.currentTabIndex == 2 && !nro.hook.ui.UiSkillDrag.update(this)) {')
+     + '                           this.updateKeyScrollView();\n'),
+    ('GameCanvas.java',
+     '         if (panel2 != null && panel2.chatTField != null && panel2.chatTField.isShow) {\n'
+     '            panel2.chatTField.paint(this.g);\n         }\n      }\n',
+     '         if (panel2 != null && panel2.chatTField != null && panel2.chatTField.isShow) {\n'
+     '            panel2.chatTField.paint(this.g);\n         }\n      }\n' + ui_line(6, 'nro.hook.ui.UiSkillDrag.paint(this.g);')),
 ]
 
 for name, old, new in PATCHES:

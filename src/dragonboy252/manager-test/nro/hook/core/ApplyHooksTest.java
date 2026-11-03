@@ -49,6 +49,8 @@ public class ApplyHooksTest {
       {"            for (int j9 = 0; !nro.hook.ui.Hud.ownsBuffs() && j9 < Char.vItemTime.size(); j9++) {",
          "            for (int j9 = 0; j9 < Char.vItemTime.size(); j9++) {\n"},
       {"         if (!nro.hook.ui.UiBag.secondTap(this) && !this.disableClose", "         if (!this.disableClose\n"},
+      {"                        if (this.currentTabIndex == 2 && !nro.hook.ui.UiSkillDrag.update(this)) {",
+         "                        if (this.currentTabIndex == 2) {\n"},
    };
 
    @Test
