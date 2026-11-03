@@ -78,6 +78,11 @@ public final class GoBackTask {
       return mode;
    }
 
+   /** A spot is saved (BossHunt does not overwrite one Go back kept through its hunt). */
+   public static boolean hasSpot() {
+      return map >= 0;
+   }
+
    /** A return is asked for at once (a resume, or a way back that gave way to a trip and goes on). */
    static boolean wanted() {
       return wanted;

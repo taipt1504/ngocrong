@@ -332,7 +332,7 @@ public final class BossAttack {
       boolean gone = GameScr.vCharInMap == null || !GameScr.vCharInMap.contains(t);
       boolean same = TileMap.mapID == targetMap && TileMap.zoneID == targetZone;
       if (BossKills.died(t.cHP, t.cHPFull, gone, same, TaiptMod.isMeDead(), Char.isLoadingMap || Char.ischangingMap)) {
-         BossKills.add(t.cName, targetMap, targetZone, System.currentTimeMillis(), BossKills.whose(t.cHP, rates.lastDrop()));
+         BossKills.add(t.cName, targetMap, targetZone, System.currentTimeMillis(), rates.lastDrop());
       }
    }
 

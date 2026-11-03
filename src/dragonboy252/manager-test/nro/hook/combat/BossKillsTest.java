@@ -43,12 +43,4 @@ public class BossKillsTest {
       BossKills.clear();
    }
 
-   @Test
-   public void aBossGoneWithHpLeftHadItsKillingDropUnseen() {
-      assertEquals(HitRates.OURS, BossKills.whose(0L, HitRates.OURS));
-      assertEquals(HitRates.NOT_OURS, BossKills.whose(0L, HitRates.NOT_OURS));
-      assertEquals(HitRates.UNKNOWN, BossKills.whose(0L, HitRates.UNKNOWN));
-      assertEquals("left at 5 %: the last drop seen is not the killing one", HitRates.UNKNOWN,
-         BossKills.whose(40L, HitRates.OURS));
-   }
 }

@@ -385,8 +385,10 @@ public final class BossHunt {
       BossAttack.hunt = false;
       fought = null;
       state = why.equals("ok") ? "" : why;
-      // only while Go back is on: a resume under gb 0 would stay wanted and fire once gb is turned on later
-      if (goBack && GoBackTask.mode() != 0 && fromMap >= 0
+      // only while Go back is on: a resume under gb 0 would stay wanted and fire once gb is turned on later; a spot Go
+      // back kept through the hunt (held) is the place to go back to, not where the notice found us (maybe home, or a
+      // map on Go back's way after a death)
+      if (goBack && GoBackTask.mode() != 0 && fromMap >= 0 && !GoBackTask.hasSpot()
          && (TaiptMod.isMeDead() || TileMap.mapID != fromMap || TileMap.zoneID != fromZone)) {
          GoBackTask.resume(fromMap, fromZone, fromX, fromY);
       }

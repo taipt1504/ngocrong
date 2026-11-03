@@ -290,8 +290,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   khi đầy túi, cả cuộc Đi săn boss kể cả lúc dò khu ngoài TRIP) thì giữ chỗ: `GoBackTask.takeTrip`/`hold` dừng Go back
   đang chạy và nhường thân (trước đây Cất đồ phải chờ Go back xong, Đi săn boss bỏ thông báo), chỗ đã lưu đứng yên trong lúc
   chuyến đó chạy; chuyến xong thì Go back đi tiếp (ngay nếu nó đang chạy dở, không thì sau 5 s ngoài map đã lưu, kể cả từ nhà
-  sau Về nhà hồi phục khi không còn gì để đánh), hoặc chỗ lại theo nhân vật nếu chuyến kia đã đưa về. Giữ quá 15 phút thì
-  bỏ (chủ quên nhả). `goto` vẫn huỷ Go back; ra màn chọn server, đăng nhập hay chọn nhân
+  sau Về nhà hồi phục khi không còn gì để đánh), hoặc chỗ lại theo nhân vật nếu chuyến kia đã đưa về. Đi săn boss chỉ
+  `resume` chỗ lúc bắt đầu săn khi Go back không còn giữ chỗ nào. Giữ quá 15 phút thì bỏ (chủ quên nhả). `goto` vẫn huỷ Go back; ra màn chọn server, đăng nhập hay chọn nhân
   vật cũng quên (manager gửi lại sau khi rớt mạng). Chết: khi `statusMe 14`, một `-15`, lần nữa chỉ sau 30 s vẫn chết; không
   gửi khi săn sự kiện bật (nó tự gửi). Ra khỏi map đã lưu 5 s (không do chuyến của mình) hoặc manager gửi `goto map khu x,y`
   sau khi đăng nhập lại: claim TRIP `goback`, `Travel.to` (chờ HomeHeal, capsule theo thẻ Phương tiện), rồi khu qua
@@ -670,7 +670,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   ghi khi mục tiêu của `akb` (cả khi Đi săn boss giao cho nó) hết là mục tiêu mà HP về 0, hoặc rời danh sách ở ≤ 5 % HP trong lúc mình
   còn ở đúng map, khu đó, còn sống và không đổi map; Săn boss sự kiện ghi ở chỗ nó đã đếm con hạ. "Của mình" = lần tụt HP cuối là đòn
   của mình (`HitRates.lastDrop`: của mình, không phải của mình, hoặc không rõ khi chưa thấy lần tụt HP nào từ lúc nhận
-  mục tiêu hay boss rời map ở ≤ 5 % HP, tức đòn kết liễu không thấy; nhật ký ghi "đòn cuối không rõ của ai", cột `?`). Manager ghi nhật ký "hạ boss …" và nối vào `accounts/<id>/bosskills.csv` (tắt cùng
+  mục tiêu; nhật ký ghi "đòn cuối không rõ của ai", cột `?`). Manager ghi nhật ký "hạ boss …" và nối vào `accounts/<id>/bosskills.csv` (tắt cùng
   `pickhist`), xem ở ngăn chi tiết → Lịch sử nhặt → Diệt boss. Chỉ lưu tên boss của server, không tên người chơi. Chưa làm: món
   nhặt trong 30 s sau và thông báo "vừa bị tiêu diệt" (nhặt vẫn ở Lịch sử nhặt theo giờ).
 

@@ -76,6 +76,18 @@ public class GoBackTaskTest {
          GoBackTask.idle(1, false, false, true, false, false, GoBackTask.wanted()));
    }
 
+   /** Đi săn boss started while Go back was on its way: at its end it goes back to the kept spot, not halfway. */
+   @Test
+   public void aHuntDoesNotOverwriteTheSpotGoBackKept() throws IOException {
+      assertFalse(GoBackTask.hasSpot());
+      GoBackTask.map = 5;
+      GoBackTask.hold("bosshunt");
+      assertTrue("BossHunt.finish resumes only without a spot", GoBackTask.hasSpot());
+      String hunt = read("manager/nro/hook/farm/BossHunt.java");
+      int guard = hunt.indexOf("!GoBackTask.hasSpot()");
+      assertTrue(guard > 0 && guard < hunt.indexOf("GoBackTask.resume("));
+   }
+
    @Test
    public void anExplicitGotoStillCancelsAndAStaleHoldExpires() {
       GoBackTask.map = 5;
