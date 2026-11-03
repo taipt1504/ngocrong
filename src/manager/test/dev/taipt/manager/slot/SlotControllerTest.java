@@ -51,13 +51,16 @@ public class SlotControllerTest {
         assertFalse(SlotController.wantedBoss(Collections.<String>emptyList(), Collections.<String>emptyList()));
     }
 
-    /** Go back after a drop leaves the zone to Tự đổi khu, Rà boss or Săn boss sự kiện (FEATURES.md 2.1, gb 3 gone). */
+    /**
+     * Go back after a drop leaves the zone to Tự đổi khu, Rà boss, Săn boss sự kiện or Đi săn boss (FEATURES.md 2.1,
+     * gb 3 gone): a relogin during a hunt does not ask for the old zone.
+     */
     @Test
     public void goBackLeavesTheZoneToAFeatureThatPicksIt() {
         java.util.Map<String, String> v = new java.util.HashMap<>();
         v.put("gb", "1");
         assertFalse(SlotController.zoneChosenByMod(v));
-        for (String k : new String[] {"farmhop", "bossscan", "evhunt"}) {
+        for (String k : new String[] {"farmhop", "bossscan", "evhunt", "bosshunt"}) {
             v.put(k, "1");
             assertTrue(k, SlotController.zoneChosenByMod(v));
             v.put(k, "0");

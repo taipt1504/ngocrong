@@ -291,8 +291,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   sau khi đăng nhập lại: claim TRIP `goback`, `Travel.to` (chờ HomeHeal, capsule theo thẻ Phương tiện), rồi khu qua
   `ZoneCore.join(khu, ASK)` một lần (ZoneCore thử tối đa 2 lần với khu đó, cách ≥ 5 s; khi `farmhop` hoặc `evhunt` giữ quyền
   chọn khu thì bỏ qua bước này), rồi `gb` 2 thì `MoveCore.go` tới chỗ đứng (theo `mapmove`, như Go back cũ). Chuyến hỏng thì
-  quên chỗ, không lặp. Manager bỏ `walkBack`/`zoneBack`/`act move`: khi rớt mạng lưu {map, khu (−1 nếu `farmhop`, `bossscan`
-  hoặc `evhunt` bật), "x,y"} rồi sau khi vào game gửi `goto` bốn tham số (hook API 1 cũ chỉ đọc map). Đã xoá
+  quên chỗ, không lặp. Manager bỏ `walkBack`/`zoneBack`/`act move`: khi rớt mạng lưu {map, khu (−1 nếu `farmhop`, `bossscan`,
+  `evhunt` hoặc `bosshunt` bật), "x,y"} rồi sau khi vào game gửi `goto` bốn tham số (hook API 1 cũ chỉ đọc map). Đã xoá
   `J/mod/auto/GoBack.java`, bộ lập đường của XMap (`update`, `start`, `moveTowardMap` mở capsule theo `quickCapsuleMode`),
   `XmapStep` và `TaiptMod.quickCapsuleMode`; bảng nối map và bước đi chuyển sang `H/hook/core/MapLinks`, `MapStep`.
   `XMap.java` (lớp rỗng còn lại vì import của `BossNotify`) đã xoá cùng import đó. Test: `GoBackTaskTest`.

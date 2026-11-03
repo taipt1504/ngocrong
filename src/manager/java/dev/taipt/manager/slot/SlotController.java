@@ -1186,13 +1186,19 @@ public final class SlotController implements LoginTarget {
     }
 
     /**
-     * Go back returns to the map only while a feature picks the zone itself: Tự đổi khu, Rà boss, Săn boss sự kiện
-     * (FEATURES.md 2.1); the old "map only" choice (gb 3) is migrated to 1 (ManagerStore.migrate).
+     * Go back returns to the map only while a feature picks the zone itself: Tự đổi khu, Rà boss, Săn boss sự kiện,
+     * Đi săn boss (FEATURES.md 2.1, the ZoneCore choosers); the old "map only" choice (gb 3) is migrated to 1
+     * (ManagerStore.migrate).
      */
     static boolean zoneChosenByMod(Map<String, String> values) {
-        return "1".equals(values.get("farmhop")) || "1".equals(values.get("bossscan"))
-            || "1".equals(values.get("evhunt"));
+        for (String k : ZONE_CHOOSERS) {
+            if ("1".equals(values.get(k))) return true;
+        }
+        return false;
     }
+
+    /** The keys of the features that pick the zone themselves (ZoneCore: bossscan > bosshunt, evhunt > farmhop). */
+    static final String[] ZONE_CHOOSERS = {"farmhop", "bossscan", "evhunt", "bosshunt"};
 
     /** @param timerTick the 1 s timer, not a push: only it counts polls without the game screen (MISSING_POLLS) */
     private void advance(Session s, SlotInfo slot, boolean timerTick) throws Exception {
