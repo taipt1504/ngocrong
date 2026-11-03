@@ -10466,12 +10466,14 @@ index f39a132..8095e66 100644
           this.chatInfo = new Info();
        }
 diff --git b/src/dragonboy252/java/nro/model/Item.java a/src/dragonboy252/java/nro/model/Item.java
-index 492ca69..c806adb 100644
+index 492ca69..37cffce 100644
 --- b/src/dragonboy252/java/nro/model/Item.java
 +++ a/src/dragonboy252/java/nro/model/Item.java
-@@ -3,10 +3,7 @@ package nro.model;
+@@ -1,12 +1,8 @@
+ package nro.model;
+ 
  import nro.GameCanvas;
- import nro.gfx.mFont;
+-import nro.gfx.mFont;
  import nro.gfx.mGraphics;
 -import nro.mod.TaiptMod;
 -import nro.mod.form.AutoPickSetupForm;
@@ -10480,7 +10482,7 @@ index 492ca69..c806adb 100644
  
  public final class Item {
     public short iconSpec = -1;
-@@ -57,22 +54,6 @@ public final class Item {
+@@ -57,22 +53,6 @@ public final class Item {
        return i;
     }
  
@@ -10503,7 +10505,7 @@ index 492ca69..c806adb 100644
     public static int findBagIndexByTemplateId(short templateId) {
        for (int i = 0; i < Char.myCharz().arrItemBag.length; i++) {
           Item item = Char.myCharz().arrItemBag[i];
-@@ -84,59 +65,10 @@ public final class Item {
+@@ -84,59 +64,10 @@ public final class Item {
        return -1;
     }
  
@@ -10563,7 +10565,19 @@ index 492ca69..c806adb 100644
     public final void setPartTemp(int head, int body, int leg, int bag) {
        this.headTemp = head;
        this.bodyTemp = body;
-@@ -200,51 +132,6 @@ public final class Item {
+@@ -155,9 +86,8 @@ public final class Item {
+       return "0";
+    }
+ 
+-   public static void paintItemIdName(mGraphics g, Item item, String suffix, int x, int y) {
+-      mFont.tahoma_7_green2.drawString(g, "[" + item.template.id + "] " + item.template.name + suffix, x + 5, y + 1, 0);
+-      mFont.tahoma_7b_red.drawString(g, getStarText(item), x + 110, y + 1, 0);
++   public static void paintItemIdName(mGraphics g, Item item, String suffix, int x, int y, int right) {
++      nro.hook.ui.UiItemCell.idName(g, item, suffix, x, y, right); // Control Manager: UI (stars at the row's right, the name cut before them)
+    }
+ 
+    public static ItemOptionTemplate getOptionTemplate(ItemOption option) {
+@@ -200,51 +130,6 @@ public final class Item {
        return false;
     }
  
@@ -11799,7 +11813,7 @@ index 29d68cc..e25f23f 100644
           if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
              if (this.info.infoWaitToShow.size() > 10) {
 diff --git b/src/dragonboy252/java/nro/ui/Panel.java a/src/dragonboy252/java/nro/ui/Panel.java
-index c594669..963f953 100644
+index c594669..c9ecc63 100644
 --- b/src/dragonboy252/java/nro/ui/Panel.java
 +++ a/src/dragonboy252/java/nro/ui/Panel.java
 @@ -14,11 +14,7 @@ import nro.gfx.SoundMn;
@@ -11946,7 +11960,7 @@ index c594669..963f953 100644
           if (this.chatTField.tfChat.getText() == null || this.chatTField.tfChat.getText().equals("") || text.equals("") || text == null) {
              this.chatTField.isShow = false;
           } else if (this.chatTField.strChat.equals(mResources.inputClanName)) {
-@@ -2170,126 +2180,109 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2170,132 +2180,323 @@ public final class Panel implements IActionListener, IChatable {
        }
     }
  
@@ -12043,8 +12057,25 @@ index c594669..963f953 100644
 -               if (item != null && item.isSelect && GameCanvas.panel.type == 12) {
 -                  g.setColor(k3 == this.selected ? 7040779 : 6047789);
 -                  g._fillRect(k1, l1, 34, i2);
--               }
 +               continue;
++            }
++
++            int idx = k3 - 1 - aitem.length;
++            int x = this.xScroll + idx % cols * cell;
++            int y = this.yScroll + this.ITEM_HEIGHT * (aitem.length + 1) + idx / cols * cell;
++            if (y - this.cmy > this.yScroll + this.hScroll || y - this.cmy < this.yScroll - cell) {
++               continue;
++            }
++
++            Item item = aitem1[idx];
++            int bg = k3 == this.selected ? 16383818 : 15723751;
++            if (item != null && item.itemOption != null) {
++               for (int l2 = 0; l2 < item.itemOption.length; l2++) {
++                  byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
++                  if (item.itemOption[l2].optionTemplate.id == 72 && item.itemOption[l2].param > 0 && getColorItemBg(b0) != -1) {
++                     bg = getColorItemBg(b0);
++                  }
+                }
 +            }
  
 -               if (item != null) {
@@ -12055,10 +12086,11 @@ index c594669..963f953 100644
 -                        if (item.itemOption[i4].optionTemplate.id == 72) {
 -                           s = " [+" + item.itemOption[i4].param + "]";
 -                        }
-+            int idx = k3 - 1 - aitem.length;
-+            int x = this.xScroll + idx % cols * cell;
-+            int y = this.yScroll + this.ITEM_HEIGHT * (aitem.length + 1) + idx / cols * cell;
-+            if (y - this.cmy > this.yScroll + this.hScroll || y - this.cmy < this.yScroll - cell) {
++            g.setColor(bg);
++            g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
++            g.setColor(k3 == this.selected ? 9541120 : 11837316);
++            g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
++            if (item == null) {
 +               continue;
 +            }
  
@@ -12074,16 +12106,18 @@ index c594669..963f953 100644
 -                           }
 -                        }
 -                     }
-+            Item item = aitem1[idx];
-+            int bg = k3 == this.selected ? 16383818 : 15723751;
-+            if (item != null && item.itemOption != null) {
-+               for (int l2 = 0; l2 < item.itemOption.length; l2++) {
-+                  byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
-+                  if (item.itemOption[l2].optionTemplate.id == 72 && item.itemOption[l2].param > 0 && getColorItemBg(b0) != -1) {
-+                     bg = getColorItemBg(b0);
-                   }
-+               }
++            if (item.isSelect && GameCanvas.panel.type == 12) {
++               g.setColor(k3 == this.selected ? 7040779 : 6047789);
++               g._fillRect(x + 2, y + 2, cell - 4, cell - 4);
 +            }
++
++            SmallImage.drawSmallImage(g, item.template.iconID, x + cell / 2, y + cell / 2, 0, 3);
++            String level = "";
++            if (item.itemOption != null) {
++               for (int j4 = 0; j4 < item.itemOption.length; j4++) {
++                  if (item.itemOption[j4].optionTemplate.id == 72) {
++                     level = "+" + item.itemOption[j4].param;
+                   }
  
 -                  Item.paintItemIdName(g, item, s, l3, l);
 -                  String s1 = "";
@@ -12094,17 +12128,17 @@ index c594669..963f953 100644
 -                        && item.itemOption[0].optionTemplate.id != 107) {
 -                        s1 = s1 + item.itemOption[0].getOptionString();
 -                     }
--
++                  this.paintOptItem(g, item.itemOption[j4].optionTemplate.id, x + 1, y + 1, cell - 2);
++                  paintOptSlotItem(g, item.itemOption[j4].optionTemplate.id, item.itemOption[j4].param, x + 1, y + 1, cell - 2, cell - 2);
++               }
++            }
+ 
 -                     mFont mfontx = mFont.tahoma_7_blue;
 -                     if (item.compare < 0 && item.template.type != 5) {
 -                        mfontx = mFont.tahoma_7_red;
 -                     }
-+            g.setColor(bg);
-+            g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
-+            g.setColor(k3 == this.selected ? 9541120 : 11837316);
-+            g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
-+            if (item == null) {
-+               continue;
++            if (level.length() > 0) {
++               mFont.tahoma_7_green2.drawString(g, level, x + 3, y + 2, 0);
 +            }
  
 -                     if (item.itemOption.length > 1) {
@@ -12114,51 +12148,22 @@ index c594669..963f953 100644
 -                           }
 -                        }
 -                     }
-+            if (item.isSelect && GameCanvas.panel.type == 12) {
-+               g.setColor(k3 == this.selected ? 7040779 : 6047789);
-+               g._fillRect(x + 2, y + 2, cell - 4, cell - 4);
-+            }
++            nro.hook.ui.UiItemCell.quantity(g, item, x + cell - 3, y + cell - 3); // Control Manager: UI (a pill under the quantity)
++            nro.hook.ui.UiItemCell.time(g, item, x + cell - 3, y + 3); // Control Manager: UI (time left)
++         }
++      } catch (Exception exception) {
++      }
  
 -                     mfontx.drawString(g, s1, l3 + 5, l + 11, 0);
-+            SmallImage.drawSmallImage(g, item.template.iconID, x + cell / 2, y + cell / 2, 0, 3);
-+            String level = "";
-+            if (item.itemOption != null) {
-+               for (int j4 = 0; j4 < item.itemOption.length; j4++) {
-+                  if (item.itemOption[j4].optionTemplate.id == 72) {
-+                     level = "+" + item.itemOption[j4].param;
-                   }
+-                  }
++      this.paintScrollArrow(g);
++   }
  
 -                  SmallImage.drawSmallImage(g, item.template.iconID, k1 + 17, l1 + i2 / 2, 0, 3);
 -                  if (item.itemOption != null) {
 -                     for (int j4 = 0; j4 < item.itemOption.length; j4++) {
 -                        this.paintOptItem(g, item.itemOption[j4].optionTemplate.id, k1, l1, i2);
 -                     }
-+                  this.paintOptItem(g, item.itemOption[j4].optionTemplate.id, x + 1, y + 1, cell - 2);
-+                  paintOptSlotItem(g, item.itemOption[j4].optionTemplate.id, item.itemOption[j4].param, x + 1, y + 1, cell - 2, cell - 2);
-+               }
-+            }
- 
--                     for (int k4 = 0; k4 < item.itemOption.length; k4++) {
--                        paintOptSlotItem(g, item.itemOption[k4].optionTemplate.id, item.itemOption[k4].param, k1, l1, 34, i2);
--                     }
--                  }
-+            if (level.length() > 0) {
-+               mFont.tahoma_7_green2.drawString(g, level, x + 3, y + 2, 0);
-+            }
- 
--                  if (item.quantity > 1) {
--                     mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l1 + i2 - mFont.tahoma_7_yellow.getWidth(), 1);
--                  }
--               }
-+            if (item.quantity > 1) {
-+               mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, x + cell - 3, y + cell - 3 - mFont.tahoma_7_yellow.getWidth(), 1); // getWidth is the font height (decompiled name)
-             }
-          }
-       } catch (Exception exception) {
-@@ -2298,6 +2291,216 @@ public final class Panel implements IActionListener, IChatable {
-       this.paintScrollArrow(g);
-    }
- 
 +   /** One worn item as the stock list row: icon box, name with level, first options. */
 +   private void paintItemRow(mGraphics g, Item item, int k3, int l) {
 +      int l3 = this.xScroll + 36;
@@ -12176,12 +12181,19 @@ index c594669..963f953 100644
 +            }
 +         }
 +      }
-+
+ 
+-                     for (int k4 = 0; k4 < item.itemOption.length; k4++) {
+-                        paintOptSlotItem(g, item.itemOption[k4].optionTemplate.id, item.itemOption[k4].param, k1, l1, 34, i2);
+-                     }
+-                  }
 +      g._fillRect(k1, l, 34, j1);
 +      if (item == null) {
 +         return;
 +      }
-+
+ 
+-                  if (item.quantity > 1) {
+-                     mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l1 + i2 - mFont.tahoma_7_yellow.getWidth(), 1);
+-                  }
 +      if (item.isSelect && GameCanvas.panel.type == 12) {
 +         g.setColor(k3 == this.selected ? 7040779 : 6047789);
 +         g._fillRect(k1, l, 34, j1);
@@ -12196,7 +12208,7 @@ index c594669..963f953 100644
 +         }
 +      }
 +
-+      Item.paintItemIdName(g, item, s, l3, l);
++      Item.paintItemIdName(g, item, s, l3, l, l3 + i1);
 +      if (item.itemOption != null) {
 +         String s1 = "";
 +         if (item.itemOption.length > 0
@@ -12225,9 +12237,8 @@ index c594669..963f953 100644
 +         }
 +      }
 +
-+      if (item.quantity > 1) {
-+         mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l + j1 - mFont.tahoma_7_yellow.getWidth(), 1);
-+      }
++      nro.hook.ui.UiItemCell.quantity(g, item, k1 + 34, l + j1); // Control Manager: UI (a pill under the quantity)
++      nro.hook.ui.UiItemCell.time(g, item, k1 + 33, l + 1); // Control Manager: UI (time left)
 +   }
 +
 +   /**
@@ -12258,9 +12269,10 @@ index c594669..963f953 100644
 +               byte b0 = getColorItemUpgrade(item.itemOption[l2].param);
 +               if (item.itemOption[l2].optionTemplate.id == 72 && item.itemOption[l2].param > 0 && getColorItemBg(b0) != -1) {
 +                  bg = getColorItemBg(b0);
-+               }
-+            }
-+         }
+                }
+             }
+          }
+-      } catch (Exception exception) {
 +
 +         g.setColor(bg);
 +         g._fillRect(x + 1, y + 1, cell - 2, cell - 2);
@@ -12294,9 +12306,10 @@ index c594669..963f953 100644
 +         if (item.newItem && GameCanvas.gameTick % 10 > 5) {
 +            g.drawImage(imgNew, x + cell / 2, y + cell - 6, 3);
 +         }
-+      }
+       }
 +   }
-+
+ 
+-      this.paintScrollArrow(g);
 +   /** The bag grid is shown (set by paintInventory, cleared at each paint): touch and keys work on cells. */
 +   public boolean invGrid;
 +
@@ -12367,12 +12380,10 @@ index c594669..963f953 100644
 +      }
 +
 +      return y / this.invCell() * this.invCols() + col + 1 + this.invRows;
-+   }
-+
+    }
+ 
     public void paintClans(mGraphics g) {
-       try {
-          g.setClip(this.xScroll, this.yScroll, this.wScroll, this.hScroll);
-@@ -2564,22 +2767,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2564,22 +2765,10 @@ public final class Panel implements IActionListener, IChatable {
                    }
                 }
  
@@ -12383,14 +12394,14 @@ index c594669..963f953 100644
 -                  } else {
 -                     myvector.addElement(new Command("Thêm vào danh sách nhặt", this, 31001, this.currItem));
 -                  }
--
+ 
 -                  if (Item.isInNoPickList(s)) {
 -                     myvector.addElement(new Command("Xoá khỏi danh sách không nhặt", this, 31004, this.currItem));
 -                  } else {
 -                     myvector.addElement(new Command("Thêm vào danh sách không nhặt", this, 31003, this.currItem));
 -                  }
 -               }
- 
+-
 -               GameCanvas.menu.startAt(myvector, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
 +               GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
 +                  : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
@@ -12398,7 +12409,7 @@ index c594669..963f953 100644
                 this.addItemDetail(this.currItem);
              } else {
                 this.cp = null;
-@@ -2727,12 +2918,6 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2727,12 +2916,6 @@ public final class Panel implements IActionListener, IChatable {
                                         myvector9.addElement(new Command(mResources.assignShortcut, this, 9003, skill.template));
                                      }
  
@@ -12411,7 +12422,7 @@ index c594669..963f953 100644
                                   } else {
                                      skill1 = skilltemplate.skills[0];
                                      myvector9.addElement(new Command(mResources.learn, this, 9004, skill1));
-@@ -3481,7 +3666,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -3481,7 +3664,8 @@ public final class Panel implements IActionListener, IChatable {
  
                          if (this.currItem != null) {
                             Char.myCharz().setPartTemp(this.currItem.headTemp, this.currItem.bodyTemp, this.currItem.legTemp, this.currItem.bagTemp);
@@ -12421,7 +12432,16 @@ index c594669..963f953 100644
                             this.addItemDetail(this.currItem);
                          } else {
                             this.cp = null;
-@@ -4792,11 +4978,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4021,7 +4205,7 @@ public final class Panel implements IActionListener, IChatable {
+                   }
+                }
+ 
+-               Item.paintItemIdName(g, item, s, k, l);
++               Item.paintItemIdName(g, item, s, k, l, k + i1);
+                String s1 = "";
+                if (item.itemOption != null) {
+                   if (item.itemOption.length > 0
+@@ -4792,11 +4976,7 @@ public final class Panel implements IActionListener, IChatable {
        (itemobject = new ItemObject()).type = itemAction;
        itemobject.id = index;
        itemobject.where = where;
@@ -12434,7 +12454,7 @@ index c594669..963f953 100644
     }
  
     public final void openTabClanIcon() {
-@@ -4842,6 +5024,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4842,6 +5022,10 @@ public final class Panel implements IActionListener, IChatable {
        g.translate(0, -this.cmy);
        int[] aint = GameScr.gI().zones;
        int[] aint1 = GameScr.gI().pts;
@@ -12445,7 +12465,7 @@ index c594669..963f953 100644
  
        for (int i = 0; i < aint1.length; i++) {
           int j = this.xScroll + 36;
-@@ -4871,12 +5057,38 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4871,12 +5055,38 @@ public final class Panel implements IActionListener, IChatable {
                 mFont.tahoma_7_grey.drawString(g, GameScr.gI().rankName2[i] + "(Top " + GameScr.gI().rank2[i] + ")", j + l - 2, k + 11, 1);
              }
  
@@ -12490,7 +12510,7 @@ index c594669..963f953 100644
           }
        }
  
-@@ -5215,9 +5427,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5215,9 +5425,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabInventory(boolean resetSelect) {
@@ -12503,7 +12523,7 @@ index c594669..963f953 100644
        int i = this.cmyLast[this.currentTabIndex];
        this.cmtoY = i;
        this.cmy = i;
-@@ -5243,35 +5456,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5243,35 +5454,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void perform(int idAction, Object p) {
@@ -12540,7 +12560,7 @@ index c594669..963f953 100644
           Service.gI().sendThachDau(((TopInfo)p).pId);
        } else if (idAction == 170391) {
           Rms.clearAll();
-@@ -5714,12 +5899,15 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5714,12 +5897,15 @@ public final class Panel implements IActionListener, IChatable {
     public final void setTabShop() {
        this.ITEM_HEIGHT = 24;
        if (this.currentTabIndex == this.currentTabName.length - 1 && GameCanvas.panel2 == null && this.typeShop != 2) {
@@ -12558,7 +12578,7 @@ index c594669..963f953 100644
        if (this.cmyLim < 0) {
           this.cmyLim = 0;
        }
-@@ -5744,9 +5932,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5744,9 +5930,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabBox() {
@@ -12571,7 +12591,7 @@ index c594669..963f953 100644
        if (this.cmyLim < 0) {
           this.cmyLim = 9;
        }
-@@ -5992,6 +6181,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5992,6 +6179,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void paint(mGraphics g) {
@@ -12579,7 +12599,7 @@ index c594669..963f953 100644
        g.translate(-g.getTranslateX(), -g.getTranslateY());
        g.translate(-this.cmx, 0);
        g.translate(this.X, 0);
-@@ -6669,119 +6859,11 @@ public final class Panel implements IActionListener, IChatable {
+@@ -6669,119 +6857,11 @@ public final class Panel implements IActionListener, IChatable {
        }
     }
  
@@ -12702,7 +12722,7 @@ index c594669..963f953 100644
     }
  
     public void setType(int pos) {
-@@ -7075,13 +7157,15 @@ public final class Panel implements IActionListener, IChatable {
+@@ -7075,13 +7155,15 @@ public final class Panel implements IActionListener, IChatable {
                 myvector.addElement(new Command(mResources.MOVEOUT, this, 2011, this.currItem));
              }
  
@@ -12720,7 +12740,7 @@ index c594669..963f953 100644
        }
     }
  
-@@ -7528,7 +7612,9 @@ public final class Panel implements IActionListener, IChatable {
+@@ -7528,7 +7610,9 @@ public final class Panel implements IActionListener, IChatable {
     public void setTabZone() {
        this.ITEM_HEIGHT = 24;
        this.currentListLength = GameScr.gI().zones.length;
@@ -12731,7 +12751,7 @@ index c594669..963f953 100644
        boolean flag = false;
        this.cmtoY = 0;
        this.cmy = 0;
-@@ -8165,15 +8251,14 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8165,15 +8249,14 @@ public final class Panel implements IActionListener, IChatable {
           SmallImage.drawSmallImage(g, i, 25, 48, 0, 33);
        }
  
@@ -12750,7 +12770,7 @@ index c594669..963f953 100644
     }
  
     public void paintFriend(mGraphics g) {
-@@ -8952,7 +9037,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8952,7 +9035,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public static void paintToolInfo(mGraphics g) {
@@ -12759,7 +12779,7 @@ index c594669..963f953 100644
        mFont.tahoma_7_yellow.drawString(g, mResources.character + ": " + Char.myCharz().cName, 60, 16, 0, mFont.tahoma_7_grey);
        mFont.tahoma_7_yellow
           .drawString(
-@@ -9005,11 +9090,21 @@ public final class Panel implements IActionListener, IChatable {
+@@ -9005,11 +9088,21 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void onCancelChat() {
