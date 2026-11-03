@@ -1261,6 +1261,7 @@ Thiết kế đầy đủ ở [`stats-dashboard.md`](stats-dashboard.md). Chỗ 
   `manager-io` (`StoreWriter.execute`, giữ thứ tự); đọc và cộng dồn trên luồng mới `manager-stats` (bảng 2.7). EDT chỉ
   vẽ. Đóng cửa sổ ghi phút đang mở trước `StoreWriter.flush`.
 - `Settings` thêm `statsOn` (mặc định `false`) và `statsDays` (30); `ManagerStore`, `Backup` (xuất / nhập) mang theo.
+  Còn thư mục `accounts/<id>/stats/` thì không vào file xuất và không bị nhập cấu hình xoá (`Backup.stats`).
 - Màu biểu đồ không dùng token trạng thái; bảng màu phân loại và dải xanh nằm trong `ui/stats/Viz` (kiểm bằng
   validator của skill `dataviz` trên `surface` sáng / tối của mục 3.5).
 - Bộ đo offline bật setting trong home tạm; `PerfShots` có cảnh `stats` (nạp 35 ngày giả bằng `perf.StatsFixture`).

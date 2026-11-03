@@ -159,6 +159,19 @@ public class StatsRecorderTest {
     }
 
     @Test
+    public void aLoginBeforeTheFirstSampleCountsInThatRowWithItsLabels() {
+        rec.setOn(true);
+        rec.login("a1", T0, false, 5, 2);
+        sample(game(1, 0, 0), T0 + 100);
+        sample(game(2, 0, 0), T0 + 1100);
+        rec.flushAll();
+        assertEquals(1, rows.size());
+        assertEquals(1, rows.get(0).v[StatRow.LOGINS]);
+        assertEquals(StatRow.FARM, rows.get(0).feature);
+        assertEquals(5, rows.get(0).map);
+    }
+
+    @Test
     public void eventKillsAndAliveMobsParse() {
         assertEquals(4, StatsRecorder.eventKills("Bí ma:3,Ma trơi:1"));
         assertEquals(0, StatsRecorder.eventKills(""));

@@ -471,6 +471,7 @@ public final class StatsPanel extends JPanel {
 
     private void configureCharts() {
         tnChart.setFormats(Viz::compact, Viz::compact, "TN/giờ");
+        tnChart.setExact(v -> Viz.exact(Math.round(v)));
         hitChart.setFormats(Viz::compact, v -> Viz.dec(v, 1), "/phút");
         budgetChart.setFormats(v -> Viz.dec(v, 0) + " %", v -> Viz.dec(v, 1) + " %", "");
         budgetChart.setFixedMax(100);

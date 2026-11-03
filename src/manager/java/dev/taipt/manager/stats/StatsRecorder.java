@@ -70,6 +70,8 @@ public final class StatsRecorder {
         final Map<String, Long> prev = new HashMap<>();
         final List<StatEvent> events = new ArrayList<>();
         long lastAt;
+        /** Logins before the minute's first sample: counted in that row, with its labels. */
+        int pendingLogins;
         /** A sample set the baseline already (the first one only does that). */
         boolean sampled;
         long benchSec = -1;
@@ -93,6 +95,8 @@ public final class StatsRecorder {
         t.feature = feature(s);
         t.variant = StatRow.clean(s.bench.get("combat.variant"), "-");
         StatRow r = row(t, minute);
+        r.v[StatRow.LOGINS] += t.pendingLogins;
+        t.pendingLogins = 0;
         long dt = first || t.lastAt == 0 ? 0 : now - t.lastAt;
         if (dt < 0 || dt > GAP_MS) dt = 0;
         t.lastAt = now;
@@ -154,8 +158,8 @@ public final class StatsRecorder {
     public void login(String accountId, long now, boolean relogin, int map, int zone) {
         if (!checkOn()) return;
         Track t = track(accountId);
-        if (t.openMinute >= 0) row(t, t.openMinute).v[StatRow.LOGINS]++;
-        else pending(t, now).v[StatRow.LOGINS]++;
+        if (t.sampled && t.openMinute >= 0) row(t, t.openMinute).v[StatRow.LOGINS]++;
+        else t.pendingLogins++; // the labels (map, feature) come with the first sample
         t.events.add(new StatEvent(now, relogin ? StatEvent.RELOGIN : StatEvent.LOGIN, map, zone, 0, ""));
         flushEvents(accountId, t);
     }

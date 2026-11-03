@@ -44,6 +44,8 @@ final class XYChart extends JComponent {
     private IntFunction<String> label = i -> "";
     private DoubleFunction<String> axisFmt = Viz::compact;
     private DoubleFunction<String> valueFmt = Viz::compact;
+    /** Hover box and table twin: exact values (valueFmt stays for the end label). */
+    private DoubleFunction<String> exactFmt;
     private String unit = "";
     private String empty = "Chưa có số liệu trong khoảng này.";
     /** Extra lines of the hover box for a bucket (the "trong đó" parts), or null. */
@@ -145,6 +147,14 @@ final class XYChart extends JComponent {
         this.unit = unit;
     }
 
+    void setExact(DoubleFunction<String> f) {
+        exactFmt = f;
+    }
+
+    private String exactValue(double v) {
+        return Double.isNaN(v) ? "—" : (exactFmt != null ? exactFmt : valueFmt).apply(v);
+    }
+
     void setFixedMax(double max) {
         fixedMax = max;
     }
@@ -166,7 +176,7 @@ final class XYChart extends JComponent {
 
     private String describe(int i) {
         StringBuilder b = new StringBuilder(label.apply(shownFrom[i]));
-        for (int s = 0; s < names.length; s++) b.append(", ").append(names[s]).append(' ').append(valueFmt.apply(shown[s][i]));
+        for (int s = 0; s < names.length; s++) b.append(", ").append(names[s]).append(' ').append(exactValue(shown[s][i]));
         return b.toString();
     }
 
@@ -266,7 +276,7 @@ final class XYChart extends JComponent {
             List<Viz.Line> lines = new ArrayList<>();
             for (int s = shown.length - 1; s >= 0; s--) {
                 lines.add(new Viz.Line(Viz.series(slots[s]),
-                    names[s], valueFmt.apply(shown[s][hover]) + (unit.isEmpty() ? "" : " " + unit)));
+                    names[s], exactValue(shown[s][hover]) + (unit.isEmpty() ? "" : " " + unit)));
             }
             if (extra != null && n == x.length) {
                 List<Viz.Line> more = extra.apply(hover);
@@ -435,7 +445,7 @@ final class XYChart extends JComponent {
             public Object getValueAt(int r, int c) {
                 if (c == 0) return label.apply(r);
                 double v = y[c - 1][r];
-                return Double.isNaN(v) ? "—" : valueFmt.apply(v);
+                return exactValue(v);
             }
         };
     }

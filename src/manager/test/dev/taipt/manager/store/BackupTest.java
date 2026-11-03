@@ -113,6 +113,23 @@ public class BackupTest {
     }
 
     @Test
+    public void playStatisticsStayOnThisMachineAcrossExportAndImport() throws Exception {
+        Path dir = seed("st");
+        ManagerStore s = new ManagerStore(dir);
+        s.writeFile("accounts/a1/stats/min-2026-11-01.tsv", "# nro-stats min v1\n".getBytes(StandardCharsets.UTF_8));
+        String json = Backup.export(s, dir, Collections.<ProxyInfo>emptyList(), true);
+        assertFalse(json.contains("stats/"));
+        assertTrue(json.contains("accounts/a1/rms/"));
+        s.writeFile("accounts/old/stats/min-2026-10-01.tsv", "x\n".getBytes(StandardCharsets.UTF_8));
+        s.writeFile("accounts/old/rms/Setup_X.rs", RMS);
+        Backup.restore(Backup.parse(json), s, dir, Collections.<ProxyInfo>emptyList());
+        assertTrue(Files.exists(dir.resolve("accounts/a1/stats/min-2026-11-01.tsv")));
+        assertTrue(Files.exists(dir.resolve("accounts/old/stats/min-2026-10-01.tsv")));
+        assertFalse(Files.exists(dir.resolve("accounts/old/rms")));
+        assertTrue(Files.exists(dir.resolve("accounts/a1/rms/Setup_Char.rs")));
+    }
+
+    @Test
     public void rejectsOtherFilesAndUnsafePaths() {
         for (String bad : new String[] {"{}", "[1]", "{\"format\":\"x\"}", "not json"}) {
             try {

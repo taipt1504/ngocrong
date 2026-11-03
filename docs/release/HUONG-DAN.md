@@ -236,7 +236,10 @@ Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi
 Ghi lại kết quả chơi theo từng phút để xem theo ngày, theo tháng: mod nào, map nào, giờ nào cho nhiều TN nhất.
 
 - **Bật**: **Cài đặt → Thống kê → Ghi thống kê chơi**, rồi **Lưu cài đặt**. Mặc định **tắt**; chỉ có số liệu từ lúc
-  bật. "Giữ số liệu từng phút" mặc định 30 ngày (3–365). Quá số ngày đó chỉ còn bản gộp theo giờ, giữ mãi.
+  bật. "Giữ số liệu từng phút" mặc định 30 ngày (3–365). Quá số ngày đó chỉ còn bản gộp theo giờ, giữ mãi. Một tài
+  khoản treo cả ngày tốn khoảng 0,3 MB mỗi ngày (8–10 MB cho 30 ngày), bản gộp khoảng 2–3 MB mỗi năm.
+- **Xuất / Nhập cấu hình** không mang theo thống kê, và nhập cấu hình không xoá thống kê đang có. Muốn chuyển sang máy
+  khác thì chép thư mục `accounts/<id>/stats/` bằng tay.
 - Số liệu nằm trong `accounts/<id>/stats/` của thư mục dữ liệu, chỉ trên máy này, không gửi đi đâu. Không ghi tên
   người chơi khác (chỉ đếm số người trong khu).
 - **Xem**: mục **Thống kê** (⌘5). Hàng trên cùng chọn tài khoản (mọi tài khoản, một nhóm mod hoặc một tài khoản),

@@ -12,8 +12,9 @@ thật, không chỉ trên các lần bench ngắn của `tools/bench/ctrace.py`
 
 - **Chỉ trên máy.** Số liệu nằm trong `~/.microemulator/manager/accounts/<id>/stats/`. Không gửi đi đâu (nguyên tắc 1
   của `CLAUDE.md`). Xuất CSV chỉ khi người dùng bấm, vào file người dùng chọn.
-- **Mặc định tắt.** Cài đặt → Thống kê → "Ghi thống kê chơi". Lý do: ghi đĩa liên tục (khoảng 60 dòng/giờ cho mỗi tài
-  khoản, vài trăm KB/tháng) và lưu lịch sử chơi là việc người dùng nên tự chọn. Không có lý do mạnh để bật sẵn: mod
+- **Mặc định tắt.** Cài đặt → Thống kê → "Ghi thống kê chơi". Lý do: ghi đĩa liên tục (60 dòng/giờ cho mỗi tài khoản, mỗi
+  dòng khoảng 150–250 byte, tức khoảng 0,3 MB/ngày và 8–10 MB cho 30 ngày với một tài khoản treo cả ngày) và lưu lịch sử
+  chơi là việc người dùng nên tự chọn. Không có lý do mạnh để bật sẵn: mod
   vẫn chạy đúng khi tắt. Đây là một setting chung (nguyên tắc 2: tính năng người chơi thật sự chọn), không theo từng tài
   khoản: lọc theo tài khoản làm ở trang Thống kê, không cần tắt ghi riêng một tài khoản.
 - **Không lưu tên người chơi khác.** Từ `players` chỉ lấy số đếm (`bench.players`); `zone.attackedby` không được đọc. Tên
@@ -107,7 +108,7 @@ người đọc lấy cột theo tên (cột lạ bỏ qua, cột thiếu là 0)
 |---|---|---|
 | `min-YYYY-MM-DD.tsv` | dòng phút | N ngày (Cài đặt, mặc định 30, 3–365) |
 | `ev-YYYY-MM-DD.tsv` | sự kiện | N ngày |
-| `hour-YYYY-MM.tsv` | dòng gộp theo (giờ, map, khu, tính năng, biến thể) của mọi ngày đã đóng | mãi (vài trăm KB/năm mỗi tài khoản) |
+| `hour-YYYY-MM.tsv` | dòng gộp theo (giờ, map, khu, tính năng, biến thể) của mọi ngày đã đóng | mãi (khoảng 2–3 MB/năm cho một tài khoản treo cả ngày, nhiều hơn khi đổi khu nhiều) |
 | `drop-YYYY-MM.tsv` | nhặt theo (ngày, item, map): số lần, tổng số lượng | mãi |
 | `rolled.txt` | các ngày đã gộp | mãi |
 
@@ -119,8 +120,9 @@ người đọc lấy cột theo tên (cột lạ bỏ qua, cột thiếu là 0)
   file tháng (không bao giờ cộng hai lần). File phút và sự kiện quá N ngày chỉ bị xoá **sau khi** ngày đó đã gộp
   (`StatsStoreTest` khoá thứ tự này). File tháng ghi vào file tạm rồi đổi tên nguyên tử.
 - **Dòng dở**: người đọc bỏ đoạn cuối chưa có xuống dòng (đang ghi, hoặc ghi dở khi sập); lần ghi sau bắt đầu ở dòng mới.
-- Sao lưu: "Xuất cấu hình" chép mọi file trong thư mục manager, nên có cả thống kê; "Nhập cấu hình" thay cả thư mục
-  `accounts/` như với lịch sử nhặt (bản trước khi nhập vẫn được sao vào `backup/`).
+- Sao lưu: thống kê là lịch sử của máy này (hàng MB mỗi tháng mỗi tài khoản), nên "Xuất cấu hình" **không** đưa
+  `accounts/<id>/stats/` vào file xuất, và "Nhập cấu hình" thay mọi file của `accounts/` **trừ** các thư mục `stats/`
+  (`Backup.stats`, `BackupTest`). Muốn chuyển thống kê sang máy khác thì chép thư mục đó bằng tay.
 
 ## 5. Trang Thống kê (`ui/stats/StatsPanel`)
 
@@ -222,5 +224,7 @@ Chạy trên `manager-stats`, báo bằng toast.
   gian.
 - Sự kiện (từng lần chết, mất kết nối) chỉ còn N ngày; quá N ngày chỉ còn số đếm trong dòng gộp (thanh trạng thái của
   trang ghi số ngày như vậy).
+- Bộ đo offline (`tools/perf/run.sh`) bật ghi thống kê từ commit `2b9901d`: số M8 / M10 đo sau đó gồm cả bộ ghi
+  (mỗi mẫu cấp phát một dòng thử và vài chục chuỗi con; chưa đo riêng).
 - Chưa đo trong game thật (cần phiên của người dùng): số liệu thật của `bench.*`, `farm.*` qua một ngày chơi, và chi phí
   CPU của bộ ghi với 10 slot.

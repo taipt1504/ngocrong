@@ -239,7 +239,7 @@ public final class Backup {
                 s.maxDialing, s.maxSlots, s.statsOn, s.statsDays);
         }
 
-        deleteTree(dir.resolve("accounts")); // per-account files come only from the backup
+        deleteAccountFiles(dir.resolve("accounts")); // per-account files come only from the backup (play statistics stay)
         store.saveAccounts(accounts);
         store.saveProfiles(c.profiles);
         store.saveSettings(s);
@@ -274,7 +274,7 @@ public final class Backup {
         try (Stream<Path> walk = Files.walk(dir)) {
             for (Path f : walk.filter(Files::isRegularFile).sorted().collect(Collectors.toList())) {
                 String rel = dir.relativize(f).toString().replace('\\', '/');
-                if (NOT_FILES.contains(rel) || rel.startsWith("backup/") || rel.endsWith(".tmp")) continue;
+                if (NOT_FILES.contains(rel) || rel.startsWith("backup/") || rel.endsWith(".tmp") || stats(rel)) continue;
                 out.put(rel, f);
             }
         }
@@ -288,6 +288,31 @@ public final class Backup {
             if (part.isEmpty() || part.equals(".") || part.equals("..")) return false;
         }
         return !NOT_FILES.contains(p) && !p.startsWith("backup/") && !p.endsWith(".tmp");
+    }
+
+    /**
+     * The play statistics (accounts/<id>/stats/, docs/design/stats-dashboard.md 4) are this machine's history, megabytes
+     * a month for an account that farms all day: never in an export, never wiped by an import.
+     */
+    static boolean stats(String rel) {
+        return rel.startsWith("accounts/") && rel.indexOf("/stats/", "accounts/".length()) > 0;
+    }
+
+    /** Everything under accounts/ except each account's stats/ folder. */
+    private static void deleteAccountFiles(Path accounts) throws IOException {
+        if (!Files.exists(accounts)) return;
+        try (Stream<Path> walk = Files.walk(accounts)) {
+            for (Path p : walk.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) {
+                String rel = "accounts/" + accounts.relativize(p).toString().replace('\\', '/');
+                if (stats(rel) || rel.endsWith("/stats") || p.equals(accounts)) continue;
+                if (Files.isDirectory(p)) {
+                    try (Stream<Path> left = Files.list(p)) {
+                        if (left.findAny().isPresent()) continue; // still holds a stats folder
+                    }
+                }
+                Files.delete(p);
+            }
+        }
     }
 
     private static void deleteTree(Path d) throws IOException {
