@@ -37,8 +37,8 @@ cài (mục 6), nên được giữ nguyên.
 
 ### Cửa sổ Control Manager
 
-Thanh bên trái có năm mục: **Tổng quan**, **Tài khoản**, **Nhóm mod**, **Nhật ký**, **Cài đặt** (⌘1…⌘5 trên macOS,
-Ctrl+1…Ctrl+5 trên Windows và Linux).
+Thanh bên trái có sáu mục: **Tổng quan**, **Tài khoản**, **Nhóm mod**, **Nhật ký**, **Thống kê**, **Cài đặt** (⌘1…⌘6
+trên macOS, Ctrl+1…Ctrl+6 trên Windows và Linux; Cài đặt nay là ⌘6).
 
 - **Tổng quan**: mọi tài khoản dạng thẻ hoặc dạng bảng (quái/giờ, TN/giờ, sức mạnh đệ), cảnh báo cần xử lý (captcha,
   mất kết nối, đăng nhập lỗi). Nhấp một thẻ để mở **ngăn chi tiết** bên phải: sư phụ, đệ tử, hành trang, lịch sử nhặt,
@@ -68,7 +68,7 @@ Phím tắt (trên Windows và Linux thay ⌘ bằng Ctrl):
 | Phím | Việc |
 |---|---|
 | ⌘K | Bảng lệnh |
-| ⌘1 … ⌘5 | Chuyển mục |
+| ⌘1 … ⌘6 | Chuyển mục |
 | ⌘F | Tìm trong mục đang mở |
 | ⌘N | Thêm tài khoản (ở Nhóm mod: thêm nhóm) |
 | ⌘L | Đăng nhập các tài khoản đang chọn |
@@ -230,6 +230,30 @@ Cách mod săn:
 - Khi bật Săn boss Halloween, Tàn sát và Auto boss tạm đứng ngoài.
 
 Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi, CT Lý Tiểu Nương Bikini, Rồng nhí 2 sao và vàng.
+
+### Thống kê chơi
+
+Ghi lại kết quả chơi theo từng phút để xem theo ngày, theo tháng: mod nào, map nào, giờ nào cho nhiều TN nhất.
+
+- **Bật**: **Cài đặt → Thống kê → Ghi thống kê chơi**, rồi **Lưu cài đặt**. Mặc định **tắt**; chỉ có số liệu từ lúc
+  bật. "Giữ số liệu từng phút" mặc định 30 ngày (3–365). Quá số ngày đó chỉ còn bản gộp theo giờ, giữ mãi.
+- Số liệu nằm trong `accounts/<id>/stats/` của thư mục dữ liệu, chỉ trên máy này, không gửi đi đâu. Không ghi tên
+  người chơi khác (chỉ đếm số người trong khu).
+- **Xem**: mục **Thống kê** (⌘5). Hàng trên cùng chọn tài khoản (mọi tài khoản, một nhóm mod hoặc một tài khoản),
+  khoảng (Hôm nay, 7 ngày, 30 ngày, Tháng này, Tuỳ chọn) và tính năng (Tàn sát, Săn sự kiện, Auto boss, Khác).
+- **Ô số**: TN mỗi giờ chơi, tổng TN, đòn trúng mỗi phút, phần trăm gói đánh trúng, quái hạ, boss hạ, chết, mất kết
+  nối, giờ trong game. Dòng nhỏ dưới mỗi số so với cùng số ngày ngay trước (xem Hôm nay thì so với hôm qua): ▲/▼ kèm
+  phần trăm, màu xanh là tốt hơn, đỏ là kém hơn (chết, mất kết nối giảm là tốt). Xem Hôm nay khi ngày chưa hết thì
+  tổng luôn thấp hơn hôm qua; so các số "mỗi giờ", "mỗi phút".
+- **Biểu đồ**: TN mỗi giờ chơi theo thời gian; đòn trúng và đòn phí mỗi phút; thời gian của Tàn sát và Săn sự kiện đi
+  vào việc gì (đánh, chờ hồi chiêu, chờ quái hồi, di chuyển, nhặt, đổi khu, hồi máu); boss hạ mỗi ngày và đòn cuối của
+  mình; từng lần chết, mất kết nối, đăng nhập; TN/giờ theo giờ trong ngày và thứ trong tuần (ô càng đậm càng nhiều, ô
+  chỉ có viền là không chơi). Rê chuột (hoặc bấm vào biểu đồ rồi dùng phím mũi tên) để xem số chính xác. Nút **Bảng**
+  trên mỗi biểu đồ cho xem số liệu dạng bảng.
+- **Bảng** dưới cùng, bấm tiêu đề cột để sắp xếp: **Theo map và khu** (map nào cho TN/giờ, đòn trúng, TN mỗi quái sống
+  tốt nhất), **Theo biến thể đánh** (so A/B khi chạy thử hai cách đánh), **Vật phẩm nhặt**.
+- **Xuất CSV…** ghi số liệu của lựa chọn hiện tại (theo giờ; theo phút khi xem một ngày) để mở bằng bảng tính. Tên
+  tài khoản trong file theo chế độ riêng tư.
 
 ## 6. Dữ liệu và sao lưu
 

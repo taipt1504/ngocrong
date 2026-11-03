@@ -1,6 +1,9 @@
 # Control Manager: thiết kế lại đường dữ liệu và giao diện (2026-11-02)
 
 Trạng thái: **giai đoạn 0, 1, 2 và phần giao diện của giai đoạn 3 đã implement (2026-11-02), giai đoạn 4–5 chưa.**
+Thêm 2026-11-04: mục **Thống kê** trên thanh trái (giữa Nhật ký và Cài đặt, ⌘/Ctrl+5; Cài đặt thành ⌘/Ctrl+6) và
+setting "Ghi thống kê chơi" (Cài đặt → Thống kê, mặc định tắt); thiết kế và trạng thái ở
+[`stats-dashboard.md`](stats-dashboard.md), ghi chú ở mục 7.8.
 Những chỗ làm khác thiết kế, phần hoãn lại và phần cần kiểm trong game: mục 7 (giai đoạn 2–3: mục 7.5). Số đo: [`control-manager-bench.md`](control-manager-bench.md). Phần còn
 lại của tài liệu giữ nguyên bản thiết kế, viết khi repo ở commit `0c7f086`. Dòng code được dẫn theo
 dạng `đường/dẫn:dòng`. Đường dẫn manager tính từ `src/manager/java/dev/taipt/manager/`, đường dẫn hook tính từ
@@ -1247,3 +1250,22 @@ Còn lại và lý do:
   `ManagerWindow` vẫn khoảng 2 200 dòng (mục tiêu 300 của 4.3).
 - Cần kiểm trong game thật: toast bị đánh / né boss khi hook báo thật; "Nạp lại slot" với một slot hỏng thật; cửa sổ
   nhớ chỗ trên nhiều màn hình; cỡ chữ 130 % với cửa sổ emulator.
+
+### 7.8. Thống kê chơi (2026-11-04)
+
+Thiết kế đầy đủ ở [`stats-dashboard.md`](stats-dashboard.md). Chỗ chạm vào khung của tài liệu này:
+
+- Thanh điều hướng có sáu mục (`NavState.PAGES`, icon `Icons.CHART`); bảng 3.1 thêm **Thống kê** (⌘/Ctrl+5), Cài đặt
+  thành ⌘/Ctrl+6. Bảng lệnh và bảng phím tắt lấy theo `NavState` nên tự đổi.
+- Luồng: bộ ghi chạy trên `manager-core` trong nhánh hẹn giờ 1 s của `SlotController.afterIngest`; ghi file trên
+  `manager-io` (`StoreWriter.execute`, giữ thứ tự); đọc và cộng dồn trên luồng mới `manager-stats` (bảng 2.7). EDT chỉ
+  vẽ. Đóng cửa sổ ghi phút đang mở trước `StoreWriter.flush`.
+- `Settings` thêm `statsOn` (mặc định `false`) và `statsDays` (30); `ManagerStore`, `Backup` (xuất / nhập) mang theo.
+- Màu biểu đồ không dùng token trạng thái; bảng màu phân loại và dải xanh nằm trong `ui/stats/Viz` (kiểm bằng
+  validator của skill `dataviz` trên `surface` sáng / tối của mục 3.5).
+- Bộ đo offline bật setting trong home tạm; `PerfShots` có cảnh `stats` (nạp 35 ngày giả bằng `perf.StatsFixture`).
+
+Ảnh chụp: `StatsPanelShotTest` (14 ảnh: 960 / 1 600 px, sáng / tối, Hôm nay / 7 ngày / 30 ngày, có và không có băng
+"chưa bật"; thêm một lượt ở 130 %) và `PerfShots` 4 tài khoản giả (cảnh `stats` sáng / tối); đã xem rồi xoá, không commit.
+Lỗi thấy qua ảnh và đã sửa: trục phần trăm lên 150 %, dải nhiệt nền tối ngược chiều, cột bảng chật ở 960 px, ở 130 % /
+cửa sổ hẹp hàng ô số và lưới biểu đồ đo chiều cao theo bề rộng cũ (mất một hàng ô và ba thẻ).
