@@ -34,12 +34,18 @@ final class Viz {
         return new Color(p[Math.floorMod(i, p.length)]);
     }
 
-    /** The sequential ramp at t in [0, 1]; on dark the light end is skipped so a small value still reads. */
+    /**
+     * The sequential ramp at t in [0, 1]: more is further from the surface, so light → dark on the light theme and
+     * dark → light on the dark one (its own steps, the darkest ones skipped: they would sink into the surface).
+     */
     static Color ramp(double t) {
         t = Math.max(0, Math.min(1, t));
-        int from = Theme.dark() ? 3 : 0;
-        int i = from + (int) Math.round(t * (BLUE.length - 1 - from));
-        return new Color(BLUE[i]);
+        if (Theme.dark()) {
+            int hi = 1;
+            int lo = BLUE.length - 3;
+            return new Color(BLUE[lo - (int) Math.round(t * (lo - hi))]);
+        }
+        return new Color(BLUE[(int) Math.round(t * (BLUE.length - 1))]);
     }
 
     static Color grid() {

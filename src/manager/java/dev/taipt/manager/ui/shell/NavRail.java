@@ -22,7 +22,8 @@ import dev.taipt.manager.ui.Theme;
 
 /** The left rail of the shell (docs/design/control-manager.md 3.1): five sections, icon over label. Swing thread only. */
 public final class NavRail extends JPanel {
-    private static final String[] ICONS = {Icons.HOME, Icons.USER, Icons.GROUP, Icons.LOG, Icons.SETTINGS};
+    private static final String[] ICONS = {Icons.HOME, Icons.USER, Icons.GROUP, Icons.LOG, Icons.CHART,
+        Icons.SETTINGS};
     private final List<JToggleButton> items = new ArrayList<>();
     private final NavState nav;
 
@@ -73,7 +74,7 @@ public final class NavRail extends JPanel {
             setVerticalTextPosition(SwingConstants.BOTTOM);
             setHorizontalTextPosition(SwingConstants.CENTER);
             setIconTextGap(3);
-            setFocusable(false); // ⌘/Ctrl+1…5 reach every section; a focused rail item read as a second selection
+            setFocusable(false); // ⌘/Ctrl+1…6 reach every section; a focused rail item read as a second selection
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFont(getFont().deriveFont(Font.PLAIN, Theme.pt(11.5f)));

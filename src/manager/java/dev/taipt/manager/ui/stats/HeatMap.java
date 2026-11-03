@@ -81,6 +81,20 @@ final class HeatMap extends JComponent {
         });
     }
 
+    /** A name and the hovered value for screen readers (a plain JComponent has no accessible context). */
+    @Override
+    public javax.accessibility.AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null) {
+            accessibleContext = new AccessibleJComponent() {
+                @Override
+                public javax.accessibility.AccessibleRole getAccessibleRole() {
+                    return javax.accessibility.AccessibleRole.CANVAS;
+                }
+            };
+        }
+        return accessibleContext;
+    }
+
     void setData(long[][] tn, long[][] inGameMs) {
         rate = new double[7][24];
         ms = inGameMs;

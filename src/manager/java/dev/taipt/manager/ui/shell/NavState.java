@@ -16,12 +16,13 @@ public final class NavState {
     public static final String ACCOUNTS = "accounts";
     public static final String GROUPS = "groups";
     public static final String EVENTS = "events";
+    public static final String STATS = "stats";
     public static final String SETTINGS = "settings";
-    /** In rail order; ⌘/Ctrl+1…5. */
+    /** In rail order; ⌘/Ctrl+1…6. */
     public static final List<String> PAGES = Collections.unmodifiableList(Arrays.asList(OVERVIEW, ACCOUNTS, GROUPS,
-        EVENTS, SETTINGS));
+        EVENTS, STATS, SETTINGS));
     public static final List<String> TITLES = Collections.unmodifiableList(Arrays.asList("Tổng quan", "Tài khoản",
-        "Nhóm mod", "Nhật ký", "Cài đặt"));
+        "Nhóm mod", "Nhật ký", "Thống kê", "Cài đặt"));
 
     private String page = OVERVIEW;
     private String drawerAccount = "";

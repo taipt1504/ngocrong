@@ -76,7 +76,15 @@ public final class PerfRun {
         store.saveProfiles(java.util.Collections.singletonList(group));
         store.saveAccounts(accounts);
         Settings d = Settings.DEFAULT;
-        store.saveSettings(new Settings(gameJar, 1, false, 100, d.dialMs, d.keyWaitMs, SLOTS, Math.max(SLOTS, 1)));
+        // Thống kê on (it is off by default): the stub's numbers are recorded; screenshots get 35 made-up days too
+        store.saveSettings(new Settings(gameJar, 1, false, 100, d.dialMs, d.keyWaitMs, SLOTS, Math.max(SLOTS, 1), true,
+            30));
+        if (PerfShots.wanted()) {
+            List<String> ids = new ArrayList<>();
+            for (Account a : accounts) ids.add(a.id);
+            StatsFixture.write(managerDir.resolve("accounts"), ids, java.time.LocalDate.now(), 35,
+                java.time.ZoneId.systemDefault(), 7L);
+        }
     }
 
     /** Runs the scenario on its own thread once the window is up. */

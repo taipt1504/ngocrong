@@ -23,7 +23,7 @@ import dev.taipt.manager.ui.ManagerWindow;
  */
 final class PerfShots {
     static final String[] SCENES = {"overview", "overview-table", "drawer", "accounts", "accounts-bulk", "groups",
-        "events", "settings", "palette", "keys", "wizard", "privacy", "bands", "start", "alert", "settings-view"};
+        "events", "settings", "palette", "keys", "wizard", "privacy", "bands", "start", "alert", "settings-view", "stats"};
 
     private PerfShots() {
     }

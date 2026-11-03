@@ -94,6 +94,20 @@ final class EventStrip extends JComponent {
         });
     }
 
+    /** A name and the hovered value for screen readers (a plain JComponent has no accessible context). */
+    @Override
+    public javax.accessibility.AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null) {
+            accessibleContext = new AccessibleJComponent() {
+                @Override
+                public javax.accessibility.AccessibleRole getAccessibleRole() {
+                    return javax.accessibility.AccessibleRole.CANVAS;
+                }
+            };
+        }
+        return accessibleContext;
+    }
+
     void setData(List<StatsQuery.Mark> marks, long from, long to, IntFunction<String> account, IntFunction<String> mapName,
                  LongFunction<String> time) {
         this.marks = marks;
@@ -136,14 +150,14 @@ final class EventStrip extends JComponent {
         FontMetrics fm = g.getFontMetrics();
         int labelW = 0;
         for (String n : NAMES) labelW = Math.max(labelW, fm.stringWidth(n));
-        int px = labelW + 14 + 10;
+        int px = labelW + 14 + 18;
         int pw = Math.max(20, getWidth() - px - 8);
         int axisH = fm.getHeight() + 4;
         int laneH = Math.max(18, (getHeight() - axisH) / KINDS.length);
         List<StatsQuery.Mark> list = shown();
         for (int l = 0; l < KINDS.length; l++) {
             int cy = l * laneH + laneH / 2;
-            shape(g, KINDS[l], labelW + 7, cy, Viz.series(SLOTS[l]));
+            shape(g, KINDS[l], labelW + 14, cy, Viz.series(SLOTS[l]));
             g.setColor(Viz.muted());
             g.drawString(NAMES[l], 0, cy + fm.getAscent() / 2 - 1);
             g.setColor(Viz.grid());

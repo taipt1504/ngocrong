@@ -27,6 +27,10 @@ public class NavStateTest {
         assertEquals(1, fired[0]);
         assertEquals(3, n.index());
         assertEquals("Nhật ký", NavState.title(n.page()));
+        n.selectIndex(5);
+        assertEquals(NavState.STATS, n.page()); // Thống kê before Cài đặt, which is ⌘/Ctrl+6
+        n.selectIndex(6);
+        assertEquals(NavState.SETTINGS, n.page());
     }
 
     @Test

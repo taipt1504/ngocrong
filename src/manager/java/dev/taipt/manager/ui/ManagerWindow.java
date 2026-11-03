@@ -87,6 +87,7 @@ public final class ManagerWindow extends JFrame {
     private FleetPanel fleet;
     private DetailDrawer drawer;
     private SettingsPanel settingsPage;
+    private dev.taipt.manager.ui.stats.StatsPanel statsPage;
     private dev.taipt.manager.ui.shell.Toasts toasts;
     /** Last Tổng quan rows by account id, for the drawer. */
     private final Map<String, FleetRow> fleetRows = new java.util.HashMap<>();
@@ -230,6 +231,8 @@ public final class ManagerWindow extends JFrame {
         shell.addPage(NavState.GROUPS, groupsPanel);
         shell.addPage(NavState.EVENTS, eventsPage);
         drawer.addTab("Nhật ký", Icons.LOG, accountEvents);
+        statsPage = new dev.taipt.manager.ui.stats.StatsPanel(new StatsHost(), slots.stats().zone());
+        shell.addPage(NavState.STATS, statsPage);
         settingsPage = new SettingsPanel(new SettingsHost());
         shell.addPage(NavState.SETTINGS, settingsPage);
         nav.addListener(() -> Theme.remember("page", nav.page()));
@@ -390,6 +393,7 @@ public final class ManagerWindow extends JFrame {
         slots.setPrivacy(on);
         model.fireTableDataChanged();
         refresh();
+        if (statsPage != null) statsPage.accountsChanged();
         if (toasts != null) toasts.show(on ? "Chế độ riêng tư: đã che tên" : "Đã tắt chế độ riêng tư");
     }
 
@@ -1124,6 +1128,24 @@ public final class ManagerWindow extends JFrame {
         ManagerLog.info("Lưu cài đặt.");
         refresh();
         return true;
+    }
+
+    /** Thống kê (docs/design/stats-dashboard.md): the figures come from the recorder's files, read off the EDT. */
+    private final class StatsHost implements dev.taipt.manager.ui.stats.StatsPanel.Host {
+        public dev.taipt.manager.stats.StatsService stats() { return slots.stats(); }
+
+        public List<Account> accounts() { return accounts; }
+
+        public List<ModProfile> profiles() { return profiles; }
+
+        public boolean recording() { return settings.statsOn; }
+
+        public void openSettings() {
+            nav.select(NavState.SETTINGS);
+            settingsPage.showSection("Thống kê");
+        }
+
+        public void saved(String message) { toasts.show(message); }
     }
 
     private final class SettingsHost implements SettingsPanel.Host {
@@ -2156,6 +2178,9 @@ public final class ManagerWindow extends JFrame {
         shell.banners.hide("perf.api1");
         perfStart = scene.equals("start") ? new boolean[] {true, false, false} : null;
         switch (scene) {
+            case "stats":
+                nav.select(NavState.STATS);
+                break;
             case "settings-view":
                 nav.select(NavState.SETTINGS);
                 settingsPage.showSection("Hiển thị");

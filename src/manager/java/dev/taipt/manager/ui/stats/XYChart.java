@@ -49,6 +49,8 @@ final class XYChart extends JComponent {
     /** Extra lines of the hover box for a bucket (the "trong đó" parts), or null. */
     private IntFunction<List<Viz.Line>> extra;
     private int hover = -1;
+    /** The y axis top when fixed (100 for shares), 0 for one from the data. */
+    private double fixedMax;
     // painted layout, for the hit test
     private double[][] shown = new double[0][];
     private double[] shownX = new double[0];
@@ -123,10 +125,28 @@ final class XYChart extends JComponent {
         repaint();
     }
 
+    /** A name and the hovered value for screen readers (a plain JComponent has no accessible context). */
+    @Override
+    public javax.accessibility.AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null) {
+            accessibleContext = new AccessibleJComponent() {
+                @Override
+                public javax.accessibility.AccessibleRole getAccessibleRole() {
+                    return javax.accessibility.AccessibleRole.CANVAS;
+                }
+            };
+        }
+        return accessibleContext;
+    }
+
     void setFormats(DoubleFunction<String> axis, DoubleFunction<String> value, String unit) {
         this.axisFmt = axis;
         this.valueFmt = value;
         this.unit = unit;
+    }
+
+    void setFixedMax(double max) {
+        fixedMax = max;
     }
 
     void setExtra(IntFunction<List<Viz.Line>> extra) {
@@ -173,8 +193,9 @@ final class XYChart extends JComponent {
         FontMetrics fm = g.getFontMetrics();
         int width = getWidth();
         int height = getHeight();
-        int legendH = names.length >= 2 ? paintLegend(g, fm) + 6 : 0;
-        if (x.length == 0 || !hasData()) {
+        boolean any = x.length > 0 && hasData();
+        int legendH = names.length >= 2 && any ? paintLegend(g, fm) + 6 : 0;
+        if (!any) {
             g.setColor(Viz.muted());
             g.drawString(empty, (width - fm.stringWidth(empty)) / 2, legendH + (height - legendH) / 2);
             shownX = new double[0];
@@ -210,7 +231,7 @@ final class XYChart extends JComponent {
             }
             if (mode == Mode.STACK) top = Math.max(top, sum);
         }
-        double[] ticks = Viz.ticks(top * 1.05, Math.max(2, plotH / Theme.px(40)));
+        double[] ticks = Viz.ticks(fixedMax > 0 ? fixedMax : top * 1.05, Math.max(2, plotH / Theme.px(40)));
         double yMax = ticks[ticks.length - 1];
         int axisW = 0;
         for (double t : ticks) axisW = Math.max(axisW, fm.stringWidth(axisFmt.apply(t)));
