@@ -55,6 +55,8 @@ public final class SlotInfo {
     public final Map<String, String> spend;
     /** Numbers for tuning the farm ("bench.*" without the prefix): fps, players, gains since entering the game. */
     public final Map<String, String> bench;
+    /** ZoneCore's reports ("zone.*" without the prefix): attackedby / attackedat (C21), dodged / dodgedat (C7), state. */
+    public final Map<String, String> zoneInfo;
     /** "on/stock" of the TDLT item (521): effect active, any in the bag. */
     public final String tdlt;
     public final int gems;
@@ -137,6 +139,7 @@ public final class SlotInfo {
         Map<String, String> sp = new HashMap<>();
         Map<String, String> bn = new HashMap<>();
         Map<String, String> ev = new HashMap<>();
+        Map<String, String> zn = new HashMap<>();
         Map<String, String> st = new HashMap<>();
         for (Map.Entry<String, String> e : s.entries()) {
             if (e.getKey().startsWith("me.") || e.getKey().startsWith("pet")) st.put(e.getKey(), e.getValue());
@@ -146,12 +149,14 @@ public final class SlotInfo {
             if (e.getKey().startsWith("spend.")) sp.put(e.getKey().substring(6), e.getValue());
             if (e.getKey().startsWith("bench.")) bn.put(e.getKey().substring(6), e.getValue());
             if (e.getKey().startsWith("event.")) ev.put(e.getKey().substring(6), e.getValue());
+            if (e.getKey().startsWith("zone.")) zn.put(e.getKey().substring(5), e.getValue());
         }
         this.mod = Collections.unmodifiableMap(m);
         this.buff = Collections.unmodifiableMap(bf);
         this.stats = Collections.unmodifiableMap(st);
         this.farm = Collections.unmodifiableMap(fm);
         this.event = Collections.unmodifiableMap(ev);
+        this.zoneInfo = Collections.unmodifiableMap(zn);
         this.spend = Collections.unmodifiableMap(sp);
         this.bench = Collections.unmodifiableMap(bn);
         this.modResult = str(s.get("modResult"));

@@ -1492,8 +1492,9 @@ public final class ManagerWindow extends JFrame {
     private void refresh() {
         long perfT0 = dev.taipt.manager.perf.Perf.start();
         linkBands();
+        zoneAlerts();
         if (Privacy.on()) {
-            java.util.Set<String> names = new java.util.HashSet<>();
+            java.util.Set<String> names = new java.util.HashSet<>(zoneAlerts.attackers());
             for (SlotInfo i : slotInfos) if (i.charName != null && !i.charName.isEmpty()) names.add(i.charName);
             for (AccountSession x : sessions.values()) if (!x.charName.isEmpty()) names.add(x.charName);
             Privacy.learn(accounts, names);
@@ -1571,6 +1572,23 @@ public final class ManagerWindow extends JFrame {
         int rows = fireChangedRows(model, accountRows) + fireChangedRows(slotModel, slotRows);
         dev.taipt.manager.perf.Perf.record("ui.pump.rows", rows);
         dev.taipt.manager.perf.Perf.end("ui.refresh", perfT0); // probe 7
+    }
+
+    private final dev.taipt.manager.ui.events.ZoneAlerts zoneAlerts = new dev.taipt.manager.ui.events.ZoneAlerts();
+
+    /** A player attacked an account and it left the zone, or it left for a boss not in the list: a toast and a log line. */
+    private void zoneAlerts() {
+        for (Account a : accounts) {
+            int slot = session(a).slotId;
+            if (slot <= 0) continue;
+            for (SlotInfo i : slotInfos) {
+                if (i.slotId != slot || i.screen != SlotInfo.Screen.IN_GAME) continue;
+                for (dev.taipt.manager.ui.events.ZoneAlerts.Alert z : zoneAlerts.check(a.id, i.zoneInfo, Privacy.on())) {
+                    ManagerLog.warn(a, "(slot " + slot + ") " + z.text);
+                    if (toasts != null) toasts.show(Privacy.label(a) + ": " + z.text, true);
+                }
+            }
+        }
     }
 
     /** Fires an update for the rows whose rendered values changed; a changed row count rebuilds. @return rows fired */
