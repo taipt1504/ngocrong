@@ -114,15 +114,26 @@ trên màn hình, không gửi thêm gì:
 | K | Mở kỹ năng |
 | Z | Đổi khu (như mục "Đổi khu" trong Chức năng; chết thì báo như game) |
 | M | Bản đồ |
-| 1 … 9 khi đang mở menu (NPC, vật phẩm) | Chọn dòng 1 … 9 |
+| 1 … 9 khi đang mở menu không tiêu tiền, không dịch chuyển (ví dụ chọn ô skill) | Chọn dòng 1 … 9 |
+| 0 … 9 khi đang mở danh sách khu | Vào khu có số đó |
+| Chuột phải lên một vật phẩm (hành trang, cửa hàng, rương, nâng cấp, giao dịch) | Mở ngay menu của vật phẩm đó |
 
-- Khi đang mở menu, số n chọn dòng n: phím 5 không còn là "chạy dòng đang sáng", 2/4/6/8 không còn dời dòng sáng như
-  game gốc. Tắt thẻ để trở lại như cũ.
+- Số chỉ chọn dòng trên menu an toàn. Menu của NPC hay server, và menu có dòng mua, bán, nâng cấp, ép, đổi, dùng, bỏ,
+  dịch chuyển, đi tới, về nhà hay ghi giá, giữ phím như game gốc: 2/4/6/8 dời dòng sáng, 5 chạy dòng đang sáng. Bấm
+  nhầm số không bao giờ mua hay dịch chuyển.
 - Phím không chạy khi đang gõ chat, có hộp thoại, có captcha quái (chữ lúc đó gửi cho server như game gốc).
 - `I` không dùng cho hành trang: game gốc dùng q, w, e, r, t, y, u, i, o, p cho ô skill.
-- Tắt thẻ thì B, K, Z, M mở ô chat như game gốc.
+- Tắt thẻ thì B, K, Z, M mở ô chat như game gốc, số về như game gốc, chuột phải không làm gì.
+- Chuột phải không còn là một lần chạm: nhấp chuột phải ngoài vật phẩm không di chuyển nhân vật.
 - Nhấp đúp một ô trong hành trang: dùng vật phẩm (như bấm ô rồi **Dùng**). Vật phẩm cần xác nhận vẫn hỏi như game.
-- Với giao diện HUD **Mới**, danh sách khu thành lưới số khu, màu theo độ đầy.
+- Kéo một skill đã học từ tab **Kỹ năng** sang phải, thả lên một ô của thanh skill: gán skill vào ô đó (như **Gán
+  phím** rồi chọn ô). Kéo lên xuống trong danh sách vẫn là cuộn.
+- Với giao diện HUD **Mới**:
+  - danh sách khu thành lưới số khu, màu theo độ đầy; phím lên/xuống đi một hàng, trái/phải đi một ô;
+  - menu (NPC, vật phẩm) xếp dọc, mỗi dòng một câu đủ chữ, có số dòng khi phím số dùng được;
+  - cửa hàng NPC thành lưới ô có giá dưới icon (ký gửi giữ danh sách như cũ); bấm ô để xem tên và chi tiết;
+  - màn hình đủ rộng thì chi tiết vật phẩm hiện thành cột bên phải hành trang, không che danh sách.
+- Chữ của giao diện mới dùng font Be Vietnam Pro (giấy phép SIL OFL 1.1, đi kèm emulator).
 
 Chỗ cũ → chỗ mới:
 

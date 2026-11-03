@@ -1,6 +1,6 @@
 # Client game: thiết kế lại giao diện, UX và kiến trúc phía client (2026-11-02)
 
-Trạng thái (2026-11-03): **giai đoạn 0–2 đã làm, giai đoạn 3 và 4 làm một phần**, ghi ở mục 7. Phần thiết kế bên
+Trạng thái (2026-11-03): **giai đoạn 0–3 đã làm, giai đoạn 4 làm một phần**, ghi ở mục 7. Phần thiết kế bên
 dưới giữ nguyên như lúc viết. Repo tại commit `916e4bc`. Dòng code được dẫn
 theo dạng `đường/dẫn:dòng`, đã đối chiếu lại trên bản đang có ở `916e4bc`. Đường dẫn tính từ
 `src/dragonboy252/java/nro/`, trừ khi ghi rõ gốc khác.
@@ -760,8 +760,9 @@ Kiểm chứng chung cho mọi giai đoạn:
    Thiết kế hiện tại không cần nó, vì chữ nét đã đến từ đường vector.
 4. **Phím tắt.** `Z` (đổi khu), `I`, `K`, `M`: có trùng thói quen hay phím mod cũ người dùng muốn tránh không? Có cần
    cho đổi bản đồ phím trong manager không, hay một bộ cố định là đủ?
-   Đã làm (mục 7.1): `B` thay `I` (i là ô skill 8 dưới qwerty); số 1-9 trên menu thay nghĩa gốc 2/4/5/6/8 (5 = chạy dòng
-   đang sáng). Cần người dùng chốt hai điểm này.
+   Đã làm (mục 7.1): `B` thay `I` (i là ô skill 8 dưới qwerty), còn chờ người dùng chốt. Số 1-9 trên menu: đã chốt
+   (2026-11-03) chỉ chạy trên menu không tiêu tiền, không dịch chuyển; menu NPC và menu có dòng mua, bán, nâng, ép,
+   đổi, dịch chuyển, đi tới hay ghi giá giữ 2/4/6/8/5 như gốc.
 5. **Mặc định HUD.** Giai đoạn 2 để `hud = Gốc` mặc định. Khi nào chuyển mặc định sang Mới: sau giai đoạn 3 hay ngay khi
    HUD ổn? Ở giai đoạn 5, xoá hẳn HUD gốc và key `hud` (nguyên tắc 6), hay giữ HUD gốc như một lựa chọn thật?
 6. **Đổi khu gửi ngay.** Gói `requestChangeZone` sẽ rời client sớm hơn khoảng 240-320 ms so với client gốc. Người chơi
@@ -769,6 +770,7 @@ Kiểm chứng chung cho mọi giai đoạn:
    coi đây là thuần hiển thị không?
 7. **Font.** Dùng font nào cho đường vector: một font mở có đủ dấu tiếng Việt và chữ số đều bề rộng, đóng trong
    `taipt-emulator`? Cần chốt giấy phép trước khi đóng gói.
+   Đã chốt (2026-11-03): Be Vietnam Pro, OFL 1.1, mục 7.1.
 8. **Atlas dự phòng.** Ngưỡng nào thì chuyển từ `drawString` AWT sang atlas sinh lúc khởi động? Đề xuất: khi phần chữ
    chiếm quá 2 ms mỗi frame ở 4 slot đang hiện.
 
@@ -781,10 +783,16 @@ Giai đoạn 0–2: xem lịch sử commit (khung render offline, render scale v
 
 | Phần | Ở đâu | Kiểm |
 |---|---|---|
-| Phím tắt `B` / `K` / `Z` / `M`, số 1-9 trên menu đang mở; key `uikeys` (mặc định bật, thẻ Bảng thông tin) | `nro.hook.ui.UiKeys`, `UiFlags`, điểm gọi đầu `GameCanvas.keyPressed` và sau `ManagerHook.tick` | `UiKeysTest` |
+| Phím tắt `B` / `K` / `Z` / `M`; số 1-9 trên menu an toàn; 0-9 trên danh sách khu; key `uikeys` (mặc định bật, thẻ Bảng thông tin) | `nro.hook.ui.UiKeys`, `UiFlags`, điểm gọi đầu `GameCanvas.keyPressed` và sau `ManagerHook.tick` | `UiKeysTest` |
 | Nhấp đúp ô túi để dùng (panel type 0, tab Hành trang) | `UiBag`; điểm gọi ở lần chạm của `Panel`, sau `menu.startAt` của `doFireInventory`, và trong `Menu.updateMenuKey` | `UiBagTest`, `ApplyHooksTest` |
-| Danh sách khu thành lưới (với `hud = Mới`) | `UiZoneGrid`; `Panel.paintZoneGrid`, `listIndexAt`, `setTabZone`, phím lên / xuống | `UiZoneGridTest` |
+| Danh sách khu thành lưới (với `hud = Mới`); lên / xuống một hàng, trái / phải một ô | `UiZoneGrid`; `Panel.paintZoneGrid`, `listIndexAt`, `setTabZone`, `updateKeyScrollView` | `UiZoneGridTest` |
 | Lưới hành trang và rương | đã có trước đợt này (`c61a1b0`, `fcc968b`) | |
+| Cửa hàng NPC thành lưới (với `hud = Mới`) | `UiShopGrid` (hình học của `UiZoneGrid`); `Panel.shopGrid`, `paintShopGrid`, `listIndexAt`, `setTabShop`, chỗ đặt menu mua | `UiShopGridTest` |
+| Chi tiết dòng đang chọn thành cột bên phải panel (với `hud = Mới`) | `UiDetail`; điểm gọi trong `Panel.popUpDetailInit` | `UiDetailTest` |
+| Menu xếp dọc, có số dòng khi phím số chạy được (với `hud = Mới`) | `UiMenuV`; điểm gọi cuối `Menu.startAt`, sau `startAt(items, x, y)`, đầu `paintMenu` và `updateMenuKey` | `UiMenuVTest`, PNG `menu*.png` trong `UiRenderTest` |
+| Kéo skill từ tab Kỹ năng thả vào ô thanh skill | `UiSkillDrag`; điểm gọi trong `Panel.updateKey` (tab 2) và sau khi vẽ panel trong `GameCanvas.paint` | `UiSkillDragTest` |
+| Chuột phải lên vật phẩm mở menu ngay | emulator `SwingDisplayComponentMouseListener.rightClickCode`; `UiKeys.rightClick` | `UiKeysTest`, `RightClickTest` |
+| Font Be Vietnam Pro cho chữ của UI mới | emulator `BundledFont`, `J2SESystemFont`, mặt proportional trong hai `device.xml` | `BundledFontTest`, PNG `hud-*.png` |
 
 Làm khác thiết kế:
 
@@ -801,26 +809,65 @@ Làm khác thiết kế:
 - Handler đúng như nút: `B` / `K` = lệnh 11000 (`setTypeMain`, `show`) với tab đã chọn; `Z` = `doFireTool` trên dòng
   đầu "Chức năng" (Đổi khu, kiểm chết rồi `openUIZone`); `M` = tab Nhiệm vụ rồi `setTypeMap`; số = đường phím chọn của
   `Menu` (`waitToPerform = 2`). `UiKeys` không có chữ `Service`.
-- **Số 1-9 trên menu thay nghĩa gốc của 2/4/5/6/8.** Với `isMoveNumberPad` (mặc định bật) game gốc dùng 2/4/6/8 để
-  dời dòng sáng và 5 để chạy dòng đang sáng; nay số n chạy dòng n. Người quen bấm 5 để xác nhận sẽ chạy dòng 5 (có thể
-  là mua, bán, dịch chuyển). Theo đúng bảng 3.3.4 nên giữ, nhưng ghi vào câu hỏi mở 4 để người dùng chốt; tắt `uikeys`
-  là trở lại như gốc.
+- **Số 1-9 chỉ chạy trên menu an toàn** (người dùng chốt 2026-11-03). `UiKeys.digitSafe` loại menu có lệnh của NPC hay
+  server (`GameScr.createMenu` 11057, `OPEN_UI_NEWMENU` 88817, `OPEN_MENU_ID` 88819, `OPEN_UI_MENU` 88820 / 88822,
+  menu con NPC 88821, cây đậu 888392) và menu có dòng chứa từ rủi ro (mua, bán, cửa hàng, nâng, ép, đổi, dịch chuyển,
+  đi tới, tới, đến, về, dùng, bỏ, xoá, nạp, giao dịch, ký gửi, quay, học, giá, vàng, ngọc, xu, tiền, hồi sinh…, có và
+  không dấu) hay giá ("500k", "5 tr"). Trên menu đó phím số về game gốc: 2/4/6/8 dời dòng sáng, 5 chạy dòng đang sáng.
+  Menu được xét lại trên luồng game trước khi chạy dòng, vì server có thể mở menu khác giữa lúc bấm và lúc chạy. Menu
+  dùng được số: chọn ô skill (`Vào ô thứ n`, `Vào phím Q`), Gán phím, chết (`Kiệt sức`, `Chờ`; dòng `Về nhà` / `1 ngọc`
+  làm cả menu chết bị loại). Khớp chuỗi con nên vài dòng vô hại cũng bị loại ("phép", "bạn"): chỉ làm số về gốc.
+- **0-9 trên danh sách khu** chọn khu có số đó (số hiện trên ô, không phải dòng thứ n), qua phím chọn của panel
+  (`cmdSelect` hoặc `waitToPerform = 2`, rồi `doFireZone`). Khu không có trong danh sách: phím về game gốc. "Chức năng"
+  không nhận số: đó là danh sách của panel, không phải `Menu`; `Z` đã mở dòng đầu của nó.
 - Nhấp đúp có hai đường: lần chạm thứ hai tới khi panel còn chờ 10 frame của nó (menu mở ra là chọn luôn "Dùng"), hoặc
   khi menu vật phẩm đã mở (chạm lên ô thay vì đóng menu thì chạy "Dùng"). Cả hai qua đường chạm của menu.
 - Điểm gọi `UiBag.opened` nằm thẳng trong `Panel.java` (đi vào `game.patch`): dòng neo của nó là dòng của lưới hành
-  trang, regen thường không có.
+  trang, regen thường không có. Tương tự cho lưới cửa hàng và trái / phải của lưới khu.
+- **Kéo-thả skill gửi đúng gói gốc.** Luồng gốc: chạm dòng skill → menu "Gán phím" (9003) → menu ô
+  (`doSetOnScreenSkill` 11120 khi touch, `doSetKeySkill` 11121 khi phím) → `changeOnKeyScr` một lần. Thả là chạy đúng
+  lệnh của dòng ô đó (`{skill, "slot"}`, `Command.performAction`); hai menu giữa không gửi gì. Giữ điều kiện gốc: chết
+  thì báo như dòng skill, chỉ skill đã học (menu gốc chỉ có "Gán phím" khi đó), chỉ ô menu gốc liệt kê (10 khi touch, 5
+  khi phím, không quá độ dài thanh). Kéo chỉ bắt đầu khi rê ngang ra khỏi mép phải panel; rê dọc vẫn là cuộn. Ô đích
+  là ô chạm gốc của thanh skill (`GameScr.updateKeyTouchControl`).
+- **Menu dọc** thay hình, không thay luồng: dòng vẫn là danh sách `Command` gốc, dòng chạy trong `Menu.updateMenu` gốc
+  (`waitToPerform` rồi `performAction`); phím, chạm ngoài để đóng, chạm lần hai của túi và chờ 2 frame giống
+  `updateMenuKey` gốc, đổi trục ngang thành dọc (dùng lại `cmx` / `cmtoX` / `cmxLim` làm độ cuộn dọc). Cao tối đa nửa
+  màn hình: chat popup của NPC đặt ngay trên menu (`ChatPopup`: `cy = menu.menuY - ch`). Menu vật phẩm vẫn mở cạnh dòng
+  được chạm (`startAt(items, x, y)`), chỉ được kéo vào trong màn hình.
+- **Cửa hàng dạng lưới chỉ cho cửa hàng NPC.** Ký gửi (`typeShop == 2`) sang trang bằng gói `kigui` khi kéo quá mép
+  hoặc bấm phím quá đầu / cuối danh sách: giữ danh sách gốc để không đổi lúc gói đó đi. Ô có icon, cấp và giá mà dòng
+  gốc hiện đầu tiên (tiền đặc biệt, vàng, rồi ngọc; không có giá khi có yêu cầu sức mạnh, như dòng gốc); tên và chỉ số
+  ở chi tiết khi chạm. Ô là chỉ số dòng gốc, nên chạm mở đúng menu mua cũ; menu đặt dưới ô.
+- **Cột chi tiết** không chia đôi panel (panel 260 chia đôi không còn 4 ô mỗi hàng): popup chi tiết gốc dời sang phải
+  panel khi màn hình đủ chỗ (từ khoảng 370 px rộng, panel chính một mình ở bên trái), đặt sát trên. Không còn che danh
+  sách và không đẩy menu xuống. Màn hẹp, hai panel, hay `hud = Gốc`: chỗ gốc.
+- **Chuột phải** không còn là một lần chạm. Emulator gửi nó thành một mã phím mang toạ độ
+  (`-0x10000000 - (x << 12 | y)`), không gửi `pointerPressed`; `UiKeys` nuốt mã đó dù `uikeys` bật hay tắt. Khi bật:
+  trên một dòng của hành trang, cửa hàng, rương, nâng cấp hay giao dịch, chọn dòng đó và chạy đường bắn của panel như
+  lần chạm (`waitToPerform`, 1 frame thay vì 10), nên mở đúng menu vật phẩm gốc. Không đi qua `UiBag.tap`: hai lần
+  chuột phải nhanh không thành nhấp đúp "Dùng". Chuột phải ngoài vật phẩm (trên bản đồ) không làm gì, trước đây nó di
+  chuyển nhân vật như một lần chạm.
+- **Font:** Be Vietnam Pro Regular và Bold, OFL 1.1, nguyên bản (không cắt tập ký tự) từ
+  `github.com/google/fonts` commit `c13390277dfb1fcc7415d84ef7ef9cfc1e52f8c1` (`ofl/bevietnampro`), đặt ở
+  `src/taipt-emulator/resources/org/microemu/fonts/` cùng `OFL.txt`. SHA-256: Regular
+  `cd1ef6e9d7db28ad5cdb88a65ccbe693870e60d340b791f349d248342b4fe4c3`, Bold
+  `7f738fe5c43c8872807b20e2d30d42163618de8a4daf7f48a939adac32c16847` (cộng 273 KB vào `emulator.jar`). Chỉ mặt
+  proportional dùng nó (`UiText`); game gốc vẽ chữ bitmap nên không đổi. Đọc file lỗi thì về SansSerif hệ thống. Đo và
+  vẽ chữ bằng advance phân số: khoảng trắng hẹp của font gần như mất ở 10 px. Ô buff rộng 30 (trước 24) để "12:00" vừa
+  dưới icon, nên ở 320 × 240 một hàng còn 3 buff thay vì 4. Ở `s = 1` chữ 10 px vẫn sít hơn SansSerif; từ `s = 2` nét.
 
-Hoãn lại (cần kiểm trong game thật hoặc người dùng chốt):
+Hoãn lại hoặc bỏ:
 
-- Shop dạng lưới, cột chi tiết item khi panel ≥ 240, kéo-thả skill vào thanh skill, menu NPC xếp dọc. `Menu` tính chạm
-  và cuộn theo trục ngang (`cmtoX`, `menuW`); xếp dọc phải viết lại phần đó và chỉ kiểm được trong game.
-- Chuột phải trên ô item: MIDP không có nút chuột thứ hai, emulator chưa có đường sạch để báo.
 - Lưới khu chỉ vẽ ở `type == 3`: `paintZone` chỉ được gọi từ nhánh `case 3` của panel (chọn map `type 14` không qua
   nó; `UiZoneGridTest` khoá việc này).
-- Lưới khu: trái / phải chưa đi từng ô (lên / xuống đi một hàng). Ảnh PNG của panel chưa có trong `UiRenderTest`
-  (`Panel` không dựng được trong JUnit); bố cục được kiểm bằng hàm thuần.
+- Ảnh PNG của panel (lưới cửa hàng, cột chi tiết) chưa có trong `UiRenderTest`: `Panel`, `Item`, `SmallImage` không
+  dựng được trong JUnit; bố cục được kiểm bằng hàm thuần. Menu dọc có PNG vì phần vẽ là hàm thuần.
 - Test chuỗi gói bằng session ghi lại: `Panel` / `Menu` không dựng được trong JUnit, nên test kiểm trên mã nguồn
   (handler gốc, không `Service`) như `UiZoneTest`.
+- Tất cả phần trên chưa được chạy trong game thật (không có phiên tài khoản trong đợt này): kéo-thả skill, menu dọc,
+  lưới cửa hàng và chuột phải cần một lần thử tay.
+- Preset độ phân giải: không làm (đổi `w`, `h` trong `CLIENT_INFO`, để người dùng chốt; câu hỏi mở 2).
 
 ### 7.2. Giai đoạn 4: nhiều slot
 
