@@ -23,8 +23,24 @@ import org.microemu.device.j2se.J2SEInputMethod;
 public final class SwingDisplayComponentMouseListener extends MouseAdapter {
    public final SwingDisplayComponent displayComponent;
 
+   /**
+    * A right click: one key code carrying the point (the game's UiKeys opens the item menu under it at once, as a tap
+    * would after its wait), never a tap, so it neither moves the character nor counts towards a double tap. MIDP has no
+    * second button; the code sits far below every key code the game knows. RightClickTest pins the formula, which
+    * UiKeys.rightClick decodes.
+    */
+   public static final int RIGHT_CLICK = -0x10000000;
+
+   public static int rightClickCode(int x, int y) {
+      return RIGHT_CLICK - ((Math.max(0, Math.min(x, 0xFFF)) << 12) | Math.max(0, Math.min(y, 0xFFF)));
+   }
+
    @Override
    public final void mouseReleased(MouseEvent event) {
+      if (SwingUtilities.isRightMouseButton(event)) {
+         return; // the press sent the right click
+      }
+
       Point point = this.displayComponent.translateToGameCoords(event.getX(), event.getY());
       int i = point.x;
       int j = point.y;
@@ -108,7 +124,12 @@ public final class SwingDisplayComponentMouseListener extends MouseAdapter {
 
       if (device != null) {
          DeviceFactory.setThreadDevice(device);
-         if (SwingUtilities.isMiddleMouseButton(event)) {
+         if (SwingUtilities.isRightMouseButton(event)) {
+            if (displayaccess != null && device.hasPointerEvents()) {
+               Point point1 = SwingDisplayComponent.deviceCoordinate(device.getDeviceDisplay(), point);
+               displayaccess.keyPressed(rightClickCode(point1.x, point1.y));
+            }
+         } else if (SwingUtilities.isMiddleMouseButton(event)) {
             if (SwingDisplayComponent.getDeviceComponent(this.displayComponent) != null) {
                KeyEvent keyevent = new KeyEvent(SwingDisplayComponent.getDeviceComponent(this.displayComponent), 0, System.currentTimeMillis(), 0, 10, '\uffff');
                SwingDisplayComponent.getDeviceComponent(this.displayComponent).keyPressed(keyevent);

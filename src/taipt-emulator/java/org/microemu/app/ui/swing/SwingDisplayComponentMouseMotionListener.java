@@ -21,6 +21,10 @@ public final class SwingDisplayComponentMouseMotionListener implements MouseMoti
 
    @Override
    public final void mouseDragged(MouseEvent event) {
+      if (javax.swing.SwingUtilities.isRightMouseButton(event) && !javax.swing.SwingUtilities.isLeftMouseButton(event)) {
+         return; // a right click is no tap (SwingDisplayComponentMouseListener.rightClickCode): nothing to drag
+      }
+
       Point point = this.displayComponent.translateToGameCoords(event.getX(), event.getY());
       int i = point.x;
       int j = point.y;

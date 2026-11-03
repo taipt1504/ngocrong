@@ -121,6 +121,25 @@ public class UiKeysTest {
       assertEquals(-1, UiKeys.zoneIndex(null, 1, 5));
    }
 
+   /** -0x10000000 - (100 << 12 | 200): the emulator's RightClickTest pins the same number */
+   static final int RIGHT_100_200 = -268845256;
+
+   @Test
+   public void aRightClickCarriesItsPointAndOpensOnlyItemMenus() {
+      assertTrue(UiKeys.isRightClick(RIGHT_100_200));
+      assertEquals(100, UiKeys.rightClickX(RIGHT_100_200));
+      assertEquals(200, UiKeys.rightClickY(RIGHT_100_200));
+      assertEquals(0, UiKeys.rightClickX(UiKeys.RIGHT_CLICK));
+      assertEquals(4095, UiKeys.rightClickY(UiKeys.RIGHT_CLICK - 0xFFFFFF));
+      assertFalse("stock key codes", UiKeys.isRightClick(-5) || UiKeys.isRightClick('b') || UiKeys.isRightClick(-39));
+      assertFalse(UiKeys.isRightClick(UiKeys.RIGHT_CLICK - 0x1000000));
+      assertTrue("the bag", UiKeys.itemPanel(0, true));
+      assertFalse("Nhiệm vụ, Kỹ năng, Chức năng", UiKeys.itemPanel(0, false));
+      assertTrue("shop, chest, upgrade, trade", UiKeys.itemPanel(1, false) && UiKeys.itemPanel(2, false)
+         && UiKeys.itemPanel(12, false) && UiKeys.itemPanel(13, false));
+      assertFalse("zone list", UiKeys.itemPanel(3, false));
+   }
+
    @Test
    public void chucNangIsTheLastMainTab() {
       assertEquals("Nhiệm vụ, Hành trang, Kỹ năng, Chức năng", 3, UiKeys.toolTab(4));
@@ -154,6 +173,15 @@ public class UiKeysTest {
       String pick = body(code, "static void zonePick(Panel p, int zone) {");
       assertTrue(pick.indexOf("p.selected = at;") < pick.indexOf("p.waitToPerform = 2;"));
       assertTrue(pick.contains("p.perform(p.cmdSelect.idAction, p.cmdSelect.p);"));
+      // right click: the row selected, then the panel's fire path as the tap's (waitToPerform), no double tap
+      String right = body(code, "static void rightClick(int x, int y) {");
+      assertTrue(right.indexOf("p.selected = i;") < right.indexOf("p.waitToPerform = 1;"));
+      assertTrue(right.contains("p.checkOptionSelect();") && !right.contains("UiBag"));
+      String latch = body(code, "public static boolean latch(int keyCode) {");
+      assertTrue("swallowed even with uikeys off", latch.indexOf("isRightClick(keyCode)") < latch.indexOf("if (!UiFlags.keys) {"));
+      String tap = read("java/nro/ui/Panel.java");
+      tap = tap.substring(tap.indexOf("if (Res.abs(l) < 20 && Res.abs(GameCanvas.py - this.pointerDownFirstX) < 20"));
+      assertTrue("the tap's fire path", tap.indexOf("this.checkOptionSelect();") < tap.indexOf("this.waitToPerform = 10;"));
 
       String panel = read("java/nro/ui/Panel.java");
       String tool = panel.substring(panel.indexOf("public void doFireTool() {"));

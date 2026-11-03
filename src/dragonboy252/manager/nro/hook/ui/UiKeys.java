@@ -1,6 +1,7 @@
 package nro.hook.ui;
 
 import nro.GameCanvas;
+import nro.gfx.mGraphics;
 import nro.screen.GameScr;
 import nro.ui.ChatPopup;
 import nro.ui.ChatTextField;
@@ -21,7 +22,10 @@ import nro.ui.Panel;
  * only on a menu with no row that spends or moves the character (digitSafe): an NPC or server menu, or one whose
  * rows name a purchase, sale, upgrade, exchange, use, travel or a price, keeps the stock keys (2/4/6/8 move, 5 runs
  * the lit row), so a digit never buys or teleports by accident;</li>
- * <li>0-9 on the zone panel (type 3): the zone of that number, as selecting its row and pressing fire.</li>
+ * <li>0-9 on the zone panel (type 3): the zone of that number, as selecting its row and pressing fire;</li>
+ * <li>right click on an item of the bag, a shop, the chest, the upgrade or trade panel: its stock menu at once, as the
+ * tap's own fire path without the tap's 10-frame wait (the emulator sends a right click as one key code carrying the
+ * point, never as a tap: it neither moves the character nor counts towards the bag's double tap).</li>
  * </ul>
  *
  * B and not I for the bag: under qwerty (on once any letter was typed in a TField) the stock client gives q..p to
@@ -43,6 +47,16 @@ public final class UiKeys {
    static final int MENU_ROW = 100;
    /** ZONE_PICK + n: zone number n on the zone panel */
    static final int ZONE_PICK = 200;
+   /** a right click, at (rightX, rightY) */
+   static final int RIGHT = 5;
+   /**
+    * The emulator's right click code: RIGHT_CLICK - (x << 12 | y), x and y within 0..4095 (emulator
+    * SwingDisplayComponentMouseListener.rightClickCode, RightClickTest there).
+    */
+   static final int RIGHT_CLICK = -0x10000000;
+
+   private static volatile int rightX;
+   private static volatile int rightY;
 
    /**
     * idAction of the commands of a menu an NPC or the server opens: GameScr.createMenu (11057), Controller's
@@ -96,6 +110,23 @@ public final class UiKeys {
    /** 1-9 as a menu row (0-based), -1 for any other key. */
    static int digitRow(int keyCode) {
       return keyCode >= '1' && keyCode <= '9' ? keyCode - '1' : -1;
+   }
+
+   static boolean isRightClick(int keyCode) {
+      return keyCode <= RIGHT_CLICK && keyCode >= RIGHT_CLICK - 0xFFFFFF;
+   }
+
+   static int rightClickX(int keyCode) {
+      return (RIGHT_CLICK - keyCode) >> 12;
+   }
+
+   static int rightClickY(int keyCode) {
+      return (RIGHT_CLICK - keyCode) & 0xFFF;
+   }
+
+   /** Panels whose tap on a row opens that item's menu: the bag, a shop, the chest, upgrade, trade. */
+   static boolean itemPanel(int type, boolean tabInven) {
+      return tabInven || type == 1 || type == 2 || type == 12 || type == 13;
    }
 
    /** 0-9 as a zone number, -1 for any other key. */
@@ -203,6 +234,16 @@ public final class UiKeys {
     */
    public static boolean latch(int keyCode) {
       try {
+         if (isRightClick(keyCode)) {
+            if (UiFlags.keys) { // never reaches the stock code, which knows no such key
+               rightX = rightClickX(keyCode) / mGraphics.zoomLevel; // as TCanvas.pointerPressed
+               rightY = rightClickY(keyCode) / mGraphics.zoomLevel;
+               pending = RIGHT;
+            }
+
+            return true;
+         }
+
          if (!UiFlags.keys) {
             return false;
          }
@@ -274,6 +315,11 @@ public final class UiKeys {
             return;
          }
 
+         if (k == RIGHT) {
+            rightClick(rightX, rightY);
+            return;
+         }
+
          Panel p = GameCanvas.panel;
          if (p == null || p.isShow && p.type != 0 || GameCanvas.currentDialog != null || GameCanvas.menu.showMenu) {
             return; // the screen changed between the key and this frame: drop it, as a tap on a row now hidden
@@ -341,6 +387,36 @@ public final class UiKeys {
       } else {
          p.waitToPerform = 2;
       }
+   }
+
+   /**
+    * A right click at (x, y): over an item row of a panel in front (the second panel first, where shown), that row
+    * selected and the panel's own fire path run (waitToPerform, as the tap sets it, here 1 frame instead of 10): the
+    * item's stock menu opens. The tap's own bookkeeping (UiBag's double tap) is left out on purpose.
+    */
+   static void rightClick(int x, int y) {
+      if (GameCanvas.menu.showMenu || GameCanvas.currentDialog != null || ChatTextField.gI().isShow) {
+         return;
+      }
+
+      Panel p2 = GameCanvas.panel2;
+      Panel p = p2 != null && p2.isShow && inList(p2, x, y) ? p2 : GameCanvas.panel;
+      if (p == null || !p.isShow || !inList(p, x, y) || !itemPanel(p.type, p.isTabInven()) || p.waitToPerform > 0) {
+         return;
+      }
+
+      int i = p.listIndexAt(x, y);
+      if (i < (p.invGrid ? 1 : 0) || i >= p.currentListLength) {
+         return; // the bag grid's header row, or past the list
+      }
+
+      p.selected = i;
+      p.checkOptionSelect();
+      p.waitToPerform = 1;
+   }
+
+   static boolean inList(Panel p, int x, int y) {
+      return x >= p.xScroll && x < p.xScroll + p.wScroll && y >= p.yScroll && y < p.yScroll + p.hScroll;
    }
 
    /** The list index of zone number zone among the first n of zones, -1 when it is not there. */
