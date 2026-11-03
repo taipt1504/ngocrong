@@ -326,7 +326,7 @@ public final class ManagerHook {
          }
 
          try {
-            GoBackTask.tick(); // another trip (Map đích, Đi tới map, stash) makes it start over where that trip ends
+            GoBackTask.tick(); // Đi tới map, the stash command make it start over; Cất đồ, HomeRest, bosshunt: it waits
          } catch (Throwable t) {
             error = "goback: " + t;
             GoBackTask.stop();

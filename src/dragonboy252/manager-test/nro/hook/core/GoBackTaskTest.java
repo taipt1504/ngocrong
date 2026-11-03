@@ -9,26 +9,86 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import org.junit.After;
 import org.junit.Test;
 
 /** Go back as one task (FEATURES.md 2.1, P1.7, X9): died, taken away, logged in again; gb 0, 1, 2. */
 public class GoBackTaskTest {
+   @After
+   public void tearDown() {
+      GoBackTask.cancel();
+      Body.release(GoBackTask.WHO);
+      Body.release("stash");
+      Body.release("homerest");
+      Body.release("goto");
+   }
+
    @Test
    public void offDoesNothingAndAnotherTripForgetsTheSpot() {
-      assertEquals(GoBackTask.STAY, GoBackTask.idle(0, false, true, false, true, true));
-      assertEquals("Auto map, stash, Về nhà hồi phục move us on purpose", GoBackTask.FORGET,
-         GoBackTask.idle(1, true, true, false, true, false));
+      assertEquals(GoBackTask.STAY, GoBackTask.idle(0, false, false, true, false, true, true));
+      assertEquals("Đi tới map, Auto map, the stash command move us on purpose", GoBackTask.FORGET,
+         GoBackTask.idle(1, false, true, true, false, true, false));
+   }
+
+   @Test
+   public void aTripThatBringsUsBackKeepsTheSpotUntouched() {
+      assertEquals("Cất đồ, Về nhà hồi phục on TRIP", GoBackTask.STAY,
+         GoBackTask.idle(1, true, true, true, false, true, false));
+      assertEquals("Đi săn boss scanning zones in the boss map, off TRIP: no start", GoBackTask.STAY,
+         GoBackTask.idle(1, true, false, true, false, true, false));
+      assertEquals("nor does the spot follow us meanwhile", GoBackTask.STAY,
+         GoBackTask.idle(2, true, false, true, true, false, false));
+      assertEquals("the hold over and still away: back at once", GoBackTask.START,
+         GoBackTask.idle(1, false, false, true, false, true, false));
    }
 
    @Test
    public void theSpotFollowsUsInItsMapAndATripStartsWhenTakenAway() {
-      assertEquals(GoBackTask.SAVE, GoBackTask.idle(1, false, false, false, false, false)); // nothing saved yet
-      assertEquals(GoBackTask.SAVE, GoBackTask.idle(2, false, true, true, false, false)); // in the map: follows us
-      assertEquals("out, not for 5 s yet", GoBackTask.STAY, GoBackTask.idle(1, false, true, false, false, false));
+      assertEquals(GoBackTask.SAVE, GoBackTask.idle(1, false, false, false, false, false, false)); // nothing saved yet
+      assertEquals(GoBackTask.SAVE, GoBackTask.idle(2, false, false, true, true, false, false)); // in the map: follows us
+      assertEquals("out, not for 5 s yet", GoBackTask.STAY, GoBackTask.idle(1, false, false, true, false, false, false));
       assertEquals("died and home, or taken to another map", GoBackTask.START,
-         GoBackTask.idle(1, false, true, false, true, false));
+         GoBackTask.idle(1, false, false, true, false, true, false));
       assertEquals("logged in again: the manager's spot at once", GoBackTask.START,
-         GoBackTask.idle(1, false, true, true, false, true));
+         GoBackTask.idle(1, false, false, true, true, false, true));
+   }
+
+   /** Cất đồ khi đầy túi waited behind a running Go back; now Go back gives way and goes on after it. */
+   @Test
+   public void aRunningGoBackGivesWayToAHigherTripAndGoesOnAfter() {
+      GoBackTask.map = 5;
+      GoBackTask.zone = 3;
+      assertTrue(Body.claim(GoBackTask.WHO, Body.TRIP));
+      GoBackTask.step = GoBackTask.TO_ZONE;
+      assertTrue("only Go back on TRIP: free", GoBackTask.tripFree());
+      assertTrue(GoBackTask.takeTrip("stash"));
+      assertTrue(Body.holds("stash"));
+      assertFalse(GoBackTask.busy());
+      assertTrue(GoBackTask.held(System.currentTimeMillis()));
+      assertEquals("the spot is kept", 5, GoBackTask.map);
+      assertFalse("one trip at a time", GoBackTask.takeTrip("homerest"));
+      assertFalse(GoBackTask.tripFree());
+      Body.release("stash");
+      GoBackTask.unhold("stash");
+      assertFalse(GoBackTask.held(System.currentTimeMillis()));
+      assertEquals(GoBackTask.STAY, GoBackTask.idle(1, false, false, true, false, false, false)); // not out 5 s yet
+      assertEquals("it was under way: on again at once", GoBackTask.START,
+         GoBackTask.idle(1, false, false, true, false, false, GoBackTask.wanted()));
+   }
+
+   @Test
+   public void anExplicitGotoStillCancelsAndAStaleHoldExpires() {
+      GoBackTask.map = 5;
+      GoBackTask.hold("bosshunt");
+      GoBackTask.cancel(); // goto, Dừng tất cả, gb 0
+      assertEquals(-1, GoBackTask.map);
+      assertFalse(GoBackTask.held(System.currentTimeMillis()));
+      assertTrue(Body.claim("goto", Body.TRIP));
+      assertFalse("goto is no trip Go back gives way to", GoBackTask.takeTrip("stash"));
+      Body.release("goto");
+      GoBackTask.hold("stash");
+      assertTrue(GoBackTask.held(System.currentTimeMillis()));
+      assertFalse("a holder that never let go", GoBackTask.held(System.currentTimeMillis() + GoBackTask.HOLD_MAX_MS + 1L));
    }
 
    @Test

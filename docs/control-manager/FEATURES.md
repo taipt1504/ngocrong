@@ -275,7 +275,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 
 - **Người chơi chọn:** trở lại tới mức nào. Giá trị 3 ("chỉ map, khu do Tự đổi khu chọn") bị bỏ: mod tự nhận biết (nguyên tắc
   3). Khi `farmhop`, `bossscan`, `bosshunt` hoặc `evhunt` đang bật, Go back chỉ đưa về map, khu do tính năng đó chọn.
-- **Mod tự làm:** chờ HomeHeal xong; chờ hồi phục khi về nhà vì hết đậu (C1); bỏ chỗ đã lưu khi có chuyến đi khác (Body, mức chuyến đi);
+- **Mod tự làm:** chờ HomeHeal xong; chờ hồi phục khi về nhà vì hết đậu (C1); nhường chuyến tự đưa về (Về nhà hồi phục, Cất đồ khi đầy túi,
+  Đi săn boss) rồi đi tiếp sau chuyến đó, bỏ chỗ đã lưu khi có chuyến đi khác (Body, mức chuyến đi);
   cập nhật khu đã lưu khi `farmhop` đổi khu.
 - **Hành vi:** **một** cài đặt duy nhất trong hook, `GoBackTask`, dùng cho cả ba tình huống: chết rồi về nhà, bị đưa sang map
   khác, đăng nhập lại. Bỏ `J/mod/auto/GoBack.java` và XMap của mod; manager không còn `walkBack`/`zoneBack` riêng mà chỉ gửi
@@ -284,8 +285,13 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   `MovePoint`, không dùng `AutoMove`. Khi chết: chờ server đặt trạng thái chết, gửi `-15` một lần, chờ vào map nhà; không lặp
   mỗi 5 s.
 - **Đã làm (P1.7, 2026-11-03).** `H/hook/core/GoBackTask` chạy từ `ManagerHook.tick`. Chỗ đã lưu (map, khu, x, y) theo nhân
-  vật khi ở map đã lưu và không đang quay lại; chuyến đi của chủ khác ở mức TRIP (Auto map, Cất đồ, Về nhà hồi phục, chuyến
-  đổi map của săn sự kiện) làm quên chỗ đó, chỗ mới bắt đầu nơi chuyến kia dừng; ra màn chọn server, đăng nhập hay chọn nhân
+  vật khi ở map đã lưu và không đang quay lại; chuyến đi của chủ khác ở mức TRIP (Đi tới map, Auto map, lệnh `stash`, chuyến
+  đổi map của săn sự kiện) làm quên chỗ đó, chỗ mới bắt đầu nơi chuyến kia dừng. Chuyến tự đưa về (Về nhà hồi phục, Cất đồ
+  khi đầy túi, cả cuộc Đi săn boss kể cả lúc dò khu ngoài TRIP) thì giữ chỗ: `GoBackTask.takeTrip`/`hold` dừng Go back
+  đang chạy và nhường thân (trước đây Cất đồ phải chờ Go back xong, Đi săn boss bỏ thông báo), chỗ đã lưu đứng yên trong lúc
+  chuyến đó chạy; chuyến xong thì Go back đi tiếp (ngay nếu nó đang chạy dở, không thì sau 5 s ngoài map đã lưu, kể cả từ nhà
+  sau Về nhà hồi phục khi không còn gì để đánh), hoặc chỗ lại theo nhân vật nếu chuyến kia đã đưa về. Giữ quá 15 phút thì
+  bỏ (chủ quên nhả). `goto` vẫn huỷ Go back; ra màn chọn server, đăng nhập hay chọn nhân
   vật cũng quên (manager gửi lại sau khi rớt mạng). Chết: khi `statusMe 14`, một `-15`, lần nữa chỉ sau 30 s vẫn chết; không
   gửi khi săn sự kiện bật (nó tự gửi). Ra khỏi map đã lưu 5 s (không do chuyến của mình) hoặc manager gửi `goto map khu x,y`
   sau khi đăng nhập lại: claim TRIP `goback`, `Travel.to` (chờ HomeHeal, capsule theo thẻ Phương tiện), rồi khu qua

@@ -5,6 +5,7 @@ import java.util.Hashtable;
 import nro.GameCanvas;
 import nro.hook.core.Travel;
 import nro.hook.core.Body;
+import nro.hook.core.GoBackTask;
 import nro.hook.core.MoveCore;
 import nro.hook.core.Values;
 import nro.hook.core.ZoneCore;
@@ -107,10 +108,11 @@ public final class StashTrip {
 
       checkedAt = now;
       Char me = Char.myCharz();
+      // a running Go back gives way and goes on after this trip, which brings us back itself (GoBackTask.takeTrip)
       boolean busy = TaiptMod.isMeDead() || Char.isLoadingMap || Char.ischangingMap || GameScr.gI().mobCapcha != null
-         || Body.busyAt(Body.TRIP) || Body.busyAt(Body.HOME);
+         || !GoBackTask.tripFree() || Body.busyAt(Body.HOME);
       if (!due(auto, chestFull, Item.getEmptyBagSlotCount(), countValuable(me.arrItemBag), Body.attackOwnerAbove(Body.AK),
-         busy, now, retryAt) || !Body.claim(LOCK, Body.TRIP)) {
+         busy, now, retryAt) || !GoBackTask.takeTrip(LOCK)) {
          return;
       }
 
@@ -389,5 +391,6 @@ public final class StashTrip {
       state = result;
       autoTrip = false;
       Body.release(LOCK);
+      GoBackTask.unhold(LOCK);
    }
 }

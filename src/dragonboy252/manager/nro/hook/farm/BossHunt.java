@@ -205,7 +205,7 @@ public final class BossHunt {
          return;
       }
 
-      if (EventHunter.running() || TaiptMod.isMeDead() || Body.busyAt(Body.TRIP) || Body.busyAt(Body.HOME)) {
+      if (EventHunter.running() || TaiptMod.isMeDead() || !GoBackTask.tripFree() || Body.busyAt(Body.HOME)) {
          state = "bỏ qua " + p[0] + ": đang bận";
          return;
       }
@@ -222,6 +222,7 @@ public final class BossHunt {
       scanZone = -1;
       fought = null;
       BossAttack.hunt = true;
+      GoBackTask.hold(WHO); // the whole hunt, scans off TRIP too: a running way back gives way, the spot is kept
       to(TileMap.mapID == m ? SCAN : GO, now);
    }
 
@@ -379,6 +380,7 @@ public final class BossHunt {
 
       PickCore.stop(PICK);
       Body.release(TRIP_WHO);
+      GoBackTask.unhold(WHO);
       step = IDLE;
       BossAttack.hunt = false;
       fought = null;

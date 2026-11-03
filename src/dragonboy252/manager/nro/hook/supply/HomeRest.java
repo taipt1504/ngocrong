@@ -3,6 +3,7 @@ package nro.hook.supply;
 import java.util.Hashtable;
 
 import nro.hook.core.Body;
+import nro.hook.core.GoBackTask;
 import nro.hook.core.MoveCore;
 import nro.hook.core.Travel;
 import nro.hook.core.ZoneCore;
@@ -108,12 +109,13 @@ public final class HomeRest {
       }
 
       boolean low = BeanKeeper.low(me.cHP, me.cHPFull, masterPct) || BeanKeeper.low(me.cMP, me.cMPFull, masterPct);
-      boolean here = TileMap.mapID == home(me) || TaiptMod.isMeDead() || Char.isLoadingMap || Body.busyAt(Body.TRIP)
+      // a running Go back gives way and goes on after this trip (GoBackTask.takeTrip)
+      boolean here = TileMap.mapID == home(me) || TaiptMod.isMeDead() || Char.isLoadingMap || !GoBackTask.tripFree()
          || Body.busyAt(Body.HOME);
       int d = decide(eat, fighting, low, noBeans, askOpen, here, now - lastTripAt, triedEmpty);
       if (d == REPORT) {
          state = "need:hết đậu, HP/KI thấp (đã về nhà một lần)";
-      } else if (d == GO && Body.claim(WHO, Body.TRIP)) {
+      } else if (d == GO && GoBackTask.takeTrip(WHO)) {
          fromMap = TileMap.mapID;
          fromZone = TileMap.zoneID;
          fromX = me.cx;
@@ -171,6 +173,7 @@ public final class HomeRest {
 
       step = IDLE;
       Body.release(WHO);
+      GoBackTask.unhold(WHO); // Go back goes on, also from home after a rest with nothing to fight
       state = r.equals("ok") ? "" : r;
    }
 

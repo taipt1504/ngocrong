@@ -1,5 +1,6 @@
 package nro.hook.core;
 
+import java.util.Enumeration;
 import java.util.Hashtable;
 
 import nro.map.TileMap;
@@ -12,9 +13,13 @@ import nro.net.Service;
  * character stood, for the three cases: died and went home, taken to another map, logged in again after a drop (the
  * manager sends the map, zone and spot it saved: "goto map zone x,y", resume). It replaces the mod's GoBack and XMap
  * and the manager's walkBack/zoneBack.
- * - The spot (map, zone, x, y) follows the character while it is in the saved map and nothing is going back; another
- *   trip (Auto map, stash, HomeRest's own way back, the event hunter's trips) forgets it, the spot starts over where
- *   that trip ends. Logging out forgets it too (the manager feeds the spot after a drop).
+ * - The spot (map, zone, x, y) follows the character while it is in the saved map and nothing is going back. A trip
+ *   that brings us back itself (Về nhà hồi phục, Cất đồ khi đầy túi, Đi săn boss: hold/takeTrip) goes before Go back:
+ *   a running way back gives the body up and the spot is kept, untouched while that trip runs; once it ends Go back
+ *   goes on (at once when it was under way, else after OUT_MS out of the saved map, or the spot follows us again when
+ *   that trip brought us back). Any other trip (Đi tới map, Auto map, the stash command, the event hunter's trips)
+ *   forgets the spot, which starts over where that trip ends; an explicit goto cancels Go back. Logging out forgets
+ *   it too (the manager feeds the spot after a drop).
  * - Dead: once the server shows us dead (statusMe 14), one -15 (the dead menu's free "Về nhà"), again only after
  *   TOWN_RETRY_MS still dead; none while the event hunter runs (it sends its own).
  * - Back: a trip (Body TRIP "goback") through Travel (the capsule when Phương tiện allows it; it waits while HomeHeal
@@ -28,6 +33,8 @@ public final class GoBackTask {
    /** Out of the saved map this long (not by a trip of ours) before going back. */
    static final long OUT_MS = 5000L;
    static final long TOWN_RETRY_MS = 30000L;
+   /** A hold never outlives this (a holder that failed to let go): Đi săn boss ends at 10 minutes. */
+   static final long HOLD_MAX_MS = 900000L;
 
    static final int IDLE = 0;
    static final int TO_MAP = 1;
@@ -53,6 +60,8 @@ public final class GoBackTask {
    private static long townAskedAt = -TOWN_RETRY_MS;
    private static boolean deadSeen;
    private static String state = "";
+   /** Who holds Go back (a trip that brings us back itself) -> since when (Long, ms). */
+   private static final Hashtable holders = new Hashtable();
 
    private GoBackTask() {
    }
@@ -69,6 +78,11 @@ public final class GoBackTask {
       return mode;
    }
 
+   /** A return is asked for at once (a resume, or a way back that gave way to a trip and goes on). */
+   static boolean wanted() {
+      return wanted;
+   }
+
    /** From the manager after a login that followed a drop: go back to this map, zone (-1 any) and spot (x -1 none). */
    public static void resume(int toMap, int toZone, int toX, int toY) {
       map = toMap;
@@ -81,15 +95,71 @@ public final class GoBackTask {
 
    /** Out of the game (server list, login, character choice): the spot is the manager's to feed again. */
    public static void offline() {
-      if (step != IDLE || map >= 0 || wanted) {
+      if (step != IDLE || map >= 0 || wanted || !holders.isEmpty()) {
          cancel();
       }
    }
 
-   /** Dừng tất cả, or out of the game: the way back ends here and the spot is forgotten. */
+   /** Dừng tất cả, an explicit goto, gb 0, or out of the game: the way back ends here and the spot is forgotten. */
    public static void cancel() {
       stop();
       forget();
+      holders.clear();
+   }
+
+   /** Whether TRIP is free for a trip that brings us back itself: nobody holds it, or only Go back (it gives way). */
+   public static boolean tripFree() {
+      return !Body.busyAt(Body.TRIP) || Body.ownerAt(Body.TRIP).equals(WHO);
+   }
+
+   /**
+    * A trip that brings us back itself starts (Đi săn boss for its whole hunt, also while it scans zones off TRIP):
+    * a running way back stops and goes on once every holder let go; the spot is kept and left alone meanwhile.
+    */
+   public static void hold(String who) {
+      if (step != IDLE) {
+         stop();
+         wanted = map >= 0; // under way: on again at once after the hold
+      }
+
+      if (!holders.containsKey(who)) {
+         holders.put(who, new Long(System.currentTimeMillis()));
+      }
+   }
+
+   /** The holder's trip ended (done, failed or stopped). */
+   public static void unhold(String who) {
+      holders.remove(who);
+   }
+
+   /**
+    * hold, then the TRIP claim (Về nhà hồi phục, Cất đồ khi đầy túi); a refused claim lets go again.
+    * @return whether who holds TRIP now
+    */
+   public static boolean takeTrip(String who) {
+      if (!tripFree()) {
+         return false;
+      }
+
+      hold(who);
+      if (!Body.claim(who, Body.TRIP)) {
+         unhold(who);
+         return false;
+      }
+
+      return true;
+   }
+
+   /** Whether a holder still holds; one older than HOLD_MAX_MS is dropped. */
+   static boolean held(long now) {
+      for (Enumeration e = holders.keys(); e.hasMoreElements();) {
+         Object who = e.nextElement();
+         if (now - ((Long)holders.get(who)).longValue() > HOLD_MAX_MS) {
+            holders.remove(who);
+         }
+      }
+
+      return !holders.isEmpty();
    }
 
    /** Going back now (a trip, a zone or the spot under way). */
@@ -125,14 +195,16 @@ public final class GoBackTask {
 
    /**
     * While not going back: what to do with the spot. Pure.
+    * @param held      a trip that brings us back itself runs (hold): the spot waits for it, untouched
     * @param otherTrip a trip of someone else holds the body (it moves us on purpose)
     * @param hasSpot   a spot is saved
     * @param inMap     we are in the saved map
     * @param outLong   out of the saved map for OUT_MS
     * @param wantedNow a return was asked for (resume)
     */
-   static int idle(int mode, boolean otherTrip, boolean hasSpot, boolean inMap, boolean outLong, boolean wantedNow) {
-      if (mode == 0) return STAY;
+   static int idle(int mode, boolean held, boolean otherTrip, boolean hasSpot, boolean inMap, boolean outLong,
+      boolean wantedNow) {
+      if (mode == 0 || held) return STAY;
       if (otherTrip) return FORGET;
       if (wantedNow) return START;
       if (!hasSpot || inMap) return SAVE;
@@ -195,7 +267,7 @@ public final class GoBackTask {
             outSince = -1L;
          }
 
-         int a = idle(mode, otherTrip, map >= 0, inMap, outSince >= 0L && now - outSince >= OUT_MS, wanted);
+         int a = idle(mode, held(now), otherTrip, map >= 0, inMap, outSince >= 0L && now - outSince >= OUT_MS, wanted);
          if (a == FORGET) {
             forget();
          } else if (a == SAVE) {
