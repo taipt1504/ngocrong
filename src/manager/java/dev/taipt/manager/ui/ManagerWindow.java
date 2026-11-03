@@ -205,7 +205,7 @@ public final class ManagerWindow extends JFrame {
         ManagerLog.info("Mở Control Manager. Đọc " + accounts.size() + " tài khoản.");
         refresh();
         if (accounts.isEmpty() && !dev.taipt.manager.perf.PerfRun.active()) {
-            SwingUtilities.invokeLater(wizard::start); // first run (control-manager.md 3.6): no account yet
+            SwingUtilities.invokeLater(this::startWizard); // first run (control-manager.md 3.6): no account yet
         }
     }
 
@@ -485,7 +485,7 @@ public final class ManagerWindow extends JFrame {
         commands.add(new Command("import", "Nhập cấu hình…", cmd, "khoi phuc restore", null, this::importConfig, null));
         commands.add(new Command("theme", "Đổi giao diện sáng / tối", cmd, "dark light theme", null, this::toggleTheme, null));
         commands.add(new Command("wizard", "Hướng dẫn bắt đầu", cmd, "lan dau onboarding huong dan them tai khoan", null,
-            wizard::start, null));
+            this::startWizard, null));
         commands.add(new Command("privacy", "Chế độ riêng tư (che tên)", cmd, "an ten rieng tu privacy chia se man hinh", null,
             () -> setPrivacy(!Privacy.on()), null));
         commands.add(new Command("slot.open", "Mở slot của tài khoản đang chọn", cmd, "emulator dua len truoc focus", null,
@@ -722,7 +722,7 @@ public final class ManagerWindow extends JFrame {
             }
 
             public void addAccount() {
-                if (accounts.isEmpty()) wizard.start(); // the empty Tổng quan's button opens the first-run steps
+                if (accounts.isEmpty()) startWizard(); // the empty Tổng quan's button opens the first-run steps
                 else ManagerWindow.this.addAccount();
             }
 
@@ -763,9 +763,16 @@ public final class ManagerWindow extends JFrame {
             updateStartCard();
         });
 
+    /** The first-run steps; the "Bắt đầu" card follows them from then on (3.6: an existing user never gets it). */
+    private void startWizard() {
+        Theme.remember("start.shown", "1");
+        wizard.start();
+        updateStartCard();
+    }
+
     private void startStep(int step) {
         if (step == 0) {
-            if (accounts.isEmpty()) wizard.start();
+            if (accounts.isEmpty()) startWizard();
             else addAccount();
         } else if (step == 1) {
             nav.select(NavState.GROUPS);
@@ -775,8 +782,8 @@ public final class ManagerWindow extends JFrame {
     }
 
     /**
-     * The "Bắt đầu" card (3.6): an account, an account in a mod group, an account in game once (remembered: a logout
-     * does not untick it). All three done or the card closed: hidden for good.
+     * The "Bắt đầu" card (3.6), shown once the first-run steps were opened: an account, an account in a mod group, an
+     * account in game once (remembered: a logout does not untick it). All three done or the card closed: hidden for good.
      */
     private void updateStartCard() {
         if (perfStart != null) { // screenshots: a card half done, whatever the fake accounts did
@@ -784,7 +791,7 @@ public final class ManagerWindow extends JFrame {
             startCard.setVisible(true);
             return;
         }
-        if ("1".equals(Theme.recall("start.done", "0"))) {
+        if ("1".equals(Theme.recall("start.done", "0")) || !"1".equals(Theme.recall("start.shown", "0"))) {
             if (startCard.isVisible()) startCard.setVisible(false);
             return;
         }
