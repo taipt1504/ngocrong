@@ -1120,8 +1120,7 @@ Làm khác thiết kế:
 
 Hoãn lại:
 
-- Giai đoạn 4–5 như lộ trình: phần lớn đã làm ở mục 7.6; còn lại ghi ở đó (thẻ "Bắt đầu", cỡ chữ theo
-  `flatlaf.uiScale`, ...).
+- Giai đoạn 4–5 như lộ trình: đã làm ở mục 7.6 và 7.7; phần còn lại ghi ở 7.7.
 - Xoá có hoàn tác 8 s (câu hỏi mở 7): xoá tài khoản và nhóm vẫn hỏi như cũ.
 - Mẫu nhóm dựng sẵn (câu hỏi mở 8: nội dung cần người dùng duyệt).
 - Nháp riêng cho từng nhóm và đổi nhóm không hỏi: vẫn một file nháp, đổi nhóm khi có thay đổi chưa lưu vẫn hỏi "Bỏ thay
@@ -1143,8 +1142,8 @@ Tiếp theo (commit `403860d`, mục "Sau khi thu nhỏ vùng vẽ" của file s
 - Mô tả thẻ là `WrapText` thay `JTextArea`: hết nhảy cuộn sau khi dựng lại, và lần dựng lại giữ nguyên vị trí cuộn.
 - Nhóm mod được vẽ trước, ngoài màn hình, thành từng mảnh ≤ 7 ms: lần chuyển đầu còn 19–21 ms.
 - Ba lần chạy 10 slot ở load 5–6 không có sự kiện EDT > 50 ms sau khi cửa sổ mở. p99 pha áp 16–17 ms, vẫn quanh ngưỡng.
-- Việc tiếp: đo trên máy rảnh. Tìm vì sao `ui.groups.save` trên EDT tới 232 ms khi đĩa chậm (load 8–17, cùng lúc
-  `store.write` 2,2 s; nghi stdout của `ManagerLog`).
+- Việc tiếp: đo trên máy rảnh. ~~Tìm vì sao `ui.groups.save` trên EDT tới 232 ms khi đĩa chậm~~: đúng là stdout,
+  sửa ở mục 7.7.
 
 Ảnh chụp: 20 ảnh (10 cảnh × sáng / tối) từ một lần chạy `PerfShots` với 6 tài khoản giả, xem trong phiên rồi xoá, không
 commit.
@@ -1176,15 +1175,15 @@ Làm khác thiết kế:
   cũ.
 - Trình hướng dẫn là lớp phủ trong cửa sổ (như bảng lệnh), nằm trong `ui.shell` vì dùng `Overlay`; bước 2 mở hộp
   "Thêm nhóm" có sẵn thay vì tạo nhóm từ mẫu "Bắt đầu an toàn" (nội dung mẫu chờ người dùng duyệt, câu hỏi mở 8).
-- "Nạp lại slot" của băng liên kết hỏng chưa có nút riêng: băng hướng dẫn thoát rồi đăng nhập lại tài khoản.
-- Chế độ riêng tư chưa che: hộp xác nhận (Xoá, Thoát, Đăng nhập tất cả), toast và dòng nhật ký do chính người dùng gõ
+- ~~"Nạp lại slot" của băng liên kết hỏng chưa có nút riêng~~: có ở mục 7.7.
+- ~~Chế độ riêng tư chưa che hộp xác nhận và toast~~: che ở mục 7.7. Còn chưa che: dòng nhật ký do chính người dùng gõ
   tên; tiêu đề cửa sổ emulator lấy tên MIDlet, không có tên tài khoản. Tiêu đề tab emulator đổi ngay khi bật / tắt.
 - Giảm chuyển động hiện chỉ có tác dụng ở viền captcha của emulator: manager chưa có hiệu ứng mờ dần nào.
 
 Hoãn lại:
 
-- Thẻ "Bắt đầu" có ba mục đánh dấu trên Tổng quan; mẫu nhóm dựng sẵn; cỡ chữ theo `flatlaf.uiScale`.
-- Nhớ vị trí và kích thước hai cửa sổ khi "Xếp cạnh nhau" (emulator nhớ cửa sổ của nó khi thoát, manager chưa).
+- ~~Thẻ "Bắt đầu"; cỡ chữ theo `flatlaf.uiScale`~~: làm ở mục 7.7. Mẫu nhóm dựng sẵn vẫn chờ (câu hỏi mở 8).
+- ~~Nhớ vị trí và kích thước cửa sổ manager~~: làm ở mục 7.7 (emulator nhớ cửa sổ của nó khi thoát).
 - Preset độ phân giải trong Cài đặt → Emulator (`client-ui.md` câu hỏi mở 2).
 - M4 (EDT chờ khoá ảnh ≤ 2 ms p95) và EDT 10 slot với huy hiệu: chưa đo lại. Bỏ đường hook API 1 và lệnh `mod` (câu hỏi
   mở 6) chưa làm.
@@ -1197,3 +1196,49 @@ Cần kiểm trong game thật: dải ô emulator đổi đúng khi đăng nhậ
 chọn hai chiều với nhiều slot; "Xếp cạnh nhau" trên màn hình có thanh dock / taskbar; chế độ riêng tư trên mọi màn
 trong game thật (tên nhân vật trong nhật ký).
 
+### 7.7. Hoàn thiện (2026-11-03)
+
+Đã làm:
+
+| Phần | Ở đâu |
+|---|---|
+| Thẻ "Bắt đầu" đầu Tổng quan (3.6): ba việc (có tài khoản, có tài khoản trong một nhóm mod, đã vào game một lần, nhớ trong `ui.properties`) với nút làm ngay; ẩn hẳn khi đủ ba hoặc bấm × | `ui/fleet/StartCard`, `ManagerWindow.updateStartCard` |
+| Cỡ chữ 90 / 100 / 115 / 130 % ở Cài đặt → Hiển thị (3.5): lưu `ui.scale`, thành `flatlaf.uiScale` lúc mở lại (`-Dflatlaf.uiScale` trên dòng lệnh thắng); thang chữ, chiều cao hàng, cột Nhóm mod, thẻ Tổng quan, ngăn chi tiết, thanh điều hướng và cỡ cửa sổ mặc định nhân theo (`Theme.pt`, `Theme.px`) | `Theme.useScale`, `SettingsPanel`, `UiScaleTest` |
+| Nhớ vị trí, cỡ và trạng thái phóng to của cửa sổ manager (3.9), ghi 500 ms sau lần di chuyển / đổi cỡ cuối, nên "Xếp cạnh nhau" cũng được nhớ; chỗ cũ không còn màn hình nào hiện thì mở giữa màn hình | `ui/shell/WindowBounds`, `Launcher`, `WindowBoundsTest` |
+| Nút "Nạp lại slot" trên băng liên kết hỏng (3.7): hỏi một lần, thoát mọi tài khoản ở slot hỏng, đăng nhập lại khi phiên về rảnh (không chờ trên EDT, bỏ sau 30 s) | `ui/accounts/SlotReload`, `ManagerWindow.reloadBrokenSlots`, `SlotReloadTest` |
+| Chế độ riêng tư che cả hộp xác nhận (Xoá, Thoát, Đăng nhập tất cả, Gán nhóm, Tiếp tục, Toạ độ, Nạp lại slot), `ConfirmSheet`, toast, danh sách lọc tài khoản của Nhật ký | `Toasts`, `ConfirmSheet`, `EventsPanel.Choice`, `ToastsTest` |
+| Cảnh báo `zone.attackedby` (C21: bị người chơi đánh, đã rời khu; tên người đánh chỉ khi tắt riêng tư, che trong nhật ký khi bật) và `zone.dodged` (C7: rời khu vì boss lạ, hoặc ở lại khi đã rời 3 lần / 10 phút): toast cảnh báo và dòng nhật ký khi mốc thời gian đổi; báo cáo đầu tiên của mỗi tài khoản coi là cũ | `ui/events/ZoneAlerts`, `ManagerWindow.zoneAlerts`, `ZoneAlertsTest` |
+| Menu chuột phải của nút Dừng tất cả: "Dừng tất cả và dừng hàng đăng nhập" (mục 7.2, câu hỏi mở 5), cũng có trong bảng lệnh | `ManagerWindow.stopAllAndQueue` |
+| M3: không còn ghi stdout trên EDT hay luồng lõi (`ManagerLog.stdout`, luồng `manager-log`); `ui.properties` ghi trên `manager-io` | `ManagerLog`, `perf/Perf`, `Theme.remember` |
+| `PerfShots`: thêm cảnh `start`, `alert`, `settings-view` | `perf/PerfShots` |
+
+Ngoài phần của mình (ghi lại vì thuộc gói của người khác): `slot/SlotInfo` thêm `zoneInfo` (các khoá `zone.*`, chỉ thêm
+trường); `slot/SlotController` in dòng tóm tắt snapshot qua `ManagerLog.stdout` (một dòng).
+
+Làm khác thiết kế:
+
+- Cỡ chữ cần mở lại manager: FlatLaf đọc `flatlaf.uiScale` một lần. Vì emulator và manager dùng chung look and feel trong
+  một JVM, menu và hộp thoại của cửa sổ emulator cũng phóng theo (ảnh game không đổi). Icon vẽ bằng Java2D giữ cỡ 14–16 px.
+- Thẻ "Bắt đầu" hiện cả khi người dùng bỏ qua trình hướng dẫn (không chỉ "sau" trình hướng dẫn), vì ba việc vẫn chưa xong.
+- Cảnh báo bị đánh / né boss nằm ở phía giao diện (`ManagerWindow.refresh` trên EDT), không ở `SlotController.alerts`
+  (gói `slot/` do phiên khác giữ); không bíp, không đưa cửa sổ emulator lên trước (khác captcha), vì mod đã tự rời khu.
+
+Số đo (`control-manager-bench.md`, mục "Sau khi tách stdout khỏi EDT"): với stdout nối vào ống không ai đọc, bản trước
+treo, bản mới chạy hết kịch bản; `ui.groups.save` max 293 ms (load 18) → 42 ms (load 28). Lần nhẹ nhất (load 11) p99
+pha áp 15,6 ms, pha dừng 14,7 ms. Máy bận suốt buổi (load 11–46), nên M3 p99 ≤ 16 ms **vẫn chưa kiểm được trên máy
+rảnh**; pha tìm p99 22–29 ms ở cả hai bản (lượt vẽ khi lọc thẻ).
+
+Ảnh chụp: `PerfShots` 32 cảnh sáng / tối ở 100 % và 30 cảnh ở 130 % (`-Dflatlaf.uiScale=1.3`), 6 tài khoản giả, game
+giả, home tạm đã xoá; đã xem thẻ Bắt đầu (sáng, tối), toast bị đánh, băng liên kết hỏng có "Nạp lại slot", Cài đặt →
+Hiển thị, Nhóm mod / Tài khoản / Tổng quan ở 130 %; rồi xoá, không commit.
+
+Còn lại và lý do:
+
+- M3 p99 ≤ 16 ms trên máy rảnh: chưa có máy rảnh trong buổi làm.
+- Xoá có hoàn tác 8 s, mẫu nhóm dựng sẵn, hộp ngoài cơ chế: chờ người dùng (câu hỏi mở 7, 8, 4).
+- Preset độ phân giải emulator và M4: thuộc `client-ui.md`.
+- Bỏ đường hook API 1 và lệnh `mod` (câu hỏi mở 6): giữ theo yêu cầu.
+- Màn hẹp hơn 1 100 px chưa thu cột; kiểm tra tại chỗ dưới ô nhập; nháp riêng từng nhóm và băng "Dữ liệu nhóm vừa đổi";
+  `ManagerWindow` vẫn khoảng 2 200 dòng (mục tiêu 300 của 4.3).
+- Cần kiểm trong game thật: toast bị đánh / né boss khi hook báo thật; "Nạp lại slot" với một slot hỏng thật; cửa sổ
+  nhớ chỗ trên nhiều màn hình; cỡ chữ 130 % với cửa sổ emulator.

@@ -180,3 +180,46 @@ cả hai bản, trước khi kịch bản chạy.
 
 **M3**: ba lần chạy bản mới đều không có sự kiện EDT > 50 ms sau khi cửa sổ mở. p99 sự kiện EDT của pha áp 16–17 ms, vẫn
 quanh ngưỡng 16 ms. Chưa đo trên máy rảnh.
+
+## Sau khi tách stdout khỏi EDT (M3, 2026-11-03)
+
+Thay đổi (commit `230a324`): dòng stdout của `ManagerLog`, các dòng `[perf]` của probe (`edt.slow`, `edt.paint`,
+`edt.layout`, trước đây in ngay trong lượt vẽ đang đo) và dòng tóm tắt mỗi snapshot của `SlotController` (luồng lõi) đi
+qua một luồng `manager-log`, đúng thứ tự, hàng đợi giới hạn 4 096 dòng (đầy thì bỏ dòng stdout, cửa sổ vẫn nhận), xả khi
+thoát. `ui.properties` ghi trên `manager-io` 200 ms sau lần đổi cuối, không ghi đồng bộ mỗi lần chuyển mục. **Bản trước**
+= `c97acaf` (HEAD lúc bắt đầu), **bản mới** = các commit của mục 7.7 trong `control-manager.md`.
+
+Máy **rất bận** suốt buổi đo (load average 11–46 do các phiên khác chạy cùng lúc). Chưa có lần đo nào trên máy rảnh,
+nên ngưỡng p99 16 ms của M3 vẫn **chưa kiểm được**.
+
+**Chứng minh nguyên nhân (không phụ thuộc tải).** Cùng kịch bản 10 slot, stdout nối vào một ống không ai đọc
+(`java … | sleep`), giới hạn 4 phút:
+
+| Bản | Kết quả |
+|---|---|
+| trước | treo khi bộ đệm ống (64 KB) đầy: EDT và luồng lõi chờ `System.out.println`; không ra bảng kết quả |
+| mới | chạy hết kịch bản (áp ×50, dừng/tiếp tục ×20, tìm, nhập icon), ra đủ bảng; load 14–20 |
+
+Với ống đọc chậm (20 dòng/s), load khoảng 6: `ui.groups.save` p95 / max **82 / 141 ms → 17 / 62 ms**; lần chạy lại bản
+mới ở load 20+ được 63 / 70 ms (tải máy lấn số đo).
+
+So sánh xen kẽ, 10 slot, stdout vào file như `run.sh` (thứ tự B3, N3, B4, N4):
+
+| Chỉ số | B3 (load 18) | N3 (load 28) | B4 (load 20) | N4 (load 11) |
+|---|---|---|---|---|
+| `ui.groups.save` p50 / p95 / max | 6,9 / 49 / 293 | 7,3 / 31 / 42 | 3,0 / 10 / 27 | 3,1 / 13 / 18 |
+| `edt.event` p99 áp / dừng / tìm | 42,5 / 50,0 / 29,6 | 48,1 / 24,6 / 22,4 | 14,5 / 16,4 / 30,6 | 15,6 / 14,7 / 28,6 |
+| `apply.e2e` p95 / max (pha áp) | 81 / 201 | 81 / 106 | 53 / 59 | 54 / 66 |
+| `stop.e2e` p95 | 58 | 61 | 47 | 50 |
+| Sự kiện EDT > 50 ms (đang chạy pha, max) | 32 (408) | 23 (98) | 3 (161) | 4 (64) |
+| Dừng giữ qua đăng nhập lại | PASS | PASS | PASS | PASS |
+
+Đọc số:
+
+- Đuôi dài của `ui.groups.save` (293 ms ở B3) không còn ở bản mới dưới tải tương đương hoặc nặng hơn (max 42 ms ở
+  load 28). Phần còn lại là CPU bị tranh (EDT không được chạy), không phải chờ I/O.
+- N4 là lần nhẹ nhất (load 11): p99 pha áp 15,6 ms, pha dừng 14,7 ms, dưới ngưỡng 16; pha tìm 28,6 ms (B4 30,6), do
+  lượt vẽ khi lọc 39 thẻ, không phải do stdout. M3 "p99 ≤ 16 ms" vẫn phải đo lại trên máy rảnh.
+- Các sự kiện > 50 ms còn lại ở bản mới đều là lượt vẽ (`RepaintManager`) hoặc nhập icon, xảy ra ở cả hai bản.
+
+Số đo dừng / áp (M1 `apply.e2e` p95 53–54 ms, M5 `stop.e2e` p95 47–50 ms ở lần nhẹ) như trước.

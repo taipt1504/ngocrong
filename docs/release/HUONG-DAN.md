@@ -44,12 +44,20 @@ Ctrl+1…Ctrl+5 trên Windows và Linux).
   mất kết nối, đăng nhập lỗi). Nhấp một thẻ để mở **ngăn chi tiết** bên phải: sư phụ, đệ tử, hành trang, lịch sử nhặt,
   săn boss và nhật ký của tài khoản đó. Esc đóng ngăn. Danh sách slot của emulator nằm ở dải **Slot emulator** cuối mục.
 - **Thanh trên** luôn có: ô **Tìm hoặc gõ lệnh** (⌘K / Ctrl+K), kết quả áp mod gần nhất ("Đã áp 8/8 slot"), nút đỏ
-  **Dừng tất cả** (bấm lại để **Tiếp tục**), nút **chế độ riêng tư** (hình con mắt), nút sáng/tối và bảng phím tắt.
+  **Dừng tất cả** (bấm lại để **Tiếp tục**; nhấp chuột phải: **Dừng tất cả và dừng hàng đăng nhập**), nút **chế độ
+  riêng tư** (hình con mắt), nút sáng/tối và bảng phím tắt.
+- Cửa sổ manager mở lại đúng chỗ và cỡ lần trước (cả sau "Xếp cạnh nhau"); nếu màn hình đó không còn, cửa sổ mở giữa
+  màn hình.
 - **Lần đầu** (chưa có tài khoản nào) manager mở ba bước **Bắt đầu**: thêm tài khoản, tạo nhóm mod, đăng nhập. Bước
-  nào cũng bỏ qua được. Mở lại bằng bảng lệnh: "Hướng dẫn bắt đầu".
+  nào cũng bỏ qua được. Mở lại bằng bảng lệnh: "Hướng dẫn bắt đầu". Đầu mục Tổng quan có thẻ **Bắt đầu** đánh dấu ba
+  việc (có tài khoản, có tài khoản trong một nhóm mod, đã vào game một lần), mỗi việc chưa xong có nút làm ngay. Thẻ tự
+  ẩn hẳn khi đủ ba việc, hoặc khi bấm ×.
 - **Băng đỏ / vàng** dưới thanh trên báo việc cần xử lý: không lưu được file (**Thử lại**, **Mở thư mục**), liên kết
-  hỏng tới một slot (**Sao chép chi tiết lỗi**, **Mở slot**; thoát rồi đăng nhập lại tài khoản để nạp lại slot), game
-  bản cũ (dùng `game.jar` đi cùng `manager.jar` trong cùng bản phát hành).
+  hỏng tới một slot (**Nạp lại slot**: hỏi một lần, rồi thoát và tự đăng nhập lại các tài khoản ở slot đó;
+  **Sao chép chi tiết lỗi**, **Mở slot**), game bản cũ (dùng `game.jar` đi cùng `manager.jar` trong cùng bản phát
+  hành).
+- **Thông báo nhỏ** (cuối cửa sổ, kèm một dòng nhật ký) khi một tài khoản bị người chơi đánh và đã rời khu (tên người
+  đánh chỉ hiện khi tắt chế độ riêng tư), hoặc rời khu vì gặp boss không có trong danh sách boss.
 - **Thanh dưới**: số tài khoản trong game, đang đăng nhập, lỗi, hàng đợi "Đăng nhập tất cả" (kèm nút **Dừng hàng**),
   heap đang dùng.
 - **Bảng lệnh** (⌘K / Ctrl+K): gõ không cần dấu, ví dụ "dang nhap tk 2", "tan sat", "xuat cau hinh". Bảng lệnh có
@@ -76,8 +84,9 @@ Các phím trên chỉ có trong cửa sổ Control Manager.
 
 Nút con mắt trên thanh trên (hoặc **Cài đặt → Hiển thị**, hoặc bảng lệnh "riêng tư") che tên trên màn hình: tài khoản
 hiện là "TK 1", "TK 2"… theo thứ tự trong danh sách, tên đăng nhập và tên nhân vật thành "•••" ở bảng, thẻ, ngăn chi
-tiết, nhật ký, và dải trên mỗi ô emulator ghi "Slot n". Dữ liệu đã lưu không đổi. Bật trước khi chia sẻ màn hình hoặc
-chụp ảnh.
+tiết, nhật ký, hộp xác nhận (Xoá, Thoát, Đăng nhập tất cả, Gán nhóm, Tiếp tục, Toạ độ), thông báo nhỏ, và dải trên mỗi
+ô emulator ghi "Slot n". Dữ liệu đã lưu không đổi. Bật trước khi chia sẻ màn hình hoặc chụp ảnh. Hộp **Sửa tài khoản**
+vẫn hiện tên thật (đó là chỗ sửa).
 
 ### Cửa sổ emulator
 
@@ -227,7 +236,8 @@ Khi chạy thử 3 tài khoản trên Vũ trụ 15, Zombie đã rơi Pet ma dơi
 - **Cài đặt → Chung → Số slot**: mặc định 10.
 - Bật nhóm **Cấu hình đồ hoạ** cho các slot treo lâu để bớt tốn CPU.
 - **Cài đặt → Hiển thị**: mật độ bảng **Gọn** / **Thoáng**, **Giảm chuyển động** (viền captcha không nhấp nháy),
-  **Emulator: hiển thị mịn**. Các mục này áp ngay.
+  **Emulator: hiển thị mịn**. Các mục này áp ngay. **Cỡ chữ** (90 %, 100 %, 115 %, 130 %) áp dụng khi mở lại Control
+  Manager, và phóng cả menu của cửa sổ emulator (hai cửa sổ dùng chung giao diện).
 - Server giới hạn số tài khoản trên một IP, mức giới hạn không công bố. Nhiều tài khoản nên dùng proxy.
 
 ## 8. Lỗi thường gặp
