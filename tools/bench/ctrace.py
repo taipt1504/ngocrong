@@ -11,7 +11,11 @@ exp by -3 type (0 power, 1 potential, 2 both: the stat that rises, not who cause
 other by the coincidence rule (own: the exp of LANDED packets, an exp with an HP drop of the target within 100 ms;
 other: the rest); rtt median/p90 (send to the coinciding exp of LANDED packets); time budget % per bucket by owner and variant (BUDGET lines);
 respawn delay per spawn point, and per zone the delay and the respawn time of day mod 1000 ms; landed / pkt.54 and A lines / pkt.54; TN per
-alive-mob-minute by variant (bench rows while Tàn sát runs); char targets (bosses, event creatures) per variant: deaths
+alive-mob-minute by variant (bench rows while Tàn sát runs); landed hits per minute, TN and landed hits per
+alive-mob-minute and TN per landed hit by variant, by map and by map:zone (bench rows while Tàn sát runs, an interval
+whose two rows differ in map or zone left out: compare runs by landed hits per minute, not raw TN, since the exp a hit
+gives is the server's and the character's, R1 of bench-2026-11-02.md); exp per landed hit (mean, median) of the
+LANDED A lines overall and by variant; char targets (bosses, event creatures) per variant: deaths
 seen, our last hits (killExp of a c line), per hour of the event hunter (its BUDGET time) and hits per kill, and the
 hunter's own event.* counters (kills, lastHits, drops, zones, found) per variant from the bench rows.
 """
@@ -142,6 +146,23 @@ def outcomes(attacks, exps):
     table('by skill:level', attacks, lambda r: '%s:%s' % (r.get('skill'), r.get('lvl')))
     rtt = [num(a['expMs']) for a in attacks if a['class'] == 'LANDED' and num(a.get('expMs'), -1) >= 0]
     print('  rtt (send -> coinciding exp, LANDED): n=%d median %s p90 %s ms' % (len(rtt), q(rtt, .5), q(rtt, .9)))
+    exp_per_hit(attacks)
+
+
+def exp_stats(v):
+    """'n=.. mean .. median ..' of a list of exp amounts."""
+    return 'n=%d mean %.0f median %s' % (len(v), sum(v) / float(len(v)), q(v, .5)) if v else 'n=0'
+
+
+def exp_per_hit(attacks):
+    """Exp of each LANDED packet that got one (a capped or char LANDED has none): overall and by variant."""
+    hits = [a for a in attacks if a.get('class') == 'LANDED' and num(a.get('exp'), 0) > 0]
+    print('  exp per landed hit: %s' % exp_stats([num(a['exp']) for a in hits]))
+    by = collections.defaultdict(list)
+    for a in hits:
+        by[a.get('variant', '?')].append(num(a['exp']))
+    for v in sorted(by):
+        print('    %-14s %s' % (v, exp_stats(by[v])))
 
 
 def budget(budgets, marks):
@@ -220,6 +241,56 @@ def bench_stats(bench, attacks):
     for v in sorted(tn):
         print('  TN per alive-mob-minute (%s): %.0f (TN %d over %.1f alive-mob-minutes)' % (
             v, tn[v] / am[v] if am[v] else 0, tn[v], am[v]))
+    per_place(by_slot)
+
+
+def farming(r):
+    return r.get('farm.state') not in (None, '', 'None', 'null')
+
+
+def place_rows(by_slot):
+    """(variant, map, zone, seconds, TN, landed hits, alive-mob-minutes) per interval of two consecutive rows of one
+    slot while Tàn sát runs in the same map and zone; a counter that went down (a restart) leaves the interval out."""
+    out = []
+    for rs in by_slot.values():
+        for a, b in zip(rs, rs[1:]):
+            if not farming(a) or not farming(b):
+                continue
+            if a.get('mapId') != b.get('mapId') or a.get('zone') != b.get('zone'):
+                continue  # a map or zone change inside: whose TN and hits are they
+            dt = num(b.get('sec'), 0) - num(a.get('sec'), 0)
+            g = num(b.get('tnGain'), 0) - num(a.get('tnGain'), 0)
+            la, lb = num(a.get('farm.landed')), num(b.get('farm.landed'))
+            m = re.match(r'(\d+)/', a.get('mobs', '') or '')
+            if dt <= 0 or g < 0 or la is None or lb is None or lb < la or not m:
+                continue
+            out.append((b.get('combat.variant', 'base') or 'base', b.get('mapId'), b.get('zone'), dt, g, lb - la,
+                        int(m.group(1)) * dt / 60.0))
+    return out
+
+
+def per_place(by_slot):
+    rows = place_rows(by_slot)
+    if not rows:
+        print('  no farm.landed intervals in one map and zone')
+        return
+    for title, key in (('by variant', lambda r: r[0]), ('by map', lambda r: 'map %s' % r[1]),
+                       ('by map:zone', lambda r: 'map %s:%s' % (r[1], r[2]))):
+        acc = collections.OrderedDict()
+        for r in rows:
+            c = acc.setdefault(key(r), [0, 0, 0, 0.0])
+            c[0] += r[3]
+            c[1] += r[4]
+            c[2] += r[5]
+            c[3] += r[6]
+        print('  landed hits and TN %s:' % title)
+        for k in sorted(acc, key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', str(x))]):
+            sec, tn, hits, am = acc[k]
+            mins = sec / 60.0
+            print('    %-14s %.1f min: landed/min %.1f  landed per alive-mob-min %s  TN/min %.0f  '
+                  'TN per alive-mob-min %s  TN per landed hit %s' % (
+                      k, mins, hits / mins, '%.2f' % (hits / am) if am else '-', tn / mins,
+                      '%.0f' % (tn / am) if am else '-', '%.0f' % (tn / float(hits)) if hits else '-'))
 
 
 def owner_ms(budgets, marks, owner):
