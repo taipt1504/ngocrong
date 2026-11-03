@@ -71,7 +71,7 @@ public final class EventsPanel extends JPanel {
 
         @Override
         public String toString() {
-            return label;
+            return dev.taipt.manager.ui.Privacy.scrub(label); // the filter list too: "TK n" in privacy mode
         }
     }
 

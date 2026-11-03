@@ -55,7 +55,9 @@ public final class ConfirmSheet {
     }
 
     private static JLabel text(String t) {
-        JLabel l = new JLabel("<html><div style='width:430px'>" + t.replace("<", "&lt;") + "</div></html>");
+        // names masked in privacy mode, like the toasts
+        String shown = dev.taipt.manager.ui.Privacy.scrub(t);
+        JLabel l = new JLabel("<html><div style='width:430px'>" + shown.replace("<", "&lt;") + "</div></html>");
         l.setAlignmentX(Component.LEFT_ALIGNMENT);
         return l;
     }

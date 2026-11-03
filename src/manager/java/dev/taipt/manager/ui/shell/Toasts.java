@@ -35,9 +35,9 @@ public final class Toasts {
         show(text, false);
     }
 
-    /** @param warn amber icon instead of the check */
+    /** @param warn amber icon instead of the check. Names are masked in privacy mode (Privacy.scrub). */
     public void show(String text, boolean warn) {
-        pill.setText(text);
+        pill.setText(dev.taipt.manager.ui.Privacy.scrub(text));
         pill.setIcon(Icons.icon(warn ? Icons.WARN : Icons.CHECK, 14));
         pill.setSize(pill.getPreferredSize());
         int w = root.getLayeredPane().getWidth();

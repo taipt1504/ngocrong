@@ -860,7 +860,7 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         int ok = JOptionPane.showConfirmDialog(this,
-            "Xoá \"" + a.label + "\" khỏi danh sách quản lý?\nNhân vật trong game không bị ảnh hưởng.", "Xoá tài khoản",
+            "Xoá \"" + Privacy.label(a) + "\" khỏi danh sách quản lý?\nNhân vật trong game không bị ảnh hưởng.", "Xoá tài khoản",
             JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (ok == JOptionPane.OK_OPTION) {
             List<Account> next = new ArrayList<>(accounts);
@@ -893,7 +893,7 @@ public final class ManagerWindow extends JFrame {
         if (s.state == AccountSession.State.IDLE) {
             return;
         }
-        if (confirm && JOptionPane.showConfirmDialog(this, "Thoát " + a.label + " và đóng slot " + s.slotId + "?",
+        if (confirm && JOptionPane.showConfirmDialog(this, "Thoát " + Privacy.label(a) + " và đóng slot " + s.slotId + "?",
             "Thoát", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
@@ -941,7 +941,7 @@ public final class ManagerWindow extends JFrame {
             if (a.proxyId.isEmpty()) {
                 sharedIp++;
             }
-            names.append(todo.size()).append(". ").append(a.label).append(" · ").append(a.server).append(" · ")
+            names.append(todo.size()).append(". ").append(Privacy.label(a)).append(" · ").append(a.server).append(" · ")
                 .append(a.proxyId.isEmpty() ? "IP máy" : "proxy " + proxyName(a.proxyId)).append('\n');
         }
         if (todo.isEmpty()) {
@@ -1249,7 +1249,7 @@ public final class ManagerWindow extends JFrame {
         String id = pick instanceof ModProfile ? ((ModProfile) pick).id : "";
         List<String> joining = new ArrayList<>();
         for (Account a : chosen) {
-            if (!a.profileId.equals(id)) joining.add(a.label);
+            if (!a.profileId.equals(id)) joining.add(Privacy.label(a));
         }
         if (pick instanceof ModProfile && !dev.taipt.manager.ui.groups.ConfirmSheet.ask(this, "Gán nhóm " + pick,
             dev.taipt.manager.ui.groups.SpendCheck.assign(((ModProfile) pick).values, joining))) {
@@ -1329,7 +1329,7 @@ public final class ManagerWindow extends JFrame {
         StringBuilder b = new StringBuilder();
         for (Account a : chosenAccounts()) {
             String p = slots.position(a.id);
-            b.append(a.label).append(": ").append(p.isEmpty() ? "không trong game" : p).append('\n');
+            b.append(Privacy.label(a)).append(": ").append(p.isEmpty() ? "không trong game" : p).append('\n');
         }
         JOptionPane.showMessageDialog(this, b.length() == 0 ? "Chọn tài khoản trước." : b.toString(), "Toạ độ",
             JOptionPane.INFORMATION_MESSAGE);
@@ -1619,7 +1619,7 @@ public final class ManagerWindow extends JFrame {
             if (!slots.stopped(a.id)) continue;
             List<String> on = dev.taipt.manager.ui.groups.SpendCheck.on(modValuesFor(a.id));
             if (on.isEmpty()) continue;
-            affected.add(a.label);
+            affected.add(Privacy.label(a));
             for (String f : on) if (!spends.contains(f)) spends.add(f);
         }
         // the stop turned these keys off in the game: going on turns them on again, the same question as a save
