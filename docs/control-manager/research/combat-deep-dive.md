@@ -375,6 +375,9 @@ thấy mỗi giờ.
   đòn cuối của mình trên Zombie có thể ở lại khu thêm tối đa 4 s. Vì vậy số của E2 không so thẳng được với các lượt sau.
 - E2 chỉ có 14 đòn cuối, nên chỉ số đòn cuối/giờ cần nhiều giờ mỗi nhánh mới thấy chênh lệch ±20 %.
 - Qua thì thêm tag vào `CombatCore.DEFAULT_VARIANT` và ghi số đo vào đây. Không qua thì giữ `kt-st`.
+- **Lượt S2 (2026-11-04, Vũ trụ 15):** `hf` giảm thời gian đổi khu tìm boss từ 41,5 % xuống 10,7 %, số khu phải dò cho mỗi
+  boss tìm được từ 14,5 xuống 4, số boss tìm được mỗi giờ ngang nhau (16 với 14, mẫu nhỏ vì server cắt kết nối 6 lần).
+  **Quyết định:** thêm `hf` vào mặc định, `DEFAULT_VARIANT = "kt-st-hf"`.
 
 ## 6. Kế hoạch A/B
 

@@ -212,7 +212,7 @@ public final class CombatCore {
     * window the strongest skill at the floor cadence, the gate alone, KillShot.floorSkill; wins over "ks"), "hf" (the
     * event hunter's zone order by what it saw, EventHunter.rank). Bug fixes are never variants.
     */
-   public static final String DEFAULT_VARIANT = "kt-st";
+   public static final String DEFAULT_VARIANT = "kt-st-hf";
    /**
     * The in-session A/B variant of the attack owners (bench runs only: -Dnro.bench=true and the manager's
     * "act variant <name>"; never a setting): tags joined by '-' (has), "base" none of them (the behaviour before
