@@ -242,8 +242,17 @@ public final class ManagerWindow extends JFrame {
         getContentPane().add(shell, BorderLayout.CENTER);
         setSize(1320, 800);
         setMinimumSize(new Dimension(960, 600));
+        boundsRestored = dev.taipt.manager.ui.shell.WindowBounds.restoreAndTrack(this, Theme.recall("win.bounds", ""),
+            "1".equals(Theme.recall("win.max", "0")), Theme::remember);
         new javax.swing.Timer(5000, e -> heap()).start(); // heap only: everything else follows the data
         heap();
+    }
+
+    private boolean boundsRestored;
+
+    /** The window was put back where it was last time (ui.properties): the launcher does not centre it then. */
+    public boolean boundsRestored() {
+        return boundsRestored;
     }
 
     /** The emulator clicked a slot: its account's row and card are selected, the drawer follows if open. */

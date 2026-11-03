@@ -73,7 +73,7 @@ public final class Launcher {
             JMenuBar bar = main.getJMenuBar();
             bar.add(menu);
             bar.revalidate();
-            window.setLocationRelativeTo(main);
+            if (!window.boundsRestored()) window.setLocationRelativeTo(main); // else where it was last time
             window.setVisible(true);
             if (dev.taipt.manager.perf.Perf.ON) { // M7: java start to a usable manager window
                 long ms = System.currentTimeMillis() - java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
