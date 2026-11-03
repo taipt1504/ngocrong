@@ -49,7 +49,7 @@ Ctrl+1…Ctrl+5 trên Windows và Linux).
 - Cửa sổ manager mở lại đúng chỗ và cỡ lần trước (cả sau "Xếp cạnh nhau"); nếu màn hình đó không còn, cửa sổ mở giữa
   màn hình.
 - **Lần đầu** (chưa có tài khoản nào) manager mở ba bước **Bắt đầu**: thêm tài khoản, tạo nhóm mod, đăng nhập. Bước
-  nào cũng bỏ qua được. Mở lại bằng bảng lệnh: "Hướng dẫn bắt đầu". Đầu mục Tổng quan có thẻ **Bắt đầu** đánh dấu ba
+  nào cũng bỏ qua được. Mở lại bằng bảng lệnh: "Hướng dẫn bắt đầu". Từ đó đầu mục Tổng quan có thẻ **Bắt đầu** đánh dấu ba
   việc (có tài khoản, có tài khoản trong một nhóm mod, đã vào game một lần), mỗi việc chưa xong có nút làm ngay. Thẻ tự
   ẩn hẳn khi đủ ba việc, hoặc khi bấm ×.
 - **Băng đỏ / vàng** dưới thanh trên báo việc cần xử lý: không lưu được file (**Thử lại**, **Mở thư mục**), liên kết

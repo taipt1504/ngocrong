@@ -1202,7 +1202,7 @@ trong game thật (tên nhân vật trong nhật ký).
 
 | Phần | Ở đâu |
 |---|---|
-| Thẻ "Bắt đầu" đầu Tổng quan (3.6): ba việc (có tài khoản, có tài khoản trong một nhóm mod, đã vào game một lần, nhớ trong `ui.properties`) với nút làm ngay; ẩn hẳn khi đủ ba hoặc bấm × | `ui/fleet/StartCard`, `ManagerWindow.updateStartCard` |
+| Thẻ "Bắt đầu" đầu Tổng quan (3.6), từ lúc trình hướng dẫn được mở: ba việc (có tài khoản, có tài khoản trong một nhóm mod, đã vào game một lần, nhớ trong `ui.properties`) với nút làm ngay; ẩn hẳn khi đủ ba hoặc bấm × | `ui/fleet/StartCard`, `ManagerWindow.updateStartCard` |
 | Cỡ chữ 90 / 100 / 115 / 130 % ở Cài đặt → Hiển thị (3.5): lưu `ui.scale`, thành `flatlaf.uiScale` lúc mở lại (`-Dflatlaf.uiScale` trên dòng lệnh thắng); thang chữ, chiều cao hàng, cột Nhóm mod, thẻ Tổng quan, ngăn chi tiết, thanh điều hướng và cỡ cửa sổ mặc định nhân theo (`Theme.pt`, `Theme.px`) | `Theme.useScale`, `SettingsPanel`, `UiScaleTest` |
 | Nhớ vị trí, cỡ và trạng thái phóng to của cửa sổ manager (3.9), ghi 500 ms sau lần di chuyển / đổi cỡ cuối, nên "Xếp cạnh nhau" cũng được nhớ; chỗ cũ không còn màn hình nào hiện thì mở giữa màn hình | `ui/shell/WindowBounds`, `Launcher`, `WindowBoundsTest` |
 | Nút "Nạp lại slot" trên băng liên kết hỏng (3.7): hỏi một lần, thoát mọi tài khoản ở slot hỏng, đăng nhập lại khi phiên về rảnh (không chờ trên EDT, bỏ sau 30 s) | `ui/accounts/SlotReload`, `ManagerWindow.reloadBrokenSlots`, `SlotReloadTest` |
@@ -1219,14 +1219,18 @@ Làm khác thiết kế:
 
 - Cỡ chữ cần mở lại manager: FlatLaf đọc `flatlaf.uiScale` một lần. Vì emulator và manager dùng chung look and feel trong
   một JVM, menu và hộp thoại của cửa sổ emulator cũng phóng theo (ảnh game không đổi). Icon vẽ bằng Java2D giữ cỡ 14–16 px.
-- Thẻ "Bắt đầu" hiện cả khi người dùng bỏ qua trình hướng dẫn (không chỉ "sau" trình hướng dẫn), vì ba việc vẫn chưa xong.
+- Thẻ "Bắt đầu" hiện từ lúc trình hướng dẫn được mở (lần đầu, hoặc bảng lệnh "Hướng dẫn bắt đầu"), kể cả khi người dùng
+  bỏ qua nó: người dùng đã có tài khoản từ bản trước không thấy thẻ khi nâng cấp.
 - Cảnh báo bị đánh / né boss nằm ở phía giao diện (`ManagerWindow.refresh` trên EDT), không ở `SlotController.alerts`
   (gói `slot/` do phiên khác giữ); không bíp, không đưa cửa sổ emulator lên trước (khác captcha), vì mod đã tự rời khu.
 
 Số đo (`control-manager-bench.md`, mục "Sau khi tách stdout khỏi EDT"): với stdout nối vào ống không ai đọc, bản trước
 treo, bản mới chạy hết kịch bản; `ui.groups.save` max 293 ms (load 18) → 42 ms (load 28). Lần nhẹ nhất (load 11) p99
 pha áp 15,6 ms, pha dừng 14,7 ms. Máy bận suốt buổi (load 11–46), nên M3 p99 ≤ 16 ms **vẫn chưa kiểm được trên máy
-rảnh**; pha tìm p99 22–29 ms ở cả hai bản (lượt vẽ khi lọc thẻ).
+rảnh**; pha tìm p99 22–29 ms ở cả hai bản (lượt vẽ khi lọc thẻ). Ở cùng lần nhẹ, bản trước (B4, load 20) cũng có p99
+pha áp 14,5 ms, pha dừng 16,4 ms: con số dưới 16 ms không phải nhờ lần sửa này. Lần chạy bản trước đầu buổi (load
+khoảng 5) còn có bốn lượt `SlotController` → `refresh` trên EDT 58, 88, 174, 225 ms trong lúc "Đăng nhập tất cả" (sau
+khi cửa sổ đã mở, ngoài các pha của bảng): chưa tìm nguyên nhân (đăng nhập 10 slot cùng huy hiệu emulator).
 
 Ảnh chụp: `PerfShots` 32 cảnh sáng / tối ở 100 % và 30 cảnh ở 130 % (`-Dflatlaf.uiScale=1.3`), 6 tài khoản giả, game
 giả, home tạm đã xoá; đã xem thẻ Bắt đầu (sáng, tối), toast bị đánh, băng liên kết hỏng có "Nạp lại slot", Cài đặt →
@@ -1237,7 +1241,8 @@ Còn lại và lý do:
 - M3 p99 ≤ 16 ms trên máy rảnh: chưa có máy rảnh trong buổi làm.
 - Xoá có hoàn tác 8 s, mẫu nhóm dựng sẵn, hộp ngoài cơ chế: chờ người dùng (câu hỏi mở 7, 8, 4).
 - Preset độ phân giải emulator và M4: thuộc `client-ui.md`.
-- Bỏ đường hook API 1 và lệnh `mod` (câu hỏi mở 6): giữ theo yêu cầu.
+- Bỏ đường hook API 1 và lệnh `mod` (câu hỏi mở 6): giữ theo yêu cầu; đo lại sau 7.7 với game giả API 1 và hook không
+  có `api()`, 4 slot: `apply.e2e` p50 / p95 605 / 771 và 619 / 766 ms, dừng giữ qua đăng nhập lại PASS (như trước).
 - Màn hẹp hơn 1 100 px chưa thu cột; kiểm tra tại chỗ dưới ô nhập; nháp riêng từng nhóm và băng "Dữ liệu nhóm vừa đổi";
   `ManagerWindow` vẫn khoảng 2 200 dòng (mục tiêu 300 của 4.3).
 - Cần kiểm trong game thật: toast bị đánh / né boss khi hook báo thật; "Nạp lại slot" với một slot hỏng thật; cửa sổ

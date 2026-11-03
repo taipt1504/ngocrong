@@ -96,6 +96,8 @@ Nhận xét:
 |---|---|---|---|
 | Game giả API 1 (`API=1`: không có thanh ghi, dựng snapshot 400 ms) | 612 / 770 | PASS | manager đọc theo nhịp 1 s, lệnh `mod` qua FIFO; `ui.age` p95 412–448 ms |
 | Hook bản cũ không có `api()` (`STUB=build/libs/perfstub-api1.jar`) | 615 / 776 | PASS | `HookAdapter` nhận API 1 vì thiếu hàm; "Dừng tất cả" đi qua FIFO, không có ack |
+| Game giả API 1, manager sau mục 7.7 (2026-11-03, load 17–20) | 605 / 771 | PASS | `ui.age` p95 424–430 ms; như trước |
+| Hook không có `api()`, manager sau mục 7.7 (2026-11-03, load 17–20) | 619 / 766 | PASS | như trước |
 
 ## Sau giai đoạn 2–3 (khung giao diện mới, Nhóm mod bốn cột)
 
@@ -197,7 +199,7 @@ nên ngưỡng p99 16 ms của M3 vẫn **chưa kiểm được**.
 
 | Bản | Kết quả |
 |---|---|
-| trước | treo khi bộ đệm ống (64 KB) đầy: EDT và luồng lõi chờ `System.out.println`; không ra bảng kết quả |
+| trước | không ra bảng kết quả trong 4 phút (kịch bản dừng lại sau khi bộ đệm ống 64 KB đầy; chưa lấy `jstack` để xem luồng nào chờ) |
 | mới | chạy hết kịch bản (áp ×50, dừng/tiếp tục ×20, tìm, nhập icon), ra đủ bảng; load 14–20 |
 
 Với ống đọc chậm (20 dòng/s), load khoảng 6: `ui.groups.save` p95 / max **82 / 141 ms → 17 / 62 ms**; lần chạy lại bản
@@ -218,8 +220,11 @@ So sánh xen kẽ, 10 slot, stdout vào file như `run.sh` (thứ tự B3, N3, B
 
 - Đuôi dài của `ui.groups.save` (293 ms ở B3) không còn ở bản mới dưới tải tương đương hoặc nặng hơn (max 42 ms ở
   load 28). Phần còn lại là CPU bị tranh (EDT không được chạy), không phải chờ I/O.
-- N4 là lần nhẹ nhất (load 11): p99 pha áp 15,6 ms, pha dừng 14,7 ms, dưới ngưỡng 16; pha tìm 28,6 ms (B4 30,6), do
-  lượt vẽ khi lọc 39 thẻ, không phải do stdout. M3 "p99 ≤ 16 ms" vẫn phải đo lại trên máy rảnh.
+- N4 là lần nhẹ nhất (load 11): p99 pha áp 15,6 ms, pha dừng 14,7 ms, dưới ngưỡng 16; B4 (load 20) cũng được 14,5 /
+  16,4, nên con số này không phải nhờ lần sửa. Pha tìm 28,6 ms (B4 30,6), do lượt vẽ khi lọc 39 thẻ, không phải do
+  stdout. M3 "p99 ≤ 16 ms" vẫn phải đo lại trên máy rảnh.
+- Lần chạy bản trước đầu buổi (10 slot, load khoảng 5) có bốn sự kiện EDT 58, 88, 174, 225 ms trong lúc "Đăng nhập tất
+  cả", sau khi cửa sổ đã mở (lượt `refresh` từ `SlotController`), ngoài các pha của bảng. Chưa tìm nguyên nhân.
 - Các sự kiện > 50 ms còn lại ở bản mới đều là lượt vẽ (`RepaintManager`) hoặc nhập icon, xảy ra ở cả hai bản.
 
 Số đo dừng / áp (M1 `apply.e2e` p95 53–54 ms, M5 `stop.e2e` p95 47–50 ms ở lần nhẹ) như trước.
