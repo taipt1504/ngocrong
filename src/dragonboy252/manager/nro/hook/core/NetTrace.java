@@ -15,7 +15,8 @@ import java.util.Vector;
  * an exception alone never moves the next frame); a key index drift (a frame of a connection that does not start at
  * the index where its previous frame ended: a second reader took bytes); a declared size over BIG (dumped at the
  * header, before the payload is waited for: a garbage size of a 3-byte-length command waits for megabytes); at most
- * one per GAP_MS. Link dumps before it closes a session, whatever the gap.
+ * one per GAP_MS for exceptions and, apart, one per GAP_MS for drifts and big sizes. Link dumps before it closes a
+ * session, whatever the gap.
  *
  * Handler exceptions are counted per command on or off (bench.net.err "cmd:count ..."), drifts with the trace on
  * (bench.net.drift).
@@ -41,6 +42,7 @@ public final class NetTrace {
    private static int lastConn;
    private static int lastEnd = -1;
    private static long dumpedAt = -GAP_MS;
+   private static long anomalyAt = -GAP_MS;
    private static int drifts;
    private static final int[] errors = new int[256];
 
@@ -73,9 +75,13 @@ public final class NetTrace {
       lastEnd = -1;
       if (drift) {
          drifts++;
-         dump("key index drift: a frame starts at " + start, now, false);
-      } else if (declared > BIG) {
-         dump("declared size " + declared + " of cmd " + command, now, false);
+      }
+
+      // their own gap: a harmless handler exception just before must not hide the frames before a misframe
+      if ((drift || declared > BIG) && now - anomalyAt >= GAP_MS) {
+         anomalyAt = now;
+         dump(drift ? "key index drift: a frame starts at " + start : "declared size " + declared + " of cmd " + command,
+            now, true);
       }
    }
 
@@ -169,6 +175,7 @@ public final class NetTrace {
       lastConn = 0;
       lastEnd = -1;
       dumpedAt = -GAP_MS;
+      anomalyAt = -GAP_MS;
       drifts = 0;
       for (int c = 0; c < errors.length; c++) {
          errors[c] = 0;

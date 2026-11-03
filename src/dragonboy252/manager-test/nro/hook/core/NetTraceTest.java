@@ -72,6 +72,25 @@ public class NetTraceTest {
    }
 
    @Test
+   public void anExceptionJustBeforeDoesNotHideABigFrame() {
+      NetTrace.reset(true);
+      frame(1, 4, 0, 4, 0);
+      java.io.PrintStream was = System.out;
+      java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+      System.setOut(new java.io.PrintStream(b, true));
+      try {
+         NetTrace.failed(1, new ArrayIndexOutOfBoundsException()); // dumps, starts the exception gap
+         NetTrace.header(conn, -66, 9000000, 4, System.currentTimeMillis() + 1000L);
+      } finally {
+         System.setOut(was);
+      }
+
+      String out = b.toString();
+      assertTrue(out, out.indexOf("dump handler exception") >= 0);
+      assertTrue(out, out.indexOf("dump declared size 9000000 of cmd -66") >= 0);
+   }
+
+   @Test
    public void theCollectorFeedsTheRing() throws Exception {
       NetTrace.reset(true);
       final nro.net.Session_ME session = new nro.net.Session_ME();
