@@ -51,6 +51,8 @@ public class ApplyHooksTest {
       {"         if (!nro.hook.ui.UiBag.secondTap(this) && !this.disableClose", "         if (!this.disableClose\n"},
       {"                        if (this.currentTabIndex == 2 && !nro.hook.ui.UiSkillDrag.update(this)) {",
          "                        if (this.currentTabIndex == 2) {\n"},
+      {"      popup.cy = nro.hook.ui.UiDetail.top(this, popup, GameCanvas.menu.menuY - popup.ch);",
+         "      popup.cy = GameCanvas.menu.menuY - popup.ch;\n"},
    };
 
    @Test

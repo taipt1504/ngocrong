@@ -291,6 +291,10 @@ PATCHES = [
      '   public final void updateMenuKey() {\n',
      '   public final void updateMenuKey() {\n' + ui_line(6, 'if (nro.hook.ui.UiMenuV.updateKey(this)) {')
      + ui_line(9, 'return;') + ui_line(6, '}')),
+    # the selected row's detail in a column right of the panel with the new HUD (3.3.1, UiDetail): position only
+    ('ui/Panel.java',
+     '      popup.cy = GameCanvas.menu.menuY - popup.ch;\n',
+     ui_call(6, 'popup.cy = nro.hook.ui.UiDetail.top(this, popup, GameCanvas.menu.menuY - popup.ch);')),
 ]
 
 for name, old, new in PATCHES:

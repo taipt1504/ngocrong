@@ -5220,7 +5220,7 @@ public final class Panel implements IActionListener, IChatable {
          popup.isClip = true;
       }
 
-      popup.cy = GameCanvas.menu.menuY - popup.ch;
+      popup.cy = nro.hook.ui.UiDetail.top(this, popup, GameCanvas.menu.menuY - popup.ch); // Control Manager: UI (client-ui.md)
 
       while (popup.cy < 10) {
          popup.cy++;
