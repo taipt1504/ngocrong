@@ -15,6 +15,12 @@ public final class UiStrings {
    public static final String BOSS_AT = " - ";
    public static final String DROP = "Rơi: ";
    public static final String HP_LOW = "HP thấp: ";
+   /** an item's time left in a bag cell (UiItemCell): minutes, hours, days */
+   public static final String MINUTES = "p";
+   public static final String HOURS = "g";
+   public static final String DAYS = "n";
+   /** the end of a name cut to fit its row (tahoma_7 has no ellipsis glyph) */
+   public static final String CUT = "..";
 
    private UiStrings() {
    }

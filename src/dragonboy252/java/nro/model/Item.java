@@ -1,7 +1,6 @@
 package nro.model;
 
 import nro.GameCanvas;
-import nro.gfx.mFont;
 import nro.gfx.mGraphics;
 import nro.util.MyVector;
 
@@ -87,9 +86,8 @@ public final class Item {
       return "0";
    }
 
-   public static void paintItemIdName(mGraphics g, Item item, String suffix, int x, int y) {
-      mFont.tahoma_7_green2.drawString(g, "[" + item.template.id + "] " + item.template.name + suffix, x + 5, y + 1, 0);
-      mFont.tahoma_7b_red.drawString(g, getStarText(item), x + 110, y + 1, 0);
+   public static void paintItemIdName(mGraphics g, Item item, String suffix, int x, int y, int right) {
+      nro.hook.ui.UiItemCell.idName(g, item, suffix, x, y, right); // Control Manager: UI (stars at the row's right, the name cut before them)
    }
 
    public static ItemOptionTemplate getOptionTemplate(ItemOption option) {

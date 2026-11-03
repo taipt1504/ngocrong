@@ -2281,9 +2281,8 @@ public final class Panel implements IActionListener, IChatable {
                mFont.tahoma_7_green2.drawString(g, level, x + 3, y + 2, 0);
             }
 
-            if (item.quantity > 1) {
-               mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, x + cell - 3, y + cell - 3 - mFont.tahoma_7_yellow.getWidth(), 1); // getWidth is the font height (decompiled name)
-            }
+            nro.hook.ui.UiItemCell.quantity(g, item, x + cell - 3, y + cell - 3); // Control Manager: UI (a pill under the quantity)
+            nro.hook.ui.UiItemCell.time(g, item, x + cell - 3, y + 3); // Control Manager: UI (time left)
          }
       } catch (Exception exception) {
       }
@@ -2328,7 +2327,7 @@ public final class Panel implements IActionListener, IChatable {
          }
       }
 
-      Item.paintItemIdName(g, item, s, l3, l);
+      Item.paintItemIdName(g, item, s, l3, l, l3 + i1);
       if (item.itemOption != null) {
          String s1 = "";
          if (item.itemOption.length > 0
@@ -2357,9 +2356,8 @@ public final class Panel implements IActionListener, IChatable {
          }
       }
 
-      if (item.quantity > 1) {
-         mFont.tahoma_7_yellow.drawString(g, "" + item.quantity, k1 + 34, l + j1 - mFont.tahoma_7_yellow.getWidth(), 1);
-      }
+      nro.hook.ui.UiItemCell.quantity(g, item, k1 + 34, l + j1); // Control Manager: UI (a pill under the quantity)
+      nro.hook.ui.UiItemCell.time(g, item, k1 + 33, l + 1); // Control Manager: UI (time left)
    }
 
    /**
@@ -4207,7 +4205,7 @@ public final class Panel implements IActionListener, IChatable {
                   }
                }
 
-               Item.paintItemIdName(g, item, s, k, l);
+               Item.paintItemIdName(g, item, s, k, l, k + i1);
                String s1 = "";
                if (item.itemOption != null) {
                   if (item.itemOption.length > 0

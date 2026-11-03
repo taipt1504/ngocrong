@@ -66,6 +66,15 @@ public final class UiFormat {
       return secs / 60 + (s < 10 ? ":0" : ":") + s;
    }
 
+   /** An item's time left in minutes, whole units rounded down: 45p under an hour, 11g under a day, 3n from a day up. */
+   public static String left(int minutes) {
+      if (minutes < 60) {
+         return Math.max(0, minutes) + UiStrings.MINUTES;
+      }
+
+      return minutes < 1440 ? minutes / 60 + UiStrings.HOURS : minutes / 1440 + UiStrings.DAYS;
+   }
+
    /** Seconds left of ms, rounded up: 4001 ms -> 5. */
    public static int ceilSecs(long ms) {
       return ms <= 0L ? 0 : (int)((ms + 999L) / 1000L);
