@@ -14,6 +14,7 @@ public final class MessageCollector implements Runnable {
       try {
          while (this.session.isConnected() && this.session.dis == this.in) {
             MessageCollector messagecollector = this;
+            int start = this.session.curR; // nettrace: key index at the frame's first byte
             byte b0 = this.in.readByte();
             if (this.session.getKeyComplete) {
                b0 = Session_ME.readKey(this.session, b0);
@@ -29,6 +30,8 @@ public final class MessageCollector implements Runnable {
                } else {
                   k1 = this.in.readUnsignedShort();
                }
+
+               nro.hook.core.NetTrace.header(this.in, b0, k1, start, System.currentTimeMillis()); // Control Manager: nettrace
 
                byte[] abyte1 = new byte[k1];
                int l1 = 0;
@@ -57,6 +60,7 @@ public final class MessageCollector implements Runnable {
                int j = Session_ME.readKey(this.session, this.in.readByte()) + 128;
                int k;
                byte[] abyte = new byte[k = ((Session_ME.readKey(this.session, this.in.readByte()) + 128 << 8) + j << 8) + i];
+               nro.hook.core.NetTrace.header(this.in, b0, k, start, System.currentTimeMillis()); // Control Manager: nettrace
                int l = 0;
                int i1 = 0;
 
@@ -80,6 +84,7 @@ public final class MessageCollector implements Runnable {
             }
 
             Message message1 = message;
+            nro.hook.core.NetTrace.body(this.session.curR); // Control Manager: nettrace
             if (message == null || this.session.dis != this.in) {
                break; // read after the session closed or connected again: not this connection's to handle
             }
@@ -90,7 +95,10 @@ public final class MessageCollector implements Runnable {
                } else {
                   this.session.messageHandler.onMessage(message1);
                }
+
+               nro.hook.core.NetTrace.handled(message1.bais.available()); // Control Manager: nettrace
             } catch (Exception exception) {
+               nro.hook.core.NetTrace.failed(message1.command, exception); // Control Manager: nettrace
                exception.printStackTrace();
             }
          }

@@ -5876,6 +5876,7 @@ public final class Controller implements IMessageHandler {
                return;
          }
       } catch (Exception exception40) {
+         nro.hook.core.NetTrace.failed(msg.command, exception40); // Control Manager: nettrace
          new StringBuffer(String.valueOf(exception40.getMessage())).append(" ").append(exception40.toString()).toString();
          exception40.printStackTrace();
          return;

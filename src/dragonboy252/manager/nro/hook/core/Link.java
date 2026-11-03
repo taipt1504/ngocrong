@@ -95,6 +95,7 @@ public final class Link {
       }
 
       System.out.println("[login] " + now + " the server answers nothing (" + w + "): closing");
+      NetTrace.dumpNow("link: " + w); // the frames before the close (-Dnro.nettrace=true)
       closedAt = now;
       closes++;
       why = w;

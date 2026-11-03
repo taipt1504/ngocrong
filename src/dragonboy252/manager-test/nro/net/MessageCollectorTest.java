@@ -65,7 +65,7 @@ public class MessageCollectorTest {
    }
 
    /** Plain frames (no key yet): cmd, 2-byte size, an int payload. */
-   static byte[] frames(int cmd, int from, int n) throws IOException {
+   public static byte[] frames(int cmd, int from, int n) throws IOException {
       ByteArrayOutputStream b = new ByteArrayOutputStream();
       DataOutputStream d = new DataOutputStream(b);
       for (int i = 0; i < n; i++) {
@@ -78,7 +78,7 @@ public class MessageCollectorTest {
    }
 
    /** An mSocket without a network: isConnected only needs sc and sc.sc to be set. */
-   static mSocket socket() throws Exception {
+   public static mSocket socket() throws Exception {
       Field f = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
       f.setAccessible(true);
       Object unsafe = f.get(null);

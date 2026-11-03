@@ -14,7 +14,8 @@ import nro.screen.GameScr;
 /**
  * Numbers for tuning the farm on crowded maps (snapshot keys "bench.*"), sampled once a second: frame rate, players
  * and mobs in the zone, power and capsule gains since the character entered the game, deaths, Auto nhặt picks sent and
- * confirmed (pick.*), client messages by type (pkt.*). Game thread only.
+ * confirmed (pick.*), client messages by type (pkt.*), received messages whose handler threw, by command, and key
+ * index drifts of the received stream (net.err, net.drift: NetTrace). Game thread only.
  */
 public final class Bench {
    private static final long SAMPLE_MS = 1000L;
@@ -144,6 +145,9 @@ public final class Bench {
       for (int i = 0; i < PKT.length; i++) {
          h.put("bench.pkt." + PKT[i], String.valueOf(Session_ME.sentByCommand[PKT[i] & 0xFF]));
       }
+
+      h.put("bench.net.err", NetTrace.errors());
+      h.put("bench.net.drift", String.valueOf(NetTrace.drifts()));
       last = h;
    }
 

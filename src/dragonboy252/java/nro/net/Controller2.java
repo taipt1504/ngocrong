@@ -1226,6 +1226,7 @@ public class Controller2 {
                return;
          }
       } catch (Exception exception5) {
+         nro.hook.core.NetTrace.failed(msg.command, exception5); // Control Manager: nettrace
       }
    }
 
