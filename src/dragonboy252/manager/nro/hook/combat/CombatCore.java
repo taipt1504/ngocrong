@@ -46,6 +46,15 @@ public final class CombatCore {
     * 250 ms 80 % and 661 k, none 65 % and 520 k.
     */
    public static final long PACE_EARLY_MS = 100L;
+   /**
+    * Variant "gp" (gap pad): when our previous packet's exp was not seen (someone else's kill, refused, a dead mob),
+    * the server may still have handled it late and timed the cooldown from then. Run T5 (Vũ trụ 15, map 94): a packet
+    * sent less than 580 ms after such a packet (skill cooldown 500 ms) got exp 32 % of the time and none at all with
+    * the mob alive 44 %; 580-650 ms after, 62 % and 11 %. So the next one waits cd + the median round trip (clamped to
+    * GAP_PAD_MIN_MS..GAP_PAD_MAX_MS) after that send.
+    */
+   static final long GAP_PAD_MIN_MS = 80L;
+   static final long GAP_PAD_MAX_MS = 250L;
    /** The stock sticky fire is armed again at most this often by the owners that ask for a paced arm. */
    public static final long ARM_MS = 1000L;
    /** A skill select is not repeated for the same skill within this long while it has not taken (E5). */
@@ -178,6 +187,7 @@ public final class CombatCore {
    private static final long[] rttSorted = new long[RTT_N];
    private static int rttCount;
    private static long rttP90 = -1L;
+   private static long rttMed = -1L;
    /** A target stays watched for its HP drop this long after our attack packet at it (CombatTrace.RESOLVE_MS). */
    static final long WATCH_MS = 1500L;
    static final int WATCH = 8;
@@ -210,7 +220,8 @@ public final class CombatCore {
     * where it fired while the stock fire was hitting); "ks" off since run E2: fewer boss last hits per hour than
     * without it. Off until measured: "ks2" (never holds; in a boss's final
     * window the strongest skill at the floor cadence, the gate alone, KillShot.floorSkill; wins over "ks"), "hf" (the
-    * event hunter's zone order by what it saw, EventHunter.rank). Bug fixes are never variants.
+    * event hunter's zone order by what it saw, EventHunter.rank; on since run S2), "gp" (the gap pad after a packet
+    * with no exp seen, padAt; off until run T6). Bug fixes are never variants.
     */
    public static final String DEFAULT_VARIANT = "kt-st-hf";
    /**
@@ -250,6 +261,7 @@ public final class CombatCore {
       anyExpAt = -1L;
       rttCount = 0;
       rttP90 = -1L;
+      rttMed = -1L;
       for (int i = 0; i < WATCH; i++) {
          wTarget[i] = null;
       }
@@ -374,7 +386,25 @@ public final class CombatCore {
 
    /** The exp pace of E3: our last packet's exp was seen, so the next one with that skill waits for cd - 100 after it. */
    private static long pacedAt(Skill s) {
-      return landFor == lastSend && s.template.id == lastSendSkill ? landSeenAt + s.coolDown - PACE_EARLY_MS : 0L;
+      if (s.template.id != lastSendSkill) {
+         return 0L;
+      }
+
+      if (landFor == lastSend) {
+         return landSeenAt + s.coolDown - PACE_EARLY_MS;
+      }
+
+      return has("gp") ? padAt(lastSend, s.coolDown, rttMed) : 0L;
+   }
+
+   /** Variant gp, pure: the earliest next send after a packet sent at sent whose exp was not seen (lastSend <= 0: none). */
+   static long padAt(long sent, long coolDown, long rttMedian) {
+      if (sent <= 0L) {
+         return 0L;
+      }
+
+      long pad = rttMedian < GAP_PAD_MIN_MS ? GAP_PAD_MIN_MS : rttMedian > GAP_PAD_MAX_MS ? GAP_PAD_MAX_MS : rttMedian;
+      return sent + coolDown + pad;
    }
 
    /** The gate is open for this skill now (E3): the owners that teleport first jump only in a slot the attack may use. */
@@ -506,6 +536,7 @@ public final class CombatCore {
       System.arraycopy(rtts, 0, rttSorted, 0, n);
       java.util.Arrays.sort(rttSorted, 0, n);
       rttP90 = rttSorted[Math.min(n - 1, n * 9 / 10)];
+      rttMed = rttSorted[n / 2];
    }
 
    /** The p90 of our last own hits' send-to-exp round trips (ms), -1 until RTT_MIN of them. */

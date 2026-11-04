@@ -809,4 +809,12 @@ public class CombatCoreTest {
          }
       }
    }
+
+   @Test
+   public void gapPadAfterAPacketWithNoExpSeen() {
+      assertEquals("no previous packet", 0L, CombatCore.padAt(-1L, 500L, 120L));
+      assertEquals("median round trip as the pad", 1000L + 500L + 120L, CombatCore.padAt(1000L, 500L, 120L));
+      assertEquals("unknown or tiny round trip: the floor", 1000L + 500L + 80L, CombatCore.padAt(1000L, 500L, -1L));
+      assertEquals("a slow line: the cap", 1000L + 500L + 250L, CombatCore.padAt(1000L, 500L, 900L));
+   }
 }
