@@ -5,6 +5,8 @@ build/
 .DS_Store
 .claude/settings.local.json
 docs/account*.md
+# Control Manager exports (Xuất cấu hình): accounts and passwords in plain text
+*taiptdev-manager*.json
 
 # IDE build output
 src/*/bin/
