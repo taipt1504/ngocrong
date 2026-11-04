@@ -451,7 +451,7 @@ public final class RadarScr extends mScreen {
       int j = (i = (this.page - 1) * 5) + 5;
 
       for (int k = i; k < j; k++) {
-         if (k >= myvector.size()) {
+         if (k < 0 || k >= myvector.size()) { // page 0: "next" on an empty list (run T3: the game thread died, slot closed)
             pageCardIds[k - i] = -1;
          } else {
             Info_RadaScr info_radascr;
