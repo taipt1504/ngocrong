@@ -511,6 +511,13 @@ public final class FarmEngine {
          return;
       }
 
+      if (me.isWaitMonkey) {
+         // Biến hình charges (-45 status 6, the stock client locks the character) until the server sends the new body:
+         // a skill select, an attack or a move before that made the server refuse it (run T10, user report)
+         state = "cast-wait:Biến hình";
+         return;
+      }
+
       // kill through (rule 7): a live target is attacked until it dies, is gone, or is left as unreachable; nothing
       // below (a zone hop judged on its bucket, a drop, the stock focus) takes us off it
       boolean held = holding();
@@ -1522,8 +1529,20 @@ public final class FarmEngine {
       pendingCast = null;
    }
 
+   /** Biến hình (Xayda). */
+   static final int MONKEY = 13;
+
+   /** Biến hình can start: not a monkey already (isMonkey != 0) and not charging one. Pure. */
+   static boolean monkeyUsable(int isMonkey, boolean waiting) {
+      return isMonkey == 0 && !waiting;
+   }
+
    /** Ready to use now: learned, not greyed out, enough KI, cooled down, not blocked after a failed cast. */
    private static boolean ready(Char me, Skill s, long now) {
+      if (s.template.id == MONKEY && !monkeyUsable(me.isMonkey, me.isWaitMonkey)) {
+         return false; // already one, or charging: the stock client does nothing for it but the skill select goes out
+      }
+
       Long blocked = (Long)castBlockedUntil.get(new Integer(s.template.id));
       return !s.paintCanNotUseSkill && me.cMP >= manaCost(me, s) && now - s.lastTimeUseThisSkill >= s.coolDown
          && (blocked == null || blocked.longValue() <= now);
