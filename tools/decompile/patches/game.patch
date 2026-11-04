@@ -10655,7 +10655,7 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 73d5cb4..e22b352 100644
+index ba3b2d8..bffbadd 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
 @@ -26,8 +26,7 @@ import nro.map.BgItem;
@@ -10796,7 +10796,7 @@ index 73d5cb4..e22b352 100644
                       break label4972;
                    }
                 }
-@@ -5106,11 +5111,14 @@ public final class Controller implements IMessageHandler {
+@@ -5107,11 +5112,14 @@ public final class Controller implements IMessageHandler {
                 Char c8;
                 if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
                    c8.killCharId = Char.myCharz().charID;
@@ -10816,7 +10816,7 @@ index 73d5cb4..e22b352 100644
                    GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
                 }
                 break;
-@@ -5120,6 +5128,10 @@ public final class Controller implements IMessageHandler {
+@@ -5121,6 +5129,10 @@ public final class Controller implements IMessageHandler {
                 Char.myCharz().mobFocus = null;
                 Char.myCharz().itemFocus = null;
                 Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
@@ -10827,7 +10827,7 @@ index 73d5cb4..e22b352 100644
                 Char.isManualFocus = true;
                 break;
              case Cmd.CLEAR_CUU_SAT:
-@@ -5538,8 +5550,8 @@ public final class Controller implements IMessageHandler {
+@@ -5539,8 +5551,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
@@ -10838,7 +10838,7 @@ index 73d5cb4..e22b352 100644
                 }
  
                 boolean flag4 = msg.reader().readBoolean();
-@@ -5864,6 +5876,7 @@ public final class Controller implements IMessageHandler {
+@@ -5865,6 +5877,7 @@ public final class Controller implements IMessageHandler {
                 return;
           }
        } catch (Exception exception40) {
