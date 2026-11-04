@@ -11665,6 +11665,19 @@ index cfcfb85..33eae2a 100644
              Rms.saveRMSString("acc", s1);
              Rms.saveRMSString(Rms.rmsPass, this.tfPass.getText());
              break;
+diff --git b/src/dragonboy252/java/nro/screen/RadarScr.java a/src/dragonboy252/java/nro/screen/RadarScr.java
+index 5ac7c10..f257056 100644
+--- b/src/dragonboy252/java/nro/screen/RadarScr.java
++++ a/src/dragonboy252/java/nro/screen/RadarScr.java
+@@ -451,7 +451,7 @@ public final class RadarScr extends mScreen {
+       int j = (i = (this.page - 1) * 5) + 5;
+ 
+       for (int k = i; k < j; k++) {
+-         if (k >= myvector.size()) {
++         if (k < 0 || k >= myvector.size()) { // page 0: "next" on an empty list (run T3: the game thread died, slot closed)
+             pageCardIds[k - i] = -1;
+          } else {
+             Info_RadaScr info_radascr;
 diff --git b/src/dragonboy252/java/nro/screen/RegisterScreen.java a/src/dragonboy252/java/nro/screen/RegisterScreen.java
 index 0e7a4cf..26b04c9 100644
 --- b/src/dragonboy252/java/nro/screen/RegisterScreen.java
