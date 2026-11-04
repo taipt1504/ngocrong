@@ -31,7 +31,7 @@ public class ModApplierTest {
       for (int i = 0; i < StopSwitch.KEYS.length; i++) {
          String k = StopSwitch.KEYS[i];
          assertTrue(k + " is a ModControl key", ModControl.known(k));
-         assertEquals(k.equals("itemuse") ? "" : "0", StopSwitch.off(k));
+         assertEquals(k.equals("itemusems") ? "" : "0", StopSwitch.off(k));
       }
    }
 }

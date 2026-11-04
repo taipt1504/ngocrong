@@ -38,7 +38,7 @@ public class ModStatusTest {
 
     @Test
     public void buffSchedulerNeedShows() {
-        ModStatus s = ModStatus.compute(map("itemuse", "379:300"), map("itemuse", "379:300"), "itemuse=ok",
+        ModStatus s = ModStatus.compute(map("itemusems", "379:300000"), map("itemusems", "379:300000"), "itemusems=ok",
             map("379", "need:item 379"), new HashSet<>());
         assertEquals(ModStatus.State.NEED, s.state);
         assertTrue(s.details.get(0).contains("item 379"));

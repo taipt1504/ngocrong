@@ -30,7 +30,7 @@ public class ManagerStoreTest {
         ManagerStore s = new ManagerStore(dir());
         assertTrue(s.loadAccounts().isEmpty());
         Settings d = s.loadSettings();
-        assertEquals(10, d.loginGapSec);
+        assertEquals(10000, d.loginGapMs);
         assertTrue(d.stopOnError);
         assertEquals(2, d.ipWarnLimit);
     }
@@ -51,10 +51,10 @@ public class ManagerStoreTest {
     @Test
     public void settingsRoundTrip() throws Exception {
         ManagerStore s = new ManagerStore(dir());
-        s.saveSettings(new Settings("/x/game.jar", 15, false, 3));
+        s.saveSettings(new Settings("/x/game.jar", 15000, false, 3));
         Settings out = new ManagerStore(dir()).loadSettings();
         assertEquals("/x/game.jar", out.gameJar);
-        assertEquals(15, out.loginGapSec);
+        assertEquals(15000, out.loginGapMs);
         assertFalse(out.stopOnError);
         assertEquals(3, out.ipWarnLimit);
         assertFalse(out.statsOn); // Ghi thống kê chơi: off unless turned on
@@ -107,5 +107,14 @@ public class ManagerStoreTest {
                 w.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
             }
         }
+    }
+
+    /** settings.properties saved before the ms units: loginGapSec (seconds) is read as ms. */
+    @Test
+    public void anOldLoginGapInSecondsIsReadAsMs() throws Exception {
+        Path d = dir();
+        java.nio.file.Files.createDirectories(d);
+        java.nio.file.Files.write(d.resolve("settings.properties"), "loginGapSec=12\n".getBytes("UTF-8"));
+        assertEquals(12000, new ManagerStore(d).loadSettings().loginGapMs);
     }
 }

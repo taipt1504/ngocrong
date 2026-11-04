@@ -19,8 +19,8 @@ import nro.screen.GameScr;
  * - After a bucket with at least 8 deaths: stay when the ceiling is at least 85 %. Else go to a known zone whose
  *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
- * - Leave at once for a boss, or after deadMs without a live mob (setting farmhopdead, 45 s by default), or, when
- *   farmhopevery is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
+ * - Leave at once for a boss, or after deadMs without a live mob (setting farmhopdead, ms, 45 000 by default), or, when
+ *   farmhopevery (ms) is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
  * - Every move goes to the zone with the fewest players (not full; a zone just left may be chosen again at once, user's
  *   rule 2026-11-05, except one left for a boss or that the server refused, for AVOID_MS); among zones with as few,
  *   the one with the higher known ceiling.
@@ -109,21 +109,21 @@ final class ZoneHop {
    private ZoneHop() {
    }
 
-   /** farmhopdead in seconds (clamped to 10..600) and farmhopevery in minutes (0 off, at most 240). */
-   static void setDeadSec(long sec) {
-      deadMs = Math.max(10L, Math.min(600L, sec)) * 1000L;
+   /** farmhopdead (ms, clamped to 10 000..600 000) and farmhopevery (ms, 0 off, at most 4 h). */
+   static void setDeadMs(long ms) {
+      deadMs = Math.max(10000L, Math.min(600000L, ms));
    }
 
-   static long deadSec() {
-      return deadMs / 1000L;
+   static long deadMs() {
+      return deadMs;
    }
 
-   static void setEveryMin(long min) {
-      everyMs = Math.max(0L, Math.min(240L, min)) * 60000L;
+   static void setEveryMs(long ms) {
+      everyMs = Math.max(0L, Math.min(14400000L, ms));
    }
 
-   static long everyMin() {
-      return everyMs / 60000L;
+   static long everyMs() {
+      return everyMs;
    }
 
    static void reset() {
@@ -327,7 +327,7 @@ final class ZoneHop {
          pendingExplore = explore;
       } else if (timeUp(now, enteredAt, everyMs)) {
          pending = TIMED;
-         why = "đổi khu định kỳ " + everyMs / 60000L + " phút";
+         why = "đổi khu định kỳ " + everyMs + " ms";
       } else {
          return false;
       }

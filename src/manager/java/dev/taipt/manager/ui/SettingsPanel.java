@@ -78,7 +78,7 @@ final class SettingsPanel extends JPanel {
     private final Host host;
     private final JTextField gameJar = new JTextField(30);
     private final JSpinner maxSlots = new JSpinner(new SpinnerNumberModel(10, 1, Settings.MAX_SLOTS_LIMIT, 1));
-    private final JSpinner gap = new JSpinner(new SpinnerNumberModel(10, 3, 600, 1));
+    private final JSpinner gap = new JSpinner(new SpinnerNumberModel(10000, 3000, 600000, 500));
     private final JCheckBox stopOnError = new JCheckBox("Dừng \"Đăng nhập tất cả\" khi một tài khoản lỗi");
     private final JSpinner ipWarn = new JSpinner(new SpinnerNumberModel(2, 1, 10, 1));
     private final JSpinner dial = new JSpinner(new SpinnerNumberModel(1500, 1000, 10000, 250));
@@ -181,7 +181,7 @@ final class SettingsPanel extends JPanel {
         form.row("File game nạp vào slot", row(gameJar, browse));
         form.row("Số slot (tài khoản) chạy cùng lúc", row(maxSlots, null));
         section("Đăng nhập");
-        form.row("Giãn cách giữa hai tài khoản (giây)", row(gap, null));
+        form.row("Giãn cách giữa hai tài khoản (ms)", row(gap, null));
         form.row("", stopOnError);
         form.row("Cảnh báo khi số tài khoản dùng IP máy vượt", row(ipWarn, null));
         form.note("Server chính thức có giới hạn tài khoản theo IP nhưng không công bố con số.");
@@ -290,7 +290,7 @@ final class SettingsPanel extends JPanel {
             Settings s = host.settings();
             gameJar.setText(s.gameJar);
             maxSlots.setValue(s.maxSlots);
-            gap.setValue(s.loginGapSec);
+            gap.setValue(s.loginGapMs);
             stopOnError.setSelected(s.stopOnError);
             ipWarn.setValue(s.ipWarnLimit);
             dial.setValue(s.dialMs);
@@ -314,7 +314,7 @@ final class SettingsPanel extends JPanel {
     boolean dirty() {
         Settings a = host.settings();
         Settings b = edited();
-        return !(a.gameJar.equals(b.gameJar) && a.maxSlots == b.maxSlots && a.loginGapSec == b.loginGapSec
+        return !(a.gameJar.equals(b.gameJar) && a.maxSlots == b.maxSlots && a.loginGapMs == b.loginGapMs
             && a.stopOnError == b.stopOnError && a.ipWarnLimit == b.ipWarnLimit && a.dialMs == b.dialMs
             && a.keyWaitMs == b.keyWaitMs && a.maxDialing == b.maxDialing && a.statsOn == b.statsOn
             && a.statsDays == b.statsDays);

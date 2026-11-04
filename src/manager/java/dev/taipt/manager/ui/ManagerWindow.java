@@ -1084,10 +1084,10 @@ public final class ManagerWindow extends JFrame {
         JTextArea list = new JTextArea(names.toString().trim());
         list.setEditable(false);
         list.setOpaque(false);
-        JSpinner gap = new JSpinner(new SpinnerNumberModel(settings.loginGapSec, 3, 600, 1));
+        JSpinner gap = new JSpinner(new SpinnerNumberModel(settings.loginGapMs, 3000, 600000, 500));
         JCheckBox stop = new JCheckBox("Dừng khi một tài khoản lỗi", settings.stopOnError);
         JPanel gapRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        gapRow.add(new JLabel("Giãn cách giữa hai tài khoản (giây): "));
+        gapRow.add(new JLabel("Giãn cách giữa hai tài khoản (ms): "));
         gapRow.add(gap);
         for (JComponent c : new JComponent[] {list, (JComponent) Box.createVerticalStrut(10), gapRow, stop}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1115,7 +1115,7 @@ public final class ManagerWindow extends JFrame {
         }
         Settings next = settings.withLogin((Integer) gap.getValue(), stop.isSelected());
         saveSettings(next);
-        loginAll.start(todo, next.loginGapSec * 1000L, next.stopOnError);
+        loginAll.start(todo, (long) next.loginGapMs, next.stopOnError);
     }
 
     /** Cài đặt saved: the controller takes the new values at once. */
@@ -1717,7 +1717,7 @@ public final class ManagerWindow extends JFrame {
             shell.status.queueBar.setValue(loginAll.done());
             String next = loginAll.waitingFor();
             shell.status.queueText.setText("Đăng nhập tất cả: " + loginAll.done() + "/" + loginAll.total() + " xong"
-                + (next.isEmpty() ? "" : " · tiếp theo: " + next + " sau " + settings.loginGapSec + " s"));
+                + (next.isEmpty() ? "" : " · tiếp theo: " + next + " sau " + settings.loginGapMs + " ms"));
         }
         updateStartCard();
         updateFleet();

@@ -138,14 +138,14 @@ public final class ModCatalog {
         l.add(new Feature("bgpath", "Cấu hình đồ hoạ", "Ảnh nền: đường dẫn file", Type.NAMES, 0, 0, "", Tier.SAFE, false,
             "", "Ảnh PNG trên máy"));
         l.add(num("bgcolor", "Cấu hình đồ hoạ", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
-        l.add(new Feature("itemuse", "Auto item", "Item dùng tự động", Type.NAMES, 0, 0, "", Tier.CONSUMES, false, "", "Dùng lại sau khi hết hiệu lực + đệm (giây) + ngẫu nhiên 0–3 s. Viên Capsule kì bí: mở khi có; Nho: ăn khi"
+        l.add(new Feature("itemusems", "Auto item", "Item dùng tự động", Type.NAMES, 0, 0, "", Tier.CONSUMES, false, "", "Dùng lại sau khi hết hiệu lực + đệm (ms) + ngẫu nhiên 0–3 000 ms. Viên Capsule kì bí: mở khi có; Nho: ăn khi"
                 + " thể lực thấp; Máy dò capsule: chỉ ở map Tương lai"));
         l.add(num("petgoal", "Auto up đệ", "Khi đệ đạt sức mạnh (triệu, 0 = tắt)", 0, 2000000, "0", "", ""));
         Feature goalMode = new Feature("petgoalmode", "Auto up đệ", "Thì chuyển đệ sang", Type.ENUM, 0, 3, "3", Tier.SAFE,
             false, "", "Thay cho trạng thái thường từ lúc đạt ngưỡng");
         goalMode.options = new String[] {"0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
         l.add(goalMode);
-        l.add(num("flagonmin", "Auto up đệ", "Bật lại cờ sau (phút không bị đánh)", 1, 600, "10", "", ""));
+        l.add(num("flagonms", "Auto up đệ", "Bật lại cờ sau (ms không bị đánh)", 60000, 36000000, "600000", "", ""));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("petcallskill" + i, "Auto up đệ", "Skill đánh giúp đệ " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
                 "", Tier.SAFE, false, "", "Skill đầu tiên đã học trong danh sách; trống = skill tốn ít KI nhất"));
@@ -207,9 +207,9 @@ public final class ModCatalog {
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
             "Đổi khu khi hết quái sống quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được (đo theo tỉ lệ "
                 + "quái sống đủ lâu để đòn của mình tới server). Luôn sang khu ít người nhất; mỗi lần một yêu cầu như người chơi"));
-        l.add(num("farmhopdead", "Auto luyện tập", "Đợi tối đa khi hết quái sống (giây)", 10, 600, "45", "",
+        l.add(num("farmhopdead", "Auto luyện tập", "Đợi tối đa khi hết quái sống (ms)", 10000, 600000, "45000", "",
             "Không còn quái sống quá thời gian này thì đổi khu"));
-        l.add(num("farmhopevery", "Auto luyện tập", "Đổi khu định kỳ (phút, 0 = tắt)", 0, 240, "0", "",
+        l.add(num("farmhopevery", "Auto luyện tập", "Đổi khu định kỳ (ms, 0 = tắt)", 0, 14400000, "0", "",
             "Ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không (đánh chết quái đang đánh trước)"));
         l.add(bool("farm", "Auto luyện tập", "Tàn sát", Tier.SAFE, false,
             "Đánh quái tới khi chết, ra đòn nhanh nhất có thể để gây nhiều sát thương nhất. Có TDLT thì dịch chuyển tới quái "
@@ -241,7 +241,7 @@ public final class ModCatalog {
             "Đứng yên 4–7 phút thì bước 12 px sang bên, lần sau bước lại, như người chơi; không chạy khi Tàn sát"));
         l.add(bool("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", Tier.SAFE, false, "Máu tụt là tắt cờ, như chọn ở bảng cờ"));
         l.add(bool("flagon", "Auto up đệ", "Bật lại cờ khi không bị đánh", Tier.SAFE, false,
-            "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết), sau số phút bên dưới"));
+            "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết), sau thời gian (ms) bên dưới"));
         l.add(bool("petx2", "Auto up đệ", "Bùa x2 tn,sm đệ tử (1628)", Tier.CONSUMES, false,
             "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)"));
         l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
@@ -414,7 +414,7 @@ public final class ModCatalog {
         new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", null,
             "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,
-            "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm.", "itemuse"),
+            "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm (ms).", "itemusems"),
         new Component("tdlt", "Auto item", "TDLT (tự động luyện tập)", "tdlt",
             "Item của sư phụ: dùng khi biểu tượng hết và túi có 521, không dùng khi còn hiệu lực.", "tdlt"),
         new Component("petcall", "Auto up đệ", "Đánh quái khi đệ gọi", "petcall", "Đánh quái gần nhất một lần.",
@@ -422,7 +422,7 @@ public final class ModCatalog {
         new Component("antiidle", "Auto up đệ", "Chống mất kết nối", "antiidle", "", "antiidle"),
         new Component("kaioken", "Auto up đệ", "Up đệ Kaioken", "kok", "", "kok"),
         new Component("flag", "Auto up đệ", "Cờ khi bị đánh", "flagoff",
-            "Tắt cờ khi bị đánh; tuỳ chọn bật lại cờ sau một lúc không bị đánh.", "flagoff", "flagon", "flagonmin"),
+            "Tắt cờ khi bị đánh; tuỳ chọn bật lại cờ sau một lúc không bị đánh.", "flagoff", "flagon", "flagonms"),
         new Component("petx2", "Auto up đệ", "Bùa x2 đệ", "petx2", "", "petx2"),
         new Component("petunfuse", "Auto up đệ", "Tự tách hợp thể", "petunfuse", "", "petunfuse"),
         new Component("petmode", "Auto up đệ", "Trạng thái đệ", null,
@@ -481,11 +481,11 @@ public final class ModCatalog {
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
         "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
-        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse", "stashfull", "bosshunt"));
+        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt"));
 
     /** The value of a STOP_KEYS key that turns it off. */
     public static String stopOff(String key) {
-        return "itemuse".equals(key) ? "" : "0";
+        return "itemusems".equals(key) ? "" : "0";
     }
 
     /** The desired state of a stopped account: every stop key off, nothing else. */

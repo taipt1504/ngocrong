@@ -46,15 +46,15 @@ public class ZoneHopTest {
       assertFalse("off", ZoneHop.timeUp(1000000L, 0L, 0L));
       assertFalse(ZoneHop.timeUp(599999L, 0L, 600000L));
       assertTrue(ZoneHop.timeUp(600000L, 0L, 600000L));
-      ZoneHop.setDeadSec(90L);
-      assertEquals(90L, ZoneHop.deadSec());
-      ZoneHop.setDeadSec(1L);
-      assertEquals("at least 10 s", 10L, ZoneHop.deadSec());
-      ZoneHop.setDeadSec(45L);
-      ZoneHop.setEveryMin(15L);
-      assertEquals(15L, ZoneHop.everyMin());
-      ZoneHop.setEveryMin(0L);
-      assertEquals(0L, ZoneHop.everyMin());
+      ZoneHop.setDeadMs(90000L);
+      assertEquals(90000L, ZoneHop.deadMs());
+      ZoneHop.setDeadMs(1000L);
+      assertEquals("at least 10 000 ms", 10000L, ZoneHop.deadMs());
+      ZoneHop.setDeadMs(45000L);
+      ZoneHop.setEveryMs(900000L);
+      assertEquals(900000L, ZoneHop.everyMs());
+      ZoneHop.setEveryMs(0L);
+      assertEquals(0L, ZoneHop.everyMs());
    }
 
    @Test

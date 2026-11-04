@@ -71,7 +71,7 @@ public final class Backup {
         Settings st = store.loadSettings();
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("gameJar", st.gameJar);
-        s.put("loginGapSec", (long) st.loginGapSec);
+        s.put("loginGapMs", (long) st.loginGapMs);
         s.put("stopOnError", st.stopOnError);
         s.put("ipWarnLimit", (long) st.ipWarnLimit);
         s.put("dialMs", (long) st.dialMs);
@@ -144,7 +144,8 @@ public final class Backup {
 
         Settings d = Settings.DEFAULT;
         Map<?, ?> s = map(root.get("settings"));
-        Settings settings = new Settings(str(s.get("gameJar")), num(s.get("loginGapSec"), d.loginGapSec),
+        Settings settings = new Settings(str(s.get("gameJar")), s.get("loginGapMs") != null ? num(s.get("loginGapMs"), d.loginGapMs)
+            : s.get("loginGapSec") != null ? num(s.get("loginGapSec"), 0) * 1000 : d.loginGapMs,
             bool(s.get("stopOnError"), d.stopOnError), num(s.get("ipWarnLimit"), d.ipWarnLimit),
             num(s.get("dialMs"), d.dialMs), num(s.get("keyWaitMs"), d.keyWaitMs), num(s.get("maxDialing"), d.maxDialing),
             num(s.get("maxSlots"), d.maxSlots), bool(s.get("statsOn"), d.statsOn), num(s.get("statsDays"), d.statsDays));
@@ -235,7 +236,7 @@ public final class Backup {
         }
         Settings s = c.settings;
         if (s.gameJar.isEmpty() || !Files.isRegularFile(java.nio.file.Paths.get(s.gameJar))) {
-            s = new Settings(beforeSettings.gameJar, s.loginGapSec, s.stopOnError, s.ipWarnLimit, s.dialMs, s.keyWaitMs,
+            s = new Settings(beforeSettings.gameJar, s.loginGapMs, s.stopOnError, s.ipWarnLimit, s.dialMs, s.keyWaitMs,
                 s.maxDialing, s.maxSlots, s.statsOn, s.statsDays);
         }
 

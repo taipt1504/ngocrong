@@ -367,7 +367,7 @@ final class FeatureCards extends JPanel implements Scrollable {
             control = mapPicker(f, v);
         } else if (f.key.equals("pickids") || f.key.equals("nopickids") || f.key.equals("dropids")) {
             control = itemPicker(f, v);
-        } else if (f.key.equals("itemuse")) {
+        } else if (f.key.equals("itemusems")) {
             control = itemUse(f, v);
         } else if (f.key.equals("bossnames")) {
             control = bossPicker(f, v);
@@ -608,7 +608,7 @@ final class FeatureCards extends JPanel implements Scrollable {
             try {
                 int id = Integer.parseInt(a[0].trim());
                 dev.taipt.manager.store.ItemNames.Item it = dev.taipt.manager.store.ItemNames.get(id);
-                JLabel l = new JLabel((it != null ? it.name : "item " + id) + (a.length > 1 ? " · " + a[1].trim() + " s" : ""),
+                JLabel l = new JLabel((it != null ? it.name : "item " + id) + (a.length > 1 ? " · " + a[1].trim() + " ms" : ""),
                     it != null ? ItemPickerDialog.icon(it.icon, 18) : null, JLabel.LEFT);
                 p.add(l);
                 n++;

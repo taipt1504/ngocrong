@@ -12,7 +12,7 @@ public final class StopSwitch {
    /** The keys that make the character act; the manager's ModCatalog.STOP_KEYS lists the same (ModCatalogTest). */
    public static final String[] KEYS = {
       "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
-      "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemuse", "stashfull", "bosshunt"
+      "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt"
    };
 
    private StopSwitch() {
@@ -20,7 +20,7 @@ public final class StopSwitch {
 
    /** The value that turns a stop key off: "" for the item list, "0" for the switches. */
    public static String off(String key) {
-      return key.equals("itemuse") ? "" : "0";
+      return key.equals("itemusems") ? "" : "0";
    }
 
    /** @return how many keys were on and are now off */

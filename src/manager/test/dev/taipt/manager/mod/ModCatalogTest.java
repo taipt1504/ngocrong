@@ -67,11 +67,11 @@ public class ModCatalogTest {
     public void applyArgsFollowCatalogOrderParametersFirstAndBufferBeforeItsBuff() {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("dbq", "1");
-        v.put("itemuse", "381:10, 382:5");
+        v.put("itemusems", "381:10000, 382:5000");
         v.put("kok", "1");
         v.put("speed", "4");
         v.put("autologin", "1"); // the manager's own: never sent
-        assertEquals(Arrays.asList("speed", "4", "itemuse", "381:10,382:5", "dbq", "1", "kok", "1"),
+        assertEquals(Arrays.asList("speed", "4", "itemusems", "381:10000,382:5000", "dbq", "1", "kok", "1"),
             ModCatalog.applyArgs(v));
     }
 
@@ -104,14 +104,14 @@ public class ModCatalogTest {
         ManagerStore s = new ManagerStore(dir);
         Map<String, String> v = new LinkedHashMap<>();
         v.put("dbq", "1");
-        v.put("itemuse", "379:300");
+        v.put("itemusems", "379:300000");
         v.put("speed", "4");
         ModProfile a = new ModProfile(null, "Dò capsule", v);
         ModProfile b = new ModProfile(null, "Farm", new LinkedHashMap<>());
         s.saveProfiles(Arrays.asList(a, b));
         List<ModProfile> out = new ManagerStore(dir).loadProfiles();
         assertEquals(Arrays.asList(a, b), out);
-        assertEquals(Arrays.asList("speed", "itemuse", "dbq"), new java.util.ArrayList<>(out.get(0).values.keySet()));
+        assertEquals(Arrays.asList("speed", "itemusems", "dbq"), new java.util.ArrayList<>(out.get(0).values.keySet()));
     }
 
     /**
@@ -160,7 +160,7 @@ public class ModCatalogTest {
         }
         assertEquals("eatbean", byKey.get("petbean").mainKey);
         assertEquals("flagoff", byKey.get("flagon").mainKey);
-        assertEquals("flagoff", byKey.get("flagonmin").mainKey);
+        assertEquals("flagoff", byKey.get("flagonms").mainKey);
         assertNull(byKey.get("petgoal").mainKey);
         assertEquals(byKey.get("petmode"), byKey.get("petgoalmode"));
         assertEquals("Auto item", byKey.get("tdlt").category);
@@ -200,7 +200,8 @@ public class ModCatalogTest {
         v.put("itemlist", "385-2760");
         v.put("cskb", "1");
         out = ManagerStore.migrate(v);
-        assertEquals("379:300,381:10,385:5,380:0", out.get("itemuse"));
+        assertEquals("379:300000,381:10000,385:5000,380:0", out.get("itemusems"));
+        assertFalse(out.containsKey("itemuse"));
         assertFalse(out.containsKey("acn") || out.containsKey("acn.buf") || out.containsKey("abh") || out.containsKey("cskb"));
     }
 
@@ -248,7 +249,7 @@ public class ModCatalogTest {
         assertEquals("1", farm.get("gb"));
         assertEquals("2", farm.get("view1"));
         assertFalse(farm.containsKey("bossnotice"));
-        String[][] kept = {{"farmhop", "1"}, {"petbean", "1"}, {"flagon", "1"}, {"flagonmin", "15"}, {"tdlt", "1"},
+        String[][] kept = {{"farmhop", "1"}, {"petbean", "1"}, {"flagon", "1"}, {"flagonms", "900000"}, {"tdlt", "1"},
             {"petx2", "0"}, {"petgoal", "50"}, {"petgoalmode", "2"}};
         for (String[] k : kept) assertEquals(k[0], k[1], farm.get(k[0]));
         assertEquals("2", in.get(1).values.get("gb"));
@@ -351,5 +352,23 @@ public class ModCatalogTest {
         for (String key : ModCatalog.STOP_KEYS) {
             assertTrue(key + " in the catalog", ModCatalog.get(key) != null && !ModCatalog.get(key).managerOnly);
         }
+    }
+
+    /** Every time setting is in ms (2026-11-05): Auto item's buffers (seconds) and the flag's wait (minutes) move over. */
+    @Test
+    public void timeSettingsMoveToMilliseconds() {
+        Map<String, String> v = new LinkedHashMap<>();
+        v.put("itemuse", "379:300, 381:10, 380");
+        v.put("flagonmin", "15");
+        Map<String, String> out = ManagerStore.migrate(v);
+        assertEquals("379:300000,381:10000,380:5000", out.get("itemusems"));
+        assertEquals("900000", out.get("flagonms"));
+        assertFalse(out.containsKey("itemuse") || out.containsKey("flagonmin"));
+        v.clear();
+        v.put("itemusems", "381:2500");
+        v.put("itemuse", "381:10");
+        assertEquals("a saved ms value wins", "381:2500", ManagerStore.migrate(v).get("itemusems"));
+        assertEquals("45000", ModCatalog.get("farmhopdead").def);
+        assertNull(ModCatalog.get("farmhopevery").check("1800000"));
     }
 }

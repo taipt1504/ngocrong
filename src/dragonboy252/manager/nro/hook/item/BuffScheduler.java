@@ -15,7 +15,7 @@ import nro.model.ItemTime;
 
 /**
  * "Item dùng tự động" of Auto item (docs/control-manager/enhance-plan.md 1): any item the player chose, each with its
- * buffer in seconds ("itemuse" = "id:buf,id:buf"). A timed item is used once its effect has ended plus the buffer and
+ * buffer in ms ("itemusems" = "id:buf,id:buf"). A timed item is used once its effect has ended plus the buffer and
  * 0-3 s (BuffTimer); its effect is the game's ItemTime icon, which is the item's template icon. Two items work their
  * own way: Viên Capsule kì bí (380) is opened one at a time while there is one, Nho (211, 212) is eaten when the
  * stamina is low. The detector (379) is only used in the Tương lai maps. Game thread only.
@@ -38,7 +38,7 @@ public final class BuffScheduler {
    private static long capsuleNextAt;
    private static final int DETECTOR = 379;
 
-   public static final String[] KEYS = {"itemuse"};
+   public static final String[] KEYS = {"itemusems"};
    /** Items whose effect icon is known to be their template icon (features/items.md): retried up to 3 times. */
    private static final int[] KNOWN = {379, 381, 382, 383, 384, 385, 764};
    /**
@@ -152,7 +152,7 @@ public final class BuffScheduler {
          int colon = part.indexOf(':');
          try {
             int id = Integer.parseInt((colon < 0 ? part : part.substring(0, colon)).trim());
-            int buf = colon < 0 ? 5 : Integer.parseInt(part.substring(colon + 1).trim());
+            int buf = colon < 0 ? 5000 : Integer.parseInt(part.substring(colon + 1).trim());
             if (id == CAPSULE) {
                capsule = true;
             } else if (id == 211 || id == 212) {
@@ -166,7 +166,7 @@ public final class BuffScheduler {
                }
 
                t.maxMisses = in(KNOWN, id) ? 3 : 1;
-               t.bufferMs = Math.max(0, Math.min(3600, buf)) * 1000L;
+               t.bufferMs = Math.max(0, Math.min(3600000, buf));
                next.addElement(t);
             }
          } catch (NumberFormatException e) {

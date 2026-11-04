@@ -243,6 +243,32 @@ public final class ManagerStore {
                 v.put("autoskill" + i, old.isEmpty() ? add : old + "," + add);
             }
         }
+        // every time setting is in ms (user's rule, 2026-11-05): Auto item's buffers were seconds, the flag's wait minutes
+        String items = v.remove("itemuse");
+        if (items != null && !v.containsKey("itemusems")) {
+            StringBuilder ms = new StringBuilder();
+            for (String part : items.split(",")) {
+                String t = part.trim();
+                if (t.isEmpty()) continue;
+                int colon = t.indexOf(':');
+                String id = (colon < 0 ? t : t.substring(0, colon)).trim();
+                String buf = colon < 0 ? "5" : t.substring(colon + 1).trim();
+                try {
+                    ms.append(ms.length() > 0 ? "," : "").append(id).append(':').append(Long.parseLong(buf) * 1000L);
+                } catch (NumberFormatException ignored) {
+                    // a malformed entry is dropped, as the hook skips it
+                }
+            }
+            v.put("itemusems", ms.toString());
+        }
+        String flagMin = v.remove("flagonmin");
+        if (flagMin != null && !v.containsKey("flagonms")) {
+            try {
+                v.put("flagonms", String.valueOf(Long.parseLong(flagMin.trim()) * 60000L));
+            } catch (NumberFormatException ignored) {
+                // an unreadable value is dropped: the default applies
+            }
+        }
         return v;
     }
 
@@ -370,7 +396,7 @@ public final class ManagerStore {
         Properties p = read(SETTINGS);
         Settings d = Settings.DEFAULT;
         return new Settings(p.getProperty("gameJar", d.gameJar),
-            Integer.parseInt(p.getProperty("loginGapSec", String.valueOf(d.loginGapSec))),
+            loginGapMs(p, d),
             Boolean.parseBoolean(p.getProperty("stopOnError", String.valueOf(d.stopOnError))),
             Integer.parseInt(p.getProperty("ipWarnLimit", String.valueOf(d.ipWarnLimit))),
             Integer.parseInt(p.getProperty("dialMs", String.valueOf(d.dialMs))),
@@ -381,10 +407,18 @@ public final class ManagerStore {
             Integer.parseInt(p.getProperty("statsDays", String.valueOf(d.statsDays))));
     }
 
+    /** The login gap in ms; a file saved before the ms units holds loginGapSec (seconds). */
+    static int loginGapMs(Properties p, Settings d) {
+        String ms = p.getProperty("loginGapMs");
+        if (ms != null) return Integer.parseInt(ms.trim());
+        String sec = p.getProperty("loginGapSec");
+        return sec != null ? Integer.parseInt(sec.trim()) * 1000 : d.loginGapMs;
+    }
+
     public synchronized void saveSettings(Settings s) throws IOException {
         Properties p = new Properties();
         p.setProperty("gameJar", s.gameJar);
-        p.setProperty("loginGapSec", String.valueOf(s.loginGapSec));
+        p.setProperty("loginGapMs", String.valueOf(s.loginGapMs));
         p.setProperty("stopOnError", String.valueOf(s.stopOnError));
         p.setProperty("ipWarnLimit", String.valueOf(s.ipWarnLimit));
         p.setProperty("dialMs", String.valueOf(s.dialMs));

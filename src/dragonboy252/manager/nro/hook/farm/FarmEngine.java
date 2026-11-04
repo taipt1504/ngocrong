@@ -1645,8 +1645,8 @@ public final class FarmEngine {
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
       if (key.equals("farmhop")) return Values.bool(hopZone);
-      if (key.equals("farmhopdead")) return String.valueOf(ZoneHop.deadSec());
-      if (key.equals("farmhopevery")) return String.valueOf(ZoneHop.everyMin());
+      if (key.equals("farmhopdead")) return String.valueOf(ZoneHop.deadMs());
+      if (key.equals("farmhopevery")) return String.valueOf(ZoneHop.everyMs());
       if (key.equals("farmhpmin")) return String.valueOf(hpMin);
       if (key.equals("farmhpmax")) return String.valueOf(hpMax);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
@@ -1668,7 +1668,7 @@ public final class FarmEngine {
 
       if (key.equals("farmhopdead") || key.equals("farmhopevery")) {
          long n = Long.parseLong(value.trim());
-         if (key.equals("farmhopdead")) ZoneHop.setDeadSec(n); else ZoneHop.setEveryMin(n);
+         if (key.equals("farmhopdead")) ZoneHop.setDeadMs(n); else ZoneHop.setEveryMs(n);
          return "ok";
       }
 

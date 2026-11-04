@@ -9,8 +9,8 @@ import org.junit.Test;
 public class CapsulePaceTest {
    @Test
    public void opensOneThenWaitsForTheReplyThenOneToTwoSeconds() {
-      BuffScheduler.set("itemuse", "");
-      BuffScheduler.set("itemuse", "380");
+      BuffScheduler.set("itemusems", "");
+      BuffScheduler.set("itemusems", "380");
       assertTrue(BuffScheduler.capsuleDue(10000, 5, false, 0));
       assertFalse(BuffScheduler.capsuleDue(10300, 5, false, 0)); // no reply yet: nothing more
       assertFalse(BuffScheduler.capsuleDue(12000, 5, false, 0));
@@ -21,8 +21,8 @@ public class CapsulePaceTest {
 
    @Test
    public void atMostOneOpenASecondWhateverTheReplies() {
-      BuffScheduler.set("itemuse", "");
-      BuffScheduler.set("itemuse", "380");
+      BuffScheduler.set("itemusems", "");
+      BuffScheduler.set("itemusems", "380");
       int opened = 0;
       int count = 1000;
       for (long now = 0; now < 60000; now += 20) { // a frame every 20 ms, the server answers at once
@@ -36,8 +36,8 @@ public class CapsulePaceTest {
 
    @Test
    public void noReplyWithinFiveSecondsCountsAsOne() {
-      BuffScheduler.set("itemuse", "");
-      BuffScheduler.set("itemuse", "380");
+      BuffScheduler.set("itemusems", "");
+      BuffScheduler.set("itemusems", "380");
       assertTrue(BuffScheduler.capsuleDue(0, 3, false, 0));
       assertFalse(BuffScheduler.capsuleDue(4999, 3, false, 0));
       assertFalse(BuffScheduler.capsuleDue(5000, 3, false, 0)); // given up waiting: 1 s more
@@ -46,8 +46,8 @@ public class CapsulePaceTest {
 
    @Test
    public void noneWithAFullBagOrNoCapsule() {
-      BuffScheduler.set("itemuse", "");
-      BuffScheduler.set("itemuse", "380");
+      BuffScheduler.set("itemusems", "");
+      BuffScheduler.set("itemusems", "380");
       assertFalse(BuffScheduler.capsuleDue(0, 3, true, 0));
       assertFalse(BuffScheduler.capsuleDue(0, 0, false, 0));
       assertTrue(BuffScheduler.capsuleDue(0, 3, false, 0));
@@ -55,8 +55,8 @@ public class CapsulePaceTest {
 
    @Test
    public void notOpenedWhenNotChosen() {
-      BuffScheduler.set("itemuse", "381:5");
+      BuffScheduler.set("itemusems", "381:5000");
       assertFalse(BuffScheduler.capsuleDue(100000, 5, false, 0));
-      BuffScheduler.set("itemuse", "");
+      BuffScheduler.set("itemusems", "");
    }
 }

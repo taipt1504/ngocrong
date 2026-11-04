@@ -44,7 +44,7 @@ final class ItemUseDialog extends JDialog {
     private String result;
 
     private final AbstractTableModel model = new AbstractTableModel() {
-        private final String[] cols = {"", "", "Item", "Đệm (giây)"};
+        private final String[] cols = {"", "", "Item", "Đệm (ms)"};
 
         @Override public int getRowCount() { return rows.size(); }
 
@@ -73,7 +73,7 @@ final class ItemUseDialog extends JDialog {
             if (c == 0) {
                 if (Boolean.TRUE.equals(v)) chosen.put(id, defaultBuffer(id)); else chosen.remove(id);
             } else if (v instanceof Integer) {
-                chosen.put(id, Math.max(0, Math.min(3600, (Integer) v)));
+                chosen.put(id, Math.max(0, Math.min(3600000, (Integer) v)));
             }
             fireTableRowsUpdated(r, r);
         }
@@ -84,7 +84,7 @@ final class ItemUseDialog extends JDialog {
         for (String part : value.split(",")) {
             String[] p = part.trim().split(":");
             try {
-                if (!p[0].isEmpty()) chosen.put(Integer.parseInt(p[0].trim()), p.length > 1 ? Integer.parseInt(p[1].trim()) : 5);
+                if (!p[0].isEmpty()) chosen.put(Integer.parseInt(p[0].trim()), p.length > 1 ? Integer.parseInt(p[1].trim()) : 5000);
             } catch (NumberFormatException ignored) {
                 // dropped
             }
@@ -171,7 +171,7 @@ final class ItemUseDialog extends JDialog {
         scroll.setPreferredSize(new Dimension(480, 380));
         JPanel top = new JPanel(new BorderLayout(0, Theme.S2));
         top.add(Theme.note("<html>Mọi item có thời hạn của game; item nhân vật đã có trong túi lên đầu. Dùng lại sau khi hết"
-            + " hiệu lực + đệm + 0–3 s; không có trong túi thì bỏ qua.</html>"), BorderLayout.NORTH);
+            + " hiệu lực + đệm (ms) + 0–3 000 ms; không có trong túi thì bỏ qua.</html>"), BorderLayout.NORTH);
         top.add(tools, BorderLayout.CENTER);
         JPanel content = new JPanel(new BorderLayout(0, Theme.S2));
         content.setBorder(BorderFactory.createEmptyBorder(Theme.S3, Theme.S3, Theme.S2, Theme.S3));
@@ -202,6 +202,6 @@ final class ItemUseDialog extends JDialog {
 
     /** The detector keeps working about 5 min after its icon ends (seen on Vũ trụ 15); capsule and grapes have none. */
     static int defaultBuffer(int id) {
-        return id == 379 ? 300 : id == 380 || id == 211 || id == 212 ? 0 : 5;
+        return id == 379 ? 300000 : id == 380 || id == 211 || id == 212 ? 0 : 5000;
     }
 }

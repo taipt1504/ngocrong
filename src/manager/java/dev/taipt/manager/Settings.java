@@ -4,7 +4,7 @@ package dev.taipt.manager;
 public final class Settings {
     /** Upper bound of maxSlots: past this the emulator tabs and the 1 s poll get too crowded to use. */
     public static final int MAX_SLOTS_LIMIT = 40;
-    public static final Settings DEFAULT = new Settings("", 10, true, 2, 1500, 3000, 2, 10);
+    public static final Settings DEFAULT = new Settings("", 10000, true, 2, 1500, 3000, 2, 10);
     /** Days of minute statistics kept (Thống kê); the hourly rollups stay. */
     public static final int STATS_DAYS_MIN = 3;
     public static final int STATS_DAYS_MAX = 365;
@@ -12,7 +12,7 @@ public final class Settings {
     /** Game jar loaded into a slot; "" means the jar the emulator was started with. */
     public final String gameJar;
     /** Pause between two accounts in "log in all". */
-    public final int loginGapSec;
+    public final int loginGapMs;
     /** Stop "log in all" when one account fails. */
     public final boolean stopOnError;
     /** Warn when more accounts than this would share the machine's IP. */
@@ -33,19 +33,19 @@ public final class Settings {
     /** Days the minute statistics are kept before only their hourly rollup remains. */
     public final int statsDays;
 
-    public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit) {
-        this(gameJar, loginGapSec, stopOnError, ipWarnLimit, 1500, 3000, 2, 10);
+    public Settings(String gameJar, int loginGapMs, boolean stopOnError, int ipWarnLimit) {
+        this(gameJar, loginGapMs, stopOnError, ipWarnLimit, 1500, 3000, 2, 10);
     }
 
-    public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit, int dialMs, int keyWaitMs,
+    public Settings(String gameJar, int loginGapMs, boolean stopOnError, int ipWarnLimit, int dialMs, int keyWaitMs,
                     int maxDialing, int maxSlots) {
-        this(gameJar, loginGapSec, stopOnError, ipWarnLimit, dialMs, keyWaitMs, maxDialing, maxSlots, false, 30);
+        this(gameJar, loginGapMs, stopOnError, ipWarnLimit, dialMs, keyWaitMs, maxDialing, maxSlots, false, 30);
     }
 
-    public Settings(String gameJar, int loginGapSec, boolean stopOnError, int ipWarnLimit, int dialMs, int keyWaitMs,
+    public Settings(String gameJar, int loginGapMs, boolean stopOnError, int ipWarnLimit, int dialMs, int keyWaitMs,
                     int maxDialing, int maxSlots, boolean statsOn, int statsDays) {
         this.gameJar = gameJar != null ? gameJar : "";
-        this.loginGapSec = Math.max(3, loginGapSec);
+        this.loginGapMs = Math.max(3000, loginGapMs);
         this.stopOnError = stopOnError;
         this.ipWarnLimit = Math.max(1, ipWarnLimit);
         this.dialMs = Math.max(1000, dialMs);

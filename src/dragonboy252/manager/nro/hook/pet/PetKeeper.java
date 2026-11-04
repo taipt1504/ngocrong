@@ -43,7 +43,7 @@ public final class PetKeeper {
    private static boolean antiIdle;
    private static boolean flagOff;
    private static boolean flagOn;
-   private static int flagOnMin = 10;
+   private static int flagOnMs = 600000;
    private static boolean x2;
    /** Pet power goal (millions) and the status to set once reached; 0 = none. */
    private static int goalMillions;
@@ -248,7 +248,7 @@ public final class PetKeeper {
       } else if (a == FLAG_UP) {
          Service.gI().getFlag((byte)1, heldFlag);
          flagSentAt = now;
-         state = flagOnMin + " phút không bị đánh: bật cờ";
+         state = flagOnMs + " ms không bị đánh: bật cờ";
       }
    }
 
@@ -256,7 +256,7 @@ public final class PetKeeper {
    static final int FLAG_DOWN = 1;
    static final int FLAG_UP = 2;
 
-   /** What the flag does now: down within 1.5 s of an attack on us, up after flagOnMin without one; one per 3 s. */
+   /** What the flag does now: down within 1.5 s of an attack on us, up after flagOnMs without one; one per 3 s. */
    static int flagAction(int flag, long now) {
       if (now - flagSentAt < 3000L) {
          return FLAG_NONE;
@@ -266,7 +266,7 @@ public final class PetKeeper {
          return FLAG_DOWN;
       }
 
-      if (flagOn && flag == 0 && heldFlag > 0 && now - hurtAt >= flagOnMin * 60000L) {
+      if (flagOn && flag == 0 && heldFlag > 0 && now - hurtAt >= flagOnMs) {
          return FLAG_UP;
       }
 
@@ -479,7 +479,7 @@ public final class PetKeeper {
    }
 
    public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
-      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonmin", "petx2", "petunfuse"};
+      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonms", "petx2", "petunfuse"};
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
@@ -490,7 +490,7 @@ public final class PetKeeper {
       if (key.equals("petgoalmode")) return String.valueOf(goalMode);
       if (key.equals("flagoff")) return Values.bool(flagOff);
       if (key.equals("flagon")) return Values.bool(flagOn);
-      if (key.equals("flagonmin")) return String.valueOf(flagOnMin);
+      if (key.equals("flagonms")) return String.valueOf(flagOnMs);
       if (key.equals("petx2")) return Values.bool(x2);
       if (key.equals("petunfuse")) return Values.bool(unfuse);
       return Values.bool(answerCall);
@@ -519,8 +519,8 @@ public final class PetKeeper {
          flagOff = on;
       } else if (key.equals("flagon")) {
          flagOn = on;
-      } else if (key.equals("flagonmin")) {
-         flagOnMin = Values.clamp(value, 1, 600);
+      } else if (key.equals("flagonms")) {
+         flagOnMs = Values.clamp(value, 60000, 36000000);
       } else if (key.equals("petx2")) {
          x2 = on;
       } else if (key.equals("petunfuse")) {

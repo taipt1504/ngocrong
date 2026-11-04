@@ -64,7 +64,7 @@ public final class ModStatus {
             if (b != null && (b.startsWith("need:") || b.startsWith("idle:"))) {
                 need.add(f.label + ": " + b.substring(5));
             }
-            if (key.equals("itemuse")) { // Auto item reports per item id
+            if (key.equals("itemusems")) { // Auto item reports per item id
                 for (Map.Entry<String, String> it : buff.entrySet()) {
                     String v = it.getValue();
                     if (it.getKey().matches("\\d+") && (v.startsWith("need:") || v.startsWith("idle:"))) {

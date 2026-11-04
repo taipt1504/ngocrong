@@ -175,12 +175,12 @@ kiểu dữ liệu, trừ các thay đổi ở bảng chuyển đổi (mục 2.1
 | | Nền | `bg`, `bgpath`, `bgcolor` | an toàn | giữ | không |
 | Cấu hình hiển thị | Bảng thông tin | `view2..view7` | an toàn | sửa (thêm `view7`) | không |
 | | Thông báo boss | `view1` (enum 0..2) | an toàn | sửa (nhận `bossnotice`) | không |
-| Auto item | Item dùng tự động | `itemuse` | tiêu item | sửa | không |
+| Auto item | Item dùng tự động | `itemusems` | tiêu item | sửa | không |
 | | TDLT (tự động luyện tập) | `tdlt` | tiêu item | sửa (tách từ "Item cho đệ") | không |
 | Auto up đệ | Đánh quái khi đệ gọi | `petcall`, `petcallskill0..2` | an toàn | sửa | không |
 | | Chống mất kết nối | `antiidle` | an toàn | giữ | không |
 | | Up đệ Kaioken | `kok` | an toàn | sửa | không |
-| | Cờ khi bị đánh | `flagoff`, `flagon`, `flagonmin` | an toàn | giữ (nhận thẻ "Tự bật cờ") | không |
+| | Cờ khi bị đánh | `flagoff`, `flagon`, `flagonms` | an toàn | giữ (nhận thẻ "Tự bật cờ") | không |
 | | Bùa x2 đệ | `petx2` | tiêu item | sửa (còn lại của "Item cho đệ") | không |
 | | Tự tách hợp thể | `petunfuse` | an toàn | giữ | không |
 | | Trạng thái đệ | `petmode`, `petgoal`, `petgoalmode` | an toàn | giữ (nhận thẻ "Đổi trạng thái đệ theo sức mạnh") | không |
@@ -196,7 +196,7 @@ khi vào map, và các class mod cũ ở mục 3 (X10). Tính năng mới tổng
 (`view7`), 12 hành vi hoặc việc manager không có key (C1, C4, C5, C7, C8, C11, C12, C19, C21, C24, C26, C30; mục 2.15).
 
 Thẻ gộp (biến mất khỏi UI, key giữ): "Cho đệ ăn đậu khi đệ xin" (`petbean`) vào "Đậu thần"; "Tự bật cờ khi không bị đánh"
-(`flagon`, `flagonmin`) vào "Cờ khi bị đánh" (đổi tên từ "Tự tắt cờ khi bị đánh"); "Đổi trạng thái đệ theo sức mạnh"
+(`flagon`, `flagonms`) vào "Cờ khi bị đánh" (đổi tên từ "Tự tắt cờ khi bị đánh"); "Đổi trạng thái đệ theo sức mạnh"
 (`petgoal`, `petgoalmode`) vào "Trạng thái đệ". Thẻ "Item cho đệ: TDLT và x2 tiềm năng" tách thành "TDLT" (nhóm Auto item)
 và "Bùa x2 đệ".
 
@@ -259,14 +259,21 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   đổi chiến lược, chờ B5. Test: `ZoneHopTest.theZoneMemoryRoundTripsAndForgetsOldCeilings`.
 - **Benchmark:** B5 (bỏ đọc danh sách ngầm không làm giảm TN/phút và trần khu trung bình quá mức nhiễu).
 - **Người dùng chốt (2026-11-05):** thêm hai setting và đổi khu đích.
-  - `farmhopdead` (giây, 10–600, mặc định 45): không còn quái sống quá thời gian này thì đổi khu (trước là 45 s cố định).
-  - `farmhopevery` (phút, 0–240, mặc định 0 = tắt): ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không. Chờ
+  - `farmhopdead` (ms, 10 000–600 000, mặc định 45 000): không còn quái sống quá thời gian này thì đổi khu (trước là
+    45 s cố định).
+  - `farmhopevery` (ms, 0–14 400 000, mặc định 0 = tắt): ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không. Chờ
     quái đang đánh chết trước, như đổi khu theo bucket. Không có khu nào để sang thì đếm lại từ đầu.
   - Mọi lần đổi khu (hết quái, có boss, định kỳ, theo bucket) đều sang khu ít người nhất, không đầy. Khu vừa rời được chọn lại
     ngay (người dùng chốt), trừ khu vừa rời vì boss hoặc bị server từ chối: tránh 3 phút. Cùng số người thì chọn khu có trần đo được cao hơn (trong 10 phút). Bucket vẫn quyết định có rời hay không
     như cũ. Nhưng không còn "về khu đã biết trần cao hơn ≥ 10 điểm" nếu khu đó đông hơn.
   - Test: `ZoneHopTest.everyMoveGoesToTheEmptiestZone`, `asFewPlayersGoesToTheHigherKnownCeiling`,
     `theTimedMoveAndTheDeadWaitAreSettings`.
+
+- **Đơn vị (người dùng chốt 2026-11-05):** mọi setting thời gian trong Control Manager tính bằng ms: `farmhopdead`,
+  `farmhopevery`, `flagonms` (trước là `flagonmin`, phút), đệm của `itemusems` (trước là `itemuse`, giây), `atcdelay`,
+  và ở Cài đặt: giãn cách đăng nhập (`loginGapMs`, trước là `loginGapSec`), `dialMs`, `keyWaitMs`. `ManagerStore.migrate`
+  đổi nhóm đã lưu và file xuất cũ (×1 000 cho giây, ×60 000 cho phút); `settings.properties` cũ đọc `loginGapSec` × 1 000.
+  "Giữ số liệu từng phút (ngày)" của Thống kê vẫn tính bằng ngày: đó là thời hạn giữ dữ liệu, không phải nhịp chạy.
 
 #### Chỉ định quái để đánh: `farmmobs` (danh sách id loại quái, trống = mọi loại) · an toàn · giữ
 
@@ -623,7 +630,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 
 ### 2.9 Auto item
 
-#### Item dùng tự động: `itemuse` ("id:đệm,…"; đệm mặc định 5 s, 0..3600) · tiêu item · sửa · benchmark không
+#### Item dùng tự động: `itemusems` ("id:đệm,…"; đệm mặc định 5 s, 0..3600) · tiêu item · sửa · benchmark không
 
 - **Người chơi chọn:** item nào và đệm bao lâu sau khi hết hiệu lực.
 - **Mod tự làm:** lúc dùng (hết icon hiệu lực + đệm + ngẫu nhiên 0–3 s), chờ xác nhận, điều kiện riêng (Máy dò 379 chỉ ở map
@@ -639,7 +646,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 
 #### TDLT (tự động luyện tập): `tdlt` (0/1, tắt) · tiêu item · sửa (tách từ "Item cho đệ") · benchmark không
 
-- **Lý do tách:** TDLT là item của sư phụ, đặt trong thẻ "Item cho đệ" là sai chỗ. Không gộp vào `itemuse` vì dùng 521 khi
+- **Lý do tách:** TDLT là item của sư phụ, đặt trong thẻ "Item cho đệ" là sai chỗ. Không gộp vào `itemusems` vì dùng 521 khi
   đang hiệu lực sẽ **tắt** TDLT (`research/tansat-tdlt-drops.md` mục 1), nên nó cần luật riêng.
 - **Hành vi:** khi icon 4387 không có và túi có 521 thì dùng một lần, chờ `-116` byte 1 hoặc icon trong 10 s. Bộ đếm hỏng (3
   lần) được đặt lại khi người chơi áp lại nhóm hoặc bật lại, không chỉ khi thấy icon. Xoá nhánh mua ở Santa và `ShopVisit` (code
@@ -671,7 +678,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   `MovePoint`).
 - **Gói:** `-108` (một lần), `-7` do `Char` gốc.
 
-#### Cờ khi bị đánh: `flagoff` (0/1), `flagon` (0/1), `flagonmin` (1..600 phút, 10) · an toàn · giữ (nhận thẻ "Tự bật cờ")
+#### Cờ khi bị đánh: `flagoff` (0/1), `flagon` (0/1), `flagonms` (1..600 phút, 10) · an toàn · giữ (nhận thẻ "Tự bật cờ")
 
 - Đổi tên thẻ từ "Tự tắt cờ khi bị đánh". `flagon` chỉ có nghĩa sau `flagoff`, nên hai thẻ thành một; key giữ để không mất cấu
   hình. Thẻ có công tắc chính `flagoff`, `flagon` là tuỳ chọn con hiện khi `flagoff` bật.
@@ -681,7 +688,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
 
 #### Bùa x2 đệ: `petx2` (0/1) · tiêu item · sửa (còn lại của "Item cho đệ")
 
-- Dùng 1628 lại sau 30 phút + 5 s, hoặc 5 s sau khi icon hết. Đi qua cùng bộ lập lịch với `itemuse` (một đồng hồ "hai lần dùng
+- Dùng 1628 lại sau 30 phút + 5 s, hoặc 5 s sau khi icon hết. Đi qua cùng bộ lập lịch với `itemusems` (một đồng hồ "hai lần dùng
   item cách ≥ 1,5 s"). **Gói:** `-43` type 0.
 
 #### Tự tách hợp thể: `petunfuse` (0/1) · an toàn · giữ
@@ -813,7 +820,7 @@ bản cũ vẫn hiểu (cột cuối). Key bị xoá thì bỏ khỏi nhóm như
 | `speed` không có trong nhóm | không quản lý | Trên game, mặc định 0 (tốc server) | — |
 | `speed` = 1..8 | giữ | Người chơi đã chọn; nhãn ngoài cơ chế khi lớn hơn tốc server | — |
 | `atcdelay` < 5 000 (`atcmode` 0), < 30 000 (`atcmode` 1) | kẹp lên mức dưới | Báo trong nhật ký manager | kẹp |
-| `petbean`, `flagon`, `flagonmin`, `petgoal`, `petgoalmode`, `tdlt`, `petx2` | giữ tên | Chỉ đổi thẻ chứa key (`COMPONENTS`); thẻ gộp có `mainKey` của thẻ nhận (`eatbean`, `flagoff`, không có cho "Trạng thái đệ") | — |
+| `petbean`, `flagon`, `flagonms`, `petgoal`, `petgoalmode`, `tdlt`, `petx2` | giữ tên | Chỉ đổi thẻ chứa key (`COMPONENTS`); thẻ gộp có `mainKey` của thẻ nhận (`eatbean`, `flagoff`, không có cho "Trạng thái đệ") | — |
 | (không có) | `bosshunt`, `stashfull`, `view7` | Mặc định tắt | — |
 
 `ModControl.neutral()` không còn chạy mỗi khung: chỉ chạy một lần khi hook khởi động, để đặt trạng thái trung tính cho các cờ
@@ -851,7 +858,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X19 | `atcmode = 1` không gửi kênh thế giới; `atcdelay` cho phép 1 s; chạy trên `AutoThread` | 1.10, 3.4.4 | Gói `-71` thật; mức dưới 5 s / 30 s; luồng game | E24, E25 | P0 |
 | X20 | `BossNotify` dùng `% 3660`; `view1` và `bossnotice` là hai BOOL cho một thông báo; `bossnames` ba tác dụng; `BossInfo.isBossChar` lỏng | 1.7, 2.4.5, 2.4.6, 3.4.7 | `% 3600`; enum trên `view1`; giữ một danh sách `bossnames` với mô tả đủ ba tác dụng; nhận diện boss bằng `charID < 0` | — | P0 (lỗi), P1 (enum) |
 | X21 | `BeanKeeper.eats()` không ai gọi, nhánh `if` rỗng; auto gốc có TDLT ăn và `requestPean` song song với BeanKeeper; đậu ăn qua `petbean` không tính vào `beanmax`; ba công tắc cho đệ ăn ở hai nhóm | 1.6, 1.9, 2.4.4 | Dọn code chết; `beanmax` đếm theo số đậu giảm trong túi; không gửi `requestPean` khi auto gốc đang chạy; `petbean` vào thẻ Đậu thần | E22 | P0 (dọn, `requestPean`), P1 (gộp thẻ) |
-| X22 | Timer `itemuse` không chạy lại khi id còn trong danh sách; capsule kì bí mở 300 ms/viên (khoảng 200 gói/phút) trên luồng phụ | 1.8, 3.2 | `reset()` khi áp lại nhóm hoặc item xuất hiện lại; capsule mở theo phản hồi server, 1–2 s một viên, luồng game. **Xong:** reset/hồi sinh timer và capsule theo phản hồi ở P0; ItemCore (P1.6) thêm đồng hồ chung. | E24 | P0 |
+| X22 | Timer `itemusems` không chạy lại khi id còn trong danh sách; capsule kì bí mở 300 ms/viên (khoảng 200 gói/phút) trên luồng phụ | 1.8, 3.2 | `reset()` khi áp lại nhóm hoặc item xuất hiện lại; capsule mở theo phản hồi server, 1–2 s một viên, luồng game. **Xong:** reset/hồi sinh timer và capsule theo phản hồi ở P0; ItemCore (P1.6) thêm đồng hồ chung. | E24 | P0 |
 | X23 | Bộ đếm hỏng của `petmode` và `tdlt` kẹt sau 3 lần, bật tắt lại không reset | 1.9, 3.4.9 | Đặt lại khi áp lại nhóm hoặc bật lại | — | P0 |
 | X24 | Code chết: TdltKeeper mua ở Santa + `ShopVisit`; `TargetKeeper` keep/rotate | 1.9, 3.4.8 | Xoá | — | P0 |
 | X25 | `flagoff` coi mọi lần HP giảm là bị đánh | 1.9 | Chỉ tính `-11` và `-60` có mình là mục tiêu. **Xong (P1.11):** nghe `-11`, `-60` qua EventBus; cờ chạy cả khi không có đệ (`FlagTest`). | — | P1 |
@@ -863,7 +870,7 @@ Mỗi dòng ứng với một lỗi, chồng chéo hoặc chỗ lệch client g�
 | X31 | `petunfuse` ngược với MODS.md mục 5.2 F33 ("giữ hợp thể") | 2.1 | Giữ `petunfuse` theo enhance-plan mục 4c; MODS.md mục 5.2 chỉ còn giá trị lịch sử | — | — |
 | X32 | DropQueue ẩn hộp thoại và tự xác nhận | 3.2 | Giữ: đúng E19, E20 (chỉ câu hỏi của ô mod vừa vứt, gói "Có" gốc, trễ người bấm) | E19, E20 | — |
 | X33 | `dbq` chỉ phía client | 1.1, 3.2 | Giữ, ghi rõ là tính năng hiển thị | — | — |
-| X34 | `gb` mode 3, `pettdlt` trong spec không tồn tại, spec ghi `itemuse` thay `tdlt`, spec 13 nhóm còn code 14 | 2.2 | Tài liệu này thay spec ở enhance-plan mục 1 cho phần catalog; `ModCatalogTest` kiểm 14 nhóm và tên thẻ mới | — | P1 |
+| X34 | `gb` mode 3, `pettdlt` trong spec không tồn tại, spec ghi `itemusems` thay `tdlt`, spec 13 nhóm còn code 14 | 2.2 | Tài liệu này thay spec ở enhance-plan mục 1 cho phần catalog; `ModCatalogTest` kiểm 14 nhóm và tên thẻ mới | — | P1 |
 | X35 | Tài liệu cũ: MODS.md mục 0 còn `farmrest`, `kts`; dòng 7; mục 5, 7 còn mô hình toggle cũ | 2.1, 3.4.11 | Không viết lại MODS.md; thêm ghi chú đầu mục 5 trỏ về tài liệu này | — | xong cùng tài liệu này |
 
 ## 4. Kiến trúc lõi hook đề xuất
@@ -1110,7 +1117,7 @@ gói server tới                      EventBus.drain()  -> các lõi và tính 
   `use`), vì `BuffTimer` bắt đầu 15 s chờ xác nhận ngay khi được phép dùng. Mốc dùng item đặt ở chính `Service.useItem` (type 0,
   mọi nguồn: bean của client gốc, capsule bay của Travel, `act capsule`, người chơi bấm tay); lần sau phải cách ≥ 1,5 s và đã
   thấy phản hồi (`BAG`, `ITEM_TIME`, `AUTOPLAY` đếm qua `EventBus.count`), tối đa chờ 5 s. Ưu tiên khi nhiều bên cùng chờ:
-  TDLT > buff `itemuse` > item đệ (`petx2`, bông tai) > capsule kì bí 380 (test: một chuỗi capsule không làm TDLT chờ quá 1,5 s).
+  TDLT > buff `itemusems` > item đệ (`petx2`, bông tai) > capsule kì bí 380 (test: một chuỗi capsule không làm TDLT chờ quá 1,5 s).
   `BuffScheduler` (timer và 380), `TdltKeeper`, `PetKeeper` dùng nó. Chỉ dùng mốc chung, không đi qua cổng: Travel (capsule
   bay), `Actions` (`act capsule`, `act earring`), DropQueue (gói "Có" phải theo đúng câu hỏi). `H/hook/pet/PetInfoSource`: mọi
   `-107` tới đều tính là bản mới (bảng đệ của client gốc, server tự đẩy); mod hỏi khi `view4`, `petgoal`, `petmode` hoặc tính
@@ -1137,9 +1144,9 @@ tính năng tự xin lõi khi chạy. Không key nào trỏ thẳng vào cờ c�
 | `autoskill*` | Skill được chọn | CombatCore (lượt chèn) |
 | `skilllock*` | Đóng băng skill | không (chặn đầu vào tay) |
 | `eatbean`, `eatpct`, `petpct`, `petbean`, `beanreserve`, `beanmax`, `thudau`, `xindau`, `chodau`, `donate*` | BeanKeeper | ItemCore; thu đậu và cho đậu xin thân mức 2 khi phải đi |
-| `itemuse`, `tdlt`, `petx2`, `petunfuse` | BuffScheduler, TdltKeeper, PetKeeper | ItemCore |
+| `itemusems`, `tdlt`, `petx2`, `petunfuse` | BuffScheduler, TdltKeeper, PetKeeper | ItemCore |
 | `petcall*`, `kok`, `antiidle` | PetKeeper, Kaioken, AntiIdle (mức 7) | CombatCore, MoveCore |
-| `petmode`, `petgoal*`, `flagoff`, `flagon`, `flagonmin` | PetKeeper | PetInfoSource, EventBus |
+| `petmode`, `petgoal*`, `flagoff`, `flagon`, `flagonms` | PetKeeper | PetInfoSource, EventBus |
 | `speed` | MoveCore | EventBus (`SPEED`) |
 | `xdh`, `anquai`, `anitem`, `annguoi`, `fx`, `tdhs`, `tg`, `bg*`, `view*` | Hiển thị | không gửi gói |
 | `atc*` | AutoChat | Scheduler |
@@ -1187,7 +1194,7 @@ Kiểm:
 | P0.7 `annguoi` chỉ ẩn lúc vẽ; `tdhs` chỉ ẩn hình | X5, X6 | S | thấp | kiểm offline: `view2` vẫn thấy người khi `annguoi` bật; bị TDHS thì không chọn được skill |
 | P0.8 Bỏ `charMove` tự gửi ngoài bước nhảy: `nudgeCharMove`, `AutoMove` (thay `MovePoint`), nảy Kaioken, nhảy tường bằng dịch chuyển, `goThroughWaypoint`; HomeHeal và Travel đi bộ thay dịch chuyển (Travel, Xmap và Go back: người dùng quyết lại 2026-11-02, dịch chuyển theo `mapmove`, mục 2.3) | X13, X14, X15, X16 (một phần) | M | vừa (Travel và HomeHeal chậm hơn chút) | test quét source: `Service.charMove` chỉ còn ở bước nhảy; `GoBackTest`, `HomeHealTest`, `MapRouteTest`; kiểm offline một chuyến Travel và một lần về nhà |
 | P0.9 `ak` không xoá mục tiêu; xoá code chết `TargetKeeper`, `TdltKeeper` Santa, `ShopVisit`, `BeanKeeper.eats()` | X3, X24, X21 (một phần) | S | thấp | build, test |
-| P0.10 Lỗi nhỏ: `% 3600`; `atcmode` thế giới và mức dưới `atcdelay`; reset bộ đếm `petmode`, `tdlt`, timer `itemuse`; BeanKeeper không gửi `requestPean` khi auto gốc chạy; mô tả thẻ `farmhop` | X19, X20, X21, X22, X23, X17 (mô tả) | S | thấp | test đơn vị từng chỗ |
+| P0.10 Lỗi nhỏ: `% 3600`; `atcmode` thế giới và mức dưới `atcdelay`; reset bộ đếm `petmode`, `tdlt`, timer `itemusems`; BeanKeeper không gửi `requestPean` khi auto gốc chạy; mô tả thẻ `farmhop` | X19, X20, X21, X22, X23, X17 (mô tả) | S | thấp | test đơn vị từng chỗ |
 
 ### P1: lõi chung và hợp nhất (giá trị cao)
 
