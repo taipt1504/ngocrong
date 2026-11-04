@@ -72,6 +72,44 @@ public class CombatTraceTest {
       assertEquals(CombatTrace.NO_EXP_OTHER, CombatTrace.classify(true, T0, -1L, false, -1L, rtt));
    }
 
+   private static final int BY = 28;
+   private static final int PET_ATK = 29;
+   private static final int OTH_ATK = 30;
+
+   @Test
+   public void whoCodes() {
+      assertEquals("our pet", 1, CombatTrace.who(-77, 77));
+      assertEquals("another player", 2, CombatTrace.who(55, 77));
+      assertEquals("another player's pet", 3, CombatTrace.who(-55, 77));
+   }
+
+   @Test
+   public void stolenByOurPetIsNamed() {
+      CombatTrace.shownHit(1, 4, T0 - 300); // our pet hit it before our send: counted on the packet
+      send(T0, 4);
+      CombatTrace.shownHit(2, 4, T0 + 50);
+      CombatTrace.shownHit(1, 4, T0 + 120); // the pet's hit that killed it
+      CombatTrace.onMobDie(4, T0 + 150, 94, 3);
+      CombatTrace.shownHit(2, 4, T0 + 400); // after the death: not counted
+      CombatTrace.tick(T0 + 1500);
+      String[] a = attacks().get(0);
+      assertEquals(CombatTrace.STOLEN, a[CLASS]);
+      assertEquals("1", a[BY]);
+      assertEquals("2", a[PET_ATK]);
+      assertEquals("1", a[OTH_ATK]);
+   }
+
+   @Test
+   public void noShownHitBeforeTheDeathIsNobody() {
+      CombatTrace.shownHit(2, 4, T0 - 2000); // too long before
+      send(T0, 4);
+      CombatTrace.onMobDie(4, T0 + 150, 94, 3);
+      CombatTrace.tick(T0 + 1500);
+      String[] a = attacks().get(0);
+      assertEquals("0", a[BY]);
+      assertEquals("0", a[OTH_ATK]);
+   }
+
    @Test
    public void landedKillLine() {
       send(T0, 4);
@@ -85,9 +123,9 @@ public class CombatTraceTest {
       assertEquals("EXP," + (T0 + 190) + ",2,70", lines.get(1));
       CombatTrace.tick(T0 + 1500);
       assertEquals(lines.get(2), "H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,"
-         + "players,hpMs,expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped");
+         + "players,hpMs,expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk");
       String[] a = attacks().get(0);
-      assertEquals("A," + T0 + ",farm,base,m,4,9,1000,50,20,0,3,7,-40,600,1,5,2,180,180,500,200,1,0,LANDED,180,70,0",
+      assertEquals("A," + T0 + ",farm,base,m,4,9,1000,50,20,0,3,7,-40,600,1,5,2,180,180,500,200,1,0,LANDED,180,70,0,0,0,0",
          lines.get(3));
       assertEquals("1", a[KILL_EXP]);
    }

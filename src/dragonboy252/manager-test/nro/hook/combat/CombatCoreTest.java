@@ -490,7 +490,7 @@ public class CombatCoreTest {
          clock.t = T0 + 1500;
          CombatCore.tick();
          assertEquals(3, lines.size()); // EXP, H, A
-         assertEquals("A," + T0 + ",farm,kt-st-hf,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0",
+         assertEquals("A," + T0 + ",farm,kt-st-hf,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0,0,0,0",
             lines.get(2));
       } finally {
          CombatTrace.enable(false, null);

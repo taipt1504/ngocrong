@@ -631,6 +631,11 @@ public final class ManagerHook {
             nro.hook.combat.CombatTrace.onMobDie(m.mobId, nro.hook.core.Clock.now(), TileMap.mapID, TileMap.zoneID);
          }
       });
+      EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_NPC, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            nro.hook.combat.CombatTrace.onOtherAttack(e.a, (nro.model.Mob[])e.obj, nro.hook.core.Clock.now());
+         }
+      });
       EventBus.listen(nro.net.Cmd.NPC_LIVE, new EventBus.Listener() {
          public void on(EventBus.Event e) {
             nro.model.Mob m = (nro.model.Mob)e.obj;

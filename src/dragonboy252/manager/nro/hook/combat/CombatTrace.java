@@ -16,7 +16,7 @@ import nro.screen.GameScr;
  * PLAYER_UP_EXP -3, UPDATE_COOLDOWN -94, through the EventBus) and printed as one line:
  *
  * [ctrace] A,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,expMs,
- * exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped
+ * exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk
  *
  * sent: send time (ms, wall clock); owner: farm, evhunt, akb, ak, pet (CombatCore), or the body holder of a stock
  * packet; kind: m mob, c char (a boss: no id printed, mob and tpl -1); hp, hpPct: target HP at send; dx, dy: target minus us (px); skill, lvl: skill template id and level;
@@ -36,6 +36,10 @@ import nro.screen.GameScr;
  * yet. A char dies at HP 0, or when it leaves the map at 5 % HP or less while we stay in the map and zone (a Zombie
  * blows up); killExp is then 1 for the packet whose drop was its last (our last hit).
  *
+ * by: who the server last showed hitting the mob (PLAYER_ATTACK_NPC 54) within BY_MS before its death: 0 nobody seen
+ * (our own hit, or a hit the server did not show us), 1 our pet, 2 another player, 3 another player's pet; petAtk,
+ * othAtk: hits by our pet and by any other char (player or pet) the server showed on that mob from BY_MS before the
+ * send to the resolve.
  * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs,phaseMs" (phaseMs = delayMs mod 1000: a respawn timer
  * checked on a ~1 s server loop shares one phase per zone) for each mob that comes alive again in the zone it died in
  * (spawn point x, y), "[ctrace] EXP,t,type,amount" for every -3 (type: the stat that rises, 0 power, 1 potential,
@@ -68,6 +72,8 @@ public final class CombatTrace {
    /** The rtt estimate until a packet landed. */
    static final long DEFAULT_RTT_MS = 200L;
    static final int COMPETE_PX = 120;
+   /** A shown hit on a mob this long before its death (or before our send) counts for by, petAtk, othAtk. */
+   static final long BY_MS = 1000L;
    static final int RING = 16;
    public static final String LANDED = "LANDED";
    public static final String DEAD_BEFORE = "DEAD_BEFORE";
@@ -126,6 +132,9 @@ public final class CombatTrace {
       boolean lastHit;
       int map;
       int zone;
+      int by;
+      int petAtk;
+      int othAtk;
    }
 
    private static boolean on = "true".equals(System.getProperty("nro.combattrace"));
@@ -144,6 +153,9 @@ public final class CombatTrace {
    private static long[] diedAt;
    private static int[] diedMap;
    private static int[] diedZone;
+   /** Per mob id: the last hit another char was shown making on it, and who (by codes). */
+   private static long[] atkAt;
+   private static int[] atkWho;
 
    static {
       if (on) {
@@ -166,6 +178,8 @@ public final class CombatTrace {
       diedAt = new long[256];
       diedMap = new int[256];
       diedZone = new int[256];
+      atkAt = new long[256];
+      atkWho = new int[256];
    }
 
    public static boolean on() {
@@ -372,8 +386,15 @@ public final class CombatTrace {
       r.lastHit = false;
       r.map = TileMap.mapID;
       r.zone = TileMap.zoneID;
+      r.by = 0;
+      r.petAtk = 0;
+      r.othAtk = 0;
       if (mob >= 0 && mob < 256) {
          mobHp[mob] = hp;
+         if (atkAt[mob] > 0L && now - atkAt[mob] <= BY_MS) {
+            if (atkWho[mob] == 1) r.petAtk++;
+            else r.othAtk++;
+         }
       }
 
       return r;
@@ -427,7 +448,46 @@ public final class CombatTrace {
          Rec r = ring[i];
          if (r.used && r.kind == 'm' && r.mob == mob && r.sent <= t && r.diedAt < 0L) {
             r.diedAt = t;
+            r.by = atkAt[mob] > 0L && t - atkAt[mob] <= BY_MS ? atkWho[mob] : 0;
             hpDrop(r, t); // the killing hit: -12 with no -9
+         }
+      }
+   }
+
+   /** The code for who a char is: 1 our pet, 2 another player, 3 another player's pet. */
+   static int who(int charId, int me) {
+      if (charId == -me) return 1;
+      return charId > 0 ? 2 : 3;
+   }
+
+   /** PLAYER_ATTACK_NPC (54): another char (charId; ours too when it is our pet) was shown hitting mobs. */
+   public static void onOtherAttack(int charId, Mob[] mobs, long t) {
+      if (!on || mobs == null) {
+         return;
+      }
+
+      int w = who(charId, Char.myCharz().charID);
+      for (int k = 0; k < mobs.length; k++) {
+         Mob m = mobs[k];
+         if (m != null) {
+            shownHit(w, m.mobId, t);
+         }
+      }
+   }
+
+   /** A hit by who-code w on mob id at t, as the server showed it. */
+   static void shownHit(int w, int mob, long t) {
+      if (!on || mob < 0 || mob >= 256) {
+         return;
+      }
+
+      atkAt[mob] = t;
+      atkWho[mob] = w;
+      for (int i = 0; i < RING; i++) {
+         Rec r = ring[i];
+         if (r.used && r.kind == 'm' && r.mob == mob && (r.diedAt < 0L || t <= r.diedAt)) {
+            if (w == 1) r.petAtk++;
+            else r.othAtk++;
          }
       }
    }
@@ -592,7 +652,7 @@ public final class CombatTrace {
       if (!header) {
          header = true;
          sink.line("H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,"
-            + "expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped");
+            + "expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk");
       }
 
       if (r.expAt >= 0L && !r.hpNearExp) {
@@ -621,7 +681,8 @@ public final class CombatTrace {
          + "," + (r.maxHp > 0L ? r.hp * 100L / r.maxHp : -1L) + "," + r.dx + "," + r.dy + "," + r.skill + "," + r.lvl + ","
          + r.cdLeft + "," + r.since + "," + r.comp + "," + r.aliveMobs + "," + r.players + "," + ago(r.hpAt, r.sent) + ","
          + ago(r.expAt, r.sent) + "," + r.exp + "," + ago(r.diedAt, r.sent) + "," + (killExp ? 1 : 0) + ","
-         + (r.cdsync ? 1 : 0) + "," + cls + "," + rtt + "," + r.otherExp + "," + (capped ? 1 : 0));
+         + (r.cdsync ? 1 : 0) + "," + cls + "," + rtt + "," + r.otherExp + "," + (capped ? 1 : 0) + "," + r.by
+         + "," + r.petAtk + "," + r.othAtk);
       r.used = false;
    }
 

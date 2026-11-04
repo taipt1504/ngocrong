@@ -5011,6 +5011,7 @@ public final class Controller implements IMessageHandler {
 
                c6.charFocus = null;
                c6.mobFocus = c6.attMobs[0];
+               nro.hook.core.EventBus.post(Cmd.PLAYER_ATTACK_NPC, c6.charID, 0, c6.attMobs); // Control Manager: event for the game thread
                break;
             case Cmd.HAVE_ATTACK_PLAYER:
                int l5;

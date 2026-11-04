@@ -45,6 +45,9 @@ def num(s, default=None):
             return default
 
 
+EXP_T = []  # the time of every EXP line, in log order (old_rule)
+
+
 def read(fn):
     attacks, respawns, budgets, marks, bench, exps = [], [], [], [], [], []
     head, bhead = None, None
@@ -59,6 +62,7 @@ def read(fn):
                 attacks.append(dict(zip(head, f[1:])))
             elif k == 'EXP' and len(f) >= 4:
                 exps.append((num(f[2], -1), num(f[3], 0)))
+                EXP_T.append(num(f[1], 0))
             elif k == 'RESPAWN' and len(f) >= 9:
                 respawns.append(dict(zip(('t', 'map', 'zone', 'mob', 'tpl', 'x', 'y', 'delay', 'phase'), f[1:10])))
             elif k == 'VARIANT' and len(f) >= 3:
@@ -148,8 +152,49 @@ def outcomes(attacks, exps):
     table('by distance (max |dx|,|dy|)', attacks, dist_bucket)
     table('by skill:level', attacks, lambda r: '%s:%s' % (r.get('skill'), r.get('lvl')))
     rtt = [num(a['expMs']) for a in attacks if a['class'] == 'LANDED' and num(a.get('expMs'), -1) >= 0]
+    if attacks and 'by' in attacks[0]:
+        who = {'0': 'none shown', '1': 'our pet', '2': 'other player', '3': 'other pet'}
+        lost = [a for a in attacks if a['class'] in ('STOLEN', 'DEAD_BEFORE') and num(a.get('diedMs'), -1) >= 0]
+        table('STOLEN/DEAD_BEFORE (died in the window) by who was shown hitting it last', lost,
+              lambda r: who.get(r.get('by'), '?'))
+        table('by shown hits of our pet on the target', attacks,
+              lambda r: 'pet0' if num(r.get('petAtk'), 0) == 0 else 'pet1+')
+        table('by shown hits of other chars on the target', attacks,
+              lambda r: 'oth%s' % (min(num(r.get('othAtk'), 0), 3) if num(r.get('othAtk'), 0) < 3 else '3+'))
+    noexp = [a for a in attacks if a['class'] == 'NO_EXP_OTHER']
+    if noexp:
+        table('NO_EXP_OTHER by what the client saw', noexp, noexp_kind)
+    old_rule(attacks)
     print('  rtt (send -> coinciding exp, LANDED): n=%d median %s p90 %s ms' % (len(rtt), q(rtt, .5), q(rtt, .9)))
     exp_per_hit(attacks)
+
+
+def noexp_kind(r):
+    if r.get('cdsync') == '1':
+        return 'refused early (cdsync)'
+    if num(r.get('hpMs'), -1) >= 0:
+        return 'target lost HP, no exp'
+    if num(r.get('diedMs'), -1) >= 0:
+        return 'died later, no HP drop'
+    return 'nothing seen'
+
+
+def old_rule(attacks, window=800):
+    """The rule of farm-strategy.md s91-s96: a packet got exp when any -3 came within window ms after it (each -3 to
+    the oldest such packet without one), whatever the target did."""
+    if not attacks or not EXP_T:
+        return
+    sent = sorted(num(a['sent'], 0) for a in attacks)
+    exps = sorted(EXP_T)
+    got, j = 0, 0
+    for t in sent:
+        while j < len(exps) and exps[j] < t:
+            j += 1
+        if j < len(exps) and exps[j] - t <= window:
+            got += 1
+            j += 1
+    print('  old rule (any -3 within %d ms after the send, one each): %d / %d = %.1f%%'
+          % (window, got, len(sent), 100.0 * got / len(sent)))
 
 
 def exp_stats(v):

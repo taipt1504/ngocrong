@@ -136,6 +136,10 @@ PATCHES = [
     # PLAYER_UP_EXP -3: a = kind (0 power, 1 potential, 2 both), b = amount
     before(C, '               Char.myCharz().applyCharLevelPercent();\n               if (Char.myCharz().cTypePk == 3) {\n',
            15, 'Cmd.PLAYER_UP_EXP, b59, i21, null'),
+    # PLAYER_ATTACK_NPC 54 (server to client): another char (a player or a pet, ours too) hit mobs; a = its char id,
+    # obj = the mobs it hit (CombatTrace: who killed a mob our packet was on its way to)
+    after(C, '               c6.charFocus = null;\n               c6.mobFocus = c6.attMobs[0];\n',
+          15, 'Cmd.PLAYER_ATTACK_NPC, c6.charID, 0, c6.attMobs'),
     # NPC_ATTACK_ME -11: a mob hits us (obj = the mob); the hit itself is painted by the stock code after
     before(C, '               if (mob8.isBusyAttackSomeOne) {\n', 15, 'Cmd.NPC_ATTACK_ME, 0, 0, mob8'),
     # PLAYER_ATTACK_PLAYER -60 with us among the targets: a = the attacker's char id, obj = the attacker (after the
