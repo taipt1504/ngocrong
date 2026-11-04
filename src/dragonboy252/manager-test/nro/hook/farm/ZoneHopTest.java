@@ -13,15 +13,10 @@ public class ZoneHopTest {
    private static final int[] MAX = {12, 12, 12, 12, 12};
 
    @Test
-   public void picksTheEmptiestZoneThatIsWorthTheMove() {
-      int[] num = {9, 6, 2, 3, 12};
-      assertEquals(2, ZoneHop.pick(ZONES, num, MAX, 0, new Hashtable(), ZoneHop.MIN_GAIN));
-   }
-
-   @Test
-   public void staysWhenNoZoneHasAtLeastTwoFewerPlayers() {
-      int[] num = {4, 3, 5, 6, 4};
-      assertEquals(-1, ZoneHop.pick(ZONES, num, MAX, 0, new Hashtable(), ZoneHop.MIN_GAIN));
+   public void everyMoveGoesToTheEmptiestZone() {
+      int[] num = {0, 3, 5, 4, 6};
+      assertEquals("even busier than here", 1, ZoneHop.emptiest(ZONES, num, MAX, 0, new Hashtable(), new Hashtable(), 0L));
+      assertEquals(2, ZoneHop.emptiest(ZONES, new int[] {9, 6, 2, 3, 12}, MAX, 0, new Hashtable(), new Hashtable(), 0L));
    }
 
    @Test
@@ -30,7 +25,36 @@ public class ZoneHopTest {
       int[] max = {12, 12, 12, 12, 0}; // zone 4 full
       Hashtable avoid = new Hashtable();
       avoid.put(new Integer(1), new Long(0L));
-      assertEquals(2, ZoneHop.pick(ZONES, num, max, 0, avoid, ZoneHop.MIN_GAIN));
+      assertEquals(2, ZoneHop.emptiest(ZONES, num, max, 0, avoid, new Hashtable(), 0L));
+      assertEquals("nowhere to go", -1, ZoneHop.emptiest(new int[] {0}, new int[] {3}, new int[] {12}, 0, avoid,
+         new Hashtable(), 0L));
+   }
+
+   @Test
+   public void asFewPlayersGoesToTheHigherKnownCeiling() {
+      Hashtable known = new Hashtable();
+      known.put(new Integer(3), new long[] {90L, 0L, 20L, 18L});
+      known.put(new Integer(1), new long[] {60L, 0L, 20L, 12L});
+      int[] num = {6, 2, 2, 2, 5};
+      assertEquals(3, ZoneHop.emptiest(ZONES, num, MAX, 0, new Hashtable(), known, 1000L));
+      assertEquals("forgotten after KNOWN_MS: the first of the three", 1,
+         ZoneHop.emptiest(ZONES, num, MAX, 0, new Hashtable(), known, ZoneHop.KNOWN_MS + 1L));
+   }
+
+   @Test
+   public void theTimedMoveAndTheDeadWaitAreSettings() {
+      assertFalse("off", ZoneHop.timeUp(1000000L, 0L, 0L));
+      assertFalse(ZoneHop.timeUp(599999L, 0L, 600000L));
+      assertTrue(ZoneHop.timeUp(600000L, 0L, 600000L));
+      ZoneHop.setDeadSec(90L);
+      assertEquals(90L, ZoneHop.deadSec());
+      ZoneHop.setDeadSec(1L);
+      assertEquals("at least 10 s", 10L, ZoneHop.deadSec());
+      ZoneHop.setDeadSec(45L);
+      ZoneHop.setEveryMin(15L);
+      assertEquals(15L, ZoneHop.everyMin());
+      ZoneHop.setEveryMin(0L);
+      assertEquals(0L, ZoneHop.everyMin());
    }
 
    @Test
@@ -41,13 +65,6 @@ public class ZoneHopTest {
       assertEquals(-1, ZoneHop.idlePercent(t + 10000L)); // < 20 s of history
       for (int i = 0; i < 200; i++) ZoneHop.sample(t + 10000L + i * 150L, true); // 30 s idle
       assertEquals(100, ZoneHop.idlePercent(t + 40000L)); // the busy part is older than the 30 s window
-   }
-
-   @Test
-   public void aZoneWithoutLiveMobsIsLeftEvenForABusierOne() {
-      int[] num = {0, 3, 5, 4, 6};
-      assertEquals(-1, ZoneHop.pick(ZONES, num, MAX, 0, new Hashtable(), ZoneHop.MIN_GAIN));
-      assertEquals(1, ZoneHop.pick(ZONES, num, MAX, 0, new Hashtable(), Integer.MIN_VALUE));
    }
 
    @Test
@@ -77,8 +94,8 @@ public class ZoneHopTest {
       Hashtable left = new Hashtable();
       left.put(new Integer(4), new Long(0L));
       int[] num = {6, 5, 1, 3, 0};
-      // zone 2 judged (not 10 points better), zone 4 just left: the emptiest of 1 and 3
-      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, true));
+      // zone 4 just left: the emptiest of the others, judged or not
+      assertEquals(2, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, true));
       assertEquals(-1, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false)); // tried one lately
    }
 
@@ -87,7 +104,8 @@ public class ZoneHopTest {
       Hashtable known = new Hashtable();
       known.put(new Integer(3), new long[] {99L, 0L, 20L, 20L});
       int[] num = {4, 1, 12, 4, 12};
-      assertEquals(3, ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
+      assertEquals("the emptiest, not the known better one", 1,
+         ZoneHop.decide(0, 50, 20, known, 1000L, ZONES, num, MAX, new Hashtable(), true));
       // stale: zone 3 is just another unjudged zone, the emptiest one wins
       assertEquals(1, ZoneHop.decide(0, 50, 20, known, ZoneHop.KNOWN_MS + 1L, ZONES, num, MAX, new Hashtable(), true));
       num[3] = 12; // full
@@ -102,7 +120,8 @@ public class ZoneHopTest {
       Hashtable left = new Hashtable();
       left.put(new Integer(3), new Long(0L));
       int[] num = {4, 4, 4, 4, 4};
-      assertEquals(3, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false));
+      assertEquals("zone 3 is better but just left: as few players, the higher ceiling of the rest", 1,
+         ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false));
       ZoneHop.leftForBoss(known, 3);
       assertEquals(-1, ZoneHop.decide(0, 70, 20, known, 1000L, ZONES, num, MAX, left, false));
       assertEquals("not tried while it is recently left", 2,

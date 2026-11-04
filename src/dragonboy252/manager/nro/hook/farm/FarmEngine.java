@@ -1640,11 +1640,13 @@ public final class FarmEngine {
     * quick attacks, reacting to respawns, standing on the next spawn, killing a mob before the next) is how the engine
     * always plays (docs/control-manager/MODS.md, nguyên tắc mod). Freezing mobs is the separate dbq.
     */
-   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmmobs", "farmhpmin", "farmhpmax", "farmskill0", "farmskill1", "farmskill2"};
+   public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmhopdead", "farmhopevery", "farmmobs", "farmhpmin", "farmhpmax", "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
       if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
       if (key.equals("farmhop")) return Values.bool(hopZone);
+      if (key.equals("farmhopdead")) return String.valueOf(ZoneHop.deadSec());
+      if (key.equals("farmhopevery")) return String.valueOf(ZoneHop.everyMin());
       if (key.equals("farmhpmin")) return String.valueOf(hpMin);
       if (key.equals("farmhpmax")) return String.valueOf(hpMax);
       if (key.equals("farmmobs")) return Values.ids(mobFilter);
@@ -1661,6 +1663,12 @@ public final class FarmEngine {
 
       if (key.startsWith("farmskill")) {
          planetSkills[key.charAt(9) - '0'] = Values.parseIds(value);
+         return "ok";
+      }
+
+      if (key.equals("farmhopdead") || key.equals("farmhopevery")) {
+         long n = Long.parseLong(value.trim());
+         if (key.equals("farmhopdead")) ZoneHop.setDeadSec(n); else ZoneHop.setEveryMin(n);
          return "ok";
       }
 

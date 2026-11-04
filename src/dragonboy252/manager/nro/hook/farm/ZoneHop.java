@@ -19,7 +19,10 @@ import nro.screen.GameScr;
  * - After a bucket with at least 8 deaths: stay when the ceiling is at least 85 %. Else go to a known zone whose
  *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
- * - Leave at once for a boss, or after 45 s without a live mob.
+ * - Leave at once for a boss, or after deadMs without a live mob (setting farmhopdead, 45 s by default), or, when
+ *   farmhopevery is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
+ * - Every move goes to the zone with the fewest players (not full, not left in the last 3 min); among zones with as
+ *   few, the one with the higher known ceiling (user's rule, 2026-11-05).
  * - Whether to leave is judged on the zone's own numbers and the memory of the zones visited; only then is the zone
  *   list asked for (one 29, ZoneCore.askList, FEATURES.md E15, X17) and the zone to go to chosen on it. The move goes
  *   through ZoneCore (one request, ≥ 5 s apart, as a player; only while no hunter holds the zone choice). Game thread
@@ -31,7 +34,6 @@ final class ZoneHop {
    static final long MIN_HISTORY_MS = 20000L;
    /** A choice waits this long at most for its zone list. */
    static final long PENDING_MS = 10000L;
-   static final int MIN_GAIN = 2;
    static final long AVOID_MS = 180000L;
    static final long BUCKET_MS = 60000L;
    static final long KNOWN_MS = 600000L;
@@ -53,6 +55,12 @@ final class ZoneHop {
     * Vũ trụ 15: zone 4 with nobody else in it and no live mob for 5 minutes).
     */
    static final long DEAD_ZONE_MS = 45000L;
+   /** farmhopdead: no live mob this long, leave (DEAD_ZONE_MS unless set). */
+   private static long deadMs = DEAD_ZONE_MS;
+   /** farmhopevery: leave a zone after this long in it, mobs or not; 0 off. */
+   private static long everyMs;
+   /** When we came into this zone (the farmhopevery clock). */
+   private static long enteredAt;
 
    private static final int RING = 256;
    private static final long[] sampleAt = new long[RING];
@@ -66,6 +74,8 @@ final class ZoneHop {
    private static final int NONE = 0;
    private static final int URGENT = 1;
    private static final int JUDGE = 2;
+   /** farmhopevery's time in the zone is up: waits for the held target like JUDGE. */
+   private static final int TIMED = 3;
    private static int pending = NONE;
    private static long pendingAt;
    /** The list the choice needs is one that came after this. */
@@ -96,6 +106,23 @@ final class ZoneHop {
    private static String last = "";
 
    private ZoneHop() {
+   }
+
+   /** farmhopdead in seconds (clamped to 10..600) and farmhopevery in minutes (0 off, at most 240). */
+   static void setDeadSec(long sec) {
+      deadMs = Math.max(10L, Math.min(600L, sec)) * 1000L;
+   }
+
+   static long deadSec() {
+      return deadMs / 1000L;
+   }
+
+   static void setEveryMin(long min) {
+      everyMs = Math.max(0L, Math.min(240L, min)) * 60000L;
+   }
+
+   static long everyMin() {
+      return everyMs / 60000L;
    }
 
    static void reset() {
@@ -185,6 +212,7 @@ final class ZoneHop {
          map = TileMap.mapID;
          zone = TileMap.zoneID;
          aliveSeenAt = now;
+         enteredAt = now;
          count = 0; // a new zone is judged on its own
          pending = NONE;
          newBucket(now);
@@ -211,7 +239,7 @@ final class ZoneHop {
          return false;
       }
 
-      if (pending == JUDGE && waits(boss != null, held)) {
+      if ((pending == JUDGE || pending == TIMED) && waits(boss != null, held)) {
          return false; // kill through: the move waits for the target's death
       }
 
@@ -232,8 +260,11 @@ final class ZoneHop {
       }
 
       int z;
-      if (pending == URGENT) {
-         z = pick(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt, Integer.MIN_VALUE);
+      if (pending == URGENT || pending == TIMED) {
+         z = emptiest(g.zones, g.numPlayer, g.maxPlayer, TileMap.zoneID, leftAt, known, now);
+         if (z < 0 && pending == TIMED) {
+            enteredAt = now; // nowhere to go: the clock starts over
+         }
       } else {
          z = decide(TileMap.zoneID, pendingCeil, pendingDeaths, known, now, g.zones, g.numPlayer, g.maxPlayer, leftAt,
             pendingExplore);
@@ -261,7 +292,7 @@ final class ZoneHop {
     * (worthLeaving). Sets the pending choice and asks for the list.
     */
    private static boolean leaveNow(long now, String boss, boolean held) {
-      boolean dead = now - aliveSeenAt >= DEAD_ZONE_MS;
+      boolean dead = now - aliveSeenAt >= deadMs;
       if (boss != null || dead) {
          pending = URGENT;
          why = boss != null ? "boss " + boss : "không còn quái sống";
@@ -294,6 +325,9 @@ final class ZoneHop {
          pendingCeil = ceil;
          pendingDeaths = deaths;
          pendingExplore = explore;
+      } else if (timeUp(now, enteredAt, everyMs)) {
+         pending = TIMED;
+         why = "đổi khu định kỳ " + everyMs / 60000L + " phút";
       } else {
          return false;
       }
@@ -357,61 +391,39 @@ final class ZoneHop {
     */
    static int decide(int here, int ceil, int deaths, Hashtable known, long now, int[] zones, int[] num, int[] max,
       Hashtable left, boolean mayExplore) {
-      if (deaths < MIN_SPAWNS || ceil >= GOOD_PERCENT) {
+      if (!worthLeaving(here, ceil, deaths, known, now, mayExplore)) {
          return -1;
       }
 
-      int best = -1;
-      long bestCeil = -1L;
-      Hashtable judged = new Hashtable();
-      for (int i = 0; i < zones.length; i++) {
-         long[] k = (long[])known.get(new Integer(zones[i]));
-         if (zones[i] == here || k == null || now - k[1] > KNOWN_MS) {
-            continue;
-         }
-
-         judged.put(new Integer(zones[i]), Boolean.TRUE);
-         if (num[i] < max[i] && k[2] >= MIN_SPAWNS && k[0] > bestCeil) {
-            best = zones[i];
-            bestCeil = k[0];
-         }
-      }
-
-      if (best >= 0 && bestCeil >= ceil + BETTER_POINTS) {
-         return best;
-      }
-
-      if (!mayExplore) {
-         return -1;
-      }
-
-      for (Enumeration e = left.keys(); e.hasMoreElements(); ) {
-         judged.put(e.nextElement(), Boolean.TRUE);
-      }
-
-      return pick(zones, num, max, here, judged, Integer.MIN_VALUE);
+      return emptiest(zones, num, max, here, left, known, now);
    }
 
-   /** The zone to move to: fewest players, ≥ minGain fewer than here, not full, not recently left; or -1. */
-   static int pick(int[] zones, int[] num, int[] max, int here, Hashtable avoid, int minGain) {
-      int hereNum = -1;
+   /** farmhopevery: the time in the zone is up (everyMs 0: never). Pure. */
+   static boolean timeUp(long now, long enteredAt, long everyMs) {
+      return everyMs > 0L && now - enteredAt >= everyMs;
+   }
+
+   /**
+    * The zone every move goes to: the fewest players, not full, not here, not in avoid; among as few, the higher
+    * ceiling measured within KNOWN_MS (unknown counts as 0); or -1. Pure.
+    */
+   static int emptiest(int[] zones, int[] num, int[] max, int here, Hashtable avoid, Hashtable known, long now) {
       int best = -1;
+      long bestCeil = -1L;
       for (int i = 0; i < zones.length; i++) {
-         if (zones[i] == here) {
-            hereNum = num[i];
+         if (zones[i] == here || num[i] >= max[i] || avoid.containsKey(new Integer(zones[i]))) {
             continue;
          }
 
-         if (num[i] >= max[i] || avoid.containsKey(new Integer(zones[i]))) {
-            continue;
-         }
-
-         if (best < 0 || num[i] < num[best]) {
+         long[] k = (long[])known.get(new Integer(zones[i]));
+         long c = k != null && now - k[1] <= KNOWN_MS ? k[0] : 0L;
+         if (best < 0 || num[i] < num[best] || num[i] == num[best] && c > bestCeil) {
             best = i;
+            bestCeil = c;
          }
       }
 
-      return best < 0 || hereNum >= 0 && minGain != Integer.MIN_VALUE && hereNum - num[best] < minGain ? -1 : zones[best];
+      return best < 0 ? -1 : zones[best];
    }
 
    private static Hashtable mapMemory(int mapId) {
