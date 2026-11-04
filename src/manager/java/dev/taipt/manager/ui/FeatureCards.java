@@ -59,6 +59,13 @@ final class FeatureCards extends JPanel implements Scrollable {
     private boolean editable;
     private final Map<String, Boolean> expanded = new LinkedHashMap<>();
 
+    /** The maps the group's characters stand in now (the mob picker shows only theirs); empty: unknown. */
+    private java.util.function.Supplier<Set<Integer>> currentMaps = java.util.Collections::emptySet;
+
+    void setCurrentMaps(java.util.function.Supplier<Set<Integer>> maps) {
+        currentMaps = maps != null ? maps : java.util.Collections::emptySet;
+    }
+
     FeatureCards(Runnable onChange) {
         this.onChange = onChange;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -661,6 +668,58 @@ final class FeatureCards extends JPanel implements Scrollable {
         return p;
     }
 
+    /**
+     * The mob picker's rows: the mobs of the maps in only (null: every map the characters have been in, then every
+     * kind of the game's data); with only set, the chosen kinds of other maps follow, so they can be unticked.
+     */
+    private static void fillMobs(JPanel list, Set<Integer> chosen, Set<Integer> only) {
+        Map<Integer, Map<Integer, String>> byMap = MobNames.byMap();
+        Set<Integer> listed = new java.util.HashSet<>();
+        for (Map.Entry<Integer, Map<Integer, String>> m : byMap.entrySet()) {
+            if (only != null && !only.contains(m.getKey())) continue;
+            list.add(bold(MapNames.label(m.getKey())));
+            for (Map.Entry<Integer, String> mob : m.getValue().entrySet()) {
+                list.add(mobBox(mob.getKey(), mob.getValue(), chosen));
+                listed.add(mob.getKey());
+            }
+        }
+        if (only != null && listed.isEmpty()) {
+            list.add(new JLabel("   Chưa biết quái của map này: bấm Hiện mọi map."));
+        }
+        Map<Integer, String> kinds = MobNames.allKinds();
+        if (only != null) {
+            boolean head = false;
+            for (Integer id : chosen) {
+                if (listed.contains(id)) continue;
+                if (!head) {
+                    list.add(bold("Đã chọn ở map khác"));
+                    head = true;
+                }
+                list.add(mobBox(id, kinds.getOrDefault(id, "quái " + id), chosen));
+            }
+            return;
+        }
+        // every kind of the game's data, for maps no character has been in yet
+        list.add(bold("Mọi loại quái (dữ liệu game)"));
+        for (Map.Entry<Integer, String> mob : kinds.entrySet()) {
+            if (!listed.contains(mob.getKey())) list.add(mobBox(mob.getKey(), mob.getValue(), chosen));
+        }
+    }
+
+    private static JLabel bold(String text) {
+        JLabel l = new JLabel(text);
+        l.setFont(l.getFont().deriveFont(Font.BOLD));
+        return l;
+    }
+
+    private static JCheckBox mobBox(int id, String name, Set<Integer> chosen) {
+        JCheckBox cb = new JCheckBox("   " + name + "  (id " + id + ")", chosen.contains(id));
+        cb.addActionListener(ev -> {
+            if (cb.isSelected()) chosen.add(id); else chosen.remove(id);
+        });
+        return cb;
+    }
+
     private JComponent mobPicker(ModCatalog.Feature f, String value) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         p.setOpaque(false);
@@ -676,40 +735,28 @@ final class FeatureCards extends JPanel implements Scrollable {
                 }
             }
             JPanel list = new JPanel(new GridLayout(0, 1));
-            Map<Integer, Map<Integer, String>> byMap = MobNames.byMap();
-            for (Map.Entry<Integer, Map<Integer, String>> m : byMap.entrySet()) {
-                JLabel head = new JLabel(MapNames.label(m.getKey()));
-                head.setFont(head.getFont().deriveFont(Font.BOLD));
-                list.add(head);
-                for (Map.Entry<Integer, String> mob : m.getValue().entrySet()) {
-                    JCheckBox cb = new JCheckBox("   " + mob.getValue() + "  (id " + mob.getKey() + ")", chosen.contains(mob.getKey()));
-                    cb.addActionListener(ev -> {
-                        if (cb.isSelected()) chosen.add(mob.getKey()); else chosen.remove(mob.getKey());
-                    });
-                    list.add(cb);
-                }
-            }
-            // every kind of the game's data, for maps no character has been in yet
-            JLabel allHead = new JLabel("Mọi loại quái (dữ liệu game)");
-            allHead.setFont(allHead.getFont().deriveFont(Font.BOLD));
-            list.add(allHead);
-            Set<Integer> listed = new java.util.HashSet<>();
-            for (Map<Integer, String> m : byMap.values()) listed.addAll(m.keySet());
-            for (Map.Entry<Integer, String> mob : MobNames.allKinds().entrySet()) {
-                if (listed.contains(mob.getKey())) continue;
-                JCheckBox cb = new JCheckBox("   " + mob.getValue() + "  (id " + mob.getKey() + ")", chosen.contains(mob.getKey()));
-                cb.addActionListener(ev -> {
-                    if (cb.isSelected()) chosen.add(mob.getKey()); else chosen.remove(mob.getKey());
-                });
-                list.add(cb);
-            }
+            Set<Integer> here = currentMaps.get();
+            JCheckBox every = new JCheckBox("Hiện mọi map", here.isEmpty());
+            every.setEnabled(!here.isEmpty());
+            Runnable fill = () -> {
+                list.removeAll();
+                fillMobs(list, chosen, every.isSelected() ? null : here);
+                list.revalidate();
+                list.repaint();
+            };
+            every.addActionListener(ev -> fill.run());
+            fill.run();
             JScrollPane scroll = new JScrollPane(list);
             scroll.setPreferredSize(new Dimension(420, 360));
             JPanel all = new JPanel(new BorderLayout(0, 8));
-            all.add(new JLabel("<html>Tàn sát v2 chỉ đánh các loại quái được tích. Bỏ hết = đánh mọi quái.</html>"),
-                BorderLayout.NORTH);
+            JPanel top = new JPanel(new BorderLayout(0, 4));
+            top.add(new JLabel("<html>Tàn sát chỉ đánh các loại quái được tích. Bỏ hết = đánh mọi quái. "
+                + (here.isEmpty() ? "Chưa có nhân vật nào trong game: hiện mọi map."
+                    : "Đang hiện map nhân vật đang đứng.") + "</html>"), BorderLayout.NORTH);
+            top.add(every, BorderLayout.SOUTH);
+            all.add(top, BorderLayout.NORTH);
             all.add(scroll, BorderLayout.CENTER);
-            if (JOptionPane.showConfirmDialog(this, all, "Quái Tàn sát v2", JOptionPane.OK_CANCEL_OPTION,
+            if (JOptionPane.showConfirmDialog(this, all, "Chỉ định quái để đánh", JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
                 return;
             }

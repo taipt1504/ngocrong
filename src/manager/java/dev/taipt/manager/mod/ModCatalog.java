@@ -203,7 +203,7 @@ public final class ModCatalog {
                 "", Tier.SAFE, false, "", "Đánh boss bằng skill đầu tiên trong danh sách đã hồi xong"));
         }
         l.add(new Feature("farmmobs", "Auto luyện tập", "Chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
-            false, "", "Để trống = mọi quái. Chọn trong danh sách quái của các map mà nhân vật đã vào"));
+            false, "", "Để trống = mọi quái. Danh sách chỉ hiện quái của map nhân vật trong nhóm đang đứng (tích Hiện mọi map để xem hết)"));
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
             "Đổi khu khi hết quái sống quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được (đo theo tỉ lệ "
                 + "quái sống đủ lâu để đòn của mình tới server). Luôn sang khu ít người nhất; mỗi lần một yêu cầu như người chơi"));

@@ -65,6 +65,9 @@ final class ModGroupsPanel extends JPanel {
 
         boolean inGame(String accountId);
 
+        /** The map the account's character stands in, -1 when it is not in game. */
+        int mapOf(String accountId);
+
         void applyMods(Collection<String> accountIds);
 
         /** "Đã áp 5/5 slot · 98 ms" for the last apply, "" before any. */
@@ -139,9 +142,29 @@ final class ModGroupsPanel extends JPanel {
     private GroupDiff diff = GroupDiff.of(new LinkedHashMap<String, String>(), new LinkedHashMap<String, String>(),
         new LinkedHashSet<String>(), new LinkedHashSet<String>());
 
+    /**
+     * The maps where the group's characters stand now ("Chỉ định quái để đánh" lists only their mobs); when none of
+     * them is in game, where any character stands.
+     */
+    private Set<Integer> currentMaps() {
+        Set<Integer> maps = new LinkedHashSet<>();
+        for (String id : memberIds) {
+            int m = host.mapOf(id);
+            if (m >= 0) maps.add(m);
+        }
+        if (maps.isEmpty()) {
+            for (Account a : host.accounts()) {
+                int m = host.mapOf(a.id);
+                if (m >= 0) maps.add(m);
+            }
+        }
+        return maps;
+    }
+
     ModGroupsPanel(Host host) {
         super(new BorderLayout());
         this.host = host;
+        cards.setCurrentMaps(this::currentMaps);
         JComponent col1 = groupsColumn();
         JComponent col2 = categoriesColumn();
         JComponent col4 = changesColumn();

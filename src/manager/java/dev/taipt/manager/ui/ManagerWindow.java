@@ -1534,6 +1534,12 @@ public final class ManagerWindow extends JFrame {
             return s != null && s.state == AccountSession.State.IN_GAME;
         }
 
+        public int mapOf(String accountId) {
+            if (!inGame(accountId)) return -1;
+            dev.taipt.manager.slot.SlotInfo i = slots.infoOf(accountId);
+            return i != null ? i.mapId : -1;
+        }
+
         public void applyMods(java.util.Collection<String> ids) {
             if (!ids.isEmpty()) slots.applyMods(ids);
         }
