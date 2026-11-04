@@ -49,8 +49,15 @@ public final class AutoLogin {
 
     /** Reasons that are never retried, matched against the reason in lower case without accents. */
     private static final Pattern STOP = Pattern.compile("\\b(mat khau|password|khong ton tai|khong chinh xac"
-        + "|sai tai khoan|khoa|bi cam|banned|noi khac|nguoi khac dang nhap|khong tim thay file game|proxy|het slot"
-        + "|managerhook)\\b");
+        + "|sai tai khoan|sai thong tin|khoa|bi cam|banned|noi khac|nguoi khac dang nhap|khong tim thay file game|proxy"
+        + "|het slot|managerhook)\\b");
+    /**
+     * Stops where one more login may get the account or the IP locked: "Đăng nhập sai thông tin nhiều lần" (Vũ trụ 15,
+     * 2026-11-04 08:33, after a drop; auto login went on to 2/500 and more), "tạm khoá", "bị khoá".
+     */
+    private static final Pattern LOCKOUT = Pattern.compile("\\b(sai thong tin|khoa|bi cam|banned)\\b");
+    /** Added to the account's status when a LOCKOUT reason stops auto login. */
+    static final String LOCKOUT_STOP = "Đã dừng tự đăng nhập để không bị khoá tài khoản hay IP; chờ rồi bấm Đăng nhập.";
     /**
      * Treated like maintenance (retried every 5 min): the server list the game got may lack the account's server for a
      * while (2026-10-25 03:47, Vũ trụ 15 missing from a list of 22; the account was in game on it 20 minutes earlier).
@@ -63,6 +70,11 @@ public final class AutoLogin {
     /** Whether a failure with this reason may be retried. */
     static boolean retryable(String reason) {
         return !STOP.matcher(fold(reason)).find();
+    }
+
+    /** Whether the reason warns of a lock: auto login stops and says why ({@link #LOCKOUT_STOP}). */
+    static boolean lockout(String reason) {
+        return LOCKOUT.matcher(fold(reason)).find();
     }
 
     /**

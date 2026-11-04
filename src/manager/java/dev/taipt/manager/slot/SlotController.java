@@ -1841,6 +1841,11 @@ public final class SlotController implements LoginTarget {
             hook(s.slotId).cancel();
         }
         s.state = AccountSession.State.FAILED;
+        if (autoLogin(s.account) && AutoLogin.lockout(why)) {
+            s.error = why + " " + AutoLogin.LOCKOUT_STOP;
+            ManagerLog.warn(s.account, s.error);
+            return;
+        }
         s.error = why;
         ManagerLog.error(s.account, why + " Không thử lại.");
     }

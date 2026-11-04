@@ -84,4 +84,24 @@ public class AutoLoginTest {
         waited += 45_000L; // the last attempt
         assertTrue("about 40 min before it stops: " + waited, waited > 35 * 60_000L && waited < 60 * 60_000L);
     }
+
+    @Test
+    public void lockWarningsStopAutoLogin() {
+        String[] lock = {"Game báo: Đăng nhập sai thông tin nhiều lần", "Game bao: Dang nhap sai thong tin nhieu lan",
+            "Game báo: Tài khoản tạm khoá 30 phút", "Game báo: Tài khoản đã bị khoá", "Game báo: Tài khoản bị khóa"};
+        for (String why : lock) {
+            assertFalse(why, AutoLogin.retryable(why));
+            assertTrue(why, AutoLogin.lockout(why));
+        }
+        assertTrue(AutoLogin.LOCKOUT_STOP.contains("bấm Đăng nhập"));
+        assertFalse(AutoLogin.lockout("Game báo: Tài khoản hoặc mật khẩu không chính xác"));
+    }
+
+    @Test
+    public void aShortWaitIsRetriedAsUsual() {
+        String why = "Game báo: Vui lòng chờ một lát nữa [1000]";
+        assertTrue(AutoLogin.retryable(why));
+        assertFalse(AutoLogin.lockout(why));
+        assertEquals(30_000L, AutoLogin.delayMs(1, why, false));
+    }
 }
