@@ -61,6 +61,10 @@ public class LinkTest {
       assertFalse(link.contains("openUIZone"));
       String hook = read("manager/nro/ManagerHook.java");
       assertTrue(hook.indexOf("watchStall();") < hook.indexOf("nro.hook.core.Link.tick();"));
+      String stall = hook.substring(hook.indexOf("private static void watchStall()"));
+      stall = stall.substring(0, stall.indexOf("\n   }\n"));
+      assertTrue("the silence check reports its close as a drop too", stall.indexOf("nro.util.mSystem.onDisconnected(true);")
+         > stall.indexOf("session.close();"));
    }
 
    private static String read(String path) throws IOException {

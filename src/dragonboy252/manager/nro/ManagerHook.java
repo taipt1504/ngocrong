@@ -1004,8 +1004,10 @@ public final class ManagerHook {
 
       if (now - recvSeenAt >= STALL_MS) {
          System.out.println("[login] " + now + " nothing received for " + (now - recvSeenAt) + " ms in game: closing");
+         nro.hook.core.NetTrace.dumpNow("stall"); // the frames before the close (-Dnro.nettrace=true)
          recvSeenAt = now;
          session.close();
+         nro.util.mSystem.onDisconnected(true); // as a real drop, like Link: close alone clears connected, nobody reports it
       }
    }
 
