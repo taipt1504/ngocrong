@@ -9,6 +9,11 @@ public final class MessageCollector implements Runnable {
    public Session_ME session;
    /** This connection's stream: the thread reads only it and stops once the session has another (client 2.5.2). */
    private final DataInputStream in;
+   /**
+    * Largest payload taken as real in a 3-byte-length frame. The biggest record the server sends whole is about
+    * 150 KB (item data) and an image a few hundred KB; a garbage 3-byte size is up to 16 MB (7 in 8 over this).
+    */
+   static final int MAX_LONG_FRAME = 2097152;
 
    public final void run() {
       try {
@@ -23,15 +28,17 @@ public final class MessageCollector implements Runnable {
             Message message;
             if (b0 != -32 && b0 != -66 && b0 != 11 && b0 != -67 && b0 != -74 && b0 != -87 && b0 != 66 && b0 != 12) {
                int k1;
+               int raw; // nettrace: the length bytes as they came, before the key
                if (this.session.getKeyComplete) {
                   byte b1 = this.in.readByte();
                   byte b2 = this.in.readByte();
+                  raw = (b1 & 255) << 8 | b2 & 255;
                   k1 = (Session_ME.readKey(this.session, b1) & 255) << 8 | Session_ME.readKey(this.session, b2) & 255;
                } else {
-                  k1 = this.in.readUnsignedShort();
+                  k1 = raw = this.in.readUnsignedShort();
                }
 
-               nro.hook.core.NetTrace.header(this.in, b0, k1, start, System.currentTimeMillis()); // Control Manager: nettrace
+               nro.hook.core.NetTrace.header(this.in, b0, k1, raw, start, System.currentTimeMillis()); // Control Manager: nettrace
 
                byte[] abyte1 = new byte[k1];
                int l1 = 0;
@@ -56,11 +63,22 @@ public final class MessageCollector implements Runnable {
                message = new Message(b0, abyte1);
             } else {
                messagecollector = this;
-               int i = Session_ME.readKey(this.session, this.in.readByte()) + 128;
-               int j = Session_ME.readKey(this.session, this.in.readByte()) + 128;
-               int k;
-               byte[] abyte = new byte[k = ((Session_ME.readKey(this.session, this.in.readByte()) + 128 << 8) + j << 8) + i];
-               nro.hook.core.NetTrace.header(this.in, b0, k, start, System.currentTimeMillis()); // Control Manager: nettrace
+               byte r1 = this.in.readByte();
+               int i = Session_ME.readKey(this.session, r1) + 128;
+               byte r2 = this.in.readByte();
+               int j = Session_ME.readKey(this.session, r2) + 128;
+               byte r3 = this.in.readByte();
+               int k = ((Session_ME.readKey(this.session, r3) + 128 << 8) + j << 8) + i;
+               nro.hook.core.NetTrace.header(this.in, b0, k, (r1 & 255) << 16 | (r2 & 255) << 8 | r3 & 255, start,
+                  System.currentTimeMillis()); // Control Manager: nettrace
+               if (k > MAX_LONG_FRAME) {
+                  // the stream is off frame (run T3, bench-2026-11-02.md): no frame boundary can be found again, and
+                  // waiting for the bytes froze the world for 13 min; a drop of the connection instead (login again)
+                  System.out.println("[net] cmd " + b0 + " declares " + k + " bytes: stream off frame, connection dropped");
+                  throw new IOException("stream off frame");
+               }
+
+               byte[] abyte = new byte[k];
                int l = 0;
                int i1 = 0;
 

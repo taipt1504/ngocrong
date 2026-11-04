@@ -6,7 +6,8 @@ import java.util.Vector;
  * Research telemetry of the received stream (-Dnro.nettrace=true, off by default; off, every call returns at once
  * and nothing is kept but the exception counts): run S1 of bench-2026-11-02.md stayed connected while what came in parsed as garbage, and its log could not
  * say which frame put the stream off. A ring of the last RING frames (MessageCollector, the collector thread), each
- * with: wall time, the connection (identity of its stream), the reading thread, the command, the declared size, the
+ * with: wall time, the connection (identity of its stream), the reading thread, the command, the declared size, its
+ * length bytes before the key, the
  * bytes the handler read, the XOR key index at the frame's first and after its last byte, and the class of an
  * exception the handler threw. Never a byte of the payload (it may hold names).
  *
@@ -33,6 +34,7 @@ public final class NetTrace {
    private static final long[] thread = new long[RING];
    private static final int[] cmd = new int[RING];
    private static final int[] size = new int[RING];
+   private static final int[] raw = new int[RING];
    private static final int[] used = new int[RING];
    private static final int[] r0 = new int[RING];
    private static final int[] r1 = new int[RING];
@@ -54,6 +56,15 @@ public final class NetTrace {
     * @param stream the connection's stream (only its identity is kept)
     */
    public static synchronized void header(Object stream, int command, int declared, int start, long now) {
+      header(stream, command, declared, -1, start, now);
+   }
+
+   /**
+    * As above, with the length bytes as they came off the wire, before the key (2 or 3, big end first; -1 unknown):
+    * tells a frame whose length was sent without the key (00 00) from a length that is garbage.
+    */
+   public static synchronized void header(Object stream, int command, int declared, int rawLength, int start,
+      long now) {
       if (!on) {
          return;
       }
@@ -66,6 +77,7 @@ public final class NetTrace {
       thread[i] = Thread.currentThread().getId();
       cmd[i] = command;
       size[i] = declared;
+      raw[i] = rawLength;
       used[i] = -1;
       r0[i] = start;
       r1[i] = -1;
@@ -140,7 +152,8 @@ public final class NetTrace {
       for (int k = count - n; k < count; k++) {
          int i = k % RING;
          out.addElement("[nettrace] t=" + time[i] + " conn=" + Integer.toHexString(conn[i]) + " th=" + thread[i]
-            + " cmd=" + cmd[i] + " size=" + size[i] + " used=" + used[i] + " r=" + r0[i] + ">" + r1[i]
+            + " cmd=" + cmd[i] + " size=" + size[i] + (raw[i] >= 0 ? " raw=" + Integer.toHexString(raw[i]) : "")
+            + " used=" + used[i] + " r=" + r0[i] + ">" + r1[i]
             + (ex[i] != null ? " ex=" + ex[i] : ""));
       }
 

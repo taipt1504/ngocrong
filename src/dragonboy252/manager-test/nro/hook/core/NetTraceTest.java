@@ -124,7 +124,7 @@ public class NetTraceTest {
       t.join(5000);
       Vector d = NetTrace.dump("t", 1000L, true);
       assertEquals(3, d.size());
-      assertTrue((String)d.elementAt(1), ((String)d.elementAt(1)).endsWith(" cmd=7 size=4 used=-1 r=0>0 ex=java.lang.IllegalStateException"));
+      assertTrue((String)d.elementAt(1), ((String)d.elementAt(1)).endsWith(" cmd=7 size=4 raw=4 used=-1 r=0>0 ex=java.lang.IllegalStateException"));
       assertEquals("7:2", NetTrace.errors());
    }
 
