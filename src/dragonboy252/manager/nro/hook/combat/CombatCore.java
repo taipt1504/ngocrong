@@ -221,9 +221,9 @@ public final class CombatCore {
     * without it. Off until measured: "ks2" (never holds; in a boss's final
     * window the strongest skill at the floor cadence, the gate alone, KillShot.floorSkill; wins over "ks"), "hf" (the
     * event hunter's zone order by what it saw, EventHunter.rank; on since run S2), "gp" (the gap pad after a packet
-    * with no exp seen, padAt; off until run T6). Bug fixes are never variants.
+    * with no exp seen, padAt; on since run T6: landed hits a minute +7 %, TN a minute +10 %). Bug fixes are never variants.
     */
-   public static final String DEFAULT_VARIANT = "kt-st-hf";
+   public static final String DEFAULT_VARIANT = "kt-st-hf-gp";
    /**
     * The in-session A/B variant of the attack owners (bench runs only: -Dnro.bench=true and the manager's
     * "act variant <name>"; never a setting): tags joined by '-' (has), "base" none of them (the behaviour before
@@ -394,7 +394,9 @@ public final class CombatCore {
          return landSeenAt + s.coolDown - PACE_EARLY_MS;
       }
 
-      return has("gp") ? padAt(lastSend, s.coolDown, rttMed) : 0L;
+      // Tàn sát only: it alone reports its exp (landed); the other owners would be padded after every packet, and a
+      // boss or an event creature gives no exp at all
+      return has("gp") && lastSendLevel == Body.FARM ? padAt(lastSend, s.coolDown, rttMed) : 0L;
    }
 
    /** Variant gp, pure: the earliest next send after a packet sent at sent whose exp was not seen (lastSend <= 0: none). */

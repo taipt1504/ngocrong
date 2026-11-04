@@ -397,6 +397,7 @@ public class CombatCoreTest {
 
    @Test
    public void e3CooldownPlus30AndThe500MsFloorFromTheLastPacket() {
+      assertTrue(CombatCore.setVariant("kt-st-hf", true)); // E3 alone, without the gap pad of gp
       assertEquals(CombatCore.SENT, hit(mob, punch)); // cd 600
       clock.t = T0 + 629;
       assertEquals(CombatCore.WAIT, hit(mob, punch));
@@ -421,6 +422,7 @@ public class CombatCoreTest {
 
    @Test
    public void e3TheExpPaceWaitsForCooldownMinus100AfterTheExp() {
+      assertTrue(CombatCore.setVariant("kt-st-hf", true)); // E3 alone, without the gap pad of gp
       punch.coolDown = 500;
       assertEquals(CombatCore.SENT, hit(mob, punch));
       CombatCore.landed(T0, T0 + 300); // its exp came 300 ms later
@@ -434,7 +436,20 @@ public class CombatCoreTest {
    }
 
    @Test
+   public void gpPacesThePacketAfterOneWithNoExpSeen() {
+      punch.coolDown = 500;
+      assertEquals(CombatCore.SENT, hit(mob, punch)); // no exp ever comes for it; no round trip known: pad 80
+      clock.t = T0 + 530;
+      assertEquals(CombatCore.WAIT, hit(mob, punch));
+      clock.t = T0 + 579;
+      assertEquals(CombatCore.WAIT, hit(mob, punch));
+      clock.t = T0 + 580;
+      assertEquals(CombatCore.SENT, hit(mob, punch));
+   }
+
+   @Test
    public void e3AServerCorrectionNeverBringsThePacketSooner() {
+      assertTrue(CombatCore.setVariant("kt-st-hf", true)); // E3 alone, without the gap pad of gp
       assertEquals(CombatCore.SENT, hit(mob, punch)); // cd 600
       me.vSkill.removeAllElements();
       me.vSkill.addElement(punch);
@@ -452,7 +467,7 @@ public class CombatCoreTest {
 
    @Test
    public void variantOnlyInABenchRunAndOnlyASafeName() {
-      assertEquals("kt, st (bench N3) and hf (bench S2) by default, ks off (bench E2)", "kt-st-hf", CombatCore.variant());
+      assertEquals("kt, st (bench N3), hf (bench S2) and gp (bench T6) by default, ks off (bench E2)", "kt-st-hf-gp", CombatCore.variant());
       assertTrue(CombatCore.has("kt") && CombatCore.has("st") && CombatCore.has("hf") && !CombatCore.has("ks"));
       assertFalse(CombatCore.setVariant("b", false));
       assertEquals(CombatCore.DEFAULT_VARIANT, CombatCore.variant());
@@ -490,7 +505,7 @@ public class CombatCoreTest {
          clock.t = T0 + 1500;
          CombatCore.tick();
          assertEquals(3, lines.size()); // EXP, H, A
-         assertEquals("A," + T0 + ",farm,kt-st-hf,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0,0,0,0",
+         assertEquals("A," + T0 + ",farm,kt-st-hf-gp,m,7,0,1000,50,20,0,0,3,-100,-1,0,1,0,120,120,50,-1,0,0,LANDED,120,0,0,0,0,0",
             lines.get(2));
       } finally {
          CombatTrace.enable(false, null);
@@ -528,7 +543,7 @@ public class CombatCoreTest {
 
          assertEquals(1, a);
          String owner = Body.owner().length() > 0 ? Body.owner() : "stock";
-         assertTrue(line, line.startsWith("A," + T0 + "," + owner + ",kt-st-hf,m,7,0,1000,50,20,0,0,3,"));
+         assertTrue(line, line.startsWith("A," + T0 + "," + owner + ",kt-st-hf-gp,m,7,0,1000,50,20,0,0,3,"));
          assertTrue(line, line.indexOf(",LANDED,") > 0);
       } finally {
          CombatTrace.enable(false, null);
