@@ -262,8 +262,8 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   - `farmhopdead` (giây, 10–600, mặc định 45): không còn quái sống quá thời gian này thì đổi khu (trước là 45 s cố định).
   - `farmhopevery` (phút, 0–240, mặc định 0 = tắt): ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không. Chờ
     quái đang đánh chết trước, như đổi khu theo bucket. Không có khu nào để sang thì đếm lại từ đầu.
-  - Mọi lần đổi khu (hết quái, có boss, định kỳ, theo bucket) đều sang khu ít người nhất: không đầy, không phải khu vừa rời
-    trong 3 phút. Cùng số người thì chọn khu có trần đo được cao hơn (trong 10 phút). Bucket vẫn quyết định có rời hay không
+  - Mọi lần đổi khu (hết quái, có boss, định kỳ, theo bucket) đều sang khu ít người nhất, không đầy. Khu vừa rời được chọn lại
+    ngay (người dùng chốt), trừ khu vừa rời vì boss hoặc bị server từ chối: tránh 3 phút. Cùng số người thì chọn khu có trần đo được cao hơn (trong 10 phút). Bucket vẫn quyết định có rời hay không
     như cũ. Nhưng không còn "về khu đã biết trần cao hơn ≥ 10 điểm" nếu khu đó đông hơn.
   - Test: `ZoneHopTest.everyMoveGoesToTheEmptiestZone`, `asFewPlayersGoesToTheHigherKnownCeiling`,
     `theTimedMoveAndTheDeadWaitAreSettings`.

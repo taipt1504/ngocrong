@@ -21,8 +21,9 @@ import nro.screen.GameScr;
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
  * - Leave at once for a boss, or after deadMs without a live mob (setting farmhopdead, 45 s by default), or, when
  *   farmhopevery is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
- * - Every move goes to the zone with the fewest players (not full, not left in the last 3 min); among zones with as
- *   few, the one with the higher known ceiling (user's rule, 2026-11-05).
+ * - Every move goes to the zone with the fewest players (not full; a zone just left may be chosen again at once, user's
+ *   rule 2026-11-05, except one left for a boss or that the server refused, for AVOID_MS); among zones with as few,
+ *   the one with the higher known ceiling.
  * - Whether to leave is judged on the zone's own numbers and the memory of the zones visited; only then is the zone
  *   list asked for (one 29, ZoneCore.askList, FEATURES.md E15, X17) and the zone to go to chosen on it. The move goes
  *   through ZoneCore (one request, ≥ 5 s apart, as a player; only while no hunter holds the zone choice). Game thread
@@ -84,7 +85,7 @@ final class ZoneHop {
    private static int pendingDeaths;
    private static boolean pendingExplore;
    private static String why = "";
-   /** Zone id (Integer) -> when we left it, this map. */
+   /** Zone id (Integer) -> when we left it for a boss or the server refused it, this map: not chosen for AVOID_MS. */
    private static final Hashtable leftAt = new Hashtable();
    private static long aliveSeenAt;
    /** Zone id (Integer) -> long[] {ceiling %, when measured, deaths, winnable deaths} of the last bucket, this map. */
@@ -202,9 +203,7 @@ final class ZoneHop {
     */
    static boolean tick(long now, boolean on, String boss, boolean held) {
       if (TileMap.mapID != map || TileMap.zoneID != zone) {
-         if (TileMap.mapID == map && zone >= 0) {
-            leftAt.put(new Integer(zone), new Long(now));
-         } else {
+         if (TileMap.mapID != map) {
             leftAt.clear();
             known = mapMemory(TileMap.mapID); // this map's ceilings, from an earlier visit or login
          }
@@ -298,6 +297,7 @@ final class ZoneHop {
          why = boss != null ? "boss " + boss : "không còn quái sống";
          if (boss != null) {
             leftForBoss(known, TileMap.zoneID);
+            leftAt.put(new Integer(TileMap.zoneID), new Long(now)); // not straight back while the boss may be there
          }
       } else if (now - bucketAt >= BUCKET_MS && !waits(false, held)) {
          long elapsed = Math.max(1L, now - bucketAt);
