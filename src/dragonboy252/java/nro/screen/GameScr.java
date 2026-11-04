@@ -3978,6 +3978,7 @@ public final class GameScr extends mScreen implements IChatable {
             this.selectedIndexSkill = -1;
             if (skill != null) {
                Service.gI().selectSkill(skill.template.id);
+               this.lastSkill = skill; // the server's skill now (see doUseSkillNotFocus)
                this.resetButton();
                Char.myCharz().myskill = skill;
                this.doFire(isShortcut, true);
@@ -5528,6 +5529,7 @@ public final class GameScr extends mScreen implements IChatable {
          this.selectedIndexSkill = -1;
          if (skill != null) {
             Service.gI().selectSkill(skill.template.id);
+            this.lastSkill = skill; // the server's skill now: doSelectSkill sends a select only when lastSkill differs
             this.resetButton();
             Char.myCharz().myskill = skill;
             Char.myCharz();
