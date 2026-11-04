@@ -71,21 +71,6 @@ public class AutoLoginTest {
     }
 
     @Test
-    public void autoLoginStopsAfterSixSilentLoginsInARow() {
-        for (int n = 1; n < 6; n++) {
-            assertFalse(AutoLogin.silentGiveUp(n));
-        }
-        assertTrue(AutoLogin.silentGiveUp(6));
-        assertTrue(AutoLogin.SILENT_STOP.contains("bấm Đăng nhập"));
-        long waited = 0;
-        for (int n = 1; n < AutoLogin.MAX_SILENT; n++) {
-            waited += 45_000L + AutoLogin.silentDelayMs(n); // the 45 s attempt, then its pause
-        }
-        waited += 45_000L; // the last attempt
-        assertTrue("about 40 min before it stops: " + waited, waited > 35 * 60_000L && waited < 60 * 60_000L);
-    }
-
-    @Test
     public void lockWarningsStopAutoLogin() {
         String[] lock = {"Game báo: Đăng nhập sai thông tin nhiều lần", "Game bao: Dang nhap sai thong tin nhieu lan",
             "Game báo: Tài khoản tạm khoá 30 phút", "Game báo: Tài khoản đã bị khoá", "Game báo: Tài khoản bị khóa"};

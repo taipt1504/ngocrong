@@ -287,7 +287,7 @@ Ghi lại kết quả chơi theo từng phút để xem theo ngày, theo tháng:
 | macOS báo "cannot be opened" | Nhấp chuột phải → Open (mục 2) |
 | Log báo "Chưa có file game" | Đặt `game.jar` cùng thư mục với `start.*`, hoặc chọn file trong **Cài đặt** |
 | "Hệ thống đang quá tải" khi đăng nhập | Server đông. Bật **Tự đăng nhập lại** để manager tự thử lại |
-| "Server không trả lời đăng nhập — đã dừng tự đăng nhập" | Server im lặng 6 lần đăng nhập liền (chờ tăng dần 45 s tới 30 phút, khoảng 40 phút). Thử lại sau bằng nút **Đăng nhập** |
+| "Server không trả lời N lần liền" trong Nhật ký | Server im lặng khi đăng nhập. Auto login vẫn thử tiếp, không giới hạn số lần, chờ tăng dần 45 s tới 30 phút giữa các lần. Chỉ dừng khi sai mật khẩu, tài khoản bị khoá hoặc báo "sai thông tin nhiều lần" |
 | Game chậm, máy nóng khi chạy nhiều slot | Bật **Cấu hình đồ hoạ**, giảm số slot, tăng `-Xmx` (mục 7) |
 | Slot báo hết bộ nhớ (OutOfMemoryError) | Tăng `-Xmx` (mục 7) |
 

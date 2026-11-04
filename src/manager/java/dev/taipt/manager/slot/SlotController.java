@@ -1745,8 +1745,8 @@ public final class SlotController implements LoginTarget {
     }
 
     /**
-     * Auto login: closes the slot and schedules the next attempt, unless the account has it off, the reason cannot
-     * be fixed by trying again, or there were too many attempts in a row.
+     * Auto login: closes the slot and schedules the next attempt, unless the account has it off or the reason cannot
+     * be fixed by trying again (no limit on the attempts: until it gets into the game).
      * @return whether a retry was scheduled
      */
     private boolean scheduleRetry(Session s, String why, boolean dropped) throws Exception {
@@ -1754,11 +1754,6 @@ public final class SlotController implements LoginTarget {
             return false;
         }
         int n = retries.merge(s.account.id, 1, Integer::sum);
-        if (n > AutoLogin.MAX_RETRIES) {
-            retries.remove(s.account.id);
-            ManagerLog.error(s.account, "đã tự đăng nhập lại " + AutoLogin.MAX_RETRIES + " lần liền không được, dừng.");
-            return false;
-        }
         if (s.slotId > 0) {
             hook(s.slotId).cancel();
             if (keepsSlot(s) && !why.contains("danh sách server")) { // a new load fetches the server list again
@@ -1776,9 +1771,8 @@ public final class SlotController implements LoginTarget {
         String at = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date(s.retryAt));
         s.state = AccountSession.State.WAITING;
         s.error = why + " Thử lại lúc " + at + " (lần " + n + ").";
-        ManagerLog.warn(s.account, why + " Tự đăng nhập lại lúc " + at + " (lần " + n + "/"
-            + AutoLogin.MAX_RETRIES + (quiet > 0 ? ", server không trả lời " + quiet + "/" + AutoLogin.MAX_SILENT : "")
-            + ").");
+        ManagerLog.warn(s.account, why + " Tự đăng nhập lại lúc " + at + " (lần " + n
+            + (quiet > 0 ? ", server không trả lời " + quiet + " lần liền" : "") + ").");
         return true;
     }
 
@@ -1819,19 +1813,8 @@ public final class SlotController implements LoginTarget {
     }
 
     private void fail(Session s, String why) throws Exception {
-        if (autoLogin(s.account) && AutoLogin.silent(why)
-            && AutoLogin.silentGiveUp(silent.merge(s.account.id, 1, Integer::sum))) {
-            silent.remove(s.account.id);
-            retries.remove(s.account.id);
-            if (s.slotId > 0) {
-                hook(s.slotId).cancel();
-                hook(s.slotId).post("offline"); // back to the server list, quiet: no more dialing on its own
-            }
-            s.state = AccountSession.State.FAILED;
-            s.error = AutoLogin.SILENT_STOP;
-            ManagerLog.warn(s.account, why + " " + AutoLogin.MAX_SILENT + " lần đăng nhập liền server không trả lời. "
-                + AutoLogin.SILENT_STOP);
-            return;
+        if (autoLogin(s.account) && AutoLogin.silent(why)) {
+            silent.merge(s.account.id, 1, Integer::sum); // the pause grows (silentDelayMs); auto login goes on
         }
         if (scheduleRetry(s, why, false)) {
             return;
