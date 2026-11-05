@@ -263,8 +263,10 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
     quá thời gian này chưa có con nào hồi thì đổi khu (người dùng chốt; ví dụ đặt 2 000 thì quái cuối chết 2 s mà chưa có
     con mới là đổi). Trước đây mức thấp nhất 10 s, không hợp map Cold quái hồi 2–3 s.
     - Tự động: thời gian hồi quái của map (trung vị 16 lần hồi gần nhất mà Tàn sát thấy) + 1 000 ms, không chặn trên dưới;
-      chưa đo được thì 15 000 ms. Map thường của server chính thức hồi trung vị 5,6 s (5,3–5,9 s, lệch khoảng 0,4 s; map 5,
-      6, 28, 94: `server-combat-mob-boss-pet.md` 3.2, `bench-2026-11-02.md` R1, T4): khoảng 6 600 ms. Cold 2–3 s: 3 000–4 000 ms.
+      chưa đo được thì 15 000 ms. Đặt số ms thì dùng đúng số đó, không cộng gì.
+    - Số đo có thật chỉ ở map 94 (Đảo Balê, Vũ trụ 15): trung vị 5,6 s, 50 % trong 5,3–5,9 s (khoảng 2 400 lần hồi, s86–s87,
+      `farm-strategy.md` 19.1); 5,71–5,77 s ở cả 7 điểm sinh (khoảng 470 lần mỗi điểm, lượt T4). Map 5 và 28 chỉ vài lần
+      (4,2–6,1 s), các map khác chưa đo; Cold 2–3 s là người dùng báo. Không suy ra "mọi map 5,6 s".
   - `farmhopevery` (ms, 0–14 400 000, mặc định 0 = tắt): ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không. Chờ
     quái đang đánh chết trước, như đổi khu theo bucket. Không có khu nào để sang thì đếm lại từ đầu.
   - Mọi lần đổi khu (hết quái, có boss, định kỳ, theo bucket) đều sang khu ít người nhất, không đầy. Khu vừa rời được chọn lại
