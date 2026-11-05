@@ -41,6 +41,8 @@ public final class Link {
    private static long emptySince = -1L;
    private static long probeAt;
    private static int probesLost;
+   /** Mobs were seen in this map: an empty mob list later is a map that never loaded, not a map without mobs. */
+   private static boolean mapHadMobs;
    private static int answers = -1;
    private static long answerAt;
    private static int packetsAtAnswer;
@@ -81,6 +83,10 @@ public final class Link {
       }
 
       if (Char.isLoadingMap || TileMap.mapID != mapSeen || TileMap.zoneID != zoneSeen || unlocksAtLoad < 0) {
+         if (TileMap.mapID != mapSeen) {
+            mapHadMobs = false;
+         }
+
          mapSeen = TileMap.mapID;
          zoneSeen = TileMap.zoneID;
          unlocksAtLoad = MapChange.unlocks();
@@ -172,6 +178,10 @@ public final class Link {
       }
    }
 
+   /**
+    * No mob alive in a map with mobs. A mob list that stays empty in a map where mobs were seen counts too (user report
+    * 2026-11-05, Rừng băng: the character stood still with no other player and no mob drawn, the zone never loaded).
+    */
    private static boolean noMobAlive() {
       int mobs = 0;
       for (int i = 0; i < GameScr.vMob.size(); i++) {
@@ -179,12 +189,22 @@ public final class Link {
          if (m != null && !m.isMobMe) {
             mobs++;
             if (m.status != 0 && m.status != 1 && m.hp > 0) {
+               mapHadMobs = true;
                return false;
             }
          }
       }
 
-      return mobs > 0;
+      if (mobs > 0) {
+         mapHadMobs = true;
+      }
+
+      return emptyZone(mobs, mapHadMobs);
+   }
+
+   /** Pure part of noMobAlive: mobs listed and none alive, or none listed where there were. */
+   static boolean emptyZone(int mobs, boolean mapHadMobs) {
+      return mobs > 0 || mapHadMobs;
    }
 
    /** Sessions closed, and why the last one: the farm report. */

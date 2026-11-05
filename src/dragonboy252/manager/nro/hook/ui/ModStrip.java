@@ -155,6 +155,8 @@ public final class ModStrip {
 
       Calendar c = ModInfoOverlay.nowGmt7();
       add("Time: " + c.get(11) + ":" + c.get(12) + ":" + c.get(13), UiTheme.TEXT_DIM);
+      long ping = nro.hook.core.Ping.now(System.currentTimeMillis());
+      add("Ping: " + (ping >= 0L ? ping + " ms" : "–"), ping < 0L ? UiTheme.TEXT_DIM : ping > 300L ? UiTheme.WARN : UiTheme.TEXT_DIM);
       engines();
       if (ModInfoOverlay.showUpInfo) {
          gains(me, now);

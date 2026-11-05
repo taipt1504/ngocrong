@@ -1061,6 +1061,7 @@ public final class ManagerHook {
       String screen = screenName();
       h.put("screen", screen);
       h.put("connected", String.valueOf(Session_ME.gI() != null && Session_ME.gI().isConnected()));
+      h.put("net.ping", String.valueOf(nro.hook.core.Ping.now(System.currentTimeMillis())));
       h.put("key", String.valueOf(Session_ME.gI() != null && Session_ME.gI().getKeyComplete));
       h.put("dials", String.valueOf(dials));
       h.put("keyMs", String.valueOf(keyMs));

@@ -77,4 +77,11 @@ public class LinkTest {
       assertFalse(Link.deaf(30, 19999L));
       assertTrue("run T10d: attacks at frozen mobs", Link.deaf(10, 20000L));
    }
+
+   @Test
+   public void aMobListThatStaysEmptyWhereMobsWereIsProbed() {
+      assertTrue("mobs listed, none alive", Link.emptyZone(3, false));
+      assertTrue("none listed in a map that had mobs: never loaded", Link.emptyZone(0, true));
+      assertFalse("a map without mobs", Link.emptyZone(0, false));
+   }
 }

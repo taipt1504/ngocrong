@@ -65,6 +65,8 @@ public final class SlotInfo {
     public final long petPower;
     public final boolean captcha;
     public final int stamina;
+    /** The round trip to the game server (net.ping, ms), -1 unknown. */
+    public final int ping;
     /** Other players and bosses in the map, by name. */
     public final List<String> players;
     public final List<String> bosses;
@@ -126,6 +128,7 @@ public final class SlotInfo {
         this.map = str(s.get("map"));
         this.mapId = s.containsKey("mapId") ? num(s.get("mapId")) : -1;
         this.zone = s.containsKey("zone") ? num(s.get("zone")) : -1;
+        this.ping = s.containsKey("net.ping") ? num(s.get("net.ping")) : -1;
         this.pos = str(s.get("pos"));
         this.dialog = str(s.get("dialog"));
         this.error = str(s.get("error"));

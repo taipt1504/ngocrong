@@ -1890,7 +1890,8 @@ public final class ManagerWindow extends JFrame {
         switch (s.state) {
             case IN_GAME:
                 c = Theme.ok();
-                detail = Privacy.character(s.charName) + (s.map.isEmpty() ? "" : " · " + s.map) + farmText(s.slotId);
+                detail = Privacy.character(s.charName) + (s.map.isEmpty() ? "" : " · " + s.map) + pingText(s.slotId)
+                    + farmText(s.slotId);
                 break;
             case FAILED:
             case DISCONNECTED:
@@ -1945,6 +1946,14 @@ public final class ManagerWindow extends JFrame {
     }
 
     /** " · Tàn sát v2: 12 quái (240/giờ), 4 lần rơi đồ của mình, 5 nhặt" for an account running the farm engine. */
+    /** " · ping 85 ms" from the slot's snapshot, "" while unknown. */
+    private String pingText(int slotId) {
+        for (SlotInfo i : slotInfos) {
+            if (i.slotId == slotId && i.ping >= 0) return " · ping " + i.ping + " ms";
+        }
+        return "";
+    }
+
     private String farmText(int slotId) {
         for (SlotInfo i : slotInfos) {
             if (i.slotId == slotId && !i.farm.isEmpty()) {

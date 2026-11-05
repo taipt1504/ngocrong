@@ -562,6 +562,8 @@ public final class CombatCore {
          return;
       }
 
+      nro.hook.core.Ping.sample(ms, Clock.now());
+
       rtts[rttCount++ % RTT_N] = ms;
       int n = Math.min(rttCount, RTT_N);
       if (n < RTT_MIN) {

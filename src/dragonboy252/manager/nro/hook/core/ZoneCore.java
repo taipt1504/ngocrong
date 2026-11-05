@@ -475,6 +475,9 @@ public final class ZoneCore {
       EventBus.listen(nro.net.Cmd.OPEN_UI_ZONE, new EventBus.Listener() {
          public void on(EventBus.Event e) {
             listGotAt = System.currentTimeMillis();
+            if (listAt > 0L && listGotAt - listAt < LIST_WAIT_MS) {
+               Ping.sample(listGotAt - listAt, listGotAt); // a zone list we asked for: one round trip
+            }
          }
       });
       EventBus.listen(EventBus.SERVER_TEXT, new EventBus.Listener() {
