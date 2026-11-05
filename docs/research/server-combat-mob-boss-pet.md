@@ -338,6 +338,19 @@ Tất cả do server quyết định mục tiêu và thời gian; client chỉ g
 
 ### 3.3 Exp, tiềm năng, chia sát thương, đòn cuối
 
+- **Tiềm năng giảm theo sức mạnh (2026-11-05, người dùng hỏi: 2 nhân vật trên 40 tỷ ở Rừng băng):**
+  - Số đo của người dùng (dashboard, Vũ trụ 15): Rừng băng 2 700–3 900 TN mỗi đòn trúng (2 nhân vật trên 40 tỷ), Đảo
+    Balê 37 600–51 000 TN mỗi đòn (3 nhân vật khác): khoảng 10 lần. [CHÍNH THỨC, đo]
+  - Cộng đồng: "sau 40 tỉ, tiềm năng từ quái giảm mạnh, khoảng mười lần (100k còn 10k); tiềm năng nhiệm vụ không giảm"
+    (diễn đàn ngocrongonline.com, thread "về lên 40 tỉ tnsm bị giảm", khoảng 5 năm trước). Thay đổi 18/03/2015: mỗi cấp
+    nhân vật vượt cấp quái giảm 15 % sức mạnh nhận (hơn 5 cấp thì gần 99 %). [CỘNG ĐỒNG, chưa kiểm]
+  - Mã lậu dòng girlkun (`Mob.getTiemNangForPlayer`, `NPoint.calSucManhTiemNang`, `calSubTNSM`) [SRC-PRIV]: TN = % HP
+    quái bị đòn lấy × TN tối đa của quái; mỗi cấp nhân vật hơn cấp quái −10 % (kém thì +10 %); bùa, cờ, danh hiệu,
+    vật phẩm x2/x5/x7/x10 cộng thêm; sức mạnh ≥ 60 tỷ −50 %, ≥ 200 tỷ −60 %, ≥ 250 tỷ −70 % rồi thêm các nấc ≥ 200–590 tỷ;
+    map băng (`isMapbang`) chia 10 000. Số và mốc là của server lậu, không phải server chính thức.
+  - Hàm ý cho mod: với nhân vật trên mốc, TN/giờ = đòn trúng/giờ × TN mỗi đòn mà TN mỗi đòn đã bị server cắt, nên mod
+    chỉ còn tăng được số đòn trúng (ít đổi khu, ít đứng chờ) và việc dùng vật phẩm/bùa tăng TN là do người chơi chọn.
+
 - **Công thức:** đã có ở `external.md` §1.3 (`K/models/mob/Mob.java:107-139`). Z giảm 10 % mỗi cấp chênh thay vì 15 %
   (`Z/models/mob/Mob.java:186-192`) và nhân 4 ở một số map (`:205-207`).
 - **Mỗi đòn trúng cộng exp ngay**, theo sát thương đã cắt bằng HP còn lại (`K:82-84`, `:103-105`). Quái đầy máu không
