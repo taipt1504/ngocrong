@@ -315,7 +315,16 @@ Tất cả do server quyết định mục tiêu và thời gian; client chỉ g
   - N: thời gian theo cấu hình từng mẫu quái (`N/mob/Mob.java:327-330`,
     `N/admin/AdminSpawnConfigService.java:179-185`); siêu quái có HP ×10 (`N/mob/Mob.java:513-514`).
   - **Server chính thức: trung vị 5,6 s, 50 % nằm trong 5,3–5,9 s**, không theo nhịp 1 s hay 5 s
-    [CHÍNH THỨC, `farm-strategy.md` §19.1]. Siêu quái khoảng 7 % số lần hồi sinh [CHÍNH THỨC, `farm-strategy.md` §15].
+    [CHÍNH THỨC, `farm-strategy.md` §19.1].
+  - **Đo lại 2026-11-05** (Vũ trụ 4, map 6, lượt T12, 167 lần hồi, từ `-12` tới `-13` ở client): min 4 760, p5 4 923,
+    p25 5 429, trung vị 5 616, p75 5 824, p95 6 087, p99 7 088 ms; 84 % trong 5 000–6 000, 98 % ≤ 6 200. Thời điểm hồi
+    mod 1 000 ms phân bố đều ở mọi khu. Khớp map 94 (Vũ trụ 15). [CHÍNH THỨC]
+  - **Cơ chế khả dĩ nhất** [SRC-PRIV, suy luận cho server chính thức]: dòng girlkun (nhiều repo trên GitHub, ví dụ
+    `com/girlkun/models/mob/Mob.java` `update()`: `Util.canDoWithTime(lastTimeDie, 5000)` rồi `hoiSinh()`), `Mob.update`
+    chạy trong vòng `Map` mỗi khoảng 1 000 ms (`Thread.sleep(1000 - timeDo)`). Tức quái hồi ở nhịp vòng đầu tiên sau 5 s:
+    5–6 s, đúng khoảng đo được; vòng có `timeDo` thay đổi nên pha trôi dần, khớp pha phân bố đều. Server chính thức đóng
+    mã, nên con số "5 000 ms + vòng 1 s" là suy luận từ mã lậu cùng dòng và số đo, chưa đọc được trực tiếp. Map Cold
+    2–3 s (người dùng báo) chưa đo; dòng N cho mỗi mẫu quái một thời gian riêng, nên map khác có thể khác. Siêu quái khoảng 7 % số lần hồi sinh [CHÍNH THỨC, `farm-strategy.md` §15].
 - **Hồi máu quái** (chỉ N): mỗi 30 s cộng 10 % HP, phát `-9` với sát thương = 1; nếu đã đầy thì gửi lại `-13`
   (`N/mob/Mob.java:331-339`, `:537-555`). Client bỏ qua chữ bay khi sát thương = 1 (`C/net/Controller.java:5531-5533`),
   khớp với cách server dùng giá trị 1 làm dấu "hồi máu".

@@ -51,7 +51,8 @@ public class ZoneHopTest {
       ZoneHop.setDeadMs(500L);
       assertEquals("no floor", 500L, ZoneHop.deadMs());
       ZoneHop.setDeadMs(0L);
-      assertEquals("0: automatic", 0L, ZoneHop.deadMs());
+      assertEquals("0: move as soon as the zone is empty", 0L, ZoneHop.deadMs());
+      ZoneHop.setDeadMs(ZoneHop.DEAD_DEFAULT_MS);
       ZoneHop.setEveryMs(900000L);
       assertEquals(900000L, ZoneHop.everyMs());
       ZoneHop.setEveryMs(0L);
@@ -176,13 +177,12 @@ public class ZoneHopTest {
       return t.size();
    }
 
-   /** The wait after the last death follows the map's respawn delay unless it is set (user: 2 s on the Cold maps). */
+   /** The wait after the last death is exactly the setting (user's rule): no buffer, no limit. */
    @Test
-   public void theAutomaticWaitIsOneRespawnAndASecond() {
-      assertEquals("set: 2 s", 2000L, ZoneHop.waitMs(2000L, 2500L));
-      assertEquals("no respawn measured yet", 15000L, ZoneHop.waitMs(0L, -1L));
-      assertEquals("Cold, 2.5 s", 3500L, ZoneHop.waitMs(0L, 2500L));
-      assertEquals("official 5.6 s", 6600L, ZoneHop.waitMs(0L, 5600L));
-      assertEquals("no ceiling", 21000L, ZoneHop.waitMs(0L, 20000L));
+   public void theWaitIsTheSettingAsIs() {
+      ZoneHop.setDeadMs(2000L);
+      assertEquals(2000L, ZoneHop.waitNow());
+      ZoneHop.setDeadMs(ZoneHop.DEAD_DEFAULT_MS);
+      assertEquals(6200L, ZoneHop.waitNow());
    }
 }

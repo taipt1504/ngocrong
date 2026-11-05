@@ -1271,7 +1271,6 @@ public final class FarmEngine {
 
    private static Vector views(long now) {
       long respawn = median(respawnSamples, respawnCount);
-      ZoneHop.respawn(respawn);
       Vector v = new Vector();
       int blocked = 0;
       int atExit = 0;

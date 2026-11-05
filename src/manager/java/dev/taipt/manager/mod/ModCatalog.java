@@ -207,9 +207,10 @@ public final class ModCatalog {
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
             "Đổi khu khi hết quái sống quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được (đo theo tỉ lệ "
                 + "quái sống đủ lâu để đòn của mình tới server). Luôn sang khu ít người nhất; mỗi lần một yêu cầu như người chơi"));
-        l.add(num("farmhopdead", "Auto luyện tập", "Đợi tối đa khi hết quái sống (ms, 0 = tự động)", 0, Integer.MAX_VALUE,
-            "0", "", "Tính từ lúc con quái cuối cùng chết: quá thời gian này chưa có quái nào hồi thì đổi khu. "
-                + "0 = tự theo thời gian quái hồi đo được ở map đang đứng + 1 000 ms. Đặt số ms thì dùng đúng số đó"));
+        l.add(num("farmhopdead", "Auto luyện tập", "Đợi tối đa khi hết quái sống (ms)", 0, Integer.MAX_VALUE,
+            "6200", "", "Tính từ lúc con quái cuối cùng chết: quá đúng thời gian này chưa có quái nào hồi thì đổi khu. "
+                + "Server chính thức hồi quái 5 300–6 000 ms sau khi chết (đo ở map 6 và 94), nên mặc định 6 200; "
+                + "đặt thấp hơn 5 300 thì hết quái là đổi khu ngay"));
         l.add(num("farmhopevery", "Auto luyện tập", "Đổi khu định kỳ (ms, 0 = tắt)", 0, 14400000, "0", "",
             "Ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không (đánh chết quái đang đánh trước)"));
         l.add(bool("farm", "Auto luyện tập", "Tàn sát", Tier.SAFE, false,

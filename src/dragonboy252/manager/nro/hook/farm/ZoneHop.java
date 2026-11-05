@@ -20,9 +20,8 @@ import nro.screen.GameScr;
  *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
  * - Leave at once for a boss, or when the last live mob Tàn sát would attack died and none came back within the wait
- *   (user's rule 2026-11-05: on the Cold maps mobs come back in 2-3 s, a wait of 2 s must be possible; the old floor
- *   was 10 s). The wait is farmhopdead (ms) when set, else one respawn delay of the map plus AUTO_MARGIN_MS (15 s
- *   until one is measured), or, when
+ *   (user's rule 2026-11-05: farmhopdead in ms, used as set, no buffer and no limit; on the Cold maps mobs come back
+ *   in 2-3 s, so a wait of 2 s must be possible; the old floor was 10 s), or, when
  *   farmhopevery (ms) is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
  * - Every move goes to the zone with the fewest players (not full; a zone just left may be chosen again at once, user's
  *   rule 2026-11-05, except one left for a boss or that the server refused, for AVOID_MS); among zones with as few,
@@ -54,13 +53,14 @@ final class ZoneHop {
     * 34-84 %) a try every minute moved 12 times in 20 minutes, each move with its own wait and worse zones half the time.
     */
    static final long EXPLORE_GAP_MS = 180000L;
-   /** farmhopdead: no live mob this long after the last one died, leave; 0 = one respawn delay + AUTO_MARGIN_MS. */
-   private static long deadMs;
-   /** The map's respawn delay now (FarmEngine's median), -1 unknown. */
-   private static long respawnMs = -1L;
-   static final long AUTO_WAIT_UNKNOWN_MS = 15000L;
-   /** Past one respawn delay: the official server's spread is about 0.4 s (server-combat-mob-boss-pet.md 3.2). */
-   static final long AUTO_MARGIN_MS = 1000L;
+   /**
+    * farmhopdead's default: on the official server a mob comes back 5.3-6.0 s after its death (Vũ trụ 4 map 6, run
+    * T12: 155 respawns, p90 5 969 ms, 6 % over 6 000; Vũ trụ 15 map 94: 5.6 s median over 2 400), so 6 200 ms with no
+    * mob back means none is coming.
+    */
+   static final long DEAD_DEFAULT_MS = 6200L;
+   /** farmhopdead: no live mob this long after the last one died, leave. */
+   private static long deadMs = DEAD_DEFAULT_MS;
    /** farmhopevery: leave a zone after this long in it, mobs or not; 0 off. */
    private static long everyMs;
    /** When we came into this zone (the farmhopevery clock). */
@@ -112,28 +112,13 @@ final class ZoneHop {
    private ZoneHop() {
    }
 
-   /** farmhopdead (ms: 0 auto, no other limit; user's rule) and farmhopevery (ms, 0 off, at most 4 h). */
+   /** farmhopdead (ms, as the player set it: no buffer, no limit; user's rule) and farmhopevery (ms, 0 off, at most 4 h). */
    static void setDeadMs(long ms) {
       deadMs = Math.max(0L, ms);
    }
 
-   /**
-    * How long the zone may have no live mob after the last one died: the setting, or one respawn delay of the map plus
-    * AUTO_MARGIN_MS (a mob that died should be back by then; 15 s unknown), no limit. Pure.
-    */
-   static long waitMs(long setting, long respawn) {
-      if (setting > 0L) return setting;
-      if (respawn <= 0L) return AUTO_WAIT_UNKNOWN_MS;
-      return respawn + AUTO_MARGIN_MS;
-   }
-
-   /** FarmEngine: the map's respawn delay (median of the last ones), -1 unknown. */
-   static void respawn(long ms) {
-      respawnMs = ms;
-   }
-
    static long waitNow() {
-      return waitMs(deadMs, respawnMs);
+      return deadMs;
    }
 
    static long deadMs() {
@@ -313,7 +298,7 @@ final class ZoneHop {
     * (worthLeaving). Sets the pending choice and asks for the list.
     */
    private static boolean leaveNow(long now, String boss, boolean held) {
-      long wait = waitMs(deadMs, respawnMs);
+      long wait = deadMs;
       boolean dead = now - aliveSeenAt >= wait; // aliveSeenAt: the last frame with a live mob, so the last death
       if (boss != null || dead) {
          pending = URGENT;
