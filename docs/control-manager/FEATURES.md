@@ -259,14 +259,12 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   đổi chiến lược, chờ B5. Test: `ZoneHopTest.theZoneMemoryRoundTripsAndForgetsOldCeilings`.
 - **Benchmark:** B5 (bỏ đọc danh sách ngầm không làm giảm TN/phút và trần khu trung bình quá mức nhiễu).
 - **Người dùng chốt (2026-11-05):** thêm hai setting và đổi khu đích.
-  - `farmhopdead` (ms, mặc định 0 = tự động, không giới hạn): quá thời gian này mà không có đòn nào của mình được
-    exp thì đổi khu. Trước đây đếm "không còn quái sống", nhưng ở map Cold quái hồi 2–3 s (người dùng báo) nên điều kiện đó
-    không bao giờ đủ 10 s; giờ đếm "không đánh được quái": hết quái, hoặc người khác hạ hết trước mình.
-    - Tự động: 3 lần thời gian hồi quái của map (trung vị 16 lần hồi gần nhất mà Tàn sát thấy), không chặn trên dưới
-      (người dùng chốt); chưa đo được thì 15 000 ms. Map thường của server chính thức hồi trung vị 5,6 s (5,3–5,9 s; map 5, 6, 28, 94:
-      `server-combat-mob-boss-pet.md` 3.2, `bench-2026-11-02.md` R1, T4): khoảng 17 000 ms. Cold 2–3 s: 6 000–9 000 ms.
-    - Ba lần hồi: một con vừa chết sẽ hồi ít nhất hai lần trong lúc chờ, nên ở khu mình còn đánh được thì gần như chắc
-      chắn có đòn trúng; ít hơn thì khu đông dễ bị đổi oan khi đang đi tới quái.
+  - `farmhopdead` (ms, mặc định 0 = tự động, không giới hạn): tính từ lúc con quái cuối cùng mà Tàn sát đánh được chết,
+    quá thời gian này chưa có con nào hồi thì đổi khu (người dùng chốt; ví dụ đặt 2 000 thì quái cuối chết 2 s mà chưa có
+    con mới là đổi). Trước đây mức thấp nhất 10 s, không hợp map Cold quái hồi 2–3 s.
+    - Tự động: thời gian hồi quái của map (trung vị 16 lần hồi gần nhất mà Tàn sát thấy) + 1 000 ms, không chặn trên dưới;
+      chưa đo được thì 15 000 ms. Map thường của server chính thức hồi trung vị 5,6 s (5,3–5,9 s, lệch khoảng 0,4 s; map 5,
+      6, 28, 94: `server-combat-mob-boss-pet.md` 3.2, `bench-2026-11-02.md` R1, T4): khoảng 6 600 ms. Cold 2–3 s: 3 000–4 000 ms.
   - `farmhopevery` (ms, 0–14 400 000, mặc định 0 = tắt): ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không. Chờ
     quái đang đánh chết trước, như đổi khu theo bucket. Không có khu nào để sang thì đếm lại từ đầu.
   - Mọi lần đổi khu (hết quái, có boss, định kỳ, theo bucket) đều sang khu ít người nhất, không đầy. Khu vừa rời được chọn lại

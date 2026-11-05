@@ -176,14 +176,13 @@ public class ZoneHopTest {
       return t.size();
    }
 
-   /** The wait without an own hit follows the map's respawn delay unless it is set (user report: Cold maps, 2-3 s). */
+   /** The wait after the last death follows the map's respawn delay unless it is set (user: 2 s on the Cold maps). */
    @Test
-   public void theAutomaticWaitIsThreeRespawns() {
-      assertEquals("set", 20000L, ZoneHop.waitMs(20000L, 2500L));
+   public void theAutomaticWaitIsOneRespawnAndASecond() {
+      assertEquals("set: 2 s", 2000L, ZoneHop.waitMs(2000L, 2500L));
       assertEquals("no respawn measured yet", 15000L, ZoneHop.waitMs(0L, -1L));
-      assertEquals("Cold, 2.5 s", 7500L, ZoneHop.waitMs(0L, 2500L));
-      assertEquals("no floor", 4500L, ZoneHop.waitMs(0L, 1500L));
-      assertEquals("official 5.6 s", 16800L, ZoneHop.waitMs(0L, 5600L));
-      assertEquals("no ceiling", 60000L, ZoneHop.waitMs(0L, 20000L));
+      assertEquals("Cold, 2.5 s", 3500L, ZoneHop.waitMs(0L, 2500L));
+      assertEquals("official 5.6 s", 6600L, ZoneHop.waitMs(0L, 5600L));
+      assertEquals("no ceiling", 21000L, ZoneHop.waitMs(0L, 20000L));
    }
 }

@@ -1148,7 +1148,6 @@ public final class FarmEngine {
     */
    private static void landHit(long now) {
       landed++;
-      ZoneHop.ownHit(now); // the zone still pays us: no move for a zone without hits
       CombatCore.landed(sentAt, now); // the next attack with this skill is paced on it (E3)
       if (sentAt >= expFireAt) {
          add(rttSamples, rttCount++, now - sentAt);
