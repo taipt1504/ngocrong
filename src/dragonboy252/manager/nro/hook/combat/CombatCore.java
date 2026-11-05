@@ -185,6 +185,8 @@ public final class CombatCore {
     */
    private static long lastPacket = -1L;
    private static int floorDrops;
+   /** Attack packets of any kind that went out (attackPacket let them through): Link's "unanswered attacks". */
+   private static int packets;
    /** Attack packets CombatCore sent so far, and the owner level of the last one (the owners book their own sends). */
    private static int sends;
    private static int lastSendLevel = -1;
@@ -464,6 +466,7 @@ public final class CombatCore {
 
       long prev = lastPacket;
       lastPacket = now;
+      packets++;
       Object t = sending;
       sending = null;
       if (t == null) {
@@ -571,6 +574,10 @@ public final class CombatCore {
    }
 
    /** Attack packets the floor dropped (attackPacket). */
+   public static int packets() {
+      return packets;
+   }
+
    public static int floorDrops() {
       return floorDrops;
    }

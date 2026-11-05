@@ -16,7 +16,7 @@ import nro.screen.GameScr;
  * PLAYER_UP_EXP -3, UPDATE_COOLDOWN -94, through the EventBus) and printed as one line:
  *
  * [ctrace] A,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,expMs,
- * exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk
+ * exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk,sup,sdx,sdy,pdx,pdy
  *
  * sent: send time (ms, wall clock); owner: farm, evhunt, akb, ak, pet (CombatCore), or the body holder of a stock
  * packet; kind: m mob, c char (a boss: no id printed, mob and tpl -1); hp, hpPct: target HP at send; dx, dy: target minus us (px); skill, lvl: skill template id and level;
@@ -40,6 +40,8 @@ import nro.screen.GameScr;
  * (our own hit, or a hit the server did not show us), 1 our pet, 2 another player, 3 another player's pet; petAtk,
  * othAtk: hits by our pet and by any other char (player or pet) the server showed on that mob from BY_MS before the
  * send to the resolve.
+ * sup: the mob's levelBoss (siêu quái > 0); sdx, sdy: its spawn point (where the server has it) minus us; pdx, pdy:
+ * the target minus our position as last sent to the server (cxSend, cySend: the server measures reach from there).
  * Also "[ctrace] RESPAWN,t,map,zone,mob,tpl,x,y,delayMs,phaseMs" (phaseMs = delayMs mod 1000: a respawn timer
  * checked on a ~1 s server loop shares one phase per zone) for each mob that comes alive again in the zone it died in
  * (spawn point x, y), "[ctrace] EXP,t,type,amount" for every -3 (type: the stat that rises, 0 power, 1 potential,
@@ -135,6 +137,11 @@ public final class CombatTrace {
       int by;
       int petAtk;
       int othAtk;
+      int sup;
+      int sdx;
+      int sdy;
+      int pdx;
+      int pdy;
    }
 
    private static boolean on = "true".equals(System.getProperty("nro.combattrace"));
@@ -238,8 +245,8 @@ public final class CombatTrace {
       }
 
       Char me = Char.myCharz();
-      record(now, level, 'm', m.mobId, m.templateId, m.hp, m.maxHp, m.x - me.cx, m.y - me.cy, s, lastSend,
-         competitors(m.x, m.y), CombatCore.alive(m));
+      where(record(now, level, 'm', m.mobId, m.templateId, m.hp, m.maxHp, m.x - me.cx, m.y - me.cy, s, lastSend,
+         competitors(m.x, m.y), CombatCore.alive(m)), m, me);
    }
 
    /** CombatCore, before its packet -60 at a char (a boss) goes out. */
@@ -262,6 +269,19 @@ public final class CombatTrace {
     * without TDLT attacks this way): its target is the focus (t, a Mob or a Char), its skill the one selected; the
     * owner is whoever holds the body ("stock" when nobody). lastPacket: the client's previous attack packet.
     */
+   /** A mob packet's sup, spawn offset and offset from the position the server has for us. */
+   private static void where(Rec r, Mob m, Char me) {
+      if (r == null) {
+         return;
+      }
+
+      r.sup = m.levelBoss;
+      r.sdx = m.xFirst - me.cx;
+      r.sdy = m.yFirst - me.cy;
+      r.pdx = m.x - me.cxSend;
+      r.pdy = m.y - me.cySend;
+   }
+
    static void stock(Object t, Skill s, long now, long lastPacket) {
       if (!on || s == null || s.template == null) {
          return;
@@ -272,8 +292,8 @@ public final class CombatTrace {
       Char me = Char.myCharz();
       if (t instanceof Mob) {
          Mob m = (Mob)t;
-         record(now, owner, 'm', m.mobId, m.templateId, m.hp, m.maxHp, m.x - me.cx, m.y - me.cy, s, lastPacket,
-            competitors(m.x, m.y), CombatCore.alive(m));
+         where(record(now, owner, 'm', m.mobId, m.templateId, m.hp, m.maxHp, m.x - me.cx, m.y - me.cy, s, lastPacket,
+            competitors(m.x, m.y), CombatCore.alive(m)), m, me);
       } else if (t instanceof Char) {
          Char c = (Char)t;
          Rec r = record(now, owner, 'c', -1, -1, c.cHP, c.cHPFull, c.cx - me.cx, c.cy - me.cy, s, lastPacket,
@@ -389,6 +409,11 @@ public final class CombatTrace {
       r.by = 0;
       r.petAtk = 0;
       r.othAtk = 0;
+      r.sup = 0;
+      r.sdx = 0;
+      r.sdy = 0;
+      r.pdx = 0;
+      r.pdy = 0;
       if (mob >= 0 && mob < 256) {
          mobHp[mob] = hp;
          if (atkAt[mob] > 0L && now - atkAt[mob] <= BY_MS) {
@@ -652,7 +677,7 @@ public final class CombatTrace {
       if (!header) {
          header = true;
          sink.line("H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,players,hpMs,"
-            + "expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk");
+            + "expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk,sup,sdx,sdy,pdx,pdy");
       }
 
       if (r.expAt >= 0L && !r.hpNearExp) {
@@ -682,7 +707,7 @@ public final class CombatTrace {
          + r.cdLeft + "," + r.since + "," + r.comp + "," + r.aliveMobs + "," + r.players + "," + ago(r.hpAt, r.sent) + ","
          + ago(r.expAt, r.sent) + "," + r.exp + "," + ago(r.diedAt, r.sent) + "," + (killExp ? 1 : 0) + ","
          + (r.cdsync ? 1 : 0) + "," + cls + "," + rtt + "," + r.otherExp + "," + (capped ? 1 : 0) + "," + r.by
-         + "," + r.petAtk + "," + r.othAtk);
+         + "," + r.petAtk + "," + r.othAtk + "," + r.sup + "," + r.sdx + "," + r.sdy + "," + r.pdx + "," + r.pdy);
       r.used = false;
    }
 

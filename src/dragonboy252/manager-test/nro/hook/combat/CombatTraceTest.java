@@ -123,9 +123,9 @@ public class CombatTraceTest {
       assertEquals("EXP," + (T0 + 190) + ",2,70", lines.get(1));
       CombatTrace.tick(T0 + 1500);
       assertEquals(lines.get(2), "H,sent,owner,variant,kind,mob,tpl,hp,hpPct,dx,dy,skill,lvl,cdLeft,since,comp,aliveMobs,"
-         + "players,hpMs,expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk");
+         + "players,hpMs,expMs,exp,diedMs,killExp,cdsync,class,rtt,otherExp,capped,by,petAtk,othAtk,sup,sdx,sdy,pdx,pdy");
       String[] a = attacks().get(0);
-      assertEquals("A," + T0 + ",farm,base,m,4,9,1000,50,20,0,3,7,-40,600,1,5,2,180,180,500,200,1,0,LANDED,180,70,0,0,0,0",
+      assertEquals("A," + T0 + ",farm,base,m,4,9,1000,50,20,0,3,7,-40,600,1,5,2,180,180,500,200,1,0,LANDED,180,70,0,0,0,0,0,0,0,0,0",
          lines.get(3));
       assertEquals("1", a[KILL_EXP]);
    }

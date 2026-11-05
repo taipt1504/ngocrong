@@ -70,4 +70,11 @@ public class LinkTest {
    private static String read(String path) throws IOException {
       return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
    }
+
+   @Test
+   public void attacksWithNoAnswerOfTheFightAreProbed() {
+      assertFalse(Link.deaf(9, 60000L));
+      assertFalse(Link.deaf(30, 19999L));
+      assertTrue("run T10d: attacks at frozen mobs", Link.deaf(10, 20000L));
+   }
 }

@@ -161,6 +161,14 @@ def outcomes(attacks, exps):
               lambda r: 'pet0' if num(r.get('petAtk'), 0) == 0 else 'pet1+')
         table('by shown hits of other chars on the target', attacks,
               lambda r: 'oth%s' % (min(num(r.get('othAtk'), 0), 3) if num(r.get('othAtk'), 0) < 3 else '3+'))
+    if attacks and 'sup' in attacks[0]:
+        table('by siêu quái (levelBoss)', attacks, lambda r: 'sup%s' % ('0' if r.get('sup') == '0' else '1+'))
+        table('by |dx| from where the server has us (cxSend)', attacks,
+              lambda r: 'p<=40' if abs(num(r.get('pdx'), 0)) <= 40 else 'p<=80' if abs(num(r.get('pdx'), 0)) <= 80
+              else 'p<=120' if abs(num(r.get('pdx'), 0)) <= 120 else 'p>120')
+        table('by |dx| to the spawn point', attacks,
+              lambda r: 's<=40' if abs(num(r.get('sdx'), 0)) <= 40 else 's<=80' if abs(num(r.get('sdx'), 0)) <= 80
+              else 's<=120' if abs(num(r.get('sdx'), 0)) <= 120 else 's>120')
     noexp = [a for a in attacks if a['class'] == 'NO_EXP_OTHER']
     if noexp:
         table('NO_EXP_OTHER by what the client saw', noexp, noexp_kind)

@@ -17,8 +17,10 @@ import nro.screen.GameScr;
  * spot). It closes on the first of:
  * - HUNG map change waits in a row (MapChange cleared them, 20 s each) with no map loaded in between;
  * - dead and TOWN -15 sent (DeadHome) with no answer RETRY_MS after the last;
- * - Tàn sát with no mob alive in the map for EMPTY_MS: a zone list asked (ZoneCore, no panel) and not answered within
- *   PROBE_MS, PROBES times; an answered one starts the wait over. Only in a map where a zone list was answered
+ * - Tàn sát with no mob alive in the map for EMPTY_MS, or with UNANSWERED attack packets out and no mob HP, mob death
+ *   or exp for DEAF_MS (run T10d, Vũ trụ 4: 4 min of attacks at "live" mobs whose HP, like ours, never moved again
+ *   while the session stayed connected): a zone list asked (ZoneCore, no panel) and not answered within PROBE_MS,
+ *   PROBES times; an answered one starts the wait over. Only in a map where a zone list was answered
  *   before (a map with one zone or an instance, where mobs do not come back, may not answer one).
  * At most once per GAP_MS. Game thread only.
  */
@@ -29,6 +31,8 @@ public final class Link {
    static final long PROBE_MS = 15000L;
    static final int PROBES = 2;
    static final long GAP_MS = 300000L;
+   static final int UNANSWERED = 10;
+   static final long DEAF_MS = 20000L;
 
    private static int unlocksAtLoad = -1;
    private static int mapSeen = -1;
@@ -37,6 +41,9 @@ public final class Link {
    private static long emptySince = -1L;
    private static long probeAt;
    private static int probesLost;
+   private static int answers = -1;
+   private static long answerAt;
+   private static int packetsAtAnswer;
    private static long closedAt = -GAP_MS;
    private static int closes;
    private static String why = "";
@@ -112,10 +119,25 @@ public final class Link {
       return farm && !dead && !changing && listedHere;
    }
 
-   /** Tàn sát in a map with mobs and none alive EMPTY_MS: is the server still there? */
+   /** Attacks went out with no answer of the fight at all: sent packets since the last answer, how long ago it was. Pure. */
+   static boolean deaf(int packetsSince, long sinceAnswer) {
+      return packetsSince >= UNANSWERED && sinceAnswer >= DEAF_MS;
+   }
+
+   /** Tàn sát in a map with mobs and none alive EMPTY_MS, or attacking with no answer: is the server still there? */
    private static void probe(long now) {
-      boolean empty = probeHere(nro.hook.farm.FarmEngine.running(), TaiptMod.isMeDead(), Char.ischangingMap,
-         ZoneCore.listGotAt() >= mapSince) && noMobAlive();
+      int a = EventBus.count(nro.net.Cmd.MOB_HP) + EventBus.count(nro.net.Cmd.NPC_DIE)
+         + EventBus.count(nro.net.Cmd.PLAYER_UP_EXP);
+      if (a != answers) {
+         answers = a;
+         answerAt = now;
+         packetsAtAnswer = nro.hook.combat.CombatCore.packets();
+      }
+
+      boolean here = probeHere(nro.hook.farm.FarmEngine.running(), TaiptMod.isMeDead(), Char.ischangingMap,
+         ZoneCore.listGotAt() >= mapSince);
+      boolean empty = here && (noMobAlive()
+         || deaf(nro.hook.combat.CombatCore.packets() - packetsAtAnswer, now - answerAt));
       if (!empty) {
          emptySince = -1L;
          probeAt = 0L;
