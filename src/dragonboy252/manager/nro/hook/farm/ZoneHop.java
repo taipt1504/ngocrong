@@ -22,7 +22,7 @@ import nro.screen.GameScr;
  * - Leave at once for a boss, or after the wait without a hit of ours that got exp (no live mob to attack, or others
  *   kill every one first: on the Cold maps mobs come back in 2-3 s, so "no live mob" never lasted the old 10 s
  *   floor; user report 2026-11-05). The wait is farmhopdead (ms) when set, else autoWaitMs of the map's respawn delay
- *   (3 respawns, 6-30 s; 15 s until one is measured), or, when
+ *   (3 respawns; 15 s until one is measured), or, when
  *   farmhopevery (ms) is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
  * - Every move goes to the zone with the fewest players (not full; a zone just left may be chosen again at once, user's
  *   rule 2026-11-05, except one left for a boss or that the server refused, for AVOID_MS); among zones with as few,
@@ -61,8 +61,6 @@ final class ZoneHop {
    /** Our last hit with exp (FarmEngine.landHit). */
    private static long ownHitAt;
    static final long AUTO_WAIT_UNKNOWN_MS = 15000L;
-   static final long AUTO_WAIT_MIN_MS = 6000L;
-   static final long AUTO_WAIT_MAX_MS = 30000L;
    static final int AUTO_RESPAWNS = 3;
    /** farmhopevery: leave a zone after this long in it, mobs or not; 0 off. */
    private static long everyMs;
@@ -115,16 +113,16 @@ final class ZoneHop {
    private ZoneHop() {
    }
 
-   /** farmhopdead (ms: 0 auto, else clamped to 1 000..600 000) and farmhopevery (ms, 0 off, at most 4 h). */
+   /** farmhopdead (ms: 0 auto, no other limit; user's rule) and farmhopevery (ms, 0 off, at most 4 h). */
    static void setDeadMs(long ms) {
-      deadMs = ms <= 0L ? 0L : Math.max(1000L, Math.min(600000L, ms));
+      deadMs = Math.max(0L, ms);
    }
 
-   /** The wait without an own hit before leaving: the setting, or 3 respawn delays (6-30 s; 15 s unknown). Pure. */
+   /** The wait without an own hit before leaving: the setting, or 3 respawn delays (15 s unknown), no limit. Pure. */
    static long waitMs(long setting, long respawn) {
       if (setting > 0L) return setting;
       if (respawn <= 0L) return AUTO_WAIT_UNKNOWN_MS;
-      return Math.max(AUTO_WAIT_MIN_MS, Math.min(AUTO_WAIT_MAX_MS, respawn * AUTO_RESPAWNS));
+      return respawn * AUTO_RESPAWNS;
    }
 
    /** FarmEngine: the map's respawn delay (median of the last ones), -1 unknown. */

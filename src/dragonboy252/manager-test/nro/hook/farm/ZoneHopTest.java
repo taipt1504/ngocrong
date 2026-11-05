@@ -49,7 +49,7 @@ public class ZoneHopTest {
       ZoneHop.setDeadMs(90000L);
       assertEquals(90000L, ZoneHop.deadMs());
       ZoneHop.setDeadMs(500L);
-      assertEquals("at least 1 000 ms", 1000L, ZoneHop.deadMs());
+      assertEquals("no floor", 500L, ZoneHop.deadMs());
       ZoneHop.setDeadMs(0L);
       assertEquals("0: automatic", 0L, ZoneHop.deadMs());
       ZoneHop.setEveryMs(900000L);
@@ -181,9 +181,9 @@ public class ZoneHopTest {
    public void theAutomaticWaitIsThreeRespawns() {
       assertEquals("set", 20000L, ZoneHop.waitMs(20000L, 2500L));
       assertEquals("no respawn measured yet", 15000L, ZoneHop.waitMs(0L, -1L));
-      assertEquals("Cold, 2.5 s: at least 6 s", 7500L, ZoneHop.waitMs(0L, 2500L));
-      assertEquals(6000L, ZoneHop.waitMs(0L, 1500L));
+      assertEquals("Cold, 2.5 s", 7500L, ZoneHop.waitMs(0L, 2500L));
+      assertEquals("no floor", 4500L, ZoneHop.waitMs(0L, 1500L));
       assertEquals("official 5.6 s", 16800L, ZoneHop.waitMs(0L, 5600L));
-      assertEquals("a slow map: at most 30 s", 30000L, ZoneHop.waitMs(0L, 20000L));
+      assertEquals("no ceiling", 60000L, ZoneHop.waitMs(0L, 20000L));
    }
 }
