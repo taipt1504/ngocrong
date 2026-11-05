@@ -313,6 +313,7 @@ public final class ManagerHook {
       try {
          nro.hook.core.Link.loadTick(scr == GameScr.instance); // a map load that never ends (inGame() is false then)
          nro.hook.ui.LoginMask.tick(); // the account field shows "taiptdev" (loginmask)
+         pickServer(System.currentTimeMillis()); // the stock server picker during a login of ours
       } catch (Throwable t) {
          error = "link: " + t;
       }
@@ -925,6 +926,12 @@ public final class ManagerHook {
          return true;
       }
 
+      if (GameCanvas.currentScreen == GameCanvas.serverScr && GameCanvas.serverScr != null
+         && ServerListScreen.nameServer != null && ServerListScreen.nameServer.length > 0) {
+         GameCanvas.serverScr.perform(100, null); // the stock picker on a fresh slot: a pick, then the server list
+         return false;
+      }
+
       if (GameCanvas.currentScreen != GameCanvas.serverScreen || ServerListScreen.cmdDownload == null) {
          return false;
       }
@@ -942,7 +949,48 @@ public final class ManagerHook {
     * 2. once the new connection has finished its key exchange and been up for CONNECTED_MS, press "Chơi TK" (perform(3) = loginSelectedServer).
     * Waits while the game data is not downloaded yet.
     */
+   /** The server of the last login command, for the stock server picker that may show up during it; null none. */
+   private static String lastServer;
+   private static long pickedAt;
+
+   /**
+    * Every frame: the stock server picker (ServerScr) waits for a player's pick, after a login of ours too (its
+    * server list answer shows it while the slot has no saved server and the account has characters on several):
+    * pick the server of the last login, at most once per 10 s.
+    */
+   private static void pickServer(long now) {
+      if (GameCanvas.currentScreen != GameCanvas.serverScr || GameCanvas.serverScr == null || lastServer == null
+         || ServerListScreen.nameServer == null || now - pickedAt < 10000L) {
+         return;
+      }
+
+      for (int i = 0; i < ServerListScreen.nameServer.length; i++) {
+         if (lastServer.equals(ServerListScreen.nameServer[i])) {
+            pickedAt = now;
+            GameCanvas.serverScr.perform(100 + i, null);
+            return;
+         }
+      }
+   }
+
    private static boolean login(String user, String pass, String serverName) {
+      if (GameCanvas.currentScreen == GameCanvas.serverScr && GameCanvas.serverScr != null
+         && ServerListScreen.nameServer != null) {
+         // a slot that never picked a server shows the stock server picker (ServerScr: ipSelect -1, "VIỆT NAM / GLOBAL")
+         // instead of the server list, so the login never started there (user report 2026-11-06: tab 5 always
+         // failed, the same account in a used tab 6 got in): pick the account's server as a player does on it
+         for (int i = 0; i < ServerListScreen.nameServer.length; i++) {
+            if (serverName.equals(ServerListScreen.nameServer[i])) {
+               lastServer = serverName;
+               GameCanvas.serverScr.perform(100 + i, null); // stock: setIpSelect, connect, then the server list
+               return false; // the login itself goes on from the server list
+            }
+         }
+
+         error = "server not found: " + serverName;
+         return true;
+      }
+
       if (GameCanvas.currentScreen != GameCanvas.serverScreen || ServerListScreen.nameServer == null
          || !ServerListScreen.loadScreen) {
          return false;
@@ -964,6 +1012,7 @@ public final class ManagerHook {
          }
 
          error = "";
+         lastServer = serverName;
          Rms.saveRMSString(Rms.rmsAcc, user);
          Rms.saveRMSString(Rms.rmsPass, pass);
          ServerListScreen.setIpSelect(idx, true);
@@ -1049,8 +1098,8 @@ public final class ManagerHook {
       mScreen s = GameCanvas.currentScreen;
       if (s == null || s == SplashScr.instance) {
          return "SPLASH";
-      } else if (s == GameCanvas.serverScreen) {
-         return "SERVER_LIST";
+      } else if (s == GameCanvas.serverScreen || s == GameCanvas.serverScr && GameCanvas.serverScr != null) {
+         return "SERVER_LIST"; // the first-run server picker too: the manager sends the login, which picks the server
       } else if (s == GameCanvas.loginScr) {
          return "LOGIN";
       } else if (s == GameCanvas.selectCharScr) {
