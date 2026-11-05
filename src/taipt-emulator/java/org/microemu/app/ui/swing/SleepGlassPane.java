@@ -19,11 +19,28 @@ public class SleepGlassPane extends JPanel {
    public final JLabel lblMessage;
    public final JLabel lblCpuRam;
    public final JLabel lblSubText;
+   /** The tabs' play info and the JVM line (SleepInfo), refreshed every second while asleep. */
+   public final JLabel lblInfo;
 
    public void updateCpuRam(String statusText) {
       if (this.lblCpuRam != null && statusText != null) {
          this.lblCpuRam.setText(statusText);
       }
+   }
+
+   /** One line per tab, then the JVM line; HTML-escaped (names come from the game). */
+   public void updateInfo(String jvm, String[] tabs) {
+      StringBuilder sb = new StringBuilder("<html><div style='text-align:center'>");
+      for (String t : tabs) {
+         sb.append(escape(t)).append("<br>");
+      }
+
+      sb.append("<span style='color:#8c96aa'>").append(escape(jvm)).append("</span></div></html>");
+      this.lblInfo.setText(sb.toString());
+   }
+
+   private static String escape(String s) {
+      return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
    }
 
    public SleepGlassPane(final Main main) {
@@ -47,6 +64,12 @@ public class SleepGlassPane extends JPanel {
       this.lblCpuRam.setForeground(new Color(0, 220, 130));
       this.add(this.lblCpuRam, gridbagconstraints);
       gridbagconstraints.gridy = 2;
+      gridbagconstraints.insets = new Insets(4, 8, 4, 8);
+      this.lblInfo = new JLabel("", 0);
+      this.lblInfo.setFont(new Font("Tahoma", 0, 13));
+      this.lblInfo.setForeground(new Color(200, 210, 225));
+      this.add(this.lblInfo, gridbagconstraints);
+      gridbagconstraints.gridy = 3;
       gridbagconstraints.insets = new Insets(4, 8, 8, 8);
       this.lblSubText = new JLabel("Chế độ tiết kiệm năng lượng đang hoạt động", 0);
       this.lblSubText.setFont(new Font("Tahoma", 0, 12));

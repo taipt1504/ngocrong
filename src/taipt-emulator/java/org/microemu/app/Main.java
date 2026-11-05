@@ -67,6 +67,7 @@ import org.microemu.app.ui.swing.ProxyDialog;
 import org.microemu.app.ui.swing.RecordStoreManagerDialog;
 import org.microemu.app.ui.swing.ResizeDeviceDisplayDialog;
 import org.microemu.app.ui.swing.SleepGlassPane;
+import org.microemu.app.ui.swing.SleepInfo;
 import org.microemu.app.ui.swing.SwingDeviceComponent;
 import org.microemu.app.ui.swing.SwingDisplayComponent;
 import org.microemu.app.ui.swing.SwingErrorMessageDialogPanel;
@@ -167,6 +168,8 @@ public class Main extends JFrame {
    public ProxyDialog proxyDialog;
    public SwingLogConsoleDialog logConsoleDialog;
    public Timer autoSleepTimer;
+   /** Refreshes the sleep screen's tab and JVM info every second while asleep. */
+   public Timer sleepInfoTimer;
 
    public void updateSyncAllMenu(boolean selected) {
       if (this.itemSyncAll != null && this.itemSyncAll.isSelected() != selected) {
@@ -466,9 +469,28 @@ public class Main extends JFrame {
             this.sleepGlassPane.updateCpuRam(this.lblCpuRam.getText());
          }
 
+         this.refreshSleepInfo();
+         if (this.sleepInfoTimer == null) {
+            this.sleepInfoTimer = new Timer(1000, new ActionListener() {
+               @Override
+               public void actionPerformed(ActionEvent e) {
+                  Main.this.refreshSleepInfo();
+               }
+            });
+         }
+
+         this.sleepInfoTimer.start();
          this.sleepGlassPane.setVisible(true);
          this.sleepGlassPane.requestFocusInWindow();
          this.sleepGlassPane.repaint();
+      }
+   }
+
+   /** The sleep screen's lines: each tab's play info from its game snapshot, then the JVM. */
+   public void refreshSleepInfo() {
+      if (this.sleepGlassPane != null && this.isSleeping) {
+         String[] tabs = this.multiScreenPanel != null ? SleepInfo.tabLines(this.multiScreenPanel.getAllSlots()) : new String[0];
+         this.sleepGlassPane.updateInfo(SleepInfo.jvmLine(), tabs);
       }
    }
 
@@ -487,6 +509,10 @@ public class Main extends JFrame {
          this.isSleeping = false;
          this.lastActivityTime = System.currentTimeMillis();
          Displayable.timeClick = this.lastActivityTime;
+         if (this.sleepInfoTimer != null) {
+            this.sleepInfoTimer.stop();
+         }
+
          if (this.sleepGlassPane != null) {
             this.sleepGlassPane.setVisible(false);
          }

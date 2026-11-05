@@ -1,7 +1,6 @@
 package javax.microedition.lcdui;
 
 import java.util.Vector;
-import org.microemu.app.Main;
 import org.microemu.device.Device;
 import org.microemu.device.DeviceFactory;
 import org.microemu.device.ui.CommandUI;
@@ -179,11 +178,8 @@ public abstract class Displayable {
 
    public void repaint() {
       if (this.currentDisplay != null) {
-         if (enableAutoSleep && System.currentTimeMillis() - timeClick >= 300000L) {
-            Main.toggleGlobalSleep();
-            return;
-         }
-
+         // Idle sleep is Main.autoSleepTimer's (Swing thread) alone: toggling here, from every tab's game thread,
+         // woke a sleeping window up again (and raced the timer); the game must keep painting while asleep anyway.
          this.repaint(0, 0, this.getWidth(), this.getHeight());
       }
    }
