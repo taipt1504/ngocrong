@@ -514,9 +514,22 @@ public final class FarmEngine {
       if (me.isWaitMonkey) {
          // Biến hình charges (-45 status 6, the stock client locks the character) until the server sends the new body:
          // a skill select, an attack or a move before that made the server refuse it (run T10, user report)
-         state = "cast-wait:Biến hình";
-         return;
+         if (monkeyAt == 0L) monkeyAt = now;
+         if (!monkeyRefused(now - monkeyAt)) {
+            state = "cast-wait:Biến hình";
+            return;
+         }
+
+         // no new body: the server refused it (run T10: once 23 s locked after a relogin, its cooldown on the server
+         // still running while the client's had started over); free the character as the stock time-out does, later
+         me.isWaitMonkey = false;
+         me.isLockMove = false;
+         Skill m = findSkill(me, MONKEY);
+         castBlockedUntil.put(new Integer(MONKEY), new Long(now + Math.max(CAST_BLOCK_MS, m != null ? m.coolDown : 0L)));
+         if (TRACE) trace(now, "MONKEY refused after " + (now - monkeyAt) + " ms");
       }
+
+      monkeyAt = 0L;
 
       // kill through (rule 7): a live target is attacked until it dies, is gone, or is left as unreachable; nothing
       // below (a zone hop judged on its bucket, a drop, the stock focus) takes us off it
@@ -1531,6 +1544,15 @@ public final class FarmEngine {
 
    /** Biến hình (Xayda). */
    static final int MONKEY = 13;
+   /** The new body came 2.4 s after the start in run T10; none within this long: the server refused it. */
+   static final long MONKEY_WAIT_MS = 6000L;
+   /** When the character started charging Biến hình (0: not charging). */
+   private static long monkeyAt;
+
+   /** Charging Biến hình for waited ms with no new body: refused. Pure. */
+   static boolean monkeyRefused(long waited) {
+      return waited >= MONKEY_WAIT_MS;
+   }
 
    /** Biến hình can start: not a monkey already (isMonkey != 0) and not charging one. Pure. */
    static boolean monkeyUsable(int isMonkey, boolean waiting) {
