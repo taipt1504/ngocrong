@@ -300,6 +300,7 @@ public final class FarmEngine {
       h.put("farm.clicks", String.valueOf(clicks));
       h.put("farm.kph", String.valueOf(kills * 3600000L / hours));
       h.put("farm.respawnMs", String.valueOf(median(respawnSamples, respawnCount)));
+      h.put("farm.hopWait", String.valueOf(ZoneHop.waitNow())); // Tự đổi khu's wait without an own hit now
       h.put("farm.dmg", String.valueOf(median(dmgSamples, dmgCount)));
       h.put("farm.mobs", mobCounts);
       h.put("farm.dmgTotal", String.valueOf(dmgTotal));
