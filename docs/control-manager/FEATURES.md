@@ -259,8 +259,14 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
   đổi chiến lược, chờ B5. Test: `ZoneHopTest.theZoneMemoryRoundTripsAndForgetsOldCeilings`.
 - **Benchmark:** B5 (bỏ đọc danh sách ngầm không làm giảm TN/phút và trần khu trung bình quá mức nhiễu).
 - **Người dùng chốt (2026-11-05):** thêm hai setting và đổi khu đích.
-  - `farmhopdead` (ms, 10 000–600 000, mặc định 45 000): không còn quái sống quá thời gian này thì đổi khu (trước là
-    45 s cố định).
+  - `farmhopdead` (ms, 0 hoặc 1 000–600 000, mặc định 0 = tự động): quá thời gian này mà không có đòn nào của mình được
+    exp thì đổi khu. Trước đây đếm "không còn quái sống", nhưng ở map Cold quái hồi 2–3 s (người dùng báo) nên điều kiện đó
+    không bao giờ đủ 10 s; giờ đếm "không đánh được quái": hết quái, hoặc người khác hạ hết trước mình.
+    - Tự động: 3 lần thời gian hồi quái của map (trung vị 16 lần hồi gần nhất mà Tàn sát thấy), trong 6 000–30 000 ms;
+      chưa đo được thì 15 000 ms. Map thường của server chính thức hồi trung vị 5,6 s (5,3–5,9 s; map 5, 6, 28, 94:
+      `server-combat-mob-boss-pet.md` 3.2, `bench-2026-11-02.md` R1, T4): khoảng 17 000 ms. Cold 2–3 s: 6 000–9 000 ms.
+    - Ba lần hồi: một con vừa chết sẽ hồi ít nhất hai lần trong lúc chờ, nên ở khu mình còn đánh được thì gần như chắc
+      chắn có đòn trúng; ít hơn thì khu đông dễ bị đổi oan khi đang đi tới quái.
   - `farmhopevery` (ms, 0–14 400 000, mặc định 0 = tắt): ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không. Chờ
     quái đang đánh chết trước, như đổi khu theo bucket. Không có khu nào để sang thì đếm lại từ đầu.
   - Mọi lần đổi khu (hết quái, có boss, định kỳ, theo bucket) đều sang khu ít người nhất, không đầy. Khu vừa rời được chọn lại

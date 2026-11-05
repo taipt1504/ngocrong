@@ -368,7 +368,7 @@ public class ModCatalogTest {
         v.put("itemusems", "381:2500");
         v.put("itemuse", "381:10");
         assertEquals("a saved ms value wins", "381:2500", ManagerStore.migrate(v).get("itemusems"));
-        assertEquals("45000", ModCatalog.get("farmhopdead").def);
+        assertEquals("0", ModCatalog.get("farmhopdead").def);
         assertNull(ModCatalog.get("farmhopevery").check("1800000"));
     }
 }

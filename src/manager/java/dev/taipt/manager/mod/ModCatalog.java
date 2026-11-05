@@ -205,10 +205,12 @@ public final class ModCatalog {
         l.add(new Feature("farmmobs", "Auto luyện tập", "Chỉ đánh các loại quái", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, "", "Để trống = mọi quái. Danh sách chỉ hiện quái của map nhân vật trong nhóm đang đứng (tích Hiện mọi map để xem hết)"));
         l.add(bool("farmhop", "Auto luyện tập", "Tự đổi khu", Tier.SAFE, false,
-            "Đổi khu khi hết quái sống quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được (đo theo tỉ lệ "
+            "Đổi khu khi không đánh được quái quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được (đo theo tỉ lệ "
                 + "quái sống đủ lâu để đòn của mình tới server). Luôn sang khu ít người nhất; mỗi lần một yêu cầu như người chơi"));
-        l.add(num("farmhopdead", "Auto luyện tập", "Đợi tối đa khi hết quái sống (ms)", 10000, 600000, "45000", "",
-            "Không còn quái sống quá thời gian này thì đổi khu"));
+        l.add(num("farmhopdead", "Auto luyện tập", "Đợi tối đa khi không đánh được quái (ms, 0 = tự động)", 0, 600000,
+            "0", "", "Quá thời gian này không có đòn nào của mình được exp (hết quái, hoặc người khác hạ hết) thì đổi khu. "
+                + "0 = tự theo thời gian quái hồi của map: 3 lần hồi, trong 6 000–30 000 ms (Cold 2–3 s: khoảng 6 000–9 000; "
+                + "map thường 5,6 s: khoảng 17 000)"));
         l.add(num("farmhopevery", "Auto luyện tập", "Đổi khu định kỳ (ms, 0 = tắt)", 0, 14400000, "0", "",
             "Ở một khu đủ thời gian này thì đổi khu, dù còn quái hay không (đánh chết quái đang đánh trước)"));
         l.add(bool("farm", "Auto luyện tập", "Tàn sát", Tier.SAFE, false,
@@ -364,7 +366,7 @@ public final class ModCatalog {
         new Component("autohit", "Auto luyện tập", "Tự đánh", "ak",
             "Đánh mục tiêu đang chọn bằng skill đang chọn; không đánh hết quái trong map như Tàn sát.", "ak"),
         new Component("farmhop", "Auto luyện tập", "Tự động đổi khu khi hết quái", "farmhop",
-            "Đổi khu khi hết quái sống quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được; luôn sang "
+            "Đổi khu khi không đánh được quái quá thời gian đợi, định kỳ nếu đặt, hoặc khi khu này ít quái đánh được; luôn sang "
                 + "khu ít người nhất. Mỗi lần một yêu cầu như người chơi, cách nhau ít nhất 5 s.",
             "farmhop", "farmhopdead", "farmhopevery"),
         new Component("farmmobs", "Auto luyện tập", "Chỉ định quái để đánh", null, "", "farmmobs"),

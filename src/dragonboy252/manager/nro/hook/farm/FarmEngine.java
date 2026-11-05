@@ -1147,6 +1147,7 @@ public final class FarmEngine {
     */
    private static void landHit(long now) {
       landed++;
+      ZoneHop.ownHit(now); // the zone still pays us: no move for a zone without hits
       CombatCore.landed(sentAt, now); // the next attack with this skill is paced on it (E3)
       if (sentAt >= expFireAt) {
          add(rttSamples, rttCount++, now - sentAt);
@@ -1270,6 +1271,7 @@ public final class FarmEngine {
 
    private static Vector views(long now) {
       long respawn = median(respawnSamples, respawnCount);
+      ZoneHop.respawn(respawn);
       Vector v = new Vector();
       int blocked = 0;
       int atExit = 0;

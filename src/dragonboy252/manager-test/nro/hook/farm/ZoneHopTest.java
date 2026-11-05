@@ -48,9 +48,10 @@ public class ZoneHopTest {
       assertTrue(ZoneHop.timeUp(600000L, 0L, 600000L));
       ZoneHop.setDeadMs(90000L);
       assertEquals(90000L, ZoneHop.deadMs());
-      ZoneHop.setDeadMs(1000L);
-      assertEquals("at least 10 000 ms", 10000L, ZoneHop.deadMs());
-      ZoneHop.setDeadMs(45000L);
+      ZoneHop.setDeadMs(500L);
+      assertEquals("at least 1 000 ms", 1000L, ZoneHop.deadMs());
+      ZoneHop.setDeadMs(0L);
+      assertEquals("0: automatic", 0L, ZoneHop.deadMs());
       ZoneHop.setEveryMs(900000L);
       assertEquals(900000L, ZoneHop.everyMs());
       ZoneHop.setEveryMs(0L);
@@ -173,5 +174,16 @@ public class ZoneHopTest {
       Hashtable t = new Hashtable();
       ZoneHop.parse(text, t, now);
       return t.size();
+   }
+
+   /** The wait without an own hit follows the map's respawn delay unless it is set (user report: Cold maps, 2-3 s). */
+   @Test
+   public void theAutomaticWaitIsThreeRespawns() {
+      assertEquals("set", 20000L, ZoneHop.waitMs(20000L, 2500L));
+      assertEquals("no respawn measured yet", 15000L, ZoneHop.waitMs(0L, -1L));
+      assertEquals("Cold, 2.5 s: at least 6 s", 7500L, ZoneHop.waitMs(0L, 2500L));
+      assertEquals(6000L, ZoneHop.waitMs(0L, 1500L));
+      assertEquals("official 5.6 s", 16800L, ZoneHop.waitMs(0L, 5600L));
+      assertEquals("a slow map: at most 30 s", 30000L, ZoneHop.waitMs(0L, 20000L));
    }
 }

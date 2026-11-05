@@ -19,7 +19,10 @@ import nro.screen.GameScr;
  * - After a bucket with at least 8 deaths: stay when the ceiling is at least 85 %. Else go to a known zone whose
  *   ceiling is at least 10 points higher, or else try the zone with the fewest players among the zones not judged yet
  *   and not left in the last 3 min. Once every zone is judged it stays in the best one (no tour every minute).
- * - Leave at once for a boss, or after deadMs without a live mob (setting farmhopdead, ms, 45 000 by default), or, when
+ * - Leave at once for a boss, or after the wait without a hit of ours that got exp (no live mob to attack, or others
+ *   kill every one first: on the Cold maps mobs come back in 2-3 s, so "no live mob" never lasted the old 10 s
+ *   floor; user report 2026-11-05). The wait is farmhopdead (ms) when set, else autoWaitMs of the map's respawn delay
+ *   (3 respawns, 6-30 s; 15 s until one is measured), or, when
  *   farmhopevery (ms) is set, every everyMs in a zone whether mobs are left or not (after the held target's death).
  * - Every move goes to the zone with the fewest players (not full; a zone just left may be chosen again at once, user's
  *   rule 2026-11-05, except one left for a boss or that the server refused, for AVOID_MS); among zones with as few,
@@ -51,13 +54,16 @@ final class ZoneHop {
     * 34-84 %) a try every minute moved 12 times in 20 minutes, each move with its own wait and worse zones half the time.
     */
    static final long EXPLORE_GAP_MS = 180000L;
-   /**
-    * No mob alive in the zone for this long: move even to a zone that is not emptier of players (seen on Đảo Balê,
-    * Vũ trụ 15: zone 4 with nobody else in it and no live mob for 5 minutes).
-    */
-   static final long DEAD_ZONE_MS = 45000L;
-   /** farmhopdead: no live mob this long, leave (DEAD_ZONE_MS unless set). */
-   private static long deadMs = DEAD_ZONE_MS;
+   /** farmhopdead: no own hit this long, leave; 0 = autoWaitMs of the respawn delay. */
+   private static long deadMs;
+   /** The map's respawn delay now (FarmEngine's median), -1 unknown. */
+   private static long respawnMs = -1L;
+   /** Our last hit with exp (FarmEngine.landHit). */
+   private static long ownHitAt;
+   static final long AUTO_WAIT_UNKNOWN_MS = 15000L;
+   static final long AUTO_WAIT_MIN_MS = 6000L;
+   static final long AUTO_WAIT_MAX_MS = 30000L;
+   static final int AUTO_RESPAWNS = 3;
    /** farmhopevery: leave a zone after this long in it, mobs or not; 0 off. */
    private static long everyMs;
    /** When we came into this zone (the farmhopevery clock). */
@@ -109,9 +115,30 @@ final class ZoneHop {
    private ZoneHop() {
    }
 
-   /** farmhopdead (ms, clamped to 10 000..600 000) and farmhopevery (ms, 0 off, at most 4 h). */
+   /** farmhopdead (ms: 0 auto, else clamped to 1 000..600 000) and farmhopevery (ms, 0 off, at most 4 h). */
    static void setDeadMs(long ms) {
-      deadMs = Math.max(10000L, Math.min(600000L, ms));
+      deadMs = ms <= 0L ? 0L : Math.max(1000L, Math.min(600000L, ms));
+   }
+
+   /** The wait without an own hit before leaving: the setting, or 3 respawn delays (6-30 s; 15 s unknown). Pure. */
+   static long waitMs(long setting, long respawn) {
+      if (setting > 0L) return setting;
+      if (respawn <= 0L) return AUTO_WAIT_UNKNOWN_MS;
+      return Math.max(AUTO_WAIT_MIN_MS, Math.min(AUTO_WAIT_MAX_MS, respawn * AUTO_RESPAWNS));
+   }
+
+   /** FarmEngine: the map's respawn delay (median of the last ones), -1 unknown. */
+   static void respawn(long ms) {
+      respawnMs = ms;
+   }
+
+   /** FarmEngine: a hit of ours got its exp. */
+   static void ownHit(long now) {
+      ownHitAt = now;
+   }
+
+   static long waitNow() {
+      return waitMs(deadMs, respawnMs);
    }
 
    static long deadMs() {
@@ -212,6 +239,7 @@ final class ZoneHop {
          zone = TileMap.zoneID;
          aliveSeenAt = now;
          enteredAt = now;
+         ownHitAt = now;
          count = 0; // a new zone is judged on its own
          pending = NONE;
          newBucket(now);
@@ -287,14 +315,16 @@ final class ZoneHop {
 
    /**
     * Whether to leave the zone, judged on what was measured here and the memory of the zones visited, without a zone
-    * list: at once for a boss or a zone dead for DEAD_ZONE_MS; after a bucket only when another zone may be better
+    * list: at once for a boss or a zone without an own hit for waitMs; after a bucket only when another zone may be better
     * (worthLeaving). Sets the pending choice and asks for the list.
     */
    private static boolean leaveNow(long now, String boss, boolean held) {
-      boolean dead = now - aliveSeenAt >= deadMs;
+      long wait = waitMs(deadMs, respawnMs);
+      boolean dead = now - Math.max(ownHitAt, enteredAt) >= wait;
       if (boss != null || dead) {
          pending = URGENT;
-         why = boss != null ? "boss " + boss : "không còn quái sống";
+         why = boss != null ? "boss " + boss
+            : (now - aliveSeenAt >= wait ? "không còn quái sống " : "không đánh được quái ") + wait + " ms";
          if (boss != null) {
             leftForBoss(known, TileMap.zoneID);
             leftAt.put(new Integer(TileMap.zoneID), new Long(now)); // not straight back while the boss may be there
