@@ -9041,7 +9041,8 @@ public final class Panel implements IActionListener, IChatable {
                + " "
                + ServerListScreen.nameServer[ServerListScreen.ipSelect]
                + ": "
-               + (GameCanvas.loginScr.tfUser.getText().equals("") ? mResources.notRegistered : GameCanvas.loginScr.tfUser.getText()),
+               + (GameCanvas.loginScr.tfUser.getText().equals("") ? mResources.notRegistered
+                  : nro.hook.ui.LoginMask.shown(GameCanvas.loginScr.tfUser.getText())), // Control Manager: LoginMask
             60,
             27,
             0,

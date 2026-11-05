@@ -20,7 +20,7 @@ final class ModFlags {
       "view1", "akb",
       "anhat",
       "gb", "speed", "tg", "mapmove",
-      "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "view7", "dbq"
+      "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "view7", "dbq", "loginmask"
    };
 
    /** The key an older manager sent with view1 ("only listed bosses"); taken but not reported (FEATURES.md 2.16). */
@@ -63,6 +63,7 @@ final class ModFlags {
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
       if (key.equals("dbq")) return Values.bool(TaiptMod.freezeMobs);
+      if (key.equals("loginmask")) return Values.bool(nro.hook.ui.LoginMask.on());
       if (key.equals("anitem")) return Values.bool(HideObjects.hideItem);
       if (key.equals("fx")) return Values.bool(HideObjects.hideAura && HideObjects.hideBombQckk && HideObjects.hideFusion);
       if (key.equals("view2")) return Values.bool(ModInfoOverlay.showCharsInMap);
@@ -122,6 +123,8 @@ final class ModFlags {
          Rms.saveRMSInt("reduceGraphic", on ? 1 : 0);
       } else if (key.equals("dbq")) {
          TaiptMod.freezeMobs = on;
+      } else if (key.equals("loginmask")) {
+         nro.hook.ui.LoginMask.set(on);
       } else if (key.equals("anquai")) {
          HideObjects.hideMob = on;
          Rms.saveRMSInt("RemoveMob", on ? 1 : 0);

@@ -312,6 +312,7 @@ public final class ManagerHook {
 
       try {
          nro.hook.core.Link.loadTick(scr == GameScr.instance); // a map load that never ends (inGame() is false then)
+         nro.hook.ui.LoginMask.tick(); // the account field shows "taiptdev" (loginmask)
       } catch (Throwable t) {
          error = "link: " + t;
       }

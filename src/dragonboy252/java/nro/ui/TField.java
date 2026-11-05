@@ -40,6 +40,8 @@ public final class TField implements IActionListener {
    public String text = "";
    public String passwordText = "";
    public String paintedText = "";
+   /** Shown instead of a non-empty text (LoginMask); the text itself, what is sent, stays as it is. */
+   public String mask;
    public int caretPos = 0;
    public int counter = 0;
    public int maxTextLength = 500;
@@ -120,6 +122,10 @@ public final class TField implements IActionListener {
          this.paintedText = this.text;
       }
 
+      if (this.mask != null && this.text != null && this.text.length() > 0) {
+         this.paintedText = this.mask; // Control Manager: LoginMask
+      }
+
       int i = this.x;
       int j = this.y - 1;
       int k = this.width;
@@ -170,7 +176,7 @@ public final class TField implements IActionListener {
          if (this.keyInActiveState == 0 && (this.showCaretCounter > 0 || this.counter / 5 % 2 == 0)) {
             g.setColor(7999781);
             g.fillRect(
-               7 + this.offsetX + this.x + mFont.tahoma_8b.getWidth(this.paintedText.substring(0, this.caretPos)) - 1,
+               7 + this.offsetX + this.x + mFont.tahoma_8b.getWidth(this.paintedText.substring(0, Math.min(this.caretPos, this.paintedText.length()))) - 1,
                this.y + (this.height - CARET_HEIGHT) / 2 + 1,
                1,
                CARET_HEIGHT
@@ -408,6 +414,12 @@ public final class TField implements IActionListener {
          this.paintedText = this.passwordText;
       } else {
          this.paintedText = this.text;
+      }
+
+      if (this.mask != null && this.text != null && this.text.length() > 0) {
+         this.paintedText = this.mask; // Control Manager: LoginMask (the offset of what is shown)
+         this.offsetX = 0;
+         return;
       }
 
       if (this.offsetX < 0 && mFont.tahoma_8b.getWidth(this.paintedText) + this.offsetX < this.width - 6 - 13) {

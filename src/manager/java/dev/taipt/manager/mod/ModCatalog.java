@@ -253,6 +253,9 @@ public final class ModCatalog {
                 + "Bật cùng Tự tách hợp thể thì chỉ Tự tách chạy"));
         l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
         l.add(bool("annguoi", "Cấu hình đồ hoạ", "Ẩn người chơi khác", Tier.SAFE, false, ""));
+        l.add(new Feature("loginmask", "Cấu hình đồ hoạ", "Che tên đăng nhập", Type.BOOL, 0, 1, "1", Tier.SAFE, false, "",
+            "Trong game hiện \"taiptdev\" thay cho tên tài khoản (ô đăng nhập, dòng máy chủ). Chỉ đổi phần hiển thị: game vẫn "
+                + "gửi đúng tài khoản và mật khẩu thật. Mặc định bật, giữ cả ở màn đăng nhập"));
         l.add(bool("tdhs", "Cấu hình đồ hoạ", "Ẩn hiệu ứng Thái dương hạ san", Tier.SAFE, false, ""));
         l.add(bool("bg", "Cấu hình đồ hoạ", "Ảnh nền riêng", Tier.SAFE, false, ""));
         l.add(choice("view1", "Cấu hình hiển thị", "Thông báo boss", "0",
@@ -412,7 +415,7 @@ public final class ModCatalog {
             "eatbean", "eatpct", "petpct", "petbean", "beanreserve", "beanmax", "thudau", "xindau", "chodau",
             "donatereserve", "donatemax"),
         new Component("light", "Cấu hình đồ hoạ", "Đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
-            "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg"),
+            "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg", "loginmask"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
         new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6",
             "view7", "uidebug", "hud", "uikeys"),

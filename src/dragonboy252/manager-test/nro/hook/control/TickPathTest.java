@@ -53,6 +53,7 @@ public class TickPathTest {
       m.put("view5", new String[] {OVERLAY, "if (showUpInfo)"});
       m.put("view6", new String[] {OVERLAY, "if (showCheckInfo)"});
       m.put("view7", new String[] {"manager/nro/hook/ui/ModStrip.java", "if (EffectClock.on)"});
+      m.put("loginmask", new String[] {HOOK, "nro.hook.ui.LoginMask.tick()"});
       m.put("dbq", new String[] {"java/nro/model/Mob.java", "TaiptMod.freezeMobs"});
       m.put("bossnames", new String[] {"java/nro/mod/auto/BossInfo.java", "TaiptMod.bossNames"});
       m.put("pickids", new String[] {PICK, "pickOnly.length == 0 || listed(id)"});
