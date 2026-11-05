@@ -1151,6 +1151,7 @@ public final class FarmEngine {
       CombatCore.landed(sentAt, now); // the next attack with this skill is paced on it (E3)
       if (sentAt >= expFireAt) {
          add(rttSamples, rttCount++, now - sentAt);
+         nro.hook.core.Ping.sample(now - sentAt, now); // the stock fire's hits too (no TDLT), not only CombatCore's
       }
 
       Track et = (Track)tracks.get(new Integer(expFireTarget));
