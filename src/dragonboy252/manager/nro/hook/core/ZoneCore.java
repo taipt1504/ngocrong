@@ -217,6 +217,15 @@ public final class ZoneCore {
       return target != -1;
    }
 
+   /**
+    * The move holds the character: a zone change asked of the server and not yet answered, or the escape walk. Asking
+    * for the list and waiting out the 5 s gap do not: the farm keeps hitting meanwhile (user report 2026-11-05: in a
+    * zone with a boss the character stood waiting for the move instead of hitting its mobs).
+    */
+   public static boolean moving() {
+      return target == ESCAPE || requestedZone >= 0;
+   }
+
    public static String state() {
       return state;
    }

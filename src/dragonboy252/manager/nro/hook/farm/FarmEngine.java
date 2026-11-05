@@ -507,7 +507,7 @@ public final class FarmEngine {
          return;
       }
 
-      if (ZoneCore.busy()) {
+      if (ZoneCore.moving() || Char.ischangingMap || Char.isLoadingMap) {
          state = "zone:" + ZoneCore.state();
          return;
       }
