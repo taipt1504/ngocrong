@@ -310,6 +310,12 @@ public final class ManagerHook {
          nro.hook.core.DeadHome.offline();
       }
 
+      try {
+         nro.hook.core.Link.loadTick(scr == GameScr.instance); // a map load that never ends (inGame() is false then)
+      } catch (Throwable t) {
+         error = "link: " + t;
+      }
+
       if (inGame()) {
          try {
             nro.hook.combat.CombatCore.tick(); // before the attack owners: the stock TDLT auto-play held off for them

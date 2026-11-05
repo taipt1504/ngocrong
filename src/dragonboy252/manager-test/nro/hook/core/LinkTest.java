@@ -84,4 +84,11 @@ public class LinkTest {
       assertTrue("none listed in a map that had mobs: never loaded", Link.emptyZone(0, true));
       assertFalse("a map without mobs", Link.emptyZone(0, false));
    }
+
+   @Test
+   public void aMapLoadThatNeverEndsCloses() {
+      assertFalse("not loading", Link.loadHung(-1L, 100000L));
+      assertFalse("a slow load", Link.loadHung(1000L, 1000L + Link.LOAD_HUNG_MS - 1L));
+      assertTrue("user report, Rừng băng: loading for good", Link.loadHung(1000L, 1000L + Link.LOAD_HUNG_MS));
+   }
 }

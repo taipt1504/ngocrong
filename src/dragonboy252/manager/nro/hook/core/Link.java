@@ -22,6 +22,9 @@ import nro.screen.GameScr;
  *   while the session stayed connected): a zone list asked (ZoneCore, no panel) and not answered within PROBE_MS,
  *   PROBES times; an answered one starts the wait over. Only in a map where a zone list was answered
  *   before (a map with one zone or an instance, where mobs do not come back, may not answer one).
+ * - a map load that never ends: Char.isLoadingMap on the game screen for LOAD_HUNG_MS (user report 2026-11-05,
+ *   Rừng băng: the map's tiles drawn as outlines, no character, no mob, no info bar, no skill bar, for good; every
+ *   other guard skips a loading map, and ManagerHook's in-game work does not run, so nothing ever ended it).
  * At most once per GAP_MS. Game thread only.
  */
 public final class Link {
@@ -31,6 +34,7 @@ public final class Link {
    static final long PROBE_MS = 15000L;
    static final int PROBES = 2;
    static final long GAP_MS = 300000L;
+   static final long LOAD_HUNG_MS = 45000L;
    static final int UNANSWERED = 10;
    static final long DEAF_MS = 20000L;
 
@@ -47,6 +51,8 @@ public final class Link {
    private static long answerAt;
    private static int packetsAtAnswer;
    private static long closedAt = -GAP_MS;
+   /** Since when the game screen shows a map load (-1 not loading). */
+   private static long loadingSince = -1L;
    private static int closes;
    private static String why = "";
 
@@ -76,6 +82,29 @@ public final class Link {
       return now - lastClosedAt >= GAP_MS;
    }
 
+   /** The map load has run LOAD_HUNG_MS on the game screen. Pure. */
+   static boolean loadHung(long since, long now) {
+      return since >= 0L && now - since >= LOAD_HUNG_MS;
+   }
+
+   /** Every frame, in game or loading (gameScreen: the game screen is current): a map load that never ends closes. */
+   public static void loadTick(boolean gameScreen) {
+      long now = System.currentTimeMillis();
+      if (!gameScreen || !Char.isLoadingMap) {
+         loadingSince = -1L;
+         return;
+      }
+
+      if (loadingSince < 0L) {
+         loadingSince = now;
+      }
+
+      if (loadHung(loadingSince, now) && mayClose(now, closedAt)) {
+         close(now, "tải map " + (now - loadingSince) / 1000L + " s không xong");
+         loadingSince = -1L;
+      }
+   }
+
    public static void tick() {
       long now = System.currentTimeMillis();
       if (TileMap.mapID != mapSeen) {
@@ -102,6 +131,11 @@ public final class Link {
          return;
       }
 
+      close(now, w);
+   }
+
+   /** Closes the session the way a real drop does, with the reason w (the manager's auto login takes us back). */
+   private static void close(long now, String w) {
       Session_ME session = Session_ME.gI();
       if (session == null || !session.isConnected()) {
          return;
