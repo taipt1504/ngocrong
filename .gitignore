@@ -19,3 +19,5 @@ docs/prompts/
 .project
 .classpath
 .settings/
+# Thống kê chơi xuất từ Control Manager (tên tài khoản, nhân vật)
+docs/thong-ke-*.csv
