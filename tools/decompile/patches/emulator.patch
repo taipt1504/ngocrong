@@ -1,3 +1,29 @@
+diff --git b/src/taipt-emulator/java/javax/microedition/lcdui/Displayable.java a/src/taipt-emulator/java/javax/microedition/lcdui/Displayable.java
+index ddea2ff..f0bcfc0 100644
+--- b/src/taipt-emulator/java/javax/microedition/lcdui/Displayable.java
++++ a/src/taipt-emulator/java/javax/microedition/lcdui/Displayable.java
+@@ -1,7 +1,6 @@
+ package javax.microedition.lcdui;
+ 
+ import java.util.Vector;
+-import org.microemu.app.Main;
+ import org.microemu.device.Device;
+ import org.microemu.device.DeviceFactory;
+ import org.microemu.device.ui.CommandUI;
+@@ -179,11 +178,8 @@ public abstract class Displayable {
+ 
+    public void repaint() {
+       if (this.currentDisplay != null) {
+-         if (enableAutoSleep && System.currentTimeMillis() - timeClick >= 300000L) {
+-            Main.toggleGlobalSleep();
+-            return;
+-         }
+-
++         // Idle sleep is Main.autoSleepTimer's (Swing thread) alone: toggling here, from every tab's game thread,
++         // woke a sleeping window up again (and raced the timer); the game must keep painting while asleep anyway.
+          this.repaint(0, 0, this.getWidth(), this.getHeight());
+       }
+    }
 diff --git b/src/taipt-emulator/java/org/microemu/app/Config.java a/src/taipt-emulator/java/org/microemu/app/Config.java
 index d1e7ca0..ba16105 100644
 --- b/src/taipt-emulator/java/org/microemu/app/Config.java
@@ -82,10 +108,18 @@ index d1e7ca0..ba16105 100644
              if (new File(getConfigPath(), "config.xml").exists()) {
                 loadConfigFile("config.xml");
 diff --git b/src/taipt-emulator/java/org/microemu/app/Main.java a/src/taipt-emulator/java/org/microemu/app/Main.java
-index bb648f3..175637b 100644
+index bb648f3..f4ee336 100644
 --- b/src/taipt-emulator/java/org/microemu/app/Main.java
 +++ a/src/taipt-emulator/java/org/microemu/app/Main.java
-@@ -87,8 +87,31 @@ import org.microemu.util.JadMidletEntry;
+@@ -67,6 +67,7 @@ import org.microemu.app.ui.swing.ProxyDialog;
+ import org.microemu.app.ui.swing.RecordStoreManagerDialog;
+ import org.microemu.app.ui.swing.ResizeDeviceDisplayDialog;
+ import org.microemu.app.ui.swing.SleepGlassPane;
++import org.microemu.app.ui.swing.SleepInfo;
+ import org.microemu.app.ui.swing.SwingDeviceComponent;
+ import org.microemu.app.ui.swing.SwingDisplayComponent;
+ import org.microemu.app.ui.swing.SwingErrorMessageDialogPanel;
+@@ -87,8 +88,31 @@ import org.microemu.util.JadMidletEntry;
  import org.microemu.util.JadProperties;
  
  public class Main extends JFrame {
@@ -119,7 +153,7 @@ index bb648f3..175637b 100644
     public static Main instance = null;
     public boolean isSleeping = false;
     public long lastActivityTime = System.currentTimeMillis();
-@@ -114,7 +137,6 @@ public class Main extends JFrame {
+@@ -114,7 +138,6 @@ public class Main extends JFrame {
     public ActionListener menuAboutListener;
     public ActionListener menuExitListener;
     public ActionListener menuSelectDeviceListener;
@@ -127,7 +161,7 @@ index bb648f3..175637b 100644
     public StatusBarListener statusBarListener;
     public ResponseInterfaceListener responseInterfaceListener;
     public ComponentListener componentListener;
-@@ -124,7 +146,6 @@ public class Main extends JFrame {
+@@ -124,7 +147,6 @@ public class Main extends JFrame {
     public JMenuItem menuOpenMIDletURL;
     public JMenuItem menuSaveForWeb;
     public JMenuItem menuSelectDevice;
@@ -135,13 +169,13 @@ index bb648f3..175637b 100644
     public JMenuItem menuStartCapture;
     public JMenuItem menuStopCapture;
     public JCheckBoxMenuItem menuMIDletNetworkConnection;
-@@ -145,26 +166,8 @@ public class Main extends JFrame {
+@@ -145,25 +167,9 @@ public class Main extends JFrame {
     public MemoryDialog memoryDialog;
     public ProxyDialog proxyDialog;
     public SwingLogConsoleDialog logConsoleDialog;
 -   public JFrame scaledDisplayFrame;
     public Timer autoSleepTimer;
- 
+-
 -   public static JFrame getScaledDisplayFrame(Main main) {
 -      return main.scaledDisplayFrame;
 -   }
@@ -158,11 +192,55 @@ index bb648f3..175637b 100644
 -
 -      return (j - codes[i]) % i == 0 ? stringbuffer.toString() : null;
 -   }
--
++   /** Refreshes the sleep screen's tab and JVM info every second while asleep. */
++   public Timer sleepInfoTimer;
+ 
     public void updateSyncAllMenu(boolean selected) {
        if (this.itemSyncAll != null && this.itemSyncAll.isSelected() != selected) {
-          this.itemSyncAll.setSelected(selected);
-@@ -561,7 +564,6 @@ public class Main extends JFrame {
+@@ -463,12 +469,31 @@ public class Main extends JFrame {
+             this.sleepGlassPane.updateCpuRam(this.lblCpuRam.getText());
+          }
+ 
++         this.refreshSleepInfo();
++         if (this.sleepInfoTimer == null) {
++            this.sleepInfoTimer = new Timer(1000, new ActionListener() {
++               @Override
++               public void actionPerformed(ActionEvent e) {
++                  Main.this.refreshSleepInfo();
++               }
++            });
++         }
++
++         this.sleepInfoTimer.start();
+          this.sleepGlassPane.setVisible(true);
+          this.sleepGlassPane.requestFocusInWindow();
+          this.sleepGlassPane.repaint();
+       }
+    }
+ 
++   /** The sleep screen's lines: each tab's play info from its game snapshot, then the JVM. */
++   public void refreshSleepInfo() {
++      if (this.sleepGlassPane != null && this.isSleeping) {
++         String[] tabs = this.multiScreenPanel != null ? SleepInfo.tabLines(this.multiScreenPanel.getAllSlots()) : new String[0];
++         this.sleepGlassPane.updateInfo(SleepInfo.jvmLine(), tabs);
++      }
++   }
++
+    public static JFileChooser getFileChooser(Main main) {
+       return main.fileChooser;
+    }
+@@ -484,6 +509,10 @@ public class Main extends JFrame {
+          this.isSleeping = false;
+          this.lastActivityTime = System.currentTimeMillis();
+          Displayable.timeClick = this.lastActivityTime;
++         if (this.sleepInfoTimer != null) {
++            this.sleepInfoTimer.stop();
++         }
++
+          if (this.sleepGlassPane != null) {
+             this.sleepGlassPane.setVisible(false);
+          }
+@@ -561,7 +590,6 @@ public class Main extends JFrame {
        this.menuAboutListener = new MenuAboutListener(this);
        this.menuExitListener = new MainExitListener(this);
        this.menuSelectDeviceListener = new MenuSelectDeviceListener(this);
@@ -170,7 +248,7 @@ index bb648f3..175637b 100644
        this.statusBarListener = new MainStatusBarListener(this);
        this.responseInterfaceListener = new MainResponseInterfaceListener(this);
        this.componentListener = new MainComponentResizeListener(this);
-@@ -597,17 +599,8 @@ public class Main extends JFrame {
+@@ -597,17 +625,8 @@ public class Main extends JFrame {
        this.menuSelectDevice = new JMenuItem("Select device...");
        this.menuSelectDevice.addActionListener(this.menuSelectDeviceListener);
        jmenu1.add(this.menuSelectDevice);
@@ -190,7 +268,7 @@ index bb648f3..175637b 100644
        this.menuStartCapture = new JMenuItem("Start capture to GIF...");
        this.menuStartCapture.addActionListener(this.menuStartCaptureListener);
        jmenu1.add(this.menuStartCapture);
-@@ -634,7 +627,7 @@ public class Main extends JFrame {
+@@ -634,7 +653,7 @@ public class Main extends JFrame {
        (jcheckboxmenuitem = new JCheckBoxMenuItem("Mouse coordinates")).setState(false);
        jcheckboxmenuitem.addActionListener(new MainShowMouseCoordinatesListener(this));
        jmenu1.add(jcheckboxmenuitem);
@@ -199,7 +277,7 @@ index bb648f3..175637b 100644
        JMenuItem jmenuitem1;
        (jmenuitem1 = new JMenuItem("About")).addActionListener(this.menuAboutListener);
        jmenu2.add(jmenuitem1);
-@@ -690,7 +683,44 @@ public class Main extends JFrame {
+@@ -690,7 +709,44 @@ public class Main extends JFrame {
              }
           }
        });
@@ -245,7 +323,7 @@ index bb648f3..175637b 100644
        this.itemSyncAll = new JCheckBoxMenuItem("Đồng bộ tất cả");
        this.itemSyncAll.setToolTipText("Đồng bộ toàn bộ thao tác phím cho tất cả các Tab");
        this.itemSyncAll.addActionListener(new ActionListener() {
-@@ -704,6 +734,7 @@ public class Main extends JFrame {
+@@ -704,6 +760,7 @@ public class Main extends JFrame {
        jmenu2.add(this.itemSyncAll);
        jmenubar.add(jmenu);
        jmenubar.add(jmenu1);
@@ -253,7 +331,7 @@ index bb648f3..175637b 100644
        jmenubar.add(jmenu2);
        jmenubar.add(Box.createHorizontalGlue());
        JPanel jpanel = new JPanel(new FlowLayout(2, 4, 1));
-@@ -776,7 +807,8 @@ public class Main extends JFrame {
+@@ -776,7 +833,8 @@ public class Main extends JFrame {
        jmenubar.add(jpanel);
        this.setJMenuBar(jmenubar);
        this.setTitle(TITLE);
@@ -263,7 +341,7 @@ index bb648f3..175637b 100644
        this.addWindowListener(this.windowListener);
        Config.loadConfig(defaultDevice, this.emulatorContext);
        MemoryManager.getInstance().start(this);
-@@ -891,14 +923,6 @@ public class Main extends JFrame {
+@@ -891,14 +949,6 @@ public class Main extends JFrame {
        }
     }
  
@@ -278,6 +356,43 @@ index bb648f3..175637b 100644
     public static AnimatedGifEncoder getEncoder(Main main) {
        return main.encoder;
     }
+diff --git b/src/taipt-emulator/java/org/microemu/app/MainAutoSleepListener.java a/src/taipt-emulator/java/org/microemu/app/MainAutoSleepListener.java
+index 0565da4..ea6f0c1 100644
+--- b/src/taipt-emulator/java/org/microemu/app/MainAutoSleepListener.java
++++ a/src/taipt-emulator/java/org/microemu/app/MainAutoSleepListener.java
+@@ -2,6 +2,7 @@ package org.microemu.app;
+ 
+ import java.awt.event.ActionEvent;
+ import java.awt.event.ActionListener;
++import javax.swing.SwingUtilities;
+ import javax.microedition.lcdui.Display;
+ import javax.microedition.lcdui.Displayable;
+ import org.microemu.MIDletBridge;
+@@ -24,12 +25,18 @@ public final class MainAutoSleepListener implements ActionListener {
+             && (displayable = Display.getDisplay(MIDletBridge.getCurrentMIDlet()).getCurrent()) instanceof AutoSleepCanvas) {
+             ((AutoSleepCanvas)displayable).keyPressed(92);
+          }
+-      } else {
+-         if (this.main != null) {
+-            this.main.recordUserActivity();
+-         }
+-
+-         Displayable.timeClick = System.currentTimeMillis();
++      } else if (this.main != null) {
++         // Turning it on puts every tab to sleep now (it used to only restart the 5 min idle clock); a key or a
++         // click wakes them, and after that the idle clock (Main.autoSleepTimer) puts them back to sleep.
++         // Later, once this menu click has finished.
++         SwingUtilities.invokeLater(new Runnable() {
++            @Override
++            public void run() {
++               if (Displayable.enableAutoSleep) {
++                  MainAutoSleepListener.this.main.enterSleepMode();
++               }
++            }
++         });
+       }
+    }
+ 
 diff --git b/src/taipt-emulator/java/org/microemu/app/MainExitListener.java a/src/taipt-emulator/java/org/microemu/app/MainExitListener.java
 index f72bf16..01330d3 100644
 --- b/src/taipt-emulator/java/org/microemu/app/MainExitListener.java
@@ -1156,6 +1271,235 @@ index b8fa471..28ecddf 100644
                    }
  
                    URL url = new URL("http://www.google.com");
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepGlassPane.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepGlassPane.java
+index 5622798..daf59e3 100644
+--- b/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepGlassPane.java
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepGlassPane.java
+@@ -19,6 +19,8 @@ public class SleepGlassPane extends JPanel {
+    public final JLabel lblMessage;
+    public final JLabel lblCpuRam;
+    public final JLabel lblSubText;
++   /** The tabs' play info and the JVM line (SleepInfo), refreshed every second while asleep. */
++   public final JLabel lblInfo;
+ 
+    public void updateCpuRam(String statusText) {
+       if (this.lblCpuRam != null && statusText != null) {
+@@ -26,6 +28,21 @@ public class SleepGlassPane extends JPanel {
+       }
+    }
+ 
++   /** One line per tab, then the JVM line; HTML-escaped (names come from the game). */
++   public void updateInfo(String jvm, String[] tabs) {
++      StringBuilder sb = new StringBuilder("<html><div style='text-align:center'>");
++      for (String t : tabs) {
++         sb.append(escape(t)).append("<br>");
++      }
++
++      sb.append("<span style='color:#8c96aa'>").append(escape(jvm)).append("</span></div></html>");
++      this.lblInfo.setText(sb.toString());
++   }
++
++   private static String escape(String s) {
++      return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
++   }
++
+    public SleepGlassPane(final Main main) {
+       this.mainFrame = main;
+       this.setOpaque(true);
+@@ -47,6 +64,12 @@ public class SleepGlassPane extends JPanel {
+       this.lblCpuRam.setForeground(new Color(0, 220, 130));
+       this.add(this.lblCpuRam, gridbagconstraints);
+       gridbagconstraints.gridy = 2;
++      gridbagconstraints.insets = new Insets(4, 8, 4, 8);
++      this.lblInfo = new JLabel("", 0);
++      this.lblInfo.setFont(new Font("Tahoma", 0, 13));
++      this.lblInfo.setForeground(new Color(200, 210, 225));
++      this.add(this.lblInfo, gridbagconstraints);
++      gridbagconstraints.gridy = 3;
+       gridbagconstraints.insets = new Insets(4, 8, 8, 8);
+       this.lblSubText = new JLabel("Chế độ tiết kiệm năng lượng đang hoạt động", 0);
+       this.lblSubText.setFont(new Font("Tahoma", 0, 12));
+diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepInfo.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepInfo.java
+new file mode 100644
+index 0000000..75855db
+--- /dev/null
++++ a/src/taipt-emulator/java/org/microemu/app/ui/swing/SleepInfo.java
+@@ -0,0 +1,175 @@
++package org.microemu.app.ui.swing;
++
++import java.lang.reflect.Method;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.WeakHashMap;
++
++/**
++ * What the sleep screen shows (SleepGlassPane): one line per tab from the game's own snapshot
++ * (nro.ManagerHook.snapshot(), read by reflection from the tab's class loader as the Control Manager's HookAdapter does,
++ * so the game needs no change) and one line for the JVM. The format methods are pure; snapshot() is the only reflection.
++ */
++public final class SleepInfo {
++   /** nro.ManagerHook.snapshot per tab class loader; a loader without the hook maps to null (not looked up again). */
++   private static final Map<ClassLoader, Method> SNAPSHOT = new WeakHashMap<>();
++
++   private SleepInfo() {
++   }
++
++   /** The game's latest snapshot in this class loader, or null (no hook, not ticked yet, any reflection failure). */
++   public static Map<?, ?> snapshot(ClassLoader loader) {
++      if (loader == null) {
++         return null;
++      }
++
++      try {
++         Method m;
++         synchronized (SNAPSHOT) {
++            if (SNAPSHOT.containsKey(loader)) {
++               m = SNAPSHOT.get(loader);
++            } else {
++               m = null;
++               try {
++                  m = loader.loadClass("nro.ManagerHook").getMethod("snapshot");
++               } catch (Throwable t) {
++                  // another MIDlet, or a game.jar without the hook
++               }
++
++               SNAPSHOT.put(loader, m);
++            }
++         }
++
++         Object o = m != null ? m.invoke(null) : null;
++         return o instanceof Map ? (Map<?, ?>)o : null;
++      } catch (Throwable t) {
++         return null;
++      }
++   }
++
++   /** The lines of every tab: in game, what the player is doing; else the tab's state. */
++   public static String[] tabLines(List<EmulatorSlotPanel> slots) {
++      String[] lines = new String[slots.size()];
++      for (int i = 0; i < lines.length; i++) {
++         EmulatorSlotPanel p = slots.get(i);
++         EmulatorSlotPanel.State st = p.getCurrentState();
++         lines[i] = tabLine(p.getSlotId(), st == EmulatorSlotPanel.State.RUNNING ? snapshot(p.slotClassLoader) : null, stateText(st));
++      }
++
++      return lines;
++   }
++
++   static String stateText(EmulatorSlotPanel.State st) {
++      if (st == EmulatorSlotPanel.State.EMPTY) {
++         return "Trống";
++      } else if (st == EmulatorSlotPanel.State.LOADING) {
++         return "Đang tải";
++      } else {
++         return st == EmulatorSlotPanel.State.RUNNING ? "Đang chạy" : String.valueOf(st);
++      }
++   }
++
++   /**
++    * "Tab 1 · <char> · <map> khu 5 · HP 1200/1500 · Tàn sát: <state>, 120 quái, 900/giờ · TN +1.2M (3.4M/giờ) · Ping: 42 ms".
++    * Without a snapshot: "Tab 1 · <state>"; out of game: "Tab 1 · <screen> · Ping: ...".
++    */
++   public static String tabLine(int slotId, Map<?, ?> s, String state) {
++      StringBuilder sb = new StringBuilder("Tab ").append(slotId);
++      if (s == null) {
++         return sb.append(" · ").append(state).toString();
++      }
++
++      String screen = str(s, "screen");
++      if (!"IN_GAME".equals(screen)) {
++         sb.append(" · ").append(screen.isEmpty() ? state : screen);
++         return sb.append(" · ").append(ping(s)).toString();
++      }
++
++      String name = str(s, "char");
++      if (!name.isEmpty()) {
++         sb.append(" · ").append(name);
++      }
++
++      sb.append(" · ").append(str(s, "map")).append(" khu ").append(str(s, "zone"));
++      String hp = str(s, "me.hp");
++      if (!hp.isEmpty()) {
++         sb.append(" · HP ").append(hp);
++      }
++
++      String farm = str(s, "farm.state");
++      if (farm.isEmpty()) {
++         sb.append(" · Tàn sát: tắt");
++      } else {
++         sb.append(" · Tàn sát: ").append(farm).append(", ").append(str(s, "farm.kills")).append(" quái, ")
++            .append(compact(num(s, "farm.kph", 0L))).append("/giờ");
++      }
++
++      long sec = num(s, "bench.sec", -1L);
++      long gain = num(s, "bench.tnGain", -1L);
++      if (gain >= 0L) {
++         sb.append(" · TN +").append(compact(gain));
++         if (sec >= 60L) {
++            sb.append(" (").append(compact(gain * 3600L / sec)).append("/giờ)");
++         }
++      }
++
++      return sb.append(" · ").append(ping(s)).toString();
++   }
++
++   /** "Ping: 42 ms" from the snapshot's net.ping (ms, -1 unknown), "Ping: –" when unknown or absent. */
++   public static String ping(Map<?, ?> s) {
++      long ms = num(s, "net.ping", -1L);
++      return ms >= 0L ? "Ping: " + ms + " ms" : "Ping: –";
++   }
++
++   /** "JVM: heap 512 / 2048 MB · 48 luồng · chạy 01:02:03". */
++   public static String jvmLine(long usedBytes, long maxBytes, int threads, long uptimeMs) {
++      long t = Math.max(0L, uptimeMs / 1000L);
++      return "JVM: heap " + usedBytes / 1048576L + " / " + maxBytes / 1048576L + " MB · " + threads + " luồng · chạy "
++         + String.format(Locale.US, "%02d:%02d:%02d", t / 3600L, t / 60L % 60L, t % 60L);
++   }
++
++   /** The JVM line for this process now. */
++   public static String jvmLine() {
++      Runtime r = Runtime.getRuntime();
++      long uptime;
++      try {
++         uptime = java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime();
++      } catch (Throwable t) {
++         uptime = 0L;
++      }
++
++      return jvmLine(r.totalMemory() - r.freeMemory(), r.maxMemory(), Thread.activeCount(), uptime);
++   }
++
++   /** 950, 12.3K, 4.5M, 1.2B. */
++   static String compact(long v) {
++      long a = Math.abs(v);
++      if (a < 1000L) {
++         return String.valueOf(v);
++      } else if (a < 1000000L) {
++         return String.format(Locale.US, "%.1fK", v / 1e3);
++      } else {
++         return a < 1000000000L ? String.format(Locale.US, "%.1fM", v / 1e6) : String.format(Locale.US, "%.1fB", v / 1e9);
++      }
++   }
++
++   private static String str(Map<?, ?> s, String k) {
++      Object o = s.get(k);
++      return o != null ? String.valueOf(o) : "";
++   }
++
++   private static long num(Map<?, ?> s, String k, long def) {
++      Object o = s.get(k);
++      if (o == null) {
++         return def;
++      }
++
++      try {
++         return Long.parseLong(String.valueOf(o).trim());
++      } catch (NumberFormatException e) {
++         return def;
++      }
++   }
++}
 diff --git b/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadge.java a/src/taipt-emulator/java/org/microemu/app/ui/swing/SlotBadge.java
 new file mode 100644
 index 0000000..92771e3
