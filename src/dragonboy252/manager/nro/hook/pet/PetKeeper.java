@@ -7,6 +7,7 @@ import nro.hook.core.Body;
 import nro.hook.core.EventBus;
 import nro.hook.core.Values;
 import nro.hook.item.ItemCore;
+import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.mod.auto.PetHelper;
 import nro.model.Char;
@@ -39,6 +40,14 @@ public final class PetKeeper {
    private static int mode = -1;
    private static boolean answerCall;
    private static boolean unfuse;
+   /** petfuse: not fused -> the pet panel's "Hợp thể" (PET_STATUS 4), as a player picks it. */
+   private static boolean fuse;
+   /** One "Hợp thể" at most this often; after FUSE_TRIES unanswered ones, FUSE_BACKOFF_MS. */
+   static final long FUSE_GAP_MS = 10000L;
+   static final int FUSE_TRIES = 3;
+   static final long FUSE_BACKOFF_MS = 120000L;
+   private static long fuseAt = -FUSE_GAP_MS;
+   private static int fuseTries;
    private static boolean beanOnAsk;
    private static boolean antiIdle;
    private static boolean flagOff;
@@ -109,7 +118,7 @@ public final class PetKeeper {
    }
 
    public static void tick() {
-      if (mode < 0 && !answerCall && !unfuse && !beanOnAsk && !antiIdle && !flagOff && !flagOn && !x2
+      if (mode < 0 && !answerCall && !unfuse && !fuse && !beanOnAsk && !antiIdle && !flagOff && !flagOn && !x2
          && goalMillions <= 0) {
          return;
       }
@@ -137,6 +146,8 @@ public final class PetKeeper {
 
       if (unfuse) {
          unfuseStep(me, now);
+      } else if (fuse) {
+         fuseStep(me, now); // both on would split and fuse in turns: Tự tách wins
       }
 
       if (beanOnAsk && beanAskedAt > beanAnswered && now - beanAskedAt < CALL_FRESH_MS) {
@@ -180,6 +191,33 @@ public final class PetKeeper {
 
       ItemCore.use(ItemCore.PET, id); // the earring while fused splits the fusion
       lastFusionUse = now;
+   }
+
+   /** Whether "Hợp thể" goes out now: not fused, the gap since the last one, the back-off after unanswered ones. Pure. */
+   static boolean fuseDue(boolean fused, long now, long lastAt, int tries) {
+      if (fused) return false;
+      return now - lastAt >= (tries >= FUSE_TRIES ? FUSE_BACKOFF_MS : FUSE_GAP_MS);
+   }
+
+   private static void fuseStep(Char me, long now) {
+      if (me.isNhapThe) {
+         fuseTries = 0;
+         state = "đã hợp thể";
+         return;
+      }
+
+      if (TileMap.mapID == 128 || !fuseDue(false, now, fuseAt, fuseTries)) {
+         return; // map 128: the server refuses (K Pet.changeStatus)
+      }
+
+      if (fuseTries >= FUSE_TRIES) {
+         fuseTries = 0; // the back-off is over: three more
+      }
+
+      Service.gI().petStatus((byte)4); // the stock pet panel's Hợp thể; the server says if it cannot
+      fuseAt = now;
+      fuseTries++;
+      state = "hợp thể (lần " + fuseTries + ")";
    }
 
    /** The first Porata earring template in the bag, -1 none. */
@@ -479,7 +517,7 @@ public final class PetKeeper {
    }
 
    public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
-      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonms", "petx2", "petunfuse"};
+      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonms", "petx2", "petunfuse", "petfuse"};
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
@@ -493,6 +531,7 @@ public final class PetKeeper {
       if (key.equals("flagonms")) return String.valueOf(flagOnMs);
       if (key.equals("petx2")) return Values.bool(x2);
       if (key.equals("petunfuse")) return Values.bool(unfuse);
+      if (key.equals("petfuse")) return Values.bool(fuse);
       return Values.bool(answerCall);
    }
 
@@ -525,6 +564,9 @@ public final class PetKeeper {
          x2 = on;
       } else if (key.equals("petunfuse")) {
          unfuse = on;
+      } else if (key.equals("petfuse")) {
+         fuse = on;
+         fuseTries = 0;
       } else {
          answerCall = Values.on(value);
          configure();
@@ -549,7 +591,7 @@ public final class PetKeeper {
          h.put("pet.status", String.valueOf(pet.petStatus));
       }
 
-      if (mode >= 0 || answerCall || unfuse || beanOnAsk || antiIdle || flagOff || flagOn || x2 || goalMillions > 0) {
+      if (mode >= 0 || answerCall || unfuse || fuse || beanOnAsk || antiIdle || flagOff || flagOn || x2 || goalMillions > 0) {
          h.put("buff.petmode", state());
       }
    }

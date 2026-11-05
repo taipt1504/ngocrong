@@ -134,7 +134,7 @@ public class ModCatalogTest {
             {"Cấu hình hiển thị", "Bảng thông tin", "Thông báo boss"},
             {"Auto item", "Item dùng tự động", "TDLT (tự động luyện tập)"},
             {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Bùa x2 đệ",
-                "Tự tách hợp thể", "Trạng thái đệ"},
+                "Tự tách hợp thể", "Tự hợp thể", "Trạng thái đệ"},
             {"Auto login", "Auto login"},
             {"Auto chat", "Auto chat"},
             {"Lịch sử nhặt", "Ghi lịch sử nhặt"},
@@ -166,7 +166,7 @@ public class ModCatalogTest {
         assertEquals("Auto item", byKey.get("tdlt").category);
         assertEquals("tdlt", byKey.get("tdlt").mainKey);
         assertEquals("petx2", byKey.get("petx2").mainKey);
-        assertEquals(41, ModCatalog.components().size());
+        assertEquals(42, ModCatalog.components().size());
         for (ModCatalog.Feature f : ModCatalog.all()) {
             if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
         }

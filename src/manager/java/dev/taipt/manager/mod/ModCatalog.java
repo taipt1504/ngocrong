@@ -248,6 +248,9 @@ public final class ModCatalog {
             "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)"));
         l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
             "Đang hợp thể thì dùng bông tai Porata để tách, cứ 10 s thử một lần"));
+        l.add(bool("petfuse", "Auto up đệ", "Tự hợp thể", Tier.SAFE, false,
+            "Chưa hợp thể thì chọn Hợp thể ở bảng đệ tử như người chơi, cứ 10 s một lần; 3 lần không được thì chờ 2 phút. "
+                + "Bật cùng Tự tách hợp thể thì chỉ Tự tách chạy"));
         l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
         l.add(bool("annguoi", "Cấu hình đồ hoạ", "Ẩn người chơi khác", Tier.SAFE, false, ""));
         l.add(bool("tdhs", "Cấu hình đồ hoạ", "Ẩn hiệu ứng Thái dương hạ san", Tier.SAFE, false, ""));
@@ -427,6 +430,7 @@ public final class ModCatalog {
             "Tắt cờ khi bị đánh; tuỳ chọn bật lại cờ sau một lúc không bị đánh.", "flagoff", "flagon", "flagonms"),
         new Component("petx2", "Auto up đệ", "Bùa x2 đệ", "petx2", "", "petx2"),
         new Component("petunfuse", "Auto up đệ", "Tự tách hợp thể", "petunfuse", "", "petunfuse"),
+        new Component("petfuse", "Auto up đệ", "Tự hợp thể", "petfuse", "", "petfuse"),
         new Component("petmode", "Auto up đệ", "Trạng thái đệ", null,
             "Trạng thái thường, và trạng thái khi đệ đạt sức mạnh (0 = không đổi).", "petmode", "petgoal", "petgoalmode"),
         new Component("autologin", "Auto login", "Auto login", "autologin",
