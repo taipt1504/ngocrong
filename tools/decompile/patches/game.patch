@@ -11708,7 +11708,7 @@ index 0e7a4cf..26b04c9 100644
           g.fillRect(GameCanvas.w - 40, 4, 36, 11);
           mFont.tahoma_7_grey.drawString(g, s, GameCanvas.w - 22, 4, 2);
 diff --git b/src/dragonboy252/java/nro/screen/ServerListScreen.java a/src/dragonboy252/java/nro/screen/ServerListScreen.java
-index 3ffb6d8..ce7d285 100644
+index 3ffb6d8..4708e1d 100644
 --- b/src/dragonboy252/java/nro/screen/ServerListScreen.java
 +++ a/src/dragonboy252/java/nro/screen/ServerListScreen.java
 @@ -10,8 +10,6 @@ import nro.TaiptMidlet;
@@ -11769,6 +11769,15 @@ index 3ffb6d8..ce7d285 100644
           } else {
              Service.gI().login2("");
           }
+@@ -861,7 +857,7 @@ public final class ServerListScreen extends mScreen implements IActionListener {
+                      this.cmd[0].caption = mResources.continuePlay;
+                   }
+                } else {
+-                  this.cmd[0].caption = mResources.playAccount + ": " + s;
++                  this.cmd[0].caption = mResources.playAccount + ": " + nro.hook.ui.LoginMask.shown(s); // Control Manager: LoginMask
+                   if (this.cmd[0].caption.length() > 23) {
+                      this.cmd[0].caption = this.cmd[0].caption.substring(0, 23);
+                      Command command = this.cmd[0];
 diff --git b/src/dragonboy252/java/nro/screen/SplashScr.java a/src/dragonboy252/java/nro/screen/SplashScr.java
 index 96d7c53..e1740f6 100644
 --- b/src/dragonboy252/java/nro/screen/SplashScr.java
