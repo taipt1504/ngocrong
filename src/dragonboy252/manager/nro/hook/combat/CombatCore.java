@@ -71,6 +71,12 @@ public final class CombatCore {
       return painting && !sent && focus;
    }
 
+   /** castPending now: a new focus would also take the cast's packet (Char.setAttack hits whatever is focused then). */
+   public static boolean castPending() {
+      Char me = Char.myCharz();
+      return castPending(me.skillPaint != null, me.hasSendAttack, me.mobFocus != null || me.charFocus != null);
+   }
+
    /** Results of hitMob / hitChar. */
    public static final int SENT = 0;
    /** The gate is closed (cooldown, the 500 ms floor, the exp pace): try again on a later frame. */

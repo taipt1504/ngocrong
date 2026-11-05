@@ -636,6 +636,11 @@ public final class FarmEngine {
       }
 
       if (quick() && inReach(me, mob)) {
+         if (me.mobFocus != mob && CombatCore.castPending()) {
+            state = "cast-wait:" + id; // a stock cast's packet still to go would hit the new focus
+            return;
+         }
+
          GameScr.gI().auto = 0; // the stock auto-fire would cast at it too
          me.mobFocus = mob;
          // the stock packet with this one mob as soon as CombatCore's gate opens (E1-E5); it stamps the skill as the
@@ -679,6 +684,13 @@ public final class FarmEngine {
                + " st=" + me.statusMe + " v=" + me.cvx + "," + me.cvy + " mp=" + (me.currentMovePoint != null) + " climbs=" + climbs);
             targetId = -1;
             state = "skip:" + mob.mobId;
+            return;
+         }
+
+         if (me.mobFocus != mob && CombatCore.castPending()) {
+            // the cast on screen sends its packet at its last frame to whatever is focused then: a new focus now
+            // made it hit a mob out of reach (run T10d: Galick at 150-340 px, no exp)
+            state = "cast-wait:" + id;
             return;
          }
 
