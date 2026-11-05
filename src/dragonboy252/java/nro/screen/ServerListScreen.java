@@ -857,7 +857,7 @@ public final class ServerListScreen extends mScreen implements IActionListener {
                      this.cmd[0].caption = mResources.continuePlay;
                   }
                } else {
-                  this.cmd[0].caption = mResources.playAccount + ": " + s;
+                  this.cmd[0].caption = mResources.playAccount + ": " + nro.hook.ui.LoginMask.shown(s); // Control Manager: LoginMask
                   if (this.cmd[0].caption.length() > 23) {
                      this.cmd[0].caption = this.cmd[0].caption.substring(0, 23);
                      Command command = this.cmd[0];
