@@ -62,6 +62,15 @@ public final class CombatCore {
    /** Skill được chọn goes in while the selected attack skill has at least this much cooldown left (4.3). */
    public static final long SLOT_MS = 300L;
 
+   /**
+    * A stock cast of the current skill is on screen and its packet 54/-60 (sent at the last frame of the animation,
+    * Char.setAttack) has not gone yet while a target is focused: a skill select now would make the server take that
+    * packet as the new skill (it uses the skill it holds), cooling the new skill down on the server. Pure.
+    */
+   static boolean castPending(boolean painting, boolean sent, boolean focus) {
+      return painting && !sent && focus;
+   }
+
    /** Results of hitMob / hitChar. */
    public static final int SENT = 0;
    /** The gate is closed (cooldown, the 500 ms floor, the exp pace): try again on a later frame. */
@@ -105,7 +114,22 @@ public final class CombatCore {
    /** The game build's Wire. */
    static final class GameWire implements Wire {
       public void select(Skill s) {
-         GameScr.gI().doSelectSkill(s, true);
+         Char me = Char.myCharz();
+         GameScr g = GameScr.gI();
+         if (s.template.isSkillSpec() || me.isCreateDark || g.isCharging() || me.taskMaint == null
+            || me.taskMaint.taskId <= 1) {
+            g.doSelectSkill(s, true); // the stock rules where they differ (a special skill, charging, a new player)
+            return;
+         }
+
+         // the select alone, as doSelectSkill's select, without its doFire: with a mob focused that fire starts the
+         // stock cast, whose packet 54 goes out at the end of its animation with the skill the server holds then,
+         // after the next select (runs T10: Galick and Antomic in turns got exp from half of their packets)
+         Service.gI().selectSkill(s.template.id);
+         g.lastSkill = s;
+         me.myskill = s;
+         g.selectedIndexSkill = -1;
+         g.resetButton();
       }
 
       public void arm(IMapObject target) {
@@ -574,6 +598,10 @@ public final class CombatCore {
       Char me = Char.myCharz();
       if (s == null || me.myskill == s || !mayAct(level) || stopped()) {
          return false;
+      }
+
+      if (castPending(me.skillPaint != null, me.hasSendAttack, me.mobFocus != null || me.charFocus != null)) {
+         return false; // a cast of the current skill has not sent its packet yet: it would go out with the new one
       }
 
       if (s == selected && me.myskill == selectedOver && now - selectedAt < SELECT_MS) {

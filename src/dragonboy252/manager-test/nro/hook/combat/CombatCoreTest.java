@@ -832,4 +832,12 @@ public class CombatCoreTest {
       assertEquals("unknown or tiny round trip: the floor", 1000L + 500L + 80L, CombatCore.padAt(1000L, 500L, -1L));
       assertEquals("a slow line: the cap", 1000L + 500L + 250L, CombatCore.padAt(1000L, 500L, 900L));
    }
+
+   @Test
+   public void noSkillSelectWhileACastsPacketIsStillToGo() {
+      assertTrue("the stock cast's packet is still to go", CombatCore.castPending(true, false, true));
+      assertFalse("sent already", CombatCore.castPending(true, true, true));
+      assertFalse("no cast on screen", CombatCore.castPending(false, false, true));
+      assertFalse("no target: the cast sends nothing", CombatCore.castPending(true, false, false));
+   }
 }
