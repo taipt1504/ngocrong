@@ -26,6 +26,13 @@ with fewer actions and progresses faster.
    client delay between deciding a hit and the server accepting the attack packet; drop a dead mob at once (no
    attack packet at it); stand where the next target is quickest to reach.
 
+## Workflow (docs/control-manager/workflow.md, mandatory)
+
+DoD sentence first; reuse before writing (SkillBook/SkillPick for skills, Body/GoBackTask.tripAllowed for the body,
+Travel/MoveCore/ZoneCore, ItemCore, Values); decisions as pure functions with unit tests; CatalogIntegrationTest
+must stay green; one E2E scenario per card in tools/bench/e2e/scenarios (python3 -I tools/bench/e2e/e2e.py ...);
+patches regenerated after client edits (check_regen.sh); release only on the user's yes.
+
 ## Where code goes
 
 | Layer | Path | Notes |
