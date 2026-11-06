@@ -32,10 +32,10 @@ idea {
     }
 }
 
-// ./gradlew releaseZip [-PreleaseVersion=1.0.0-beta.15] -> build/release/nro-mod-<version>.zip: the three jars, the
+// ./gradlew releaseZip [-PreleaseVersion=1.0.0-beta.16] -> build/release/nro-mod-<version>.zip: the three jars, the
 // launchers (tools/release) and the user guide (docs/release/HUONG-DAN.md), ready to unzip and double-click
 tasks.register('releaseZip', Zip) {
-    def version = providers.gradleProperty('releaseVersion').orElse('1.0.0-beta.15')
+    def version = providers.gradleProperty('releaseVersion').orElse('1.0.0-beta.16')
     dependsOn ':emulator:jar', ':game:jar', ':manager:jar'
     archiveFileName = version.map { "nro-mod-${it}.zip" }
     destinationDirectory = layout.buildDirectory.dir('release')
