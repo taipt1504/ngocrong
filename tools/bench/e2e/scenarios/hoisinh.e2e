@@ -1,0 +1,21 @@
+# DoD: dead while training (Tàn sát on) with a gem -> the dead menu's "Hồi sinh ngay (1 ngọc)" 2 s after the death,
+# alive again where it died. Death by Tự phát nổ (Xayda skill 14) outside the home map.
+#card hoisinh
+#block 0
+#group Rev hoisinh=1,farm=1
+#expect \[deadhome\] \d+ dead \d+ s: Hồi sinh \(1 ngọc\)
+#expect \[driver\] skill \+4 s: charge false, status 14, HP 0
+#expect \[driver\] skill \+(6|8|10|12) s: charge false, status [^1]\d*, HP [1-9]
+#forbid \[deadhome\] .* Về nhà
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Rev
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|20|10
+skill|1|14
+bench|20|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5
