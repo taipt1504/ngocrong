@@ -45,3 +45,10 @@ tasks.named('test', Test) {
     systemProperty 'nro.uishots', rootProject.layout.buildDirectory.dir('ui-shots').get().asFile.absolutePath
     systemProperty 'java.awt.headless', 'true'
 }
+
+// Coverage (docs/control-manager/workflow.md): ./gradlew :game:jacocoTestReport -> build/reports/jacoco/test/html
+apply plugin: 'jacoco'
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports { xml.required = true; html.required = true }
+}
