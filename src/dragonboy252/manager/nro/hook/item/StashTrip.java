@@ -113,8 +113,7 @@ public final class StashTrip {
       checkedAt = now;
       Char me = Char.myCharz();
       // a running Go back gives way and goes on after this trip, which brings us back itself (GoBackTask.takeTrip)
-      boolean busy = TaiptMod.isMeDead() || Char.isLoadingMap || Char.ischangingMap || GameScr.gI().mobCapcha != null
-         || !GoBackTask.tripFree() || Body.busyAt(Body.HOME);
+      boolean busy = !GoBackTask.tripAllowed();
       if (!due(auto, chestFull, Item.getEmptyBagSlotCount(), countValuable(me.arrItemBag), Body.attackOwnerAbove(Body.AK),
          busy, now, retryAt) || !GoBackTask.takeTrip(LOCK)) {
          return;
@@ -138,8 +137,7 @@ public final class StashTrip {
     */
    public static boolean beans(int keep) {
       Char me = Char.myCharz();
-      if (!step.equals("IDLE") || TaiptMod.isMeDead() || Char.isLoadingMap || Char.ischangingMap
-         || GameScr.gI().mobCapcha != null || Body.busyAt(Body.HOME) || !GoBackTask.takeTrip(LOCK)) {
+      if (!step.equals("IDLE") || !GoBackTask.tripAllowed() || !GoBackTask.takeTrip(LOCK)) {
          return false;
       }
 

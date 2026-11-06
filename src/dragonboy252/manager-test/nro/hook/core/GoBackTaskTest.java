@@ -130,4 +130,16 @@ public class GoBackTaskTest {
    private static String read(String path) throws IOException {
       return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
    }
+
+   /** R2: an automatic trip starts only with the body free: alive, no load, no change, no captcha, TRIP free, HomeHeal idle. */
+   @Test
+   public void anAutomaticTripNeedsAFreeBody() {
+      assertTrue(GoBackTask.tripAllowed(false, false, false, false, true, false));
+      assertFalse("dead", GoBackTask.tripAllowed(true, false, false, false, true, false));
+      assertFalse("loading", GoBackTask.tripAllowed(false, true, false, false, true, false));
+      assertFalse("changing map", GoBackTask.tripAllowed(false, false, true, false, true, false));
+      assertFalse("captcha", GoBackTask.tripAllowed(false, false, false, true, true, false));
+      assertFalse("trip held", GoBackTask.tripAllowed(false, false, false, false, false, false));
+      assertFalse("HomeHeal", GoBackTask.tripAllowed(false, false, false, false, true, true));
+   }
 }

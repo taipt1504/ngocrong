@@ -107,6 +107,21 @@ public final class GoBackTask {
       holders.clear();
    }
 
+   /**
+    * Whether an automatic trip (Cất đồ, Cho đậu's refill) may start now: alive, no map load or change, no captcha, TRIP
+    * free (tripFree) and HomeHeal idle (audit 2026-11-07 R2: one check instead of copies).
+    */
+   public static boolean tripAllowed() {
+      return tripAllowed(TaiptMod.isMeDead(), Char.isLoadingMap, Char.ischangingMap,
+         nro.screen.GameScr.gI().mobCapcha != null, tripFree(), Body.busyAt(Body.HOME));
+   }
+
+   /** Pure part of tripAllowed. */
+   static boolean tripAllowed(boolean dead, boolean loading, boolean changing, boolean captcha, boolean tripFree,
+      boolean homeBusy) {
+      return !dead && !loading && !changing && !captcha && tripFree && !homeBusy;
+   }
+
    /** Whether TRIP is free for a trip that brings us back itself: nobody holds it, or only Go back (it gives way). */
    public static boolean tripFree() {
       return !Body.busyAt(Body.TRIP) || Body.ownerAt(Body.TRIP).equals(WHO);
