@@ -5,6 +5,8 @@ import java.util.Vector;
 
 import nro.hook.combat.CombatCore;
 import nro.hook.combat.CombatTrace;
+import nro.hook.combat.SkillBook;
+import nro.hook.combat.SkillPick;
 import nro.hook.combat.TimeBudget;
 import nro.hook.core.Body;
 import nro.hook.core.Clock;
@@ -99,7 +101,6 @@ public final class FarmEngine {
    private static long pendingCastAt;
    private static final Hashtable castBlockedUntil = new Hashtable();
    /** Skill template ids to farm with, in priority order, by planet (Char.cgender: Trái Đất, Namek, Xayda); empty = by damage. */
-   private static final int[][] planetSkills = {new int[0], new int[]{17}, new int[0]}; // Namek: Liên hoàn
 
    private static final Hashtable tracks = new Hashtable();
    /** Variant st: the stuck walk without TDLT. */
@@ -1401,52 +1402,28 @@ public final class FarmEngine {
       }
 
       Char me = Char.myCharz();
-      int[] want = me.cgender >= 0 && me.cgender < planetSkills.length ? planetSkills[me.cgender] : new int[0];
+      int[] want = SkillBook.mine(SkillBook.FARM);
+      if (want.length == 0) {
+         want = SkillBook.mine(SkillBook.AUTO); // Skill được chọn when no Tàn sát list: the player's skills either way
+      }
+
       if (want.length == 0) {
          return stockPick;
       }
 
-      long now = System.currentTimeMillis();
-      Skill afford = null;
-      for (int w = 0; w < want.length; w++) {
-         Skill s = findSkill(me, want[w]);
-         if (s == null) {
-            continue;
-         }
-
-         if (ready(me, s, now)) {
-            return s;
-         }
-
-         if (afford == null && me.cMP >= manaCost(me, s)) {
-            afford = s;
-         }
-      }
-
-      return afford;
+      return SkillPick.firstReady(me, want, READY, System.currentTimeMillis(), false);
    }
 
-   private static Skill chooseSkill(Char me, Mob mob, long now) {
-      int[] want = me.cgender >= 0 && me.cgender < planetSkills.length ? planetSkills[me.cgender] : new int[0];
-      boolean anyLearned = false;
-      Skill waitFor = null;
-      for (int w = 0; w < want.length; w++) {
-         Skill s = findSkill(me, want[w]);
-         if (s == null) {
-            continue;
-         }
-
-         anyLearned = true;
-         if (ready(me, s, now)) {
-            return s;
-         }
-
-         if (s.template.type == 1 && me.cMP >= manaCost(me, s) && (waitFor == null || s == me.myskill)) {
-            waitFor = s;
-         }
+   /** Tàn sát's own "ready": cooled down, affordable, no Biến hình already on, no cast the server refused lately. */
+   private static final SkillPick.Ready READY = new SkillPick.Ready() {
+      public boolean ready(Skill s, long now) {
+         return FarmEngine.ready(Char.myCharz(), s, now);
       }
+   };
 
-      return waitFor != null ? waitFor : bestSkill(me, mob);
+   private static Skill chooseSkill(Char me, Mob mob, long now) {
+      Skill s = SkillPick.firstReady(me, SkillBook.mine(SkillBook.FARM), READY, now, true);
+      return s != null ? s : bestSkill(me, mob);
    }
 
    /** Teleport mode: TDLT active; then the engine never walks. Without TDLT it walks and fires as the stock client. */
@@ -1624,17 +1601,7 @@ public final class FarmEngine {
 
    /** The character's skill with this template id: learned combat skills, then the shortcut bar. */
    private static Skill findSkill(Char me, int templateId) {
-      for (int i = 0; i < me.vSkillFight.size(); i++) {
-         Skill s = (Skill)me.vSkillFight.elementAt(i);
-         if (s != null && s.template.id == templateId) return s;
-      }
-
-      for (int i = 0; i < GameScr.keySkill.length; i++) {
-         Skill s = GameScr.keySkill[i];
-         if (s != null && s.template.id == templateId) return s;
-      }
-
-      return null;
+      return SkillPick.find(me, templateId);
    }
 
    private static Skill bestSkill(Char me, Mob mob) {
@@ -1673,9 +1640,7 @@ public final class FarmEngine {
    }
 
    static long manaCost(Char me, Skill s) {
-      if (s.template.manaUseType == 2) return 1L;
-      if (s.template.manaUseType == 1) return s.manaUse * me.cMPFull / 100L;
-      return s.manaUse;
+      return SkillPick.manaCost(me, s);
    }
 
    /** The current target is alive: it is attacked until it dies (kill through, rule 7). */
@@ -1736,7 +1701,7 @@ public final class FarmEngine {
    public static final String[] KEYS = {"farm", "farmsuper", "farmhop", "farmhopdead", "farmhopevery", "farmmobs", "farmhpmin", "farmhpmax", "farmskill0", "farmskill1", "farmskill2"};
 
    public static String get(String key) {
-      if (key.startsWith("farmskill")) return Values.ids(planetSkills[key.charAt(9) - '0']);
+      if (key.startsWith("farmskill")) return SkillBook.get(key);
       if (key.equals("farmhop")) return Values.bool(hopZone);
       if (key.equals("farmhopdead")) return String.valueOf(ZoneHop.deadMs());
       if (key.equals("farmhopevery")) return String.valueOf(ZoneHop.everyMs());
@@ -1755,8 +1720,7 @@ public final class FarmEngine {
       }
 
       if (key.startsWith("farmskill")) {
-         planetSkills[key.charAt(9) - '0'] = Values.parseIds(value);
-         return "ok";
+         return SkillBook.set(key, value);
       }
 
       if (key.equals("farmhopdead") || key.equals("farmhopevery")) {

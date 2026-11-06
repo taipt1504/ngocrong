@@ -661,20 +661,12 @@ public final class EventHunter {
 
    /** The learned plain attack skill with the shortest cooldown we can afford: every hit takes the same HP. */
    private static Skill fastest(Char me) {
-      Skill best = null;
-      for (int i = 0; i < me.vSkillFight.size(); i++) {
-         Skill s = (Skill)me.vSkillFight.elementAt(i);
-         if (!usable(me, s)) continue;
-         if (best == null || s.coolDown < best.coolDown) best = s;
-      }
-
-      return best;
+      return nro.hook.combat.SkillPick.fastest(me);
    }
 
    /** A plain attack skill we can afford now. */
    private static boolean usable(Char me, Skill s) {
-      return s != null && s.template != null && s.template.type == 1 && !s.template.isUseAlone()
-         && me.cMP >= FarmEngine.manaCost(me, s);
+      return nro.hook.combat.SkillPick.plainAttack(s) && nro.hook.combat.SkillPick.affordable(me, s);
    }
 
    private static void scan(Char me, long now) {

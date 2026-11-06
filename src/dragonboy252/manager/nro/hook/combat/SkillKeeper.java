@@ -31,9 +31,6 @@ public final class SkillKeeper {
    /** A skill tried this recently is not tried again, whatever its cooldown says (the server may not have used it). */
    private static final long RETRY_MS = 3000L;
 
-   private static final int[][] locks = {new int[0], new int[0], new int[0]};
-   private static final int[][] autos = {new int[0], new int[0], new int[0]};
-   private static final int[][] bossSkills = {new int[0], new int[0], new int[0]};
    private static final Hashtable triedAt = new Hashtable();
    private static long nextAt;
    private static Skill restore;
@@ -46,47 +43,38 @@ public final class SkillKeeper {
    }
 
    public static String get(String key) {
-      int p = key.charAt(key.length() - 1) - '0';
-      return Values.ids(key.startsWith("skilllock") ? locks[p] : key.startsWith("bossskill") ? bossSkills[p] : autos[p]);
+      return SkillBook.get(key);
    }
 
    public static String set(String key, String value) {
-      int p = key.charAt(key.length() - 1) - '0';
-      if (key.startsWith("skilllock")) {
-         locks[p] = Values.parseIds(value);
-      } else if (key.startsWith("bossskill")) {
-         bossSkills[p] = Values.parseIds(value);
-      } else {
-         autos[p] = Values.parseIds(value);
-      }
-
-      return "ok";
+      return SkillBook.set(key, value);
    }
 
    public static void tick() {
       Char me = Char.myCharz();
-      int g = me.cgender >= 0 && me.cgender < 3 ? me.cgender : 0;
-      short[] lock = new short[locks[g].length];
-      for (int i = 0; i < lock.length; i++) lock[i] = (short)locks[g][i];
+      int[] locks = SkillBook.mine(SkillBook.LOCK);
+      short[] lock = new short[locks.length];
+      for (int i = 0; i < lock.length; i++) lock[i] = (short)locks[i];
       GameScr.lockedSkills = lock;
 
       long now = System.currentTimeMillis();
-      bossSkill(me, g, now);
+      bossSkill(me, now);
+      int[] autos = SkillBook.mine(SkillBook.AUTO);
       if (restore != null && now >= restoreAt) {
          if (me.myskill != restore) GameScr.gI().selectSkill(restore, true);
          restore = null;
       }
 
-      if (autos[g].length == 0 || now < nextAt || TaiptMod.isMeDead() || TileMap.mapID == me.cgender + 21
+      if (autos.length == 0 || now < nextAt || TaiptMod.isMeDead() || TileMap.mapID == me.cgender + 21
          || GameScr.gI().isCharging() || !CombatCore.slotFree(now) || !CombatCore.floorOpen(Clock.now())) {
          return; // while an owner attacks, only in the slot after its attack (CombatCore.slotFree); never within the
                  // 500 ms floor of the last attack packet: Trị thương and an attack skill send one (E3)
       }
 
-      for (int i = 0; i < autos[g].length; i++) {
-         int id = autos[g][i];
-         Skill s = AutoSkillExecutor.getSkillByTemplateId(id);
-         if (s == null || !ready(s, now) || !AutoSkillExecutor.hasEnoughMana(s) || !wanted(me, id)) {
+      for (int i = 0; i < autos.length; i++) {
+         int id = autos[i];
+         Skill s = SkillPick.find(me, id);
+         if (s == null || !ready(s, now) || !SkillPick.affordable(me, s) || !wanted(me, id)) {
             continue;
          }
 
@@ -114,8 +102,7 @@ public final class SkillKeeper {
 
    /** Whether "Boss cần auto đánh" has a skill list for this character's planet (bossskill): then it picks the skill. */
    public static boolean hasBossList(Char me) {
-      int g = me.cgender >= 0 && me.cgender < 3 ? me.cgender : 0;
-      return bossSkills[g].length > 0;
+      return SkillBook.of(SkillBook.BOSS, me.cgender).length > 0;
    }
 
    /**
@@ -123,20 +110,21 @@ public final class SkillKeeper {
     * bug 11: the first ready one every frame made a select - attack - select loop). The selected skill stays while it
     * is on the list and affordable; else the list's first affordable skill, a ready one first.
     */
-   private static void bossSkill(Char me, int g, long now) {
-      if (bossSkills[g].length == 0 || !BossAttack.enabled || me.charFocus == null
+   private static void bossSkill(Char me, long now) {
+      int[] bossSkills = SkillBook.of(SkillBook.BOSS, me.cgender);
+      if (bossSkills.length == 0 || !BossAttack.enabled || me.charFocus == null
          || !nro.mod.auto.BossInfo.isBossChar(me.charFocus) || TaiptMod.isMeDead()) {
          return;
       }
 
-      Skill[] list = new Skill[bossSkills[g].length];
+      Skill[] list = new Skill[bossSkills.length];
       boolean[] ready = new boolean[list.length];
       boolean[] mana = new boolean[list.length];
       for (int i = 0; i < list.length; i++) {
-         Skill s = AutoSkillExecutor.getSkillByTemplateId(bossSkills[g][i]);
+         Skill s = SkillPick.find(me, bossSkills[i]);
          list[i] = s;
          ready[i] = s != null && (s.lastTimeUseThisSkill == 0L || AutoSkillExecutor.getCooldownRemaining(s) <= 0);
-         mana[i] = s != null && AutoSkillExecutor.hasEnoughMana(s);
+         mana[i] = s != null && SkillPick.affordable(me, s);
       }
 
       Skill s = fightSkill(list, ready, mana, me.myskill);

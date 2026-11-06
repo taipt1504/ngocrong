@@ -57,7 +57,6 @@ public final class PetKeeper {
    /** Pet power goal (millions) and the status to set once reached; 0 = none. */
    private static int goalMillions;
    private static int goalMode = 3;
-   private static final int[][] callSkills = {new int[0], new int[0], new int[0]};
 
    private static long beanAskedAt = -1L;
    private static long beanAnswered = -1L;
@@ -517,9 +516,9 @@ public final class PetKeeper {
 
    /** The planet's "Đánh quái khi đệ gọi" skill list: its first learned skill. */
    private static Skill chosenSkill(Char me) {
-      int[] ids = callSkills[me.cgender >= 0 && me.cgender < 3 ? me.cgender : 0];
+      int[] ids = nro.hook.combat.SkillBook.of(nro.hook.combat.SkillBook.PETCALL, me.cgender);
       for (int i = 0; i < ids.length; i++) {
-         Skill s = nro.mod.auto.AutoSkillExecutor.getSkillByTemplateId(ids[i]);
+         Skill s = nro.hook.combat.SkillPick.find(me, ids[i]);
          if (s != null) return s;
       }
 
@@ -527,15 +526,7 @@ public final class PetKeeper {
    }
 
    private static Skill cheapestSkill(Char me) {
-      Skill best = null;
-      for (int i = 0; GameScr.keySkill != null && i < GameScr.keySkill.length; i++) {
-         Skill s = GameScr.keySkill[i];
-         if (s != null && s.template.type == 1 && (best == null || s.manaUse < best.manaUse)) {
-            best = s;
-         }
-      }
-
-      return best;
+      return nro.hook.combat.SkillPick.cheapest(me);
    }
 
    public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
@@ -543,7 +534,7 @@ public final class PetKeeper {
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
-      if (key.startsWith("petcallskill")) return Values.ids(callSkills[key.charAt(12) - '0']);
+      if (key.startsWith("petcallskill")) return nro.hook.combat.SkillBook.get(key);
       if (key.equals("petbean")) return Values.bool(beanOnAsk);
       if (key.equals("antiidle")) return Values.bool(antiIdle);
       if (key.equals("petgoal")) return String.valueOf(goalMillions);
@@ -566,7 +557,7 @@ public final class PetKeeper {
       if (key.equals("petmode")) {
          mode = Values.clamp(value, -1, 3);
       } else if (key.startsWith("petcallskill")) {
-         callSkills[key.charAt(12) - '0'] = Values.parseIds(value);
+         nro.hook.combat.SkillBook.set(key, value);
       } else if (key.equals("petbean")) {
          beanOnAsk = on;
       } else if (key.equals("antiidle")) {

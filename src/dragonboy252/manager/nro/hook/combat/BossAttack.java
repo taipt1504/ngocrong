@@ -308,8 +308,7 @@ public final class BossAttack {
          cd[i] = s.coolDown;
          dmg[i] = s.damage;
          int id = s.template.id;
-         ok[i] = s.template.type == 1 && !s.template.isUseAlone() && id != 10 && id != 11 && !locked(id)
-            && nro.mod.auto.AutoSkillExecutor.hasEnoughMana(s);
+         ok[i] = SkillPick.plainAttack(s) && !locked(id) && SkillPick.affordable(me, s);
          if (s == me.myskill) current = i;
       }
 
@@ -318,12 +317,7 @@ public final class BossAttack {
    }
 
    private static boolean locked(int templateId) {
-      short[] l = GameScr.lockedSkills;
-      for (int i = 0; l != null && i < l.length; i++) {
-         if (l[i] == templateId) return true;
-      }
-
-      return false;
+      return SkillPick.locked(templateId);
    }
 
    /** The target is no longer the one to attack: a kill goes to BossKills (its final HP drop observed first). */
