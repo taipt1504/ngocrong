@@ -10330,7 +10330,7 @@ index eb46a17..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..8095e66 100644
+index f39a132..006148a 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
@@ -10363,7 +10363,17 @@ index f39a132..8095e66 100644
           if (index == 0) {
              this.deFocusNPC();
              this.charFocus = null;
-@@ -2968,21 +2966,20 @@ public class Char implements IMapObject {
+@@ -2140,6 +2138,9 @@ public class Char implements IMapObject {
+    }
+ 
+    public final void setFusion(byte fusion) {
++      // fused or split is game state, not an effect: "Xoá hiệu ứng" (hideFusion) skipped it too, so Tự hợp thể never
++      // saw the fusion and used the Porata earring again 10 s later, which split it (user report 2026-11-07)
++      this.isNhapThe = fusion != 1;
+       if (!HideObjects.hideFusion) {
+          this.tFusion = 0;
+          if (fusion == 4 || fusion == 5) {
+@@ -2968,21 +2969,20 @@ public class Char implements IMapObject {
        SmallImage.drawSmallImage(g, part.pi[CharInfo[0][0][0]].id, x, y, 0, 10);
     }
  
@@ -10393,7 +10403,7 @@ index f39a132..8095e66 100644
              return true;
           }
        }
-@@ -4729,7 +4726,7 @@ public class Char implements IMapObject {
+@@ -4729,7 +4729,7 @@ public class Char implements IMapObject {
     }
  
     public final void findNextFocusByKey() {
@@ -10402,7 +10412,7 @@ index f39a132..8095e66 100644
           if (myCharz().skillPaint == null && myCharz().arr == null && myCharz().dart == null && myCharz().skillInfoPaint() == null || this.focus.size() != 0) {
              this.focus.removeAllElements();
              int i = 0;
-@@ -4742,6 +4739,7 @@ public class Char implements IMapObject {
+@@ -4742,6 +4742,7 @@ public class Char implements IMapObject {
                 Char c0;
                 if ((c0 = (Char)GameScr.vCharInMap.elementAt(j1)).statusMe != 15
                    && !c0.isInvisiblez
@@ -10410,7 +10420,7 @@ index f39a132..8095e66 100644
                    && j <= c0.cx
                    && c0.cx <= k
                    && l <= c0.cy
-@@ -5187,13 +5185,13 @@ public class Char implements IMapObject {
+@@ -5187,13 +5188,13 @@ public class Char implements IMapObject {
     }
  
     public void searchFocus() {
@@ -10426,7 +10436,7 @@ index f39a132..8095e66 100644
                 this.charFocus = null;
              }
  
-@@ -5384,7 +5382,7 @@ public class Char implements IMapObject {
+@@ -5384,7 +5385,7 @@ public class Char implements IMapObject {
                 if (this.charFocus == null) {
                    for (int k3 = 0; k3 < GameScr.vCharInMap.size(); k3++) {
                       Char c1;
@@ -10435,7 +10445,7 @@ index f39a132..8095e66 100644
                          int l5 = Math.abs(myCharz().cx - c1.cx);
                          int k7 = Math.abs(myCharz().cy - c1.cy);
                          int j9 = l5 > k7 ? l5 : k7;
-@@ -5400,7 +5398,8 @@ public class Char implements IMapObject {
+@@ -5400,7 +5401,8 @@ public class Char implements IMapObject {
                       && k <= this.charFocus.cy
                       && this.charFocus.cy <= l
                       && this.charFocus.statusMe != 15
@@ -10445,7 +10455,7 @@ index f39a132..8095e66 100644
                       this.clearFocus(2);
                       return;
                    }
-@@ -5409,7 +5408,7 @@ public class Char implements IMapObject {
+@@ -5409,7 +5411,7 @@ public class Char implements IMapObject {
  
                    for (int j3 = 0; j3 < GameScr.vCharInMap.size(); j3++) {
                       Char c0;
@@ -10454,7 +10464,7 @@ index f39a132..8095e66 100644
                          int k5 = Math.abs(myCharz().cx - c0.cx);
                          int j7 = Math.abs(myCharz().cy - c0.cy);
                          int i9 = k5 > j7 ? k5 : j7;
-@@ -6091,10 +6090,6 @@ public class Char implements IMapObject {
+@@ -6091,10 +6093,6 @@ public class Char implements IMapObject {
  
     public final void addInfo(String info) {
        nro.ManagerHook.onChat(this, info);
@@ -11280,7 +11290,7 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index 429a663..b005544 100644
+index 429a663..2060696 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
 @@ -37,13 +37,10 @@ import nro.map.Teleport;
@@ -11583,7 +11593,23 @@ index 429a663..b005544 100644
     }
  
     public void doFire(boolean isFireByShortCut, boolean skipWaypoint) {
-@@ -5255,7 +5165,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -4827,6 +4737,7 @@ public final class GameScr extends mScreen implements IChatable {
+                         }
+                      }
+ 
++                     skill = nro.hook.farm.FarmEngine.stockAutoSkill(skill); // Control Manager: the skill list, no slip-in
+                      if (skill != null) {
+                         this.doSelectSkill(skill, true);
+                         this.doDoubleClickToObj(Char.myCharz().mobFocus);
+@@ -4860,6 +4771,7 @@ public final class GameScr extends mScreen implements IChatable {
+                         }
+                      }
+ 
++                     skill = nro.hook.farm.FarmEngine.stockAutoSkill(skill); // Control Manager: the skill list, no slip-in
+                      if (skill != null) {
+                         this.doSelectSkill(skill, true);
+                         this.doDoubleClickToObj(Char.myCharz().mobFocus);
+@@ -5255,7 +5167,7 @@ public final class GameScr extends mScreen implements IChatable {
           || Char.myCharz().isStandAndCharge
           || Char.myCharz().isWaitMonkey
           || this.isSuperPower
@@ -11592,7 +11618,7 @@ index 429a663..b005544 100644
     }
  
     public static void paintCtTop(mGraphics g, int y) {
-@@ -5311,6 +5221,20 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5311,6 +5223,20 @@ public final class GameScr extends mScreen implements IChatable {
        super.keyPress(keyCode);
     }
  
@@ -11613,7 +11639,7 @@ index 429a663..b005544 100644
     public void doSelectSkill(Skill skill, boolean isShortcut) {
        if (!Char.myCharz().isCreateDark && !this.isCharging() && Char.myCharz().taskMaint.taskId > 1) {
           Char.myCharz().myskill = skill;
-@@ -5529,14 +5453,15 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5529,14 +5455,15 @@ public final class GameScr extends mScreen implements IChatable {
           int i;
           int j;
           int k;
@@ -11634,7 +11660,7 @@ index 429a663..b005544 100644
           }
  
           if (Char.myCharz().secondPower > 0) {
-@@ -5604,6 +5529,7 @@ public final class GameScr extends mScreen implements IChatable {
+@@ -5604,6 +5531,7 @@ public final class GameScr extends mScreen implements IChatable {
           this.selectedIndexSkill = -1;
           if (skill != null) {
              Service.gI().selectSkill(skill.template.id);
