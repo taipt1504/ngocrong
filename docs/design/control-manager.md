@@ -691,8 +691,9 @@ mờ và ghi "2 lỗi" khi còn lỗi. Bảng thay đổi đánh dấu các dòn
 
 **Xác nhận chỉ khi cần.**
 
-- **Bậc tiêu tài nguyên (`SPENDS`)**: hiện chỉ có `drop`/`dropids` (Item auto bỏ trong hành trang) và `chodau` (FEATURES mục
-  2.0). Khi một lần lưu **chuyển** một trong các key này từ tắt sang bật, hoặc gán một tài khoản vào nhóm đang bật chúng, một
+- **Bậc tiêu tài nguyên (`SPENDS`)**: từ 2026-11-06 không còn key nào (MODS.md mục 0.7: bật là đã xác nhận; `drop`,
+  `chodau`, `hoisinh` là `CONSUMES`), nên hộp dưới đây không còn hiện; hàm kiểm tra vẫn giữ cho phần ngoài cơ chế. Trước
+  đó có `drop`/`dropids` (Item auto bỏ trong hành trang) và `chodau` (FEATURES mục 2.0). Khi một lần lưu **chuyển** một trong các key này từ tắt sang bật, hoặc gán một tài khoản vào nhóm đang bật chúng, một
   hộp xác nhận liệt kê tính năng và các tài khoản bị ảnh hưởng (MODS.md mục 5.1). Mọi đường đều qua cùng một hàm kiểm tra:
   Lưu, Lưu và áp dụng, Tiếp tục sau khi dừng, áp mẫu, khôi phục bản trước, hoàn tác, thao tác hàng loạt, bảng lệnh, nhập cấu
   hình, chuyển đổi cấu hình cũ (FEATURES mục 2.16). Manager không bao giờ tự bật một key bậc này; chuyển đổi cấu hình giữ

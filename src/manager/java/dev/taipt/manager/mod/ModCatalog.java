@@ -170,11 +170,11 @@ public final class ModCatalog {
         l.add(bool("thudau", "Auto đậu thần", "Thu hoạch đậu khi ở nhà", Tier.SAFE, false,
             "Chọn đúng \"Thu hoạch\", không bao giờ chọn mục tốn ngọc (bản mod có thể tiêu ngọc khi cây đang nâng cấp)"));
         l.add(bool("xindau", "Auto đậu thần", "Xin đậu bang", Tier.SAFE, false, "Khi ít đậu và chưa có yêu cầu đang mở, 5 phút / lần"));
-        l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu tài khoản mình trong bang", Type.BOOL, 0, 1, "1", Tier.SPENDS,
+        l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu tài khoản mình trong bang", Type.BOOL, 0, 1, "1", Tier.CONSUMES, // no spend sheet (MODS.md 0.7)
             false, "", "Chỉ cho tài khoản do manager quản lý, lấy từ rương, giữ lại một ít"));
         l.add(bool("tdlt", "Auto item", "TDLT (521): dùng khi hết hiệu lực", Tier.CONSUMES, false,
             "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát dịch chuyển tới quái"));
-        l.add(new Feature("drop", "Auto nhặt", "Item auto bỏ trong hành trang", Type.BOOL, 0, 1, "1", Tier.SPENDS, false,
+        l.add(new Feature("drop", "Auto nhặt", "Item auto bỏ trong hành trang", Type.BOOL, 0, 1, "1", Tier.CONSUMES, false, // no spend sheet (MODS.md 0.7)
             "", "Từng món, xác nhận đúng ô đã yêu cầu"));
         l.add(bool("stashfull", "Auto nhặt", "Cất đồ vào rương khi đầy túi", Tier.SAFE, false,
             "Đang đánh mà túi còn ≤ 2 ô trống và có đồ đáng giữ (có sao, +N, set) thì về nhà, cất đúng các món đó vào rương,"

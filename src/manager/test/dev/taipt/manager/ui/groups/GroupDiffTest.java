@@ -46,7 +46,7 @@ public class GroupDiffTest {
     @Test
     public void flagsSpendingTurnedOnAndValuesOutOfRange() {
         GroupDiff d = GroupDiff.of(m("drop", "0"), m("drop", "1", "tg", "500"), s(), s());
-        assertTrue(d.changes.get(indexOf(d, "drop")).spendsOn);
+        assertFalse("no feature spends with a question any more (MODS.md 0.7)", d.changes.get(indexOf(d, "drop")).spendsOn);
         assertEquals(1, d.errors());
         GroupDiff same = GroupDiff.of(m("drop", "1"), m("drop", "1"), s(), s());
         assertTrue(same.isEmpty());

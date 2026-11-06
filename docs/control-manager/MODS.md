@@ -71,8 +71,9 @@ Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `f
    - Lệnh chat cũ (`ts`, `xmap`...) gõ trong game giờ là chat công khai lên server.
 7. **Bật tính năng là đã xác nhận** (người dùng chốt 2026-11-06). Một thao tác của game có hộp xác nhận (vứt đồ, hồi
    sinh bằng ngọc...) khi chuyển thành tính năng mod thì mod tự trả lời "Có" như người chơi bấm, không hỏi lại trong
-   game: người chơi bật tính năng nghĩa là luôn đồng ý dùng. Tính năng mới loại này cũng không có hộp hỏi khi bật trong
-   Control Manager (bậc `CONSUMES`, không phải `SPENDS`). Ví dụ: `DropQueue` tự xác nhận lời hỏi vứt
+   game: người chơi bật tính năng nghĩa là luôn đồng ý dùng. Control Manager cũng không hỏi khi bật: không còn tính năng
+   bậc `SPENDS` (`drop`, `chodau`, `hoisinh` chuyển sang `CONSUMES`, 2026-11-06), hộp "Tiêu ngọc" không còn hiện. Hộp
+   "Ngoài cơ chế game" (mục 2.9) vẫn giữ. Ví dụ: `DropQueue` tự xác nhận lời hỏi vứt
    đồ của server; `hoisinh` gửi "Hồi sinh ngay (1 ngọc)" thẳng như nút của menu chết và bật không có hộp "Tiêu ngọc".
    Giới hạn an toàn của tính năng (số lần, giữ lại tài nguyên) vẫn giữ trong mod.
 
@@ -276,7 +277,7 @@ Chỉ các tính năng bật/tắt hoặc số đơn giản, áp từ xa đượ
 
 ### 5.1 Rào chắn cho bậc tiêu tài nguyên
 
-- **Xác nhận khi lưu/áp:** nhóm có bật tính năng bậc này thì "Lưu và áp dụng" hiện hộp xác nhận liệt kê tính năng và số tài khoản bị ảnh hưởng. Gán tài khoản vào nhóm như vậy cũng hỏi.
+- **Xác nhận khi lưu/áp (bỏ từ 2026-11-06, mục 0.7: không còn tính năng bậc này):** nhóm có bật tính năng bậc này thì "Lưu và áp dụng" hiện hộp xác nhận liệt kê tính năng và số tài khoản bị ảnh hưởng. Gán tài khoản vào nhóm như vậy cũng hỏi.
 - **Giới hạn mỗi phiên, do hook đếm:** `ahs` số lần hồi sinh, `tdlt` số lần mua. Chạm giới hạn thì hook tắt tính năng và báo `need:limit`. Đăng nhập lại mới đếm lại. Giá trị mặc định nhỏ (vd 3).
 - **Ghi lại mỗi lần tiêu:** hook đếm số lần dùng/mua/bán trong snapshot (`spend.<key>`); manager ghi nhật ký và hiện trong chi tiết tài khoản.
 - **Danh sách bán phải do người dùng nhập**; không có danh sách mặc định. Đồ có sao/set không bao giờ bán (mod đã loại, phải giữ).

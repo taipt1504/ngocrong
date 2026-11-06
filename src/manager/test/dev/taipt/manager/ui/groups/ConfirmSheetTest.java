@@ -28,45 +28,15 @@ public class ConfirmSheetTest {
 
     private static final List<String> NONE = Collections.emptyList();
 
+    /** Turning a feature on is the player's confirmation (MODS.md 0.7, 2026-11-06): no key asks "Tiêu ngọc" any more. */
     @Test
-    public void theSpendingKeysAreTheCatalogs() {
-        int n = 0;
-        for (ModCatalog.Feature f : ModCatalog.all()) if (f.tier == ModCatalog.Tier.SPENDS) n++;
-        assertTrue("drop and chodau at least", n >= 2);
-        assertEquals(Arrays.asList(ModCatalog.get("drop").label), SpendCheck.turnedOn(m("drop", "0"), m("drop", "1")));
-    }
-
-    @Test
-    public void saveAsksOnlyWhenASpendingKeyTurnsOn() {
-        SpendCheck.Ask on = SpendCheck.save(m("drop", "0"), m("drop", "1"), Arrays.asList("TK 1", "TK 2"), NONE);
-        assertTrue(on.needed());
-        assertEquals(Arrays.asList("TK 1", "TK 2"), on.accounts);
-        // already on and saved: an unrelated edit does not ask again (the old dialog asked on every save)
-        assertFalse(SpendCheck.save(m("drop", "1"), m("drop", "1", "anquai", "1"), Arrays.asList("TK 1"), NONE).needed());
-        // turned off: no question
-        assertFalse(SpendCheck.save(m("drop", "1"), m("drop", "0"), Arrays.asList("TK 1"), NONE).needed());
-        // a key absent before (not managed) and on now counts as turning on
-        assertTrue(SpendCheck.save(m(), m("chodau", "1"), Arrays.asList("TK 1"), NONE).needed());
-    }
-
-    @Test
-    public void joiningAGroupThatSpendsAsksForTheNewMembersOnly() {
-        SpendCheck.Ask a = SpendCheck.save(m("drop", "1"), m("drop", "1"), Arrays.asList("TK 1", "TK 3"),
-            Arrays.asList("TK 3"));
-        assertTrue(a.needed());
-        assertEquals(Arrays.asList("TK 3"), a.accounts);
-        assertTrue(SpendCheck.assign(m("chodau", "1"), Arrays.asList("TK 4")).needed());
-        assertFalse(SpendCheck.assign(m("chodau", "0"), Arrays.asList("TK 4")).needed());
-        assertFalse(SpendCheck.assign(m("chodau", "1"), NONE).needed());
-    }
-
-    @Test
-    public void restoringOrUndoingIsASaveOfOldValuesAndAsksTheSame() {
-        Map<String, String> saved = m("drop", "0");
-        Map<String, String> version = m("drop", "1"); // a version of last week had it on
-        assertTrue(SpendCheck.save(saved, version, Arrays.asList("TK 1"), NONE).needed());
-        // Tiếp tục: the stop turned the keys off in the game, resuming turns the group's on again
-        assertTrue(SpendCheck.turnedOn(Collections.<String, String>emptyMap(), m("drop", "1", "chodau", "0")).size() == 1);
+    public void noFeatureAsksToSpend() {
+        for (ModCatalog.Feature f : ModCatalog.all()) assertFalse(f.key, f.tier == ModCatalog.Tier.SPENDS);
+        Map<String, String> on = m("drop", "1", "chodau", "1", "hoisinh", "1");
+        assertFalse(SpendCheck.save(m(), on, Arrays.asList("TK 1"), NONE).needed());
+        assertFalse(SpendCheck.save(on, on, Arrays.asList("TK 1", "TK 2"), Arrays.asList("TK 2")).needed());
+        assertFalse(SpendCheck.assign(on, Arrays.asList("TK 4")).needed());
+        assertTrue(SpendCheck.turnedOn(m(), on).isEmpty());
     }
 
     @Test
