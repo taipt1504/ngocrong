@@ -18,6 +18,8 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // Offline render harness (UiRenderTest): the emulator's MIDP classes draw nro.hook.ui widgets to PNG
     testImplementation project(':emulator')
+    // Integration: every key of the manager's catalog through the hook's ModControl (CatalogIntegrationTest)
+    testImplementation project(':manager')
     // MIDP 2.0 / CLDC 1.1 API stubs; the emulator supplies the real classes at run time.
     compileOnly files("$rootDir/lib/midpapi20-2.0.4.jar", "$rootDir/lib/cldcapi11-2.0.4.jar")
 }

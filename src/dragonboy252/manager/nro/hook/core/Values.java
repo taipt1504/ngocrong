@@ -17,8 +17,16 @@ public final class Values {
       return "1".equals(v);
    }
 
+   /** A number within [min, max]; an empty or unreadable value is min (CatalogIntegrationTest: "" threw). */
    public static int clamp(String v, int min, int max) {
-      return Math.max(min, Math.min(max, Integer.parseInt(v)));
+      int n;
+      try {
+         n = Integer.parseInt(v.trim());
+      } catch (RuntimeException e) {
+         n = min;
+      }
+
+      return Math.max(min, Math.min(max, n));
    }
 
    public static String ids(int[] a) {
