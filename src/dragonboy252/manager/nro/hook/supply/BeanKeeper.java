@@ -2,7 +2,6 @@ package nro.hook.supply;
 
 import java.util.Hashtable;
 import java.util.Random;
-import java.util.Vector;
 
 import nro.GameCanvas;
 import nro.hook.core.Body;
@@ -29,9 +28,13 @@ import nro.ui.Menu;
  * - Harvest (thudau): only in the home map, walks to the tree, opens it like a tap (magicTree(1)) and picks the
  *   option whose label is "Thu hoạch"; never an option mentioning ngọc / nâng cấp / kết hạt (the mod picks index 0
  *   blindly, which is "Nâng cấp nhanh N ngọc" while the tree upgrades).
- * - Ask the clan (xindau): only in a clan, with few beans, no open request of ours, every 5 min + jitter.
- * - Donate (chodau): only to requests of other players named by the manager (own accounts), from the box, with a
- *   reserve, one at a time, capped per session. The mod donates to its own request every 0.8 s.
+ * - Ask the clan (xindau): in a clan, every 5 min (the server's own limit, "Bạn chỉ có thể xin đậu 5 phút 1 lần")
+ *   plus a few seconds, whatever the bag holds (user 2026-11-07: it never asked, since it waited for under 10 beans).
+ * - Donate (chodau): every clan member's open request (not ours), one bean at a time as the stock "Cho" button, the
+ *   server taking it from our chest; no cap and no reserve (user 2026-11-07: it gave nothing, since it gave only to the
+ *   manager's own accounts, kept 10 in the chest and stopped at 20 a session). With no bean left in the chest (or
+ *   DONATE_FAILS gives in a row with no answer) the bag's beans go into the chest (StashTrip.beans: home, chest, back;
+ *   with Tự ăn đậu on, the largest bean stack stays in the bag) and the giving goes on.
  */
 public final class BeanKeeper {
    private static final long REQUEST_PEAN_MS = 12000L;
@@ -46,10 +49,12 @@ public final class BeanKeeper {
    private static boolean harvest;
    private static boolean ask;
    private static boolean donate;
-   private static int donateReserve = 10;
-   private static int maxDonate = 20;
-   /** Character names of the accounts this manager runs (posted by the manager), for donating. */
-   private static Vector owners = new Vector();
+   /** Gives in a row the server did not answer: the chest is likely empty even if its count says otherwise. */
+   static final int DONATE_FAILS = 3;
+   /** After a bean trip, the next one waits this long (a chest that takes no more, a trip that failed). */
+   static final long REFILL_GAP_MS = 600000L;
+   private static int donateFails;
+   private static long refillAt;
 
    private static int eaten;
    private static int donated;
@@ -223,17 +228,32 @@ public final class BeanKeeper {
    }
 
    private static void askStep(Char me, int bag, long now) {
-      if (me.clan == null || bag >= 10 || now < nextClanAsk || askOpen(me, now)) {
-         return; // or our request is still open
+      if (me.clan == null || now < nextClanAsk) {
+         return;
       }
 
-      Service.gI().clanMessage(1, null, -1);
-      nextClanAsk = now + CLAN_ASK_MS + RANDOM.nextInt(120000);
+      Service.gI().clanMessage(1, null, -1); // the clan panel's "Xin đậu"
+      System.out.println("[bean] " + now + " xin đậu bang (túi " + bag + ")");
+      nextClanAsk = now + askGap(RANDOM.nextInt(20000));
+   }
+
+   /** The wait before the next ask: the server's 5 min and a few seconds. Pure. */
+   static long askGap(int jitter) {
+      return CLAN_ASK_MS + 1000L + Math.max(0, jitter);
+   }
+
+   /** An open bean request of another member to give to. Pure. */
+   static boolean givable(int type, int playerId, int me, int recieve, int maxCap) {
+      return type == 1 && playerId != me && recieve < maxCap;
+   }
+
+   /** The chest has nothing to give: no bean in it, or gives in a row went unanswered. Pure. */
+   static boolean chestEmpty(int boxBeans, int fails) {
+      return boxBeans <= 0 || fails >= DONATE_FAILS;
    }
 
    private static void donateStep(Char me, long now) {
-      if (me.clan == null || donated >= maxDonate) {
-         if (donated >= maxDonate) state = "need:đã cho " + donated + " đậu (giới hạn phiên)";
+      if (me.clan == null) {
          return;
       }
 
@@ -241,60 +261,89 @@ public final class BeanKeeper {
          ClanMessage cm = findMessage(donatingMsg);
          if (cm == null || cm.recieve > donatingRecv) {
             donated++;
+            donateFails = 0;
+            System.out.println("[bean] " + now + " cho đậu #" + donated + " vào tin " + donatingMsg);
             donatingMsg = -1;
             lastDonateAt = now;
+            state = "";
          } else if (now - lastDonateAt > 5000L) {
-            donatingMsg = -1; // no answer: try again later
+            donateFails++; // no answer: try again later
+            System.out.println("[bean] " + now + " cho đậu tin " + donatingMsg + " không được trả lời (" + donateFails + ")");
+            donatingMsg = -1;
             lastDonateAt = now;
          }
 
          return;
       }
 
-      if (now - lastDonateAt < 2000L + RANDOM.nextInt(2000)) {
+      if (now - lastDonateAt < 2000L + RANDOM.nextInt(2000) || !nro.hook.item.StashTrip.idle()) {
          return;
       }
 
-      if (me.arrItemBox == null) {
-         state = "need:chưa mở rương (không biết số đậu trong rương)";
-         return;
-      }
-
-      if (beans(me.arrItemBox) <= donateReserve) {
-         return;
-      }
-
-      for (int i = 0; i < ClanMessage.vMessage.size(); i++) {
+      ClanMessage target = null;
+      for (int i = 0; i < ClanMessage.vMessage.size() && target == null; i++) {
          ClanMessage cm = (ClanMessage)ClanMessage.vMessage.elementAt(i);
-         if (cm.type == 1 && cm.playerId != me.charID && cm.recieve < cm.maxCap && owners.contains(cm.playerName)) {
-            donatingMsg = cm.id;
-            donatingRecv = cm.recieve;
-            lastDonateAt = now;
-            Service.gI().clanDonate(cm.id);
+         if (givable(cm.type, cm.playerId, me.charID, cm.recieve, cm.maxCap)) {
+            target = cm;
+         }
+      }
+
+      if (target == null) {
+         return;
+      }
+
+      if (chestEmpty(beans(me.arrItemBox), donateFails)) {
+         int keep = eat ? largestBeanStack(me.arrItemBag) : -1;
+         if (beans(me.arrItemBag) - (keep >= 0 ? stackOf(me.arrItemBag, keep) : 0) <= 0) {
+            state = "need:hết đậu trong rương và hành trang để cho";
             return;
          }
+
+         if (now < refillAt) {
+            state = "need:rương không còn đậu để cho, thử cất đậu lại sau";
+            return;
+         }
+
+         if (nro.hook.item.StashTrip.beans(keep)) {
+            System.out.println("[bean] " + now + " rương hết đậu: cất đậu từ hành trang (giữ " + keep + ")");
+            refillAt = now + REFILL_GAP_MS;
+            donateFails = 0;
+            state = "cho đậu: cất đậu từ hành trang vào rương";
+         }
+
+         return;
       }
+
+      donatingMsg = target.id;
+      donatingRecv = target.recieve;
+      lastDonateAt = now;
+      Service.gI().clanDonate(target.id); // the stock "Cho" on this request
    }
 
-   /** Our clan bean request is open (asked within 5 min, not filled): beans may still come. */
-   static boolean askOpen(Char me, long now) {
-      if (me.clan == null) {
-         return false;
-      }
-
-      for (int i = 0; i < ClanMessage.vMessage.size(); i++) {
-         ClanMessage cm = (ClanMessage)ClanMessage.vMessage.elementAt(i);
-         if (cm.type == 1 && cm.playerId == me.charID && cm.recieve < cm.maxCap && now - cm.time < CLAN_ASK_MS) {
-            return true;
+   /** The bean template with the most beans in the bag, -1 none. */
+   private static int largestBeanStack(Item[] items) {
+      int best = -1;
+      int most = 0;
+      for (int i = 0; items != null && i < items.length; i++) {
+         Item it = items[i];
+         if (it != null && it.template != null && it.template.type == 6 && it.quantity > most) {
+            most = it.quantity;
+            best = it.template.id;
          }
       }
 
-      return false;
+      return best;
    }
 
-   /** A harvest is under way (walking to the tree or in its menu). */
-   static boolean harvesting() {
-      return harvestStep.length() > 0;
+   private static int stackOf(Item[] items, int templateId) {
+      int n = 0;
+      for (int i = 0; items != null && i < items.length; i++) {
+         if (items[i] != null && items[i].template != null && items[i].template.id == templateId) {
+            n += Math.max(1, items[i].quantity);
+         }
+      }
+
+      return n;
    }
 
    private static ClanMessage findMessage(int id) {
@@ -341,7 +390,7 @@ public final class BeanKeeper {
    }
 
    public static final String[] KEYS = {"eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau",
-      "chodau", "donatereserve", "donatemax"};
+      "chodau"};
 
    public static String get(String key) {
       if (key.equals("eatbean")) return Values.bool(eat);
@@ -351,9 +400,7 @@ public final class BeanKeeper {
       if (key.equals("beanmax")) return String.valueOf(maxPerHour);
       if (key.equals("thudau")) return Values.bool(harvest);
       if (key.equals("xindau")) return Values.bool(ask);
-      if (key.equals("chodau")) return Values.bool(donate);
-      if (key.equals("donatereserve")) return String.valueOf(donateReserve);
-      return String.valueOf(maxDonate);
+      return Values.bool(donate);
    }
 
    public static String set(String key, String value) {
@@ -372,12 +419,9 @@ public final class BeanKeeper {
          harvest = on;
       } else if (key.equals("xindau")) {
          ask = on;
-      } else if (key.equals("chodau")) {
-         donate = on;
-      } else if (key.equals("donatereserve")) {
-         donateReserve = Values.clamp(value, 0, 999);
       } else {
-         maxDonate = Values.clamp(value, 0, 500);
+         donate = on;
+         donateFails = 0;
       }
 
       return "ok";
@@ -387,10 +431,6 @@ public final class BeanKeeper {
    public static boolean canEat(Char me) {
       int bag = beans(me.arrItemBag);
       return eat ? bag > reserve && eatenLastHour(System.currentTimeMillis()) < maxPerHour : bag > 0;
-   }
-
-   public static void setOwners(Vector names) {
-      owners = names;
    }
 
    public static void report(Hashtable h) {

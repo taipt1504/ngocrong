@@ -878,16 +878,6 @@ public final class ManagerHook {
          return true;
       }
 
-      if ("owners".equals(cmd[0])) {
-         java.util.Vector v = new java.util.Vector();
-         for (int i = 1; i < cmd.length; i++) {
-            v.addElement(cmd[i]);
-         }
-
-         BeanKeeper.setOwners(v);
-         return true;
-      }
-
       if ("mod".equals(cmd[0])) {
          if (!inGame()) {
             return false;

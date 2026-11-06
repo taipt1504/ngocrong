@@ -1093,7 +1093,6 @@ public final class SlotController implements LoginTarget {
             }
             stats.tick(now);
         }
-        shareOwners();
         long perfPub = Perf.start();
         publish();
         Perf.end("poll.publish", perfPub);
@@ -1400,28 +1399,6 @@ public final class SlotController implements LoginTarget {
         }
     }
 
-    private Set<String> ownersSent = new HashSet<>();
-
-    /** Tells every game which characters are ours (for bean donation to own accounts only). */
-    private void shareOwners() {
-        Set<String> names = new java.util.TreeSet<>();
-        for (Session s : sessions.values()) {
-            if (s.state == AccountSession.State.IN_GAME && !s.charName.isEmpty()) names.add(s.charName);
-        }
-        if (names.equals(ownersSent)) {
-            return;
-        }
-        List<String> cmd = new ArrayList<>();
-        cmd.add("owners");
-        cmd.addAll(names);
-        for (Session s : sessions.values()) {
-            if (s.state == AccountSession.State.IN_GAME) {
-                hook(s.slotId).post(cmd.toArray(new String[0]));
-            }
-        }
-        ownersSent = names;
-    }
-
     /**
      * Sends the account's mod group to its game (MODS.md 4.2): API 2 through the desired-state register (applied on
      * the next tick in game, acknowledged with its version), a game before API 2 through the "mod" command, which the
@@ -1521,7 +1498,8 @@ public final class SlotController implements LoginTarget {
             String before = s.spendSeen.put(e.getKey(), e.getValue());
             if (before != null && !before.equals(e.getValue())) {
                 ModCatalog.Feature f = ModCatalog.get(e.getKey());
-                ManagerLog.warn(s.account, "(slot " + s.slotId + ") " + (f != null ? f.label : e.getKey()) + " — lần thứ " + e.getValue()
+                // routine use of a feature the player turned on (MODS.md 0.7): info, not a warning in Cảnh báo và lỗi
+                ManagerLog.info(s.account, "(slot " + s.slotId + ") " + (f != null ? f.label : e.getKey()) + " — lần thứ " + e.getValue()
                     + " trong phiên.");
             }
         }

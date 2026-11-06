@@ -120,8 +120,6 @@ public final class ModCatalog {
         l.add(num("petpct", "Auto đậu thần", "Ăn đậu khi HP đệ ≤ % (0 = tắt)", 0, 90, "0", "", "Một hạt đậu hồi cả sư phụ và đệ"));
         l.add(num("beanreserve", "Auto đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
         l.add(num("beanmax", "Auto đậu thần", "Ăn tối đa N đậu mỗi giờ", 0, 360, "60", "", "Game giới hạn 1 hạt / 10 s"));
-        l.add(num("donatereserve", "Auto đậu thần", "Cho đậu: giữ lại N đậu trong rương", 0, 999, "10", "", ""));
-        l.add(num("donatemax", "Auto đậu thần", "Cho đậu: tối đa mỗi phiên", 0, 500, "20", "", ""));
         l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "", Tier.SAFE, false, "",
             "Bỏ ngay khi có trong túi, từng món; không bỏ đồ có sao, +N, set, \"không giao dịch\"; không bỏ ở map 21–23"));
         l.add(new Feature("bossnames", "Auto boss", "Tên boss cần auto đánh, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "",
@@ -169,9 +167,10 @@ public final class ModCatalog {
             "Qua đường ăn đậu của game; hết đậu khi có TDLT thì xin đậu như game"));
         l.add(bool("thudau", "Auto đậu thần", "Thu hoạch đậu khi ở nhà", Tier.SAFE, false,
             "Chọn đúng \"Thu hoạch\", không bao giờ chọn mục tốn ngọc (bản mod có thể tiêu ngọc khi cây đang nâng cấp)"));
-        l.add(bool("xindau", "Auto đậu thần", "Xin đậu bang", Tier.SAFE, false, "Khi ít đậu và chưa có yêu cầu đang mở, 5 phút / lần"));
-        l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu tài khoản mình trong bang", Type.BOOL, 0, 1, "1", Tier.CONSUMES, // no spend sheet (MODS.md 0.7)
-            false, "", "Chỉ cho tài khoản do manager quản lý, lấy từ rương, giữ lại một ít"));
+        l.add(bool("xindau", "Auto đậu thần", "Xin đậu bang", Tier.SAFE, false, "Xin đậu bang mỗi 5 phút (giới hạn của server)"));
+        l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu thành viên trong bang", Type.BOOL, 0, 1, "1", Tier.CONSUMES, // no spend sheet (MODS.md 0.7)
+            false, "", "Cho mọi yêu cầu xin đậu của thành viên trong bang, không giới hạn. Game lấy đậu từ rương; rương hết"
+                + " thì về nhà cất đậu từ hành trang vào rương rồi cho tiếp (bật Tự ăn đậu thì giữ lại chồng đậu nhiều nhất)"));
         l.add(bool("tdlt", "Auto item", "TDLT (521): dùng khi hết hiệu lực", Tier.CONSUMES, false,
             "Không dùng khi còn hiệu lực (dùng lại là tắt); TDLT cho phép Tàn sát dịch chuyển tới quái"));
         l.add(new Feature("drop", "Auto nhặt", "Item auto bỏ trong hành trang", Type.BOOL, 0, 1, "1", Tier.CONSUMES, false, // no spend sheet (MODS.md 0.7)
@@ -417,8 +416,7 @@ public final class ModCatalog {
             "Chỉ đồ có sao, +N hoặc set; đồ thường vẫn theo Item auto bỏ trong hành trang. Đi bằng Phương tiện của Auto map.",
             "stashfull"),
         new Component("bean", "Auto đậu thần", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
-            "eatbean", "eatpct", "petpct", "petbean", "beanreserve", "beanmax", "thudau", "xindau", "chodau",
-            "donatereserve", "donatemax"),
+            "eatbean", "eatpct", "petpct", "petbean", "beanreserve", "beanmax", "thudau", "xindau", "chodau"),
         new Component("light", "Cấu hình đồ hoạ", "Đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg", "loginmask"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),

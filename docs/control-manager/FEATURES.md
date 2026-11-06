@@ -170,7 +170,7 @@ kiểu dữ liệu, trừ các thay đổi ở bảng chuyển đổi (mục 2.1
 | | Item auto bỏ qua không nhặt | `nopickids` | an toàn | giữ | không |
 | | Item auto bỏ trong hành trang | `drop`, `dropids` | tiêu tài nguyên | giữ | không |
 | | Cất đồ vào rương khi đầy túi | `stashfull` | an toàn | **mới** | không |
-| Auto đậu thần | Đậu thần | `eatbean`, `eatpct`, `petpct`, `petbean`, `beanreserve`, `beanmax`, `thudau`, `xindau`, `chodau`, `donatereserve`, `donatemax` | tiêu item; `chodau` tiêu tài nguyên | sửa (nhận `petbean`) | không |
+| Auto đậu thần | Đậu thần | `eatbean`, `eatpct`, `petpct`, `petbean`, `beanreserve`, `beanmax`, `thudau`, `xindau`, `chodau` (`donatereserve`, `donatemax` bỏ 2026-11-07) | tiêu item; `chodau` tiêu tài nguyên | sửa (nhận `petbean`) | không |
 | Cấu hình đồ hoạ | Đồ hoạ | `xdh`, `anquai`, `anitem`, `annguoi`, `fx`, `tdhs`, `tg` | an toàn; `tg` ngoài cơ chế khi > 60 | sửa | không |
 | | Nền | `bg`, `bgpath`, `bgcolor` | an toàn | giữ | không |
 | Cấu hình hiển thị | Bảng thông tin | `view2..view7` | an toàn | sửa (thêm `view7`) | không |
@@ -515,7 +515,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 
 Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct` (0..90, 0 = tắt), `petbean` (0/1, chuyển từ thẻ
 "Cho đệ ăn đậu khi đệ xin"), `beanreserve` (0..999, 5), `beanmax` (0..360/giờ, 60), `thudau` (0/1), `xindau` (0/1),
-`chodau` (0/1), `donatereserve` (0..999, 10), `donatemax` (0..500/phiên, 20).
+`chodau` (0/1); `donatereserve`, `donatemax` đã bỏ (2026-11-07, không giới hạn).
 
 - **Người chơi chọn:** có tự ăn không, ngưỡng của sư phụ và đệ, có cho đệ ăn khi đệ xin không, giữ lại bao nhiêu, trần mỗi giờ;
   có thu hoạch, xin, cho đậu không.
@@ -530,7 +530,13 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
     `BeanKeeper.canEat`;
   - thu hoạch: chỉ ở nhà, mở menu cây (`-34` type 1) rồi mới chọn dòng có nhãn "Thu hoạch" (E21), không bao giờ chọn dòng tốn
     ngọc; chờ menu theo sự kiện `-34`;
-  - xin đậu bang: ≥ 5 phút (giữ 5–7 phút ngẫu nhiên); cho đậu: chỉ cho tài khoản trong `owners`, lấy từ rương;
+  - **Sửa 2026-11-07 (người dùng: xin đậu và cho đậu không chạy):** xin đậu bang mỗi 5 phút + 1–21 s (giới hạn của server),
+    bất kể túi còn bao nhiêu (trước chỉ xin khi túi < 10 hạt nên không bao giờ xin); cho đậu: mọi yêu cầu của thành viên khác
+    trong bang chưa đủ 5 lần, từng hạt như nút "Cho", không giới hạn phiên, không giữ lại trong rương (trước chỉ cho tài khoản
+    trong `owners`, giữ 10 hạt, tối đa 20/phiên). Rương hết đậu (hoặc 3 lần cho liền không được trả lời) mà túi còn đậu thì
+    `StashTrip.beans` về nhà cất các chồng đậu vào rương rồi quay lại (bật `eatbean` thì giữ chồng nhiều nhất), cách nhau ≥ 10
+    phút. Đo live (Vũ trụ 15): xin lúc vào game và 318 s sau; cho 18 hạt vào 4 yêu cầu trong 3 phút; rương 7 → 0 thì tự cất
+    đậu từ túi vào rương rồi cho tiếp. Lượt cho đậu ghi vào Nhật ký ở mức Tin (trước là Cảnh báo mỗi hạt). Bản cũ (đã thay):
   - dọn: bỏ `eats()` không ai gọi, nhánh `if` rỗng (`BeanKeeper.java:360`).
 - **Đã xoá (2026-11-06, người dùng: "remove cơ chế tự về nhà trong auto luyện tập"; `HomeRest` và `HomeRestTest` không còn; thay bằng `hoisinh` khi chết, xem dưới). Phần dưới là ghi chép cũ.** **Hành vi cũ không có setting (C1, về nhà hồi phục):** khi đang có tính năng đánh, HP hoặc KI dưới `eatpct`, túi hết đậu và
   không có yêu cầu xin đậu nào sắp được cho, mod về nhà (capsule nếu thẻ Phương tiện cho phép, không thì đi bộ), để HomeHeal

@@ -160,6 +160,37 @@ public class Driver {
                 System.out.println("[driver] rawzone " + s[2]);
                 break;
             }
+            case "beans": { // beans|slot: clan, bean requests in the clan list, beans in bag and box
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Class<?> bk = cl.loadClass("nro.hook.supply.BeanKeeper");
+                Class<?> itemArr = Class.forName("[Lnro.model.Item;", false, cl);
+                java.lang.reflect.Method beans = bk.getMethod("beans", itemArr);
+                Object clan = me.getClass().getField("clan").get(me);
+                StringBuilder b = new StringBuilder("[driver] beans: clan " + (clan == null ? "null" : clan.getClass().getField("ID").get(clan))
+                    + ", bag " + beans.invoke(null, me.getClass().getField("arrItemBag").get(me))
+                    + ", box " + beans.invoke(null, me.getClass().getField("arrItemBox").get(me)) + ", requests:");
+                java.util.Vector<?> v = (java.util.Vector<?>) cl.loadClass("nro.model.ClanMessage").getField("vMessage").get(null);
+                for (Object cm : v) {
+                    if (((Number) cm.getClass().getField("type").get(cm)).intValue() != 1) continue;
+                    b.append(" [id ").append(cm.getClass().getField("id").get(cm)).append(" mine ")
+                        .append(cm.getClass().getField("playerId").get(cm).equals(me.getClass().getField("charID").get(me)))
+                        .append(" ").append(cm.getClass().getField("recieve").get(cm)).append('/').append(cm.getClass().getField("maxCap").get(cm)).append(']');
+                }
+                b.append(" (messages ").append(v.size()).append(')');
+                System.out.println(b);
+                break;
+            }
+            case "beantrip": { // beantrip|slot|keep: StashTrip.beans(keep), Cho đậu's refill of the chest from the bag
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object ok = cl.loadClass("nro.hook.item.StashTrip").getMethod("beans", int.class).invoke(null, Integer.parseInt(s[2]));
+                System.out.println("[driver] beantrip started " + ok);
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

@@ -52,6 +52,10 @@ public final class StashTrip {
    private static boolean auto;
    /** This trip came from stashfull: valuable slots (not ids), and the way back. */
    private static boolean autoTrip;
+   /** This automatic trip moves beans (BeanKeeper's Cho đậu with an empty chest), not valuables. */
+   private static boolean beanTrip;
+   /** On a bean trip: the bean template whose stacks stay in the bag (for Tự ăn đậu), -1 none. */
+   private static int keepBean = -1;
    /** The chest took no more on an automatic trip: no automatic trip for the rest of the session. */
    private static boolean chestFull;
    private static long checkedAt;
@@ -125,6 +129,37 @@ public final class StashTrip {
       zoneAsked = false;
       go("TRAVEL");
       state = "túi đầy: về nhà cất đồ";
+   }
+
+   /**
+    * Cho đậu (BeanKeeper): the chest has no bean left to give, so carry the bag's beans into it, the same automatic
+    * trip as stashfull (home, the chest, every bean stack, back to the map, zone and spot). keep: a bean template whose
+    * stacks stay in the bag, -1 none. Returns whether the trip started.
+    */
+   public static boolean beans(int keep) {
+      Char me = Char.myCharz();
+      if (!step.equals("IDLE") || TaiptMod.isMeDead() || Char.isLoadingMap || Char.ischangingMap
+         || GameScr.gI().mobCapcha != null || Body.busyAt(Body.HOME) || !GoBackTask.takeTrip(LOCK)) {
+         return false;
+      }
+
+      autoTrip = true;
+      beanTrip = true;
+      keepBean = keep;
+      pendingIndex = -1;
+      fromMap = TileMap.mapID;
+      fromZone = TileMap.zoneID;
+      fromX = me.cx;
+      fromY = me.cy;
+      zoneAsked = false;
+      go("TRAVEL");
+      state = "cho đậu: về nhà cất đậu vào rương";
+      return true;
+   }
+
+   /** No trip of ours runs. */
+   public static boolean idle() {
+      return step.equals("IDLE");
    }
 
    public static void start(String itemIds) {
@@ -245,7 +280,7 @@ public final class StashTrip {
             boolean done = it == null || !wanted(it) || it.quantity != pendingQty;
             if (!done) {
                if (now - lastMoveAt > STEP_TIMEOUT_MS) {
-                  if (autoTrip) {
+                  if (autoTrip && !beanTrip) {
                      chestFull = true; // no automatic trip again this session
                   }
 
@@ -288,7 +323,7 @@ public final class StashTrip {
          GameCanvas.panel.hide();
       }
 
-      if (result.startsWith("ok:0/")) {
+      if (result.startsWith("ok:0/") && !beanTrip) {
          retryAt = System.currentTimeMillis() + EMPTY_RETRY_MS; // nothing went in: not again at once
       }
 
@@ -343,6 +378,10 @@ public final class StashTrip {
    }
 
    private static boolean wanted(Item it) {
+      if (beanTrip) {
+         return it.template != null && it.template.type == 6 && it.template.id != keepBean;
+      }
+
       if (autoTrip) {
          return ItemGuard.isValuable(it);
       }
@@ -390,6 +429,7 @@ public final class StashTrip {
       step = "IDLE";
       state = result;
       autoTrip = false;
+      beanTrip = false;
       Body.release(LOCK);
       GoBackTask.unhold(LOCK);
    }
