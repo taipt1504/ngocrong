@@ -4737,6 +4737,7 @@ public final class GameScr extends mScreen implements IChatable {
                         }
                      }
 
+                     skill = nro.hook.farm.FarmEngine.stockAutoSkill(skill); // Control Manager: the skill list, no slip-in
                      if (skill != null) {
                         this.doSelectSkill(skill, true);
                         this.doDoubleClickToObj(Char.myCharz().mobFocus);
@@ -4770,6 +4771,7 @@ public final class GameScr extends mScreen implements IChatable {
                         }
                      }
 
+                     skill = nro.hook.farm.FarmEngine.stockAutoSkill(skill); // Control Manager: the skill list, no slip-in
                      if (skill != null) {
                         this.doSelectSkill(skill, true);
                         this.doDoubleClickToObj(Char.myCharz().mobFocus);

@@ -1388,6 +1388,44 @@ public final class FarmEngine {
     * the list (the selected one first: the stock auto-fire waits for its cooldown). Listed skills are looked up among
     * all learned skills, not only the shortcut bar. No listed attack skill usable: by damage, as without a list.
     */
+   /**
+    * The stock TDLT auto-play's skill (GameScr.update, the skill with the longest cooldown it can afford, which is
+    * Biến hình, Huýt sáo or Đẻ trứng): while a mod attack owner holds the body none (it slipped in between our
+    * attack, which turns the stock auto-play on, and CombatCore's hold on the next tick); with the planet's skill list
+    * (farmskill) set, the first listed skill that is ready, else the first listed one it can afford, else none (user
+    * report 2026-11-07: only Đấm Galick or Liên hoàn set, the character also used Huýt sáo, Biến hình, Đẻ trứng).
+    */
+   public static Skill stockAutoSkill(Skill stockPick) {
+      if (Body.attackOwnerAbove(Body.AK)) {
+         return null;
+      }
+
+      Char me = Char.myCharz();
+      int[] want = me.cgender >= 0 && me.cgender < planetSkills.length ? planetSkills[me.cgender] : new int[0];
+      if (want.length == 0) {
+         return stockPick;
+      }
+
+      long now = System.currentTimeMillis();
+      Skill afford = null;
+      for (int w = 0; w < want.length; w++) {
+         Skill s = findSkill(me, want[w]);
+         if (s == null) {
+            continue;
+         }
+
+         if (ready(me, s, now)) {
+            return s;
+         }
+
+         if (afford == null && me.cMP >= manaCost(me, s)) {
+            afford = s;
+         }
+      }
+
+      return afford;
+   }
+
    private static Skill chooseSkill(Char me, Mob mob, long now) {
       int[] want = me.cgender >= 0 && me.cgender < planetSkills.length ? planetSkills[me.cgender] : new int[0];
       boolean anyLearned = false;

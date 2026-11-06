@@ -2138,6 +2138,9 @@ public class Char implements IMapObject {
    }
 
    public final void setFusion(byte fusion) {
+      // fused or split is game state, not an effect: "Xoá hiệu ứng" (hideFusion) skipped it too, so Tự hợp thể never
+      // saw the fusion and used the Porata earring again 10 s later, which split it (user report 2026-11-07)
+      this.isNhapThe = fusion != 1;
       if (!HideObjects.hideFusion) {
          this.tFusion = 0;
          if (fusion == 4 || fusion == 5) {

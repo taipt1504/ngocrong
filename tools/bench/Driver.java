@@ -191,6 +191,28 @@ public class Driver {
                 System.out.println("[driver] beantrip started " + ok);
                 break;
             }
+            case "watchskill": { // watchskill|slot|sec: every change of the selected skill (myskill) and monkey state, sec seconds
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Class<?> ch = cl.loadClass("nro.model.Char");
+                Class<?> gs = cl.loadClass("nro.screen.GameScr");
+                String last = "";
+                long end = System.currentTimeMillis() + Long.parseLong(s[2]) * 1000;
+                while (System.currentTimeMillis() < end) {
+                    Object me = ch.getMethod("myCharz").invoke(null);
+                    Object my = me.getClass().getField("myskill").get(me);
+                    Object t = my == null ? null : my.getClass().getField("template").get(my);
+                    String now = (t == null ? "-" : t.getClass().getField("id").get(t)) + " monkey " + me.getClass().getField("isMonkey").get(me)
+                        + " auto " + gs.getField("isAutoPlay").get(null) + " fused " + me.getClass().getField("isNhapThe").get(me);
+                    if (!now.equals(last)) {
+                        System.out.println("[driver] watch " + System.currentTimeMillis() + " skill " + now);
+                        last = now;
+                    }
+                    Thread.sleep(100);
+                }
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
