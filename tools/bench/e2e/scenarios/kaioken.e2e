@@ -1,0 +1,26 @@
+# DoD: Up đệ Kaioken (user 2026-11-07: as coded): the pet is set to Bảo vệ and the master bounces in place every ~1 s.
+#card kaioken
+#block 1
+#group Kok farm=0,kok=1
+#expect \[driver\] peek pet.petStatus=1
+#expectn 3 \[driver\] peek me.statusMe=3
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Kok
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|20|10
+peek|1|pet.petStatus
+peek|1|me.statusMe
+wait|1
+peek|1|me.statusMe
+wait|1
+peek|1|me.statusMe
+wait|1
+peek|1|me.statusMe
+wait|1
+peek|1|me.statusMe
+assign|Acc|Bench idle
+logout|Acc
+wait|5

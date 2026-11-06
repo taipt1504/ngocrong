@@ -31,7 +31,7 @@ public class AutoKaioken {
             // the bounce is the stock jump (GameScr: up held while standing), not a charMove of ours: the stock
             // flight sends the move packets as it rises and lands
             Char c0 = Char.myCharz();
-            if (System.currentTimeMillis() - lastJumpTime >= 1000L && c0.statusMe == 1 && !c0.isLockMove) {
+            if (bounceDue(System.currentTimeMillis(), lastJumpTime, c0.statusMe, c0.isLockMove)) {
                c0.cvy = -10;
                c0.cvx = 0;
                c0.statusMe = 3;
@@ -45,6 +45,11 @@ public class AutoKaioken {
             }
          }
       }
+   }
+
+   /** Up đệ Kaioken: the next bounce is due 1 s after the last, standing (statusMe 1) and free to move. Pure. */
+   public static boolean bounceDue(long now, long lastJump, int statusMe, boolean lockMove) {
+      return now - lastJump >= 1000L && statusMe == 1 && !lockMove;
    }
 
    public static Mob findNearestMob() {

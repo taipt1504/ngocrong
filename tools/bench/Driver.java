@@ -271,6 +271,83 @@ public class Driver {
                 System.out.println(b);
                 break;
             }
+            case "mobs": { // mobs|slot: every mob of the map as "[driver] mob id tpl T at x,y first xf,yf status S hp H"
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                java.util.Vector<?> mobs = (java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vMob").get(null);
+                for (Object m : new java.util.ArrayList<Object>(mobs)) {
+                    Class<?> c = m.getClass();
+                    System.out.println("[driver] mob " + c.getField("mobId").get(m) + " tpl " + c.getField("templateId").get(m) + " at "
+                        + c.getField("x").get(m) + "," + c.getField("y").get(m) + " first " + c.getField("xFirst").get(m) + ","
+                        + c.getField("yFirst").get(m) + " status " + c.getField("status").get(m) + " hp " + c.getField("hp").get(m));
+                }
+                break;
+            }
+            case "focusmob": { // focusmob|slot: select the nearest live mob, as the player taps it
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                int cx = (Integer) me.getClass().getField("cx").get(me);
+                java.util.Vector<?> mobs = (java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vMob").get(null);
+                Object best = null;
+                int bestD = Integer.MAX_VALUE;
+                for (Object m : new java.util.ArrayList<Object>(mobs)) {
+                    Class<?> c = m.getClass();
+                    int st = ((Number) c.getField("status").get(m)).intValue();
+                    long hp = ((Number) c.getField("hp").get(m)).longValue();
+                    int d = Math.abs(((Number) c.getField("x").get(m)).intValue() - cx);
+                    if (st != 0 && st != 1 && hp > 0 && d < bestD) { best = m; bestD = d; }
+                }
+                if (best != null) me.getClass().getField("mobFocus").set(me, best);
+                System.out.println("[driver] focusmob " + (best == null ? "none" : best.getClass().getField("mobId").get(best) + " hp " + best.getClass().getField("hp").get(best)));
+                break;
+            }
+            case "tap": { // tap|slot|templateId: the player's tap on that skill (GameScr.doPlayerSelectSkill: Đóng băng skill applies)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Object pick = null;
+                for (Object sk : (java.util.Vector<?>) me.getClass().getField("vSkill").get(me)) {
+                    Object t = sk.getClass().getField("template").get(sk);
+                    if (String.valueOf(t.getClass().getField("id").get(t)).equals(s[2])) pick = sk;
+                }
+                if (pick == null) fail("tap: no skill " + s[2]);
+                Object gs = cl.loadClass("nro.screen.GameScr").getMethod("gI").invoke(null);
+                java.lang.reflect.Method m = gs.getClass().getDeclaredMethod("doPlayerSelectSkill", pick.getClass());
+                m.setAccessible(true);
+                m.invoke(gs, pick);
+                System.out.println("[driver] tap " + s[2]);
+                break;
+            }
+            case "setflag": { // setflag|slot|n: the flag panel's own request (Service.getFlag(1, n)); 0 takes the flag down
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("getFlag", byte.class, byte.class).invoke(svc, (byte) 1, Byte.parseByte(s[2]));
+                System.out.println("[driver] setflag " + s[1] + " " + s[2]);
+                break;
+            }
+            case "focuschar": { // focuschar|slot|otherSlot: select the other slot's character in this slot's map, as a tap
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object other = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[2]));
+                ClassLoader ocl = (ClassLoader) other.getClass().getField("loader").get(other);
+                Object them = ocl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                int id = ((Number) them.getClass().getField("charID").get(them)).intValue();
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Object pick = null;
+                for (Object c : new java.util.ArrayList<Object>((java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vCharInMap").get(null))) {
+                    if (((Number) c.getClass().getField("charID").get(c)).intValue() == id) pick = c;
+                }
+                if (pick != null) me.getClass().getField("charFocus").set(me, pick);
+                System.out.println("[driver] focuschar " + (pick != null ? "ok" : "not in map"));
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

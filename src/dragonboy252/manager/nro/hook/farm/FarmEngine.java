@@ -1218,12 +1218,17 @@ public final class FarmEngine {
    }
 
    private static boolean wantedMob(Mob m) {
-      if (mobFilter.length == 0) {
+      return wantedMob(mobFilter, m.templateId);
+   }
+
+   /** Chỉ đánh các loại quái: an empty list is every mob, else only the listed templates. Pure. */
+   static boolean wantedMob(int[] filter, int templateId) {
+      if (filter.length == 0) {
          return true;
       }
 
-      for (int i = 0; i < mobFilter.length; i++) {
-         if (mobFilter[i] == m.templateId) return true;
+      for (int i = 0; i < filter.length; i++) {
+         if (filter[i] == templateId) return true;
       }
 
       return false;

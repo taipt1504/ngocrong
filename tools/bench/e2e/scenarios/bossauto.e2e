@@ -1,0 +1,16 @@
+# DoD: Boss cần auto đánh: a listed boss in the zone (Broly at Đảo Kamê for block 0) is attacked and locked as the
+# target; with Tự hồi sinh bằng ngọc on, a death to it is revived at once.
+#card bossauto hoisinh
+#block 0
+#group Boss farm=0,akb=1,bossnames=Broly,hoisinh=1
+#expect \[ctrace\] A,\d+,akb,[^,]*,c,
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Boss
+login|Acc
+waitgame|Acc|300
+bench|180|10
+dump|Acc
+assign|Acc|Bench idle
+logout|Acc
+wait|5

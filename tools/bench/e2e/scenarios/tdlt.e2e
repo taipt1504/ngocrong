@@ -1,0 +1,18 @@
+# DoD: TDLT: with its effect off and 521 in the bag, the item is used and the stock auto-play becomes allowed.
+#card tdlt
+#block 1
+#group Tdlt farm=0,tdlt=1
+#expect \[driver\] profile .* canAutoPlay false[\s\S]*\[driver\] profile .* canAutoPlay true
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|300
+bench|10|5
+profile|1
+assign|Acc|Tdlt
+bench|30|10
+profile|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

@@ -1,0 +1,16 @@
+# DoD: Nền: a background colour of 0 (black) is the one the game paints with.
+#card background
+#block 1
+#group Bg farm=0,bgcolor=0
+#expect \[driver\] peek nro.mod.TaiptMod#backgroundColor=0
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bg
+login|Acc
+waitgame|Acc|300
+bench|15|5
+peek|1|nro.mod.TaiptMod#backgroundColor
+shotemu|bg
+assign|Acc|Bench idle
+logout|Acc
+wait|5

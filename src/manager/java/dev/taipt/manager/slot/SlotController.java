@@ -1207,6 +1207,11 @@ public final class SlotController implements LoginTarget {
         }
     }
 
+    /** Map đích: a goal is set, we are not there, and the account is not stopped. Pure. */
+    static boolean goalDue(int goal, int mapId, boolean stopped) {
+        return goal >= 0 && mapId != goal && !stopped;
+    }
+
     static boolean wantedBoss(List<String> bosses, List<String> names) {
         for (String b : bosses) {
             if (names.isEmpty()) return true;
@@ -1769,7 +1774,7 @@ public final class SlotController implements LoginTarget {
         } catch (NumberFormatException e) {
             return;
         }
-        if (goal < 0 || slot == null || slot.mapId == goal || stops.isStopped(s.account.id)) {
+        if (slot == null || !goalDue(goal, slot.mapId, stops.isStopped(s.account.id))) {
             return;
         }
         hook(s.slotId).post("goto", String.valueOf(goal));

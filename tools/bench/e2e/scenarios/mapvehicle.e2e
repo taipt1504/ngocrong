@@ -1,0 +1,19 @@
+# DoD: Phương tiện: with Capsule thường on and no special capsule, a trip to a far map flies by capsule (one 193 used).
+#card mapvehicle
+#block 1
+#group Cap farm=0,mapcs193=1,mapcs194=1,mapmove=1
+#expect \[driver\] profile .* 193x(\d+)[\s\S]*\[driver\] profile .* 193x(?!\1\b)\d+
+#expect \[bench\] [\d:]+,1,14,
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Cap
+login|Acc
+waitgame|Acc|300
+bench|10|5
+profile|1
+goto|Acc|14
+bench|90|10
+profile|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

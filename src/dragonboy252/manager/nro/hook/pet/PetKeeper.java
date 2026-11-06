@@ -177,7 +177,7 @@ public final class PetKeeper {
    }
 
    private static void unfuseStep(Char me, long now) {
-      if (!me.isNhapThe || now - lastFusionUse < 10000L) {
+      if (!unfuseDue(me.isNhapThe, now, lastFusionUse)) {
          return;
       }
 
@@ -194,6 +194,21 @@ public final class PetKeeper {
 
       ItemCore.use(ItemCore.PET, id); // the earring while fused splits the fusion
       lastFusionUse = now;
+   }
+
+   /** Tự tách hợp thể: fused, and 10 s since the last earring use. Pure. */
+   static boolean unfuseDue(boolean fused, long now, long lastUse) {
+      return fused && now - lastUse >= 10000L;
+   }
+
+   /** Chống mất kết nối: the step aside is due once standing still this long. Pure. */
+   static boolean idleDue(long stillSince, long limit, long now) {
+      return now - stillSince >= limit;
+   }
+
+   /** Chống mất kết nối: the step of this idle period, +-12 px out, then back by the same. Pure. */
+   static int idleStep(int lastStep, boolean right) {
+      return lastStep == 0 ? (right ? 12 : -12) : -lastStep;
    }
 
    /** The server told this session whether the character has a pet (a PET_INFO came: its infoAt). Pure. */
@@ -264,12 +279,12 @@ public final class PetKeeper {
          return;
       }
 
-      if (now - idleSince < idleLimit) {
+      if (!idleDue(idleSince, idleLimit, now)) {
          return;
       }
 
       // a short step aside; the next idle period steps back
-      int dx = idleBack == 0 ? (RANDOM.nextBoolean() ? 12 : -12) : -idleBack;
+      int dx = idleStep(idleBack, RANDOM.nextBoolean());
       idleBack = idleBack == 0 ? dx : 0;
       me.currentMovePoint = new nro.map.MovePoint(me.cx + dx, me.cy);
       idleSince = now;

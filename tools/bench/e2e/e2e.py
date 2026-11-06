@@ -49,6 +49,8 @@ def parse(path):
     for line in open(path, encoding='utf-8').read().splitlines():
         if line.startswith('#card '):
             sc['card'] = line[6:].strip()
+        elif line.startswith('#block2 '):
+            sc['block2'] = int(line[8:].strip())  # a second account of the run: {cred2}
         elif line.startswith('#block '):
             sc['block'] = int(line[7:].strip())
         elif line.startswith('#group '):
@@ -110,9 +112,17 @@ def run(path, block=None, keep=False):
         open(cred, 'w', encoding='utf-8').write(user + '\n' + password + '\n')
     finally:
         os.umask(old)
+    cred2 = os.path.join(work, 'cred2')
+    if 'block2' in sc:
+        user2, password2, _ = account(sc['block2'])
+        old = os.umask(0o077)
+        try:
+            open(cred2, 'w', encoding='utf-8').write(user2 + '\n' + password2 + '\n')
+        finally:
+            os.umask(old)
     write_home(home, sc['groups'])
     steps = os.path.join(work, 'steps.txt')
-    open(steps, 'w', encoding='utf-8').write('\n'.join(s.replace('{cred}', cred).replace('{server}', server)
+    open(steps, 'w', encoding='utf-8').write('\n'.join(s.replace('{cred2}', cred2).replace('{cred}', cred).replace('{server}', server)
                                                       for s in sc['steps']) + '\n')
     drv = os.path.join(work, 'driver')
     os.makedirs(drv)
@@ -122,7 +132,7 @@ def run(path, block=None, keep=False):
     logf = os.path.join(work, 'run.log')
     t0 = time.time()
     with open(logf, 'w', encoding='utf-8') as out:
-        rc = subprocess.call(['java', '-Dnro.farmtrace=true', '-Dnro.nettrace=true', '-Duser.home=' + home, '-cp',
+        rc = subprocess.call(['java', '-Dnro.farmtrace=true', '-Dnro.combattrace=true', '-Dnro.nettrace=true', '-Duser.home=' + home, '-cp',
                               drv + os.pathsep + cp, 'Driver', steps, os.path.join(work, 'shots'),
                               os.path.join(libs, 'game.jar')], stdout=out, stderr=subprocess.STDOUT, cwd=drv)
         out.write('exit=%d\n' % rc)
@@ -138,6 +148,8 @@ def run(path, block=None, keep=False):
         f.write('%s\t%s\t%d\t%s\t%s\n' % (time.strftime('%Y-%m-%d %H:%M'), sc['card'], sc['block'],
                                          'PASS' if ok else 'FAIL', '; '.join(r[1] for r in rows if r[0] == 'FAIL')))
     os.remove(cred)
+    if os.path.exists(cred2):
+        os.remove(cred2)
     if keep:
         kept = os.path.join(res, sc['card'] + '.log')
         shutil.copy(logf, kept)

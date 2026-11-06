@@ -1,0 +1,40 @@
+# DoD: Cờ khi bị đánh: attacked by a player, the flag goes down (0); after Bật lại cờ sau 20 s without a hit it goes up
+# again. Two test accounts (user 2026-11-07): A (block 1, slot 1) with flag 1, B (block 3, slot 2) with flag 2 attacks A.
+#card flag
+#block 1
+#block2 3
+#group Victim farm=0,flagoff=1,flagon=1,flagonms=20000
+#group Attacker farm=0,ak=1
+#expect \[driver\] peek me.cFlag=1[\s\S]*\[driver\] peek me.cFlag=0[\s\S]*\[driver\] peek me.cFlag=1
+wait|3
+addfile|A|{cred}|{server}
+addfile|B|{cred2}|{server}
+assign|A|Victim
+assign|B|Bench idle
+login|A
+waitgame|A|300
+login|B
+waitgame|B|300
+goto|A|14
+goto|B|14
+bench|60|10
+act|A|zone|5
+act|B|zone|5
+bench|20|10
+setflag|1|1
+setflag|2|2
+bench|15|5
+peek|1|me.cFlag
+focuschar|2|1
+assign|B|Attacker
+bench|20|5
+peek|1|me.cFlag
+assign|B|Bench idle
+bench|40|10
+peek|1|me.cFlag
+setflag|1|0
+setflag|2|0
+assign|A|Bench idle
+logout|A
+logout|B
+wait|5

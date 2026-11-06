@@ -75,4 +75,23 @@ public class SlotControllerTest {
         org.junit.Assert.assertFalse(SlotController.otherJar("/a/./game.jar", "/a/game.jar"));
         org.junit.Assert.assertTrue(SlotController.otherJar("/old/nro-mod-1.0.0-beta.13/game.jar", "/a/game.jar"));
     }
+
+    /** Map đích: go only when a goal is set, we are elsewhere and the account is not stopped (Dừng tất cả). */
+    @org.junit.Test
+    public void theGoalMapIsAskedOnlyFromElsewhere() {
+        org.junit.Assert.assertTrue(SlotController.goalDue(14, 22, false));
+        org.junit.Assert.assertFalse("there", SlotController.goalDue(14, 14, false));
+        org.junit.Assert.assertFalse("no goal", SlotController.goalDue(-1, 22, false));
+        org.junit.Assert.assertFalse("stopped", SlotController.goalDue(14, 22, true));
+    }
+
+    /** Rà boss: a boss seen counts when its name contains a listed one (case aside); an empty list takes any boss. */
+    @org.junit.Test
+    public void aSeenBossIsWantedByItsListedName() {
+        java.util.List<String> seen = java.util.Arrays.asList("Broly 24", "Số 2");
+        org.junit.Assert.assertTrue(SlotController.wantedBoss(seen, java.util.Arrays.asList("broly")));
+        org.junit.Assert.assertFalse(SlotController.wantedBoss(seen, java.util.Arrays.asList("cell")));
+        org.junit.Assert.assertTrue(SlotController.wantedBoss(seen, java.util.Collections.<String>emptyList()));
+        org.junit.Assert.assertFalse(SlotController.wantedBoss(java.util.Collections.<String>emptyList(), java.util.Collections.<String>emptyList()));
+    }
 }

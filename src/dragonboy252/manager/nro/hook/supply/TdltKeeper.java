@@ -46,7 +46,7 @@ public final class TdltKeeper {
 
       ItemTime t = ItemTime.getItemById(ICON);
       int stock = count();
-      if (t == null && stock > 0 && useMisses < 3) {
+      if (useDue(t != null, stock, useMisses)) {
          if (usedAt < 0L || now - usedAt > USE_WAIT_MS) {
             if (!ItemCore.free(ItemCore.TDLT, now)) {
                ItemCore.want(ItemCore.TDLT, now); // first in line for the item clock
@@ -72,6 +72,11 @@ public final class TdltKeeper {
       } else if (useMisses >= 3) {
          state = "need:server không nhận TDLT";
       }
+   }
+
+   /** TDLT: its effect is off, a 521 is in the bag, and the server took one of the last 3 uses. Pure. */
+   static boolean useDue(boolean active, int stock, int misses) {
+      return !active && stock > 0 && misses < 3;
    }
 
    private static int count() {

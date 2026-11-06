@@ -1,0 +1,19 @@
+# DoD: Đóng băng quái: every mob of the map stands still at its spawn point (client side), 30 s apart.
+#card dbq
+#block 1
+#group Dbq farm=0,dbq=1
+#expect \[driver\] mob \d+ tpl \d+ at
+#forbid \[driver\] mob \d+ tpl \d+ at (\d+),(\d+) first (?!\1,\2 )\d+,\d+ status [2-9]
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Dbq
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|20|10
+mobs|1
+bench|30|10
+mobs|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

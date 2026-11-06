@@ -1,0 +1,17 @@
+# DoD: Auto chat: sends the listed line in the map channel at the set pace (a line shows over our head).
+#card chat
+#block 1
+#group Chat farm=0,atc=1,atcmode=0,atctext=hi,atcdelay=30000
+#expect \[driver\] peek me.chatInfo=(?!null)\S+
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Chat
+login|Acc
+waitgame|Acc|300
+bench|40|5
+peek|1|me.chatInfo
+bench|2|1
+peek|1|me.chatInfo
+assign|Acc|Bench idle
+logout|Acc
+wait|5

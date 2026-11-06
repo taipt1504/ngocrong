@@ -176,12 +176,17 @@ public final class SkillKeeper {
    }
 
    private static boolean wanted(Char me, int id) {
+      return wanted(id, me.cHP, me.cHPFull, me.cMP, me.cMPFull);
+   }
+
+   /** Skill được chọn: Tái tạo năng lượng at half HP or KI or less, Trị thương under 70 % HP, any other when ready. Pure. */
+   static boolean wanted(int id, long hp, long hpFull, long mp, long mpFull) {
       if (id == TTNL) {
-         return me.cHP * 2L <= me.cHPFull || me.cMP * 2L <= me.cMPFull;
+         return hp * 2L <= hpFull || mp * 2L <= mpFull;
       }
 
       if (id == HEAL) {
-         return me.cHP * 10L < me.cHPFull * 7L;
+         return hp * 10L < hpFull * 7L;
       }
 
       return true;

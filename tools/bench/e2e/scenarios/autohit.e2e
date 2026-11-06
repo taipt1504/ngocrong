@@ -1,0 +1,18 @@
+# DoD: Tự đánh: with Tàn sát off, the selected mob is attacked by the stock fire with the selected skill until it dies.
+#card autohit
+#block 1
+#group Ak farm=0,ak=1
+#expect \[driver\] focusmob \d+
+#expect \[ctrace\] A,\d+,stock,
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Ak
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|15|5
+focusmob|1
+bench|30|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5
