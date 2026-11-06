@@ -953,8 +953,8 @@ public final class ManagerHook {
    private static volatile long listAt;
    /** When the login asked the first server for a fresh list (0 not yet). */
    private static long refreshAt;
-   /** The login waits this long at most for that list, then goes on with the one it has. */
-   static final long LIST_WAIT_MS = 20000L;
+   /** The login waits this long at most for that list, then goes on with the one it has (user run 2026-11-06 13:34: the list came 69 s after the login started, past the old 20 s, so the login dialled the stale address once more). */
+   static final long LIST_WAIT_MS = 90000L;
 
    /** Network thread (Controller, after ServerListScreen.getServerList with the server's list). */
    public static void onServerList() {
