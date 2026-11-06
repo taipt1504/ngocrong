@@ -1,5 +1,6 @@
 # DoD: Cờ khi bị đánh: attacked by a player, the flag goes down (0); after Bật lại cờ sau 20 s without a hit it goes up
 # again. Two test accounts (user 2026-11-07): A (block 1, slot 1) with flag 1, B (block 3, slot 2) with flag 2 attacks A.
+# Flags are set 75 s before the attack: the server refuses a flag change within its cool-down.
 #card flag
 #block 1
 #block2 3
@@ -23,37 +24,13 @@ act|B|zone|5
 bench|20|10
 setflag|1|1
 setflag|2|2
-bench|15|5
+bench|75|15
 peek|1|me.cFlag
 focuschar|2|1
 assign|B|Attacker
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
-wait|2
-peek|1|me.cFlag
+watchpeek|1|me.cFlag|15
 assign|B|Bench idle
-bench|30|10
-peek|1|me.cFlag
+watchpeek|1|me.cFlag|40
 setflag|1|0
 setflag|2|0
 assign|A|Bench idle

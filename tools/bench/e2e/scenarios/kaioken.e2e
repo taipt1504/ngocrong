@@ -12,15 +12,7 @@ waitgame|Acc|300
 goto|Acc|14
 bench|20|10
 peek|1|pet.petStatus;nro.mod.auto.AutoKaioken#autoKaioken;nro.screen.GameScr#isAutoPlaySuspended;nro.hook.core.PickCore#busy();nro.hook.core.GoBackTask#busy();me.statusMe;me.cHP
-peek|1|me.statusMe
-wait|1
-peek|1|me.statusMe
-wait|1
-peek|1|me.statusMe
-wait|1
-peek|1|me.statusMe
-wait|1
-peek|1|me.statusMe
+watchpeek|1|me.statusMe|15
 assign|Acc|Bench idle
 logout|Acc
 wait|5

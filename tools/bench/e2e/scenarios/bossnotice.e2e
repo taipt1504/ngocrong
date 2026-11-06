@@ -8,6 +8,7 @@ addfile|Acc|{cred}|{server}
 assign|Acc|Notice
 login|Acc
 waitgame|Acc|300
+goto|Acc|5
 bench|120|10
 assign|Acc|Bench idle
 logout|Acc

@@ -9,6 +9,7 @@ addfile|Acc|{cred}|{server}
 assign|Acc|Boss
 login|Acc
 waitgame|Acc|300
+goto|Acc|5
 bench|180|10
 dump|Acc
 assign|Acc|Bench idle

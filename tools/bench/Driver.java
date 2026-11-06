@@ -365,6 +365,25 @@ public class Driver {
                 System.out.println("[driver] dropstock index " + idx);
                 break;
             }
+            case "watchpeek": { // watchpeek|slot|expr|sec: like peek, every 100 ms for sec seconds, printed when the value changes
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Class<?> ch = cl.loadClass("nro.model.Char");
+                String last = null;
+                long end = System.currentTimeMillis() + Long.parseLong(s[3]) * 1000;
+                while (System.currentTimeMillis() < end) {
+                    Object v;
+                    String e = s[2];
+                    if (e.startsWith("me.")) { Object me = ch.getMethod("myCharz").invoke(null); v = me.getClass().getField(e.substring(3)).get(me); }
+                    else if (e.startsWith("pet.")) { Object pet = ch.getMethod("myPetz").invoke(null); v = pet.getClass().getField(e.substring(4)).get(pet); }
+                    else { String[] cf = e.split("#"); v = cl.loadClass(cf[0]).getField(cf[1]).get(null); }
+                    String now = String.valueOf(v);
+                    if (!now.equals(last)) { System.out.println("[driver] peek " + e + "=" + now); last = now; }
+                    Thread.sleep(100);
+                }
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
