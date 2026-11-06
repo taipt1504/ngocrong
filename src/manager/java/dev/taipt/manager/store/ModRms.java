@@ -92,6 +92,38 @@ public final class ModRms {
     }
 
     /** The RMS suite folder name the emulator uses for a jar: MIDlet-Name, else the file name without ".jar". */
+    /** The game's cached server list (names, addresses, ports), ServerListScreen.rmsServerList. */
+    static final String SERVER_LIST = "vjNRlink3.rs";
+
+    /**
+     * A slot whose game has no cached server list gets the newest one of the other slots (same suite). Without it the
+     * game falls back to the list built into the client (ServerListScreen.javaVN), whose Vũ trụ 15 address is stale
+     * (210.211.109.199; the live one, 103.77.167.154, comes only from a connected server's EXTRA_LINK or
+     * messageNotLogin), so a fresh slot never reached Vũ trụ 15 (user report 2026-11-06: tab 5 failed every login,
+     * other tabs got in; after beta.11 wiped the cache, every tab failed). Returns whether one was copied.
+     */
+    public static boolean seedServerList(File configDir, File slotDir, String suiteName) throws IOException {
+        File target = new File(new File(slotDir, "suite-" + suiteName), SERVER_LIST);
+        if (target.isFile()) {
+            return false;
+        }
+        File best = null;
+        File[] slots = configDir.listFiles();
+        if (slots != null) {
+            for (File d : slots) {
+                if (!d.isDirectory() || !d.getName().startsWith("slot_") || d.equals(slotDir)) continue;
+                File f = new File(new File(d, "suite-" + suiteName), SERVER_LIST);
+                if (f.isFile() && f.length() > 0 && (best == null || f.lastModified() > best.lastModified())) best = f;
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        Files.createDirectories(target.getParentFile().toPath());
+        Files.copy(best.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return true;
+    }
+
     public static String suiteName(File jar) {
         try (JarFile j = new JarFile(jar)) {
             Manifest m = j.getManifest();
