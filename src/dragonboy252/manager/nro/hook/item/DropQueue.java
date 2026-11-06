@@ -42,6 +42,9 @@ public final class DropQueue {
    private static int promptWhere;
    private static long nextAt;
    private static String state = "";
+   /** The server's last notice while a drop is pending (its reason when it refuses), "" none. */
+   private static String refusal = "";
+   private static boolean wired;
 
    private DropQueue() {
    }
@@ -58,6 +61,15 @@ public final class DropQueue {
    public static void tick() {
       if (!enabled) {
          return;
+      }
+
+      if (!wired) {
+         wired = true;
+         EventBus.listen(EventBus.SERVER_TEXT, new EventBus.Listener() {
+            public void on(EventBus.Event e) {
+               if (pendingIndex >= 0 && e.obj instanceof String) refusal = (String)e.obj;
+            }
+         });
       }
 
       long now = System.currentTimeMillis();
@@ -78,7 +90,9 @@ public final class DropQueue {
          }
 
          if (now - sentAt > 4000L) {
-            state = "need:server không cho vứt " + pendingTemplate;
+            state = "need:server không cho vứt " + pendingTemplate + (refusal.length() > 0 ? " (" + refusal + ")" : "")
+               + (prompted ? "" : ", không có câu hỏi xác nhận");
+            System.out.println("[drop] " + now + " " + state);
             pendingIndex = -1;
             nextAt = now + 10000L;
          }
@@ -100,6 +114,7 @@ public final class DropQueue {
             confirmed = false;
             prompted = false;
             sentAt = now;
+            refusal = "";
             confirmDelay = 400L + RANDOM.nextInt(500);
             Service.gI().useItem((byte)1, (byte)1, (byte)i, (short)-1);
             state = "vứt ô " + i;

@@ -1,6 +1,6 @@
-# DoD: Tàn sát picks its own drops (Item cần auto nhặt empty = every item): picks rise while farming.
+# DoD: Tàn sát picks its own drops (Rừng băng, where its own drops fall) (Item cần auto nhặt empty = every item): picks rise while farming.
 #card pick pickhist
-#block 1
+#block 2
 #group Pick farm=1,anhat=1
 #expect RUNNING IN_GAME .* picks [1-9]
 wait|3
@@ -8,7 +8,7 @@ addfile|Acc|{cred}|{server}
 assign|Acc|Pick
 login|Acc
 waitgame|Acc|300
-goto|Acc|14
+goto|Acc|109
 bench|240|10
 assign|Acc|Bench idle
 logout|Acc

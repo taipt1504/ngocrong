@@ -1,0 +1,16 @@
+# Not a card: does the server answer the stock "Vứt" with its prompt (the dialog), for Item auto bỏ (drop)?
+#card drop-stock
+#block 0
+#group Off farm=0,drop=0
+#expect dialog "
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Off
+login|Acc
+waitgame|Acc|300
+bench|10|5
+dropstock|1|13
+bench|10|2
+dump|Acc
+logout|Acc
+wait|5

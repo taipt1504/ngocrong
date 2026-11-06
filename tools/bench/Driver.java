@@ -348,6 +348,23 @@ public class Driver {
                 System.out.println("[driver] focuschar " + (pick != null ? "ok" : "not in map"));
                 break;
             }
+            case "dropstock": { // dropstock|slot|templateId: the bag's stock "Vứt" (Panel action 2003: useItem 1, bag, index)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Object[] bag = (Object[]) me.getClass().getField("arrItemBag").get(me);
+                int idx = -1;
+                for (int i = 0; i < bag.length; i++) {
+                    if (bag[i] == null) continue;
+                    Object t = bag[i].getClass().getField("template").get(bag[i]);
+                    if (t != null && String.valueOf(t.getClass().getField("id").get(t)).equals(s[2])) idx = i;
+                }
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("useItem", byte.class, byte.class, byte.class, short.class).invoke(svc, (byte) 1, (byte) 1, (byte) idx, (short) -1);
+                System.out.println("[driver] dropstock index " + idx);
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
