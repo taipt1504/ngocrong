@@ -238,6 +238,38 @@ public class Driver {
                 System.out.println(b);
                 break;
             }
+            case "peek": { // peek|slot|expr[;expr...]: me.field, pet.field or a.b.Class#field (static), printed as [driver] peek expr=value
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Class<?> ch = cl.loadClass("nro.model.Char");
+                StringBuilder b = new StringBuilder("[driver] peek");
+                for (String e : s[2].split(";")) {
+                    Object v;
+                    try {
+                        if (e.startsWith("me.")) {
+                            Object me = ch.getMethod("myCharz").invoke(null);
+                            v = me.getClass().getField(e.substring(3)).get(me);
+                        } else if (e.startsWith("pet.")) {
+                            Object pet = ch.getMethod("myPetz").invoke(null);
+                            v = pet == null ? null : pet.getClass().getField(e.substring(4)).get(pet);
+                        } else {
+                            String[] cf = e.split("#");
+                            v = cl.loadClass(cf[0]).getField(cf[1]).get(null);
+                        }
+                        if (v != null && v.getClass().isArray()) {
+                            StringBuilder a2 = new StringBuilder();
+                            for (int i = 0; i < java.lang.reflect.Array.getLength(v); i++) a2.append(i > 0 ? "," : "").append(java.lang.reflect.Array.get(v, i));
+                            v = "[" + a2 + "]";
+                        }
+                    } catch (ReflectiveOperationException ex) {
+                        v = "?" + ex;
+                    }
+                    b.append(' ').append(e).append('=').append(v);
+                }
+                System.out.println(b);
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

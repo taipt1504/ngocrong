@@ -1,0 +1,21 @@
+# DoD: a dropped connection logs in again by itself (Auto login), and Go back returns to the same map and zone.
+#card autologin goback
+#block 0
+#group Back farm=1,gb=1
+#expect WARN Acc: Mất kết nối
+#expectn 2 OK Acc: vào game
+#expect \[bench\] [\d:]+,1,14,\d+,\d+,3,
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Back
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|20|10
+act|Acc|zone|3
+bench|20|10
+drop|1
+bench|150|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5

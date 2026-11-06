@@ -1,0 +1,14 @@
+# DoD: Map đích: once in game, the character goes to the goal map (14).
+#card mapgoal
+#block 0
+#group Goal farm=0,mapgoal=14
+#expect \[bench\] [\d:]+,1,14,
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Goal
+login|Acc
+waitgame|Acc|300
+bench|150|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5

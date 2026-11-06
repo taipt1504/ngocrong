@@ -1,0 +1,15 @@
+# DoD: Tự tách hợp thể splits a fusion (Porata earring) and the character stays split.
+#card petunfuse
+#block 0
+#group Split farm=0,petunfuse=1
+#expect \[driver\] watch \d+ skill .* fused false
+#forbid fused false[\s\S]*fused true
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Split
+login|Acc
+waitgame|Acc|300
+watchskill|1|60
+assign|Acc|Bench idle
+logout|Acc
+wait|5

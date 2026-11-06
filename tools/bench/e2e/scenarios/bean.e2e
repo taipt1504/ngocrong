@@ -1,0 +1,15 @@
+# DoD: Xin đậu: asks the clan at once and every 5 min; Cho đậu gives to other members' open requests.
+#card bean
+#block 1
+#group Bean farm=0,xindau=1,chodau=1
+#expect \[bean\] \d+ xin đậu bang
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bean
+login|Acc
+waitgame|Acc|300
+bench|120|10
+beans|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

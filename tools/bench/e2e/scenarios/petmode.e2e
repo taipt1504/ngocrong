@@ -1,0 +1,15 @@
+# DoD: Trạng thái đệ: the pet's status becomes the one set (2 = Tấn công).
+#card petmode
+#block 1
+#group Pet farm=0,petmode=2
+#expect \[driver\] peek pet.petStatus=2
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Pet
+login|Acc
+waitgame|Acc|300
+bench|40|10
+peek|1|pet.petStatus
+assign|Acc|Bench idle
+logout|Acc
+wait|5

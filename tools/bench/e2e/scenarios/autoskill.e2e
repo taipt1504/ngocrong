@@ -1,0 +1,16 @@
+# DoD: Skill được chọn uses the listed skill by itself when it is ready, without Tàn sát (Huýt sáo, 21).
+#card autoskill
+#block 0
+#group Auto farm=0,autoskill2=21
+#expect \[dump\] buff = .*autoskill=21
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Auto
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|40|10
+dump|Acc
+assign|Acc|Bench idle
+logout|Acc
+wait|5
