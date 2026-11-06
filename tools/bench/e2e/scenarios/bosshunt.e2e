@@ -1,0 +1,15 @@
+# DoD: Đi săn boss được thông báo: a server notice of a listed boss takes the character to its map and through its
+# zones (state "đi tới map" then "dò khu"). The list holds bosses the server announces often on Vũ trụ 15.
+#card bosshunt
+#block 2
+#group Hunt farm=0,bosshunt=1,bossnames=Broly,Số 1,Số 2,Số 3,Số 4,Kuku,Mập đầu đinh,Rambo,Zombie,Fide,Cell,Xên
+#expect \[bosshunt\] \d+ đi tới map
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Hunt
+login|Acc
+waitgame|Acc|300
+bench|900|30
+assign|Acc|Bench idle
+logout|Acc
+wait|5

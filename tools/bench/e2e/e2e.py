@@ -57,7 +57,7 @@ def parse(path):
             parts = line[7:].strip().split(' ', 1)
             values = dict(SAFE)
             if len(parts) > 1 and parts[1].strip():
-                for kv in parts[1].split(','):
+                for kv in re.split(r',(?=[a-z0-9]+=)', parts[1]):  # a value may hold commas (bossnames)
                     k, v = kv.split('=', 1)
                     values[k.strip()] = v.strip()
             sc['groups'].append((parts[0], values))

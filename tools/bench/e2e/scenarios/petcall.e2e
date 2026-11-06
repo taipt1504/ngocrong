@@ -1,0 +1,16 @@
+# DoD: Đánh quái khi đệ gọi: when the pet calls ("sao sư phụ") or the master has not attacked for 15 min, the master
+# hits one near mob once, with the planet's listed skill (Liên hoàn 17), and stops.
+#card petcall
+#block 1
+#group Call farm=0,petcall=1,petcallskill1=17
+#expect \[petcall\] \d+ (đệ gọi|đứng lâu): đánh quái \d+ bằng skill 17
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Call
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+bench|1080|60
+assign|Acc|Bench idle
+logout|Acc
+wait|5

@@ -478,6 +478,8 @@ public final class PetKeeper {
 
       hitStep = 1;
       hitAt = now;
+      System.out.println("[petcall] " + now + " " + (called ? "đệ gọi" : "đứng lâu") + ": đánh quái " + mob.mobId + " bằng skill "
+         + skill.template.id);
    }
 
    /** One hit: arm the stock auto-fire on the mob, then stop it after the first cast (or 8 s). */

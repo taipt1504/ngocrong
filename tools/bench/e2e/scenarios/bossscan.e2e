@@ -1,0 +1,24 @@
+# DoD: Rà boss: two accounts of one group in one map stand in different zones; when one sees a listed boss the other
+# asks for that zone.
+#card bossscan bossskill
+#block 1
+#block2 3
+#group Scan farm=0,bossscan=1,akb=1,bossnames=Broly,bossskill1=17
+#expect \[bench\] [\d:]+,1,14,\d+,\d+,(\d+),[\s\S]*?\[bench\] [\d:]+,2,14,\d+,\d+,(?!\1,)\d+,
+wait|3
+addfile|A|{cred}|{server}
+addfile|B|{cred2}|{server}
+assign|A|Scan
+assign|B|Scan
+login|A
+waitgame|A|300
+login|B
+waitgame|B|300
+goto|A|14
+goto|B|14
+bench|120|10
+assign|A|Bench idle
+assign|B|Bench idle
+logout|A
+logout|B
+wait|5

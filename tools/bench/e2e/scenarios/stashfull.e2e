@@ -1,0 +1,19 @@
+# DoD: Cất đồ vào rương: the trip goes home, opens the chest, moves the listed bag stacks into it (here the stash
+# command of Cất đồ with Thú cưỡi rồng Vô Cực, 1899; the automatic start on a full bag is unit tested, StashFullTest).
+#card stashfull
+#block 2
+#group Idle farm=0
+#expect \[driver\] profile .* bag .* 1899x1[\s\S]*\[driver\] profile (?!.* 1899x)
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|300
+bench|10|5
+profile|1
+stash|Acc|1899
+bench|90|10
+profile|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

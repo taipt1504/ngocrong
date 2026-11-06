@@ -396,7 +396,14 @@ public final class BossHunt {
       fromMap = -1;
    }
 
+   private static String traced = "";
+
    public static void report(Hashtable h) {
+      if (!state.equals(traced)) {
+         traced = state;
+         if (state.length() > 0) System.out.println("[bosshunt] " + System.currentTimeMillis() + " " + state);
+      }
+
       if (enabled || state.length() > 0) {
          h.put("bosshunt.state", step == IDLE ? state : boss + ": " + state);
       }
