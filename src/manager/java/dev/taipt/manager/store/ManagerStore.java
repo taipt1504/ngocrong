@@ -167,7 +167,7 @@ public final class ManagerStore {
         "tdltbuy", "tdltmin", "tdltrefill", "tdltmax", "gsm", "gsmname", "onoff", "offat", "onat", "farmrest", "kts", "nb",
         "keep", "keepnames", "switch", "xmapdelay", "kokmode", "koktarget", "kokmove", "kokmobs", "pickmode", "pickmove",
         "x", "sb", "bosszone", "bosshp", "bossmode", "fb", "petcallhit", "kvt", "dropfree", "dropmax", "td", "ttnlmode",
-        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag", "donatereserve", "donatemax"};
+        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag", "donatereserve", "donatemax", "beanmax"};
 
     /**
      * Values saved before the mod groups were rebuilt (docs/control-manager/enhance-plan.md 1): "Độ dài khung hình"

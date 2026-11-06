@@ -21,8 +21,8 @@ import nro.ui.Menu;
 /**
  * Beans for the Control Manager (features/pet-beans-tdlt.md 5 and 7). Game thread only.
  * - Eat: one keeper for master and pet (one bean heals both). Eats through the stock doUseHP (its own 10 s
- *   cooldown) when the master's HP or KI, or the in-map pet's HP, falls under a percentage; keeps a reserve and an
- *   hourly cap. Within game mechanics at the stock 20 % while TDLT is on. When out of beans under TDLT while the
+ *   cooldown) when the master's HP or KI, or the in-map pet's HP, falls under a percentage; keeps a reserve, no
+ *   hourly cap (beanmax removed, user 2026-11-07: the game's 10 s cooldown is the only pace). Within game mechanics at the stock 20 % while TDLT is on. When out of beans under TDLT while the
  *   stock auto-play is off (Tàn sát, a trip), asks with requestPean every 12 s as the stock auto-play would; while it
  *   is on, the stock loop asks itself and this keeper never does (FEATURES.md X21, E22).
  * - Harvest (thudau): only in the home map, walks to the tree, opens it like a tap (magicTree(1)) and picks the
@@ -45,7 +45,6 @@ public final class BeanKeeper {
    private static int masterPct = 20;
    private static int petPct;
    private static int reserve = 5;
-   private static int maxPerHour = 60;
    private static boolean harvest;
    private static boolean ask;
    private static boolean donate;
@@ -58,8 +57,6 @@ public final class BeanKeeper {
 
    private static int eaten;
    private static int donated;
-   private static final long[] eatTimes = new long[256];
-   private static int eatCount;
    private static int beansBefore = -1;
    private static long lastPeanRequest;
    private static long nextClanAsk;
@@ -97,7 +94,6 @@ public final class BeanKeeper {
       int bag = beans(me.arrItemBag);
       if (beansBefore >= 0 && bag < beansBefore && now - lastEatSent < 2000L) {
          eaten++;
-         eatTimes[eatCount++ % eatTimes.length] = now;
       }
 
       beansBefore = bag;
@@ -139,11 +135,6 @@ public final class BeanKeeper {
             lastPeanRequest = now;
          }
 
-         return;
-      }
-
-      if (eatenLastHour(now) >= maxPerHour) {
-         state = "need:đã ăn " + maxPerHour + " đậu/giờ";
          return;
       }
 
@@ -376,20 +367,12 @@ public final class BeanKeeper {
       return n;
    }
 
-   private static int eatenLastHour(long now) {
-      int n = 0;
-      for (int i = 0; i < Math.min(eatCount, eatTimes.length); i++) {
-         if (now - eatTimes[i] < 3600000L) n++;
-      }
-
-      return n;
-   }
 
    static boolean low(long v, long full, int pct) {
       return pct > 0 && full > 0L && v * 100L / full <= pct;
    }
 
-   public static final String[] KEYS = {"eatbean", "eatpct", "petpct", "beanreserve", "beanmax", "thudau", "xindau",
+   public static final String[] KEYS = {"eatbean", "eatpct", "petpct", "beanreserve", "thudau", "xindau",
       "chodau"};
 
    public static String get(String key) {
@@ -397,7 +380,6 @@ public final class BeanKeeper {
       if (key.equals("eatpct")) return String.valueOf(masterPct);
       if (key.equals("petpct")) return String.valueOf(petPct);
       if (key.equals("beanreserve")) return String.valueOf(reserve);
-      if (key.equals("beanmax")) return String.valueOf(maxPerHour);
       if (key.equals("thudau")) return Values.bool(harvest);
       if (key.equals("xindau")) return Values.bool(ask);
       return Values.bool(donate);
@@ -413,8 +395,6 @@ public final class BeanKeeper {
          petPct = Values.clamp(value, 0, 90);
       } else if (key.equals("beanreserve")) {
          reserve = Values.clamp(value, 0, 999);
-      } else if (key.equals("beanmax")) {
-         maxPerHour = Values.clamp(value, 0, 360);
       } else if (key.equals("thudau")) {
          harvest = on;
       } else if (key.equals("xindau")) {
@@ -430,7 +410,7 @@ public final class BeanKeeper {
    /** Whether a bean would be eaten at low HP now: one in the bag above the reserve and under the hourly cap. */
    public static boolean canEat(Char me) {
       int bag = beans(me.arrItemBag);
-      return eat ? bag > reserve && eatenLastHour(System.currentTimeMillis()) < maxPerHour : bag > 0;
+      return eat ? bag > reserve : bag > 0;
    }
 
    public static void report(Hashtable h) {

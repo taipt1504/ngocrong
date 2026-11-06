@@ -170,7 +170,7 @@ kiểu dữ liệu, trừ các thay đổi ở bảng chuyển đổi (mục 2.1
 | | Item auto bỏ qua không nhặt | `nopickids` | an toàn | giữ | không |
 | | Item auto bỏ trong hành trang | `drop`, `dropids` | tiêu tài nguyên | giữ | không |
 | | Cất đồ vào rương khi đầy túi | `stashfull` | an toàn | **mới** | không |
-| Auto đậu thần | Đậu thần | `eatbean`, `eatpct`, `petpct`, `petbean`, `beanreserve`, `beanmax`, `thudau`, `xindau`, `chodau` (`donatereserve`, `donatemax` bỏ 2026-11-07) | tiêu item; `chodau` tiêu tài nguyên | sửa (nhận `petbean`) | không |
+| Auto đậu thần | Đậu thần | `eatbean`, `eatpct`, `petpct`, `petbean`, `beanreserve`, `thudau`, `xindau`, `chodau` (`beanmax`, `donatereserve`, `donatemax` bỏ 2026-11-07) | tiêu item; `chodau` tiêu tài nguyên | sửa (nhận `petbean`) | không |
 | Cấu hình đồ hoạ | Đồ hoạ | `xdh`, `anquai`, `anitem`, `annguoi`, `fx`, `tdhs`, `tg` | an toàn; `tg` ngoài cơ chế khi > 60 | sửa | không |
 | | Nền | `bg`, `bgpath`, `bgcolor` | an toàn | giữ | không |
 | Cấu hình hiển thị | Bảng thông tin | `view2..view7` | an toàn | sửa (thêm `view7`) | không |
@@ -514,7 +514,7 @@ gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (Co
 #### Đậu thần: 11 key · tiêu item, `chodau` tiêu tài nguyên · sửa (nhận `petbean`) · benchmark không
 
 Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct` (0..90, 0 = tắt), `petbean` (0/1, chuyển từ thẻ
-"Cho đệ ăn đậu khi đệ xin"), `beanreserve` (0..999, 5), `beanmax` (0..360/giờ, 60), `thudau` (0/1), `xindau` (0/1),
+"Cho đệ ăn đậu khi đệ xin"), `beanreserve` (0..999, 5), `beanmax` (bỏ 2026-11-07: không giới hạn mỗi giờ), `thudau` (0/1), `xindau` (0/1),
 `chodau` (0/1); `donatereserve`, `donatemax` đã bỏ (2026-11-07, không giới hạn).
 
 - **Người chơi chọn:** có tự ăn không, ngưỡng của sư phụ và đệ, có cho đệ ăn khi đệ xin không, giữ lại bao nhiêu, trần mỗi giờ;
