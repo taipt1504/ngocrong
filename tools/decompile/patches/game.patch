@@ -10655,7 +10655,7 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index ba3b2d8..bffbadd 100644
+index 03e382d..da48d09 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
 @@ -26,8 +26,7 @@ import nro.map.BgItem;
@@ -10692,7 +10692,7 @@ index ba3b2d8..bffbadd 100644
              }
  
              service.session = Session_ME.gI2();
-@@ -1297,13 +1297,14 @@ public final class Controller implements IMessageHandler {
+@@ -1299,13 +1299,14 @@ public final class Controller implements IMessageHandler {
           GameCanvas.resetToLoginScr();
           ServerListScreen.waitToLogin = true;
           GameCanvas.endDlg();
@@ -10709,7 +10709,7 @@ index ba3b2d8..bffbadd 100644
     }
  
     public final void onDisconnected(boolean isMain1) {
-@@ -1837,7 +1838,7 @@ public final class Controller implements IMessageHandler {
+@@ -1839,7 +1840,7 @@ public final class Controller implements IMessageHandler {
                    if ((c9 = GameScr.findCharInMap(i)) != null) {
                       Res.outz("type pk= " + c9.cTypePk);
                       c9.cTypePk = msg.reader().readByte();
@@ -10718,7 +10718,7 @@ index ba3b2d8..bffbadd 100644
                          Char.myCharz().charFocus = c9;
                       }
                    }
-@@ -2072,12 +2073,15 @@ public final class Controller implements IMessageHandler {
+@@ -2074,12 +2075,15 @@ public final class Controller implements IMessageHandler {
        }
     }
  
@@ -10735,7 +10735,7 @@ index ba3b2d8..bffbadd 100644
           Res.outz("cmd= " + msg.command);
           Controller2.readMessage(msg);
           label4972:
-@@ -2595,13 +2599,7 @@ public final class Controller implements IMessageHandler {
+@@ -2597,13 +2601,7 @@ public final class Controller implements IMessageHandler {
                    short short29 = msg.reader().readShort();
                    int k13 = msg.reader().readInt();
                    nro.hook.core.EventBus.post(Cmd.UPDATE_COOLDOWN, short29, k13, null); // Control Manager: event for the game thread
@@ -10750,7 +10750,7 @@ index ba3b2d8..bffbadd 100644
                 }
                 break;
              case Cmd.BGITEM_VERSION:
-@@ -3232,18 +3230,19 @@ public final class Controller implements IMessageHandler {
+@@ -3234,18 +3232,19 @@ public final class Controller implements IMessageHandler {
                 byte[] abyte2;
                 try {
                    abyte2 = NinjaUtil.readByteArray(msg);
@@ -10774,7 +10774,7 @@ index ba3b2d8..bffbadd 100644
                 }
                 break;
              case Cmd.GET_EFFDATA:
-@@ -4081,7 +4080,9 @@ public final class Controller implements IMessageHandler {
+@@ -4083,7 +4082,9 @@ public final class Controller implements IMessageHandler {
                 byte b29 = msg.reader().readByte();
                 byte b30 = msg.reader().readByte();
                 String s4 = msg.reader().readUTF();
@@ -10785,7 +10785,7 @@ index ba3b2d8..bffbadd 100644
                 break;
              case Cmd.ME_LOAD_POINT:
                 Char.myCharz().cHPGoc = msg.readInt();
-@@ -4541,6 +4542,10 @@ public final class Controller implements IMessageHandler {
+@@ -4543,6 +4544,10 @@ public final class Controller implements IMessageHandler {
                       } else if (s23.length() != 1) {
                          GameScr.info1.addInfo(s23, 0);
                       }
@@ -10796,7 +10796,7 @@ index ba3b2d8..bffbadd 100644
                       break label4972;
                    }
                 }
-@@ -5107,11 +5112,14 @@ public final class Controller implements IMessageHandler {
+@@ -5109,11 +5114,14 @@ public final class Controller implements IMessageHandler {
                 Char c8;
                 if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
                    c8.killCharId = Char.myCharz().charID;
@@ -10816,7 +10816,7 @@ index ba3b2d8..bffbadd 100644
                    GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
                 }
                 break;
-@@ -5121,6 +5129,10 @@ public final class Controller implements IMessageHandler {
+@@ -5123,6 +5131,10 @@ public final class Controller implements IMessageHandler {
                 Char.myCharz().mobFocus = null;
                 Char.myCharz().itemFocus = null;
                 Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
@@ -10827,7 +10827,7 @@ index ba3b2d8..bffbadd 100644
                 Char.isManualFocus = true;
                 break;
              case Cmd.CLEAR_CUU_SAT:
-@@ -5539,8 +5551,8 @@ public final class Controller implements IMessageHandler {
+@@ -5541,8 +5553,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
@@ -10838,7 +10838,7 @@ index ba3b2d8..bffbadd 100644
                 }
  
                 boolean flag4 = msg.reader().readBoolean();
-@@ -5865,6 +5877,7 @@ public final class Controller implements IMessageHandler {
+@@ -5867,6 +5879,7 @@ public final class Controller implements IMessageHandler {
                 return;
           }
        } catch (Exception exception40) {
