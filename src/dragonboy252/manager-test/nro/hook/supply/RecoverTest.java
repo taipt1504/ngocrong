@@ -23,7 +23,7 @@ public class RecoverTest {
       assertEquals(30200L, Recover.enterHp(FULL, 0L)); // no hit seen: 10 %
       assertEquals(30200L, Recover.enterHp(FULL, 20000L));
       assertEquals(45000L, Recover.enterHp(FULL, 45000L)); // one recent hit
-      assertEquals(60400L, Recover.enterHp(FULL, 90000L)); // never above HomeRest's 20 %
+      assertEquals(60400L, Recover.enterHp(FULL, 90000L)); // never above the stock 20 %
       assertTrue(Recover.low(1L, FULL, 0L)); // held at 1 by the server
       assertTrue(Recover.low(30200L, FULL, 0L));
       assertFalse(Recover.low(30201L, FULL, 0L));
@@ -37,7 +37,7 @@ public class RecoverTest {
       assertFalse(Recover.start(false, true, false, true)); // no attack owner
       assertFalse(Recover.start(true, false, false, true)); // HP fine
       assertFalse(Recover.start(true, true, true, true)); // a bean to eat now
-      assertFalse(Recover.start(true, true, false, false)); // a trip, HomeRest, a zone change, dead, loading
+      assertFalse(Recover.start(true, true, false, false)); // a trip, a zone change, dead, loading
    }
 
    @Test
@@ -115,17 +115,13 @@ public class RecoverTest {
 
    /** Source checks: where the guard runs and who gives way to whom. Gradle runs tests from src/dragonboy252. */
    @Test
-   public void wiredAfterHomeRestOutsideTheBeanGatesAndHomeRestGoesFirst() throws IOException {
+   public void wiredOutsideTheBeanGates() throws IOException {
       String bean = read("manager/nro/hook/supply/BeanKeeper.java");
-      int home = bean.indexOf("HomeRest.tick(");
       int guard = bean.indexOf("Recover.tick(");
       int gate = bean.indexOf("if (!eat && !harvest && !ask && !donate)");
-      assertTrue("after HomeRest", home > 0 && guard > home);
+      assertTrue("no way home on low HP (removed, user 2026-11-06)", guard > 0 && bean.indexOf("HomeRest") < 0);
       assertTrue("before the early return: also with no TDLT and eatbean off", gate > guard);
       assertTrue(bean.indexOf("lastUsePotion") > 0); // the bean cooldown
-      String rest = read("manager/nro/hook/supply/HomeRest.java");
-      assertTrue("HomeRest takes the trip over from the guard", rest.indexOf("Recover.stop()") > 0
-         && rest.indexOf("!GoBackTask.tripFree() && !Recover.on()") > 0);
       String guardSrc = read("manager/nro/hook/supply/Recover.java");
       assertTrue("walks only (E9)", guardSrc.indexOf("MoveCore.walk(") > 0 && guardSrc.indexOf("MoveCore.go(") < 0
          && guardSrc.indexOf("teleport") < 0);

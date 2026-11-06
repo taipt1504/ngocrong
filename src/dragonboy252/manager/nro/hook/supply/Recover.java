@@ -16,7 +16,7 @@ import nro.screen.GameScr;
 /**
  * Hồi HP ngoài tầm quái (FEATURES.md 2.6, no setting, principle 2): while an attack owner (Tàn sát, akb, the event
  * hunter) wants the body, our HP is at or under one recent hit (10 % at least, 20 % at most) and no bean can be eaten
- * now (none the bean rule would eat, or the bean's 10 s cooldown runs), and no trip, HomeRest or zone change runs:
+ * now (none the bean rule would eat, or the bean's 10 s cooldown runs), and no trip or zone change runs:
  * the guard takes the trip claim (the owners stop attacking, the stock fire is disarmed), walks (never jumps, E9) to
  * the nearest standable spot with no mob, spawn point or boss within SAFE_PX, and waits there until HP is back to
  * RESUME_PCT or a bean can be eaten. With no such spot in the zone, or no HP gained for STALL_MS (mobs still reach us:
@@ -24,16 +24,15 @@ import nro.screen.GameScr;
  * chooser of Tự đổi khu's rank (ZoneCore, the 5 s gap; a hunter's zone is kept), at most MAX_LEAVES in
  * LEAVE_WINDOW_MS, and meanwhile stands at the spot farthest from the mobs, sending no attack. Run V1 of bench-2026-11-02.md: after the beans ran out HP
  * sat at 1 for 31 % of the run among the mobs, 45 % of the attack packets went out at HP under 5 % and 1 % of them
- * landed (50 % at 5 % or more), and HP came back (24 k to full in 90 s) only once no mob was in reach. HomeRest goes
- * first: it takes the trip over from the guard when it would go home. Ends on death or when no owner fights any more.
+ * landed (50 % at 5 % or more), and HP came back (24 k to full in 90 s) only once no mob was in reach. Ends on death or when no owner fights any more.
  * Game thread only.
  */
 public final class Recover {
    public static final String WHO = "recover";
    /** The entry level: at least this much of the max HP (V1: a mob's median hit was 30 k of 302 k, 10 %). */
    static final int FLOOR_PCT = 10;
-   /** At most this (HomeRest's stock 20 %; V1's p90 hit, 60 k, is 20 %): the guard never starts above HomeRest's level. */
-   static final int CAP_PCT = HomeRest.STOCK_PCT;
+   /** At most this (the stock TDLT bean threshold, 20 %; V1's p90 hit, 60 k, is 20 %). */
+   static final int CAP_PCT = 20;
    /** Back to the fight at this much of the max HP (or as soon as a bean can be eaten). */
    static final int RESUME_PCT = 80;
    /** The server's mob hits its nearest player within 100 px every 2 s (research/external.md 1.2): 100 px and a margin. */
@@ -95,7 +94,7 @@ public final class Recover {
       return (eat || stock) && canEat && sinceBean >= BEAN_CD_MS;
    }
 
-   /** Whether to start now. free: alive, no map loading, no trip, HomeRest, HomeHeal, Go back or zone change. Pure. */
+   /** Whether to start now. free: alive, no map loading, no trip, HomeHeal, Go back or zone change. Pure. */
    static boolean start(boolean fighting, boolean low, boolean beanUsable, boolean free) {
       return fighting && low && !beanUsable && free;
    }
@@ -216,14 +215,7 @@ public final class Recover {
       return state.length() > 0 ? state : "recover";
    }
 
-   /** HomeRest goes home instead: the trip claim is given up here. */
-   static void stop() {
-      if (on) {
-         finish();
-      }
-   }
-
-   /** From BeanKeeper.tick every frame in game, after HomeRest. beanUsable: beanUsable() now. */
+   /** From BeanKeeper.tick every frame in game. beanUsable: beanUsable() now. */
    static void tick(boolean beanUsable) {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
@@ -240,7 +232,7 @@ public final class Recover {
          return;
       }
 
-      boolean free = !dead && !Char.isLoadingMap && HomeRest.step == HomeRest.IDLE && !Body.busyAt(Body.TRIP)
+      boolean free = !dead && !Char.isLoadingMap && !Body.busyAt(Body.TRIP)
          && !Body.takenAbove(Body.TRIP) && !GoBackTask.busy() && !ZoneCore.busy();
       boolean low = low(me.cHP, me.cHPFull, recentHit(hitAmount, hitAt, hitCount, now));
       if (start(fighting, low, beanUsable, free) && GoBackTask.takeTrip(WHO)) {

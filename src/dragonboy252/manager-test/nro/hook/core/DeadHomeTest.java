@@ -40,7 +40,9 @@ public class DeadHomeTest {
       assertFalse(read("manager/nro/hook/farm/EventHunter.java").contains("returnTownFromDead"));
       String dead = read("manager/nro/hook/core/DeadHome.java");
       assertTrue(dead.contains("Service.gI().returnTownFromDead();"));
-      assertFalse("never the gem revive", dead.contains("wakeUpFromDead"));
+      assertTrue("the gem revive only behind hoisinh", dead.contains("if (reviveNow(revive, ")
+         && dead.indexOf("Service.gI().wakeUpFromDead()") == dead.lastIndexOf("Service.gI().wakeUpFromDead()")
+         && dead.indexOf("Service.gI().wakeUpFromDead()") > dead.indexOf("if (reviveNow(revive, "));
       assertFalse(dead.contains("statusMe == 14"));
       assertTrue(dead.contains("TaiptMod.isMeDead()"));
       String hook = read("manager/nro/ManagerHook.java");
@@ -57,5 +59,36 @@ public class DeadHomeTest {
 
    private static String read(String path) throws IOException {
       return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
+   }
+
+   @Test
+   public void theGemReviveAnswersATrainingDeathWithAGem() {
+      long f = DeadHome.FIRST_MS;
+      assertTrue(DeadHome.reviveNow(true, true, 1, f, 0L, 0, 0));
+      assertFalse("hoisinh off", DeadHome.reviveNow(false, true, 5, f, 0L, 0, 0));
+      assertFalse("not training", DeadHome.reviveNow(true, false, 5, f, 0L, 0, 0));
+      assertFalse("no gem", DeadHome.reviveNow(true, true, 0, f, 0L, 0, 0));
+      assertFalse("the dead menu is not up yet", DeadHome.reviveNow(true, true, 5, f - 1L, 0L, 0, 0));
+      assertFalse("retry gap", DeadHome.reviveNow(true, true, 5, f, DeadHome.REVIVE_RETRY_MS - 1L, 1, 1));
+      assertTrue(DeadHome.reviveNow(true, true, 5, f, DeadHome.REVIVE_RETRY_MS, 1, 1));
+      assertFalse("tries used", DeadHome.reviveNow(true, true, 5, f, DeadHome.REVIVE_RETRY_MS, DeadHome.REVIVE_TRIES, 2));
+      assertFalse("too many in the window", DeadHome.reviveNow(true, true, 5, f, 0L, 0, DeadHome.REVIVE_MAX));
+   }
+
+   @Test
+   public void theFreeWayHomeWaitsForTheReviveThenTakesOver() {
+      assertTrue(DeadHome.reviveHolds(true, true, 5, 0L, 0, 0));
+      assertTrue("the last try is still out", DeadHome.reviveHolds(true, true, 5, 1000L, DeadHome.REVIVE_TRIES, 2));
+      assertFalse("the server did not revive", DeadHome.reviveHolds(true, true, 5, DeadHome.REVIVE_RETRY_MS,
+         DeadHome.REVIVE_TRIES, 2));
+      assertFalse("no gem", DeadHome.reviveHolds(true, true, 0, 0L, 0, 0));
+      assertFalse("off", DeadHome.reviveHolds(false, true, 5, 0L, 0, 0));
+   }
+
+   @Test
+   public void theWindowCountsRecentRevivesOnly() {
+      long now = 10_000_000L;
+      long[] t = {now - 1000L, now - DeadHome.REVIVE_WINDOW_MS, 0L, now - 5000L};
+      assertEquals(2, DeadHome.recent(t, now));
    }
 }

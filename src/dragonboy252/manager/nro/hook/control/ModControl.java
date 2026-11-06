@@ -24,7 +24,7 @@ public final class ModControl {
    /** Every key the hook implements, reported to the manager as "modKeys". */
    public static final String[] KEYS = concat(new String[][] {
       FarmEngine.KEYS, nro.hook.farm.EventHunter.KEYS, SkillKeeper.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
-      nro.hook.item.StashTrip.KEYS, nro.hook.farm.BossHunt.KEYS,
+      nro.hook.item.StashTrip.KEYS, nro.hook.farm.BossHunt.KEYS, nro.hook.core.DeadHome.KEYS,
       DropQueue.KEYS, BuffScheduler.KEYS, ModFlags.KEYS, ModOptions.KEYS, nro.hook.ui.UiFlags.KEYS});
 
    private ModControl() {
@@ -46,6 +46,7 @@ public final class ModControl {
       if (Values.contains(TdltKeeper.KEYS, k)) return TdltKeeper.get(key);
       if (Values.contains(nro.hook.item.StashTrip.KEYS, k)) return nro.hook.item.StashTrip.get(key);
       if (Values.contains(nro.hook.farm.BossHunt.KEYS, k)) return nro.hook.farm.BossHunt.get(key);
+      if (Values.contains(nro.hook.core.DeadHome.KEYS, k)) return nro.hook.core.DeadHome.get(key);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.get(key);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.get(key);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.get(key);
@@ -65,6 +66,7 @@ public final class ModControl {
       if (Values.contains(TdltKeeper.KEYS, k)) return TdltKeeper.set(key, value);
       if (Values.contains(nro.hook.item.StashTrip.KEYS, k)) return nro.hook.item.StashTrip.set(key, value);
       if (Values.contains(nro.hook.farm.BossHunt.KEYS, k)) return nro.hook.farm.BossHunt.set(key, value);
+      if (Values.contains(nro.hook.core.DeadHome.KEYS, k)) return nro.hook.core.DeadHome.set(key, value);
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.set(key, value);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.set(key, value);
       if (Values.contains(ModFlags.KEYS, k)) return ModFlags.set(key, value);

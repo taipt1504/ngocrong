@@ -123,7 +123,7 @@ public class ModCatalogTest {
     public void groupsAndCardsAreTheRequestedOnes() {
         String[][] want = {
             {"Auto luyện tập", "Tàn sát", "Ngưỡng HP quái cần tấn công", "Tự đánh", "Tự động đổi khu khi hết quái",
-                "Chỉ định quái để đánh", "Đánh siêu quái", "Đóng băng quái", "Go back", "Skill auto luyện tập"},
+                "Chỉ định quái để đánh", "Đánh siêu quái", "Đóng băng quái", "Tự hồi sinh bằng ngọc", "Go back", "Skill auto luyện tập"},
             {"Auto skill", "Đóng băng skill", "Skill được chọn"},
             {"Auto map", "Map đích", "Phương tiện", "Tốc chạy"},
             {"Auto boss", "Boss cần auto đánh", "Rà boss", "Đi săn boss được thông báo", "Skill săn boss"},
@@ -166,7 +166,7 @@ public class ModCatalogTest {
         assertEquals("Auto item", byKey.get("tdlt").category);
         assertEquals("tdlt", byKey.get("tdlt").mainKey);
         assertEquals("petx2", byKey.get("petx2").mainKey);
-        assertEquals(42, ModCatalog.components().size());
+        assertEquals(43, ModCatalog.components().size());
         for (ModCatalog.Feature f : ModCatalog.all()) {
             if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
         }

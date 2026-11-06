@@ -342,7 +342,7 @@ public final class ManagerHook {
          }
 
          try {
-            GoBackTask.tick(); // Đi tới map, the stash command make it start over; Cất đồ, HomeRest, bosshunt: it waits
+            GoBackTask.tick(); // Đi tới map, the stash command make it start over; Cất đồ, bosshunt: it waits
          } catch (Throwable t) {
             error = "goback: " + t;
             GoBackTask.stop();

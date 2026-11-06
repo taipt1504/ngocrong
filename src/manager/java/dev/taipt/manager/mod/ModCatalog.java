@@ -218,6 +218,9 @@ public final class ModCatalog {
                 + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình. Gặp boss không có trong "
                 + "danh sách Boss cần auto đánh thì đổi khu ngay, kể cả khi tắt Tự đổi khu; tắt Tàn sát cũ, "
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật"));
+        l.add(bool("hoisinh", "Auto luyện tập", "Tự hồi sinh bằng ngọc", Tier.SPENDS, false,
+            "Chết khi đang luyện tập (Tàn sát, TDLT, săn boss...) thì bấm \"Hồi sinh ngay (1 ngọc)\" của game và luyện "
+                + "tập tiếp tại chỗ. Hết ngọc, server không hồi sinh, hoặc quá 10 lần trong 10 phút thì về nhà miễn phí như cũ"));
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",
             "Về map và khu cũ khi bị đưa đi (chết, về nhà) và sau khi mất kết nối, đăng nhập lại",
             "0|Tắt", "1|Trở lại bình thường (map và khu)", "2|Trở lại đúng vị trí (map, khu và chỗ đứng)"));
@@ -379,6 +382,7 @@ public final class ModCatalog {
         new Component("farmmobs", "Auto luyện tập", "Chỉ định quái để đánh", null, "", "farmmobs"),
         new Component("farmsuper", "Auto luyện tập", "Đánh siêu quái", "farmsuper", "", "farmsuper"),
         new Component("dbq", "Auto luyện tập", "Đóng băng quái", "dbq", "", "dbq"),
+        new Component("hoisinh", "Auto luyện tập", "Tự hồi sinh bằng ngọc", "hoisinh", "Mỗi lần 1 ngọc.", "hoisinh"),
         new Component("goback", "Auto luyện tập", "Go back", null,
             "Đúng vị trí: chỗ đứng cuối cùng trong map đó, đi bộ như người chơi. Khi Tự động đổi khu hoặc Săn boss sự kiện "
                 + "đang bật (và Rà boss, sau khi đăng nhập lại), chỉ về map cũ, khu do tính năng đó chọn.", "gb"),
@@ -491,7 +495,7 @@ public final class ModCatalog {
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
         "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
-        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt"));
+        "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt", "hoisinh"));
 
     /** The value of a STOP_KEYS key that turns it off. */
     public static String stopOff(String key) {

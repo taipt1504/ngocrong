@@ -82,12 +82,7 @@ public final class BeanKeeper {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
       boolean stock = !eat && GameScr.canAutoPlay; // the stock bean rule (CombatCore.stockBean) stands in for eatbean
-      if (eat || stock || HomeRest.step != HomeRest.IDLE) {
-         HomeRest.tick(eat, stock, HomeRest.pct(eat, masterPct), HomeRest.noBeans(eat, beans(me.arrItemBag), reserve),
-            askOpen(me, now)); // C1: out of beans, go home
-      }
-
-      // low HP with no bean to eat now: out of mob reach until HP is back (after HomeRest, which goes first)
+      // low HP with no bean to eat now: out of mob reach until HP is back
       Recover.tick(Recover.beanUsable(eat, stock, canEat(me), now - GameScr.gI().lastUsePotion));
 
       if (!eat && !harvest && !ask && !donate) {
@@ -160,7 +155,7 @@ public final class BeanKeeper {
    private static void harvestStep(Char me, long now) {
       MagicTree tree = GameScr.gI().magicTree;
       boolean home = TileMap.mapID == me.cgender + 21;
-      if (!home || tree == null || Body.busyAt(Body.TRIP) && !HomeRest.staying() || now < nextHarvest) {
+      if (!home || tree == null || Body.busyAt(Body.TRIP) || now < nextHarvest) {
          harvestStep = "";
          return;
       }
@@ -399,7 +394,6 @@ public final class BeanKeeper {
    }
 
    public static void report(Hashtable h) {
-      HomeRest.report(h);
       Recover.report(h);
       if (eat || harvest || ask || donate) {
          h.put("buff.eatbean", state());
