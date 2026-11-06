@@ -1,0 +1,19 @@
+# DoD: with only Đấm Galick (4) in both Skill auto luyện tập and Skill được chọn, a Xayda in Tàn sát uses no other
+# skill: never Biến hình (13), Huýt sáo (21), Tái tạo (8) or any other, for 5 min.
+#card farmskill
+#block 0
+#group Gal farm=1,farmskill2=4,autoskill2=4
+#expect \[driver\] watch \d+ skill 4 monkey 0
+#forbid \[driver\] watch \d+ skill (?!4 )\d+
+#forbid monkey [1-9]
+#expect \[ftrace\] \d+ DIE mob=
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Gal
+login|Acc
+waitgame|Acc|300
+goto|Acc|14
+watchskill|1|300
+assign|Acc|Bench idle
+logout|Acc
+wait|5

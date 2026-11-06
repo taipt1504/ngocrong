@@ -213,6 +213,31 @@ public class Driver {
                 }
                 break;
             }
+            case "profile": { // profile|slot: what an E2E run can use on this character (no name printed)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Class<?> c = me.getClass();
+                StringBuilder b = new StringBuilder("[driver] profile gender " + c.getField("cgender").get(me) + " power "
+                    + c.getField("cPower").get(me) + " pet " + c.getField("havePet").get(me) + " fused " + c.getField("isNhapThe").get(me)
+                    + " clan " + (c.getField("clan").get(me) != null) + " gems " + c.getField("luong").get(me) + "/" + c.getField("luongKhoa").get(me)
+                    + " canAutoPlay " + cl.loadClass("nro.screen.GameScr").getField("canAutoPlay").get(null) + " skills");
+                for (Object sk : (java.util.Vector<?>) c.getField("vSkill").get(me)) {
+                    Object t = sk.getClass().getField("template").get(sk);
+                    b.append(' ').append(t.getClass().getField("id").get(t));
+                }
+                b.append(" bag");
+                Object[] bag = (Object[]) c.getField("arrItemBag").get(me);
+                for (Object it : bag) {
+                    if (it == null) continue;
+                    Object t = it.getClass().getField("template").get(it);
+                    if (t == null) continue;
+                    b.append(' ').append(t.getClass().getField("id").get(t)).append('x').append(it.getClass().getField("quantity").get(it));
+                }
+                System.out.println(b);
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

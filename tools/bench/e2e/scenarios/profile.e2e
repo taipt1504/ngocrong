@@ -1,0 +1,11 @@
+# Not a card: what the account can test (gender, pet, clan, gems, TDLT, learned skills, bag item ids).
+#card profile
+#expect \[driver\] profile gender
+wait|3
+addfile|Acc|{cred}|{server}
+login|Acc
+waitgame|Acc|300
+bench|10|5
+profile|1
+logout|Acc
+wait|5
