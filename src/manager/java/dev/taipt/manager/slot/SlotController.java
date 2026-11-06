@@ -715,7 +715,7 @@ public final class SlotController implements LoginTarget {
                     ManagerLog.warn(a, "không chép được cài đặt mod vào slot " + id + ": " + e);
                 }
                 try {
-                    if (ModRms.seedServerList(new File(Config.getConfigPath()), slotDir(id), ModRms.suiteName(jar))) {
+                    if (ModRms.seedServerList(Config.getConfigPath(), slotDir(id), ModRms.suiteName(jar))) {
                         ManagerLog.info(a, "slot " + id + " chưa có danh sách máy chủ: chép từ slot khác.");
                     }
                 } catch (IOException e) {
