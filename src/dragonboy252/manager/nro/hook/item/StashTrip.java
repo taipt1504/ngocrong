@@ -64,7 +64,8 @@ public final class StashTrip {
    private static int fromZone = -1;
    private static int fromX;
    private static int fromY;
-   private static boolean zoneAsked;
+   /** The way back of an automatic trip (map, zone, spot), shared with Go back (R3). */
+   private static final nro.hook.core.WayBack way = new nro.hook.core.WayBack();
 
    private static int[] ids = new int[0];
    private static String step = "IDLE";
@@ -125,7 +126,6 @@ public final class StashTrip {
       fromZone = TileMap.zoneID;
       fromX = me.cx;
       fromY = me.cy;
-      zoneAsked = false;
       go("TRAVEL");
       state = "túi đầy: về nhà cất đồ";
    }
@@ -149,7 +149,6 @@ public final class StashTrip {
       fromZone = TileMap.zoneID;
       fromX = me.cx;
       fromY = me.cy;
-      zoneAsked = false;
       go("TRAVEL");
       state = "cho đậu: về nhà cất đậu vào rương";
       return true;
@@ -327,28 +326,16 @@ public final class StashTrip {
 
       state = chestFull ? "need:rương đầy, không cất tự động nữa trong lần vào game này (" + result + ")" : result;
       Travel.stop();
-      go("BACK_MAP");
+      way.start(fromMap, fromZone, fromX, fromY);
+      go("BACK");
    }
 
-   /** The way back of an automatic trip: the map (Travel), the zone (asked, ZoneCore), the spot (MoveCore). */
+   /** The way back of an automatic trip: the map, the zone (asked, a feature that picks its zone keeps it), the spot. */
    private static void back(Char me, long now) {
-      if (step.equals("BACK_MAP")) {
-         String r = Travel.to(fromMap);
-         if (r.equals("ok")) {
-            go("BACK_ZONE");
-         } else if (r.startsWith("need:")) {
-            end(r);
-         }
-      } else if (step.equals("BACK_ZONE")) {
-         if (TileMap.zoneID == fromZone || zoneAsked && !ZoneCore.busy()) {
-            go("BACK_SPOT"); // there, or the zone would not take us: the spot in this one
-         } else if (!zoneAsked && !ZoneCore.busy()) {
-            zoneAsked = true;
-            ZoneCore.join(fromZone, ZoneCore.ASK);
-         }
-      } else if (TileMap.mapID != fromMap || MoveCore.go(fromX, fromY, 24, now) != MoveCore.MOVING) {
-         MoveCore.reset();
-         end(state);
+      boolean askZone = TileMap.zoneID != fromZone && ZoneCore.mayChoose(ZoneCore.ASK);
+      String r = way.tick(me, now, askZone, true);
+      if (!r.equals("go")) {
+         end(r.equals("ok") ? state : r);
       }
    }
 
@@ -420,6 +407,7 @@ public final class StashTrip {
 
       Travel.stop();
       MoveCore.reset();
+      way.stop();
       if (autoTrip && result.startsWith("need:")) {
          retryAt = System.currentTimeMillis() + EMPTY_RETRY_MS; // a trip that failed is not tried again at once
       }

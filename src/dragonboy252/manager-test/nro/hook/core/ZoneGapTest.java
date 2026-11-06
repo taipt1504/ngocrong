@@ -60,8 +60,9 @@ public class ZoneGapTest {
       assertEquals("join and escape wait on the shared stamp", 2, count(keeper, "gapLeft(now)"));
       assertTrue("no gap of its own", !keeper.contains("now - lastRequestAt < GAP_MS"));
       assertTrue("escape walks with the stock walk", !keeper.contains("charMove()"));
-      String goBack = read("manager/nro/hook/core/GoBackTask.java"); // asked again every second before (the mod's GoBack)
+      String goBack = read("manager/nro/hook/core/WayBack.java"); // Go back's and the trips' way back (R3)
       assertTrue("Go back asks ZoneCore", goBack.contains("ZoneCore.join(zone, ZoneCore.ASK)"));
+      assertTrue(read("manager/nro/hook/core/GoBackTask.java").contains("way.tick("));
    }
 
    private static int count(String s, String what) {

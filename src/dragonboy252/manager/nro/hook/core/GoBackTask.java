@@ -34,9 +34,11 @@ public final class GoBackTask {
    static final long HOLD_MAX_MS = 900000L;
 
    static final int IDLE = 0;
-   static final int TO_MAP = 1;
-   static final int TO_ZONE = 2;
-   static final int TO_SPOT = 3;
+   static final int TO_MAP = WayBack.TO_MAP;
+   static final int TO_ZONE = WayBack.TO_ZONE;
+   static final int TO_SPOT = WayBack.TO_SPOT;
+   /** The steps of the way back (map, zone, spot), shared with the trips (R3). */
+   private static final WayBack way = new WayBack();
 
    /** tick's choice while idle. */
    static final int STAY = 0;
@@ -53,7 +55,6 @@ public final class GoBackTask {
    /** A return asked for at once (resume after a login). */
    private static boolean wanted;
    private static long outSince = -1L;
-   private static boolean zoneAsked;
    private static String state = "";
    /** Who holds Go back (a trip that brings us back itself) -> since when (Long, ms). */
    private static final Hashtable holders = new Hashtable();
@@ -184,12 +185,8 @@ public final class GoBackTask {
 
    /** The way back ends here (the spot is kept). */
    public static void stop() {
-      if (step == TO_MAP) {
-         Travel.stop();
-      }
-
-      if (step == TO_SPOT) {
-         MoveCore.reset();
+      if (way.running()) {
+         way.stop();
       }
 
       if (step != IDLE) {
@@ -274,8 +271,7 @@ public final class GoBackTask {
          } else if (a == START && Body.claim(WHO, Body.TRIP)) {
             wanted = false;
             outSince = -1L;
-            zoneAsked = false;
-            MoveCore.reset();
+            way.start(map, zone, x, y);
             step = TO_MAP;
             state = "quay lại map " + map;
          }
@@ -285,37 +281,22 @@ public final class GoBackTask {
          }
       }
 
-      if (step == TO_MAP) {
-         String r = Travel.to(map);
-         if (r.equals("ok")) {
-            step = TO_ZONE;
-         } else if (!r.equals("go")) {
-            finish(r);
-            forget(); // no retry loop: the spot starts over where we are
-         }
+      if (!way.running()) {
+         way.start(map, zone, x, y); // a test or an old step: go on from the map
+      }
 
+      boolean askZone = zoneWanted(TileMap.zoneID, zone, ZoneCore.mayChoose(ZoneCore.ASK));
+      String r = way.tick(me, now, askZone, spotWanted(mode, x, y, me.cx, me.cy));
+      step = way.step;
+      if (r.equals("go")) {
+         state = way.step == WayBack.TO_MAP ? "quay lại map " + map : way.askingZone() ? "quay lại khu " + zone
+            : way.step == WayBack.TO_SPOT ? "quay lại chỗ " + x + "," + y : state;
          return;
       }
 
-      if (step == TO_ZONE) {
-         boolean ask = zoneWanted(TileMap.zoneID, zone, ZoneCore.mayChoose(ZoneCore.ASK));
-         if (!ask || zoneAsked && !ZoneCore.busy()) {
-            if (zoneAsked) ZoneCore.takeFailedZone(zone); // our zone's refusal, not one for a hunter or Tự đổi khu
-            step = TO_SPOT; // there, a chooser keeps its zone, or the zone would not take us: the spot in this one
-         } else if (!zoneAsked && !ZoneCore.busy()) {
-            zoneAsked = true;
-            ZoneCore.join(zone, ZoneCore.ASK); // one request ≥ 5 s after any zone change, ≤ 6 tries or 120 s
-            state = "quay lại khu " + zone;
-         }
-
-         return;
-      }
-
-      if (!spotWanted(mode, x, y, me.cx, me.cy) || MoveCore.go(x, y, 24, now) != MoveCore.MOVING) {
-         MoveCore.reset(); // there, or no way there: it stands where it got to
-         finish("ok");
-      } else {
-         state = "quay lại chỗ " + x + "," + y;
+      finish(r);
+      if (!r.equals("ok")) {
+         forget(); // no retry loop: the spot starts over where we are
       }
    }
 
@@ -327,10 +308,7 @@ public final class GoBackTask {
    }
 
    private static void finish(String r) {
-      if (step == TO_MAP) {
-         Travel.stop();
-      }
-
+      way.stop();
       step = IDLE;
       Body.release(WHO);
       state = r.equals("ok") ? "" : r;

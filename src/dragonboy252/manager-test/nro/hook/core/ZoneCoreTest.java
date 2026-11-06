@@ -65,7 +65,7 @@ public class ZoneCoreTest {
       assertFalse("another zone's refusal stays for its caller", ZoneCore.refusedZone(4, 5));
       assertFalse("nothing refused", ZoneCore.refusedZone(-1, 5));
       assertFalse(ZoneCore.refusedZone(-1, -1));
-      String gb = new String(Files.readAllBytes(new File("manager/nro/hook/core/GoBackTask.java").toPath()), StandardCharsets.UTF_8);
+      String gb = new String(Files.readAllBytes(new File("manager/nro/hook/core/WayBack.java").toPath()), StandardCharsets.UTF_8);
       assertTrue(gb.contains("ZoneCore.takeFailedZone(zone)"));
    }
 
