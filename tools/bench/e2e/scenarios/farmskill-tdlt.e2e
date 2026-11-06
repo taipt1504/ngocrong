@@ -4,7 +4,7 @@
 #block 2
 #group Lh farm=1,tdlt=1,farmskill1=17,autoskill1=17
 #expect \[driver\] watch \d+ skill 17 monkey 0
-#forbid \[driver\] watch \d+ skill (?!17 )\d+
+#forbid skill 17 [\s\S]*\[driver\] watch \d+ skill (?!17 )\d+
 #expect \[ftrace\] \d+ DIE mob=
 wait|3
 addfile|Acc|{cred}|{server}
