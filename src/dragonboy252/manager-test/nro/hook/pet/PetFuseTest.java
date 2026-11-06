@@ -14,4 +14,10 @@ public class PetFuseTest {
       assertFalse("3 unanswered: 2 min", PetKeeper.fuseDue(false, 60000L, 0L, PetKeeper.FUSE_TRIES));
       assertTrue(PetKeeper.fuseDue(false, PetKeeper.FUSE_BACKOFF_MS, 0L, PetKeeper.FUSE_TRIES));
    }
+
+   @Test
+   public void onlyOnceTheServerSaidThereIsAPet() {
+      assertFalse("no PET_INFO yet this session", PetKeeper.petKnown(-PetInfoSource.EVERY_MS));
+      assertTrue(PetKeeper.petKnown(1000L));
+   }
 }

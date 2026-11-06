@@ -144,7 +144,11 @@ public final class PetKeeper {
          callStep(me, now);
       }
 
-      if (unfuse) {
+      if ((unfuse || fuse) && !petKnown(PetInfoSource.infoAt())) {
+         // Char.havePet starts true and only the server's PET_INFO says otherwise: no hợp thể or tách before it
+         // came (user's rule 2026-11-06: only a character with a pet uses these; pollPetInfo asks for it)
+         state = "chờ thông tin đệ tử";
+      } else if (unfuse) {
          unfuseStep(me, now);
       } else if (fuse) {
          fuseStep(me, now); // both on would split and fuse in turns: Tự tách wins
@@ -191,6 +195,11 @@ public final class PetKeeper {
 
       ItemCore.use(ItemCore.PET, id); // the earring while fused splits the fusion
       lastFusionUse = now;
+   }
+
+   /** The server told this session whether the character has a pet (a PET_INFO came: its infoAt). Pure. */
+   static boolean petKnown(long infoAt) {
+      return infoAt >= 0L;
    }
 
    /** Whether "Hợp thể" goes out now: not fused, the gap since the last one, the back-off after unanswered ones. Pure. */
@@ -593,7 +602,7 @@ public final class PetKeeper {
     * and the like), through PetInfoSource (at most once per 5 min, plus once after our PET_STATUS; FEATURES.md X18).
     */
    public static void pollPetInfo(long now, boolean modFeature) {
-      PetInfoSource.poll(now, modFeature || mode >= 0 || goalMillions > 0, Char.myCharz().havePet);
+      PetInfoSource.poll(now, modFeature || mode >= 0 || goalMillions > 0 || fuse || unfuse, Char.myCharz().havePet);
    }
 
    public static void report(Hashtable h) {
