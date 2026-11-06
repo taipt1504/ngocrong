@@ -11708,7 +11708,7 @@ index 0e7a4cf..26b04c9 100644
           g.fillRect(GameCanvas.w - 40, 4, 36, 11);
           mFont.tahoma_7_grey.drawString(g, s, GameCanvas.w - 22, 4, 2);
 diff --git b/src/dragonboy252/java/nro/screen/ServerListScreen.java a/src/dragonboy252/java/nro/screen/ServerListScreen.java
-index 3ffb6d8..4708e1d 100644
+index 3ffb6d8..80b1e13 100644
 --- b/src/dragonboy252/java/nro/screen/ServerListScreen.java
 +++ a/src/dragonboy252/java/nro/screen/ServerListScreen.java
 @@ -10,8 +10,6 @@ import nro.TaiptMidlet;
@@ -11727,7 +11727,7 @@ index 3ffb6d8..4708e1d 100644
 -   public static String javaVN = "Vũ trụ 1:112.213.94.23:14445:0:0:0,Vũ trụ 2:210.211.109.199:14445:0:0:0,Vũ trụ 3:112.213.85.88:14445:0:0:0,Vũ trụ 4:27.0.12.164:14445:0:0:0,Vũ trụ 5:27.0.12.16:14445:0:0:0,Vũ trụ 6:27.0.12.173:14445:0:0:0,Vũ trụ 7:112.213.94.223:14445:0:0:0,Vũ trụ 8:27.0.14.66:14446:0:0:0,Vũ trụ 9:27.0.14.66:14447:0:0:0,Vũ trụ 10:27.0.14.66:14445:0:0:0,Vũ trụ 11:112.213.85.35:14445:0:0:0,Võ đài liên vũ trụ:27.0.12.173:20000:0:0:0,Universe 1:52.74.230.22:14445:1:0:0,Naga:52.74.230.22:14446:2:0:0,0,0";
 +   // the list the official server sent on 2026-10-23 (22 servers): a new slot that cannot reach the first server
 +   // still knows Vũ trụ 12-15
-+   public static String javaVN = "Vũ trụ 1:112.213.94.23:14445:0:0:0,Vũ trụ 2:27.0.14.69:14445:0:0:0,Vũ trụ 3:112.213.85.88:14445:0:0:0,Vũ trụ 4:27.0.12.164:14445:0:0:0,Vũ trụ 5:27.0.12.16:14445:0:0:0,Vũ trụ 6:27.0.12.173:14445:0:0:0,Vũ trụ 7:112.213.94.223:14445:0:0:0,Vũ trụ 8:27.0.14.66:14446:0:0:0,Vũ trụ 9:27.0.14.66:14447:0:0:0,Vũ trụ 10:27.0.14.66:14445:0:0:0,Vũ trụ 11:112.213.85.35:14445:0:0:0,Vũ trụ 12:dragon12.teamobi.com:14445:0:0:0,Võ đài liên vũ trụ:27.0.12.173:20000:0:0:0,Universe 1:52.74.230.22:14445:1:0:0,Naga:52.74.230.22:14446:2:0:0,Super 1:112.213.85.35:14446:0:1:0,Super 2:103.77.167.153:17001:0:1:0,Vũ trụ 13:27.0.12.164:14446:0:0:0,VIP 2:112.213.85.35:18001:0:0:0,Vũ trụ 14:27.0.12.16:18001:0:0:0,Vũ trụ 15:210.211.109.199:14445:0:0:1,Super 3:103.77.166.230:17001:0:1:1,0,0";
++   public static String javaVN = "Vũ trụ 1:112.213.94.23:14445:0:0:0,Vũ trụ 2:27.0.14.69:14445:0:0:0,Vũ trụ 3:112.213.85.88:14445:0:0:0,Vũ trụ 4:27.0.12.164:14445:0:0:0,Vũ trụ 5:27.0.12.16:14445:0:0:0,Vũ trụ 6:27.0.12.173:14445:0:0:0,Vũ trụ 7:112.213.94.223:14445:0:0:0,Vũ trụ 8:27.0.14.66:14446:0:0:0,Vũ trụ 9:27.0.14.66:14447:0:0:0,Vũ trụ 10:27.0.14.66:14445:0:0:0,Vũ trụ 11:112.213.85.35:14445:0:0:0,Vũ trụ 12:dragon12.teamobi.com:14445:0:0:0,Võ đài liên vũ trụ:27.0.12.173:20000:0:0:0,Universe 1:52.74.230.22:14445:1:0:0,Naga:52.74.230.22:14446:2:0:0,Super 1:112.213.85.35:14446:0:1:0,Super 2:103.77.167.153:17001:0:1:0,Vũ trụ 13:27.0.12.164:14446:0:0:0,VIP 2:112.213.85.35:18001:0:0:0,Vũ trụ 14:27.0.12.16:18001:0:0:0,Vũ trụ 15:103.77.167.154:14445:0:0:1,Super 3:103.77.166.230:17001:0:1:1,0,0";
     public static String smartPhoneE = "Naga:dragon.indonaga.com:14446:2:0:0,2,0";
     public static String javaE = "Naga:52.74.230.22:14446:2:0:0,2,0";
     public static String smartPhoneIn = "Universe 1:dragon.indonaga.com:14445:1:0:0,1,0";
