@@ -8,7 +8,8 @@ A scenario (tools/bench/e2e/scenarios/<card>.e2e) is a Driver step file with dir
     #card hoisinh                 the ModCatalog component it covers
     #block 0                      the account: block N of docs/account.md (the --block option overrides it)
     #group Name k=v,k=v           a mod group written into the run's home (every group gets the safe values below)
-    #expect REGEX [MIN]           the log must match REGEX at least MIN times (default 1): the DoD's signal
+    #expect REGEX                 the log must match REGEX: the DoD's signal
+    #expectn N REGEX              the log must match REGEX at least N times
     #forbid REGEX                 the log must never match REGEX
     login steps ...               Driver steps; {cred} is the run's credential file, {server} the block's server
 
@@ -55,9 +56,11 @@ def parse(path):
                     k, v = kv.split('=', 1)
                     values[k.strip()] = v.strip()
             sc['groups'].append((parts[0], values))
+        elif line.startswith('#expectn '):
+            n, rx = line[9:].strip().split(' ', 1)
+            sc['expect'].append((rx, int(n)))
         elif line.startswith('#expect '):
-            m = re.match(r'#expect (.+?)(?: (\d+))?$', line)
-            sc['expect'].append((m.group(1), int(m.group(2) or 1)))
+            sc['expect'].append((line[8:].strip(), 1))
         elif line.startswith('#forbid '):
             sc['forbid'].append(line[8:].strip())
         elif line.startswith('#') or not line.strip():

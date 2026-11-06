@@ -3,7 +3,7 @@
 #block 0
 #group Fuse farm=0,petfuse=1,fx=1
 #expect \[driver\] watch \d+ skill .* fused false
-#expect \[driver\] watch \d+ skill .* fused true 2
+#expectn 2 \[driver\] watch \d+ skill .* fused true
 #forbid fused false[\s\S]*fused true[\s\S]*fused false
 wait|3
 addfile|Acc|{cred}|{server}
