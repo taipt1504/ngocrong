@@ -67,4 +67,12 @@ public class SlotControllerTest {
         }
         assertFalse(SlotController.zoneChosenByMod(v));
     }
+
+    @org.junit.Test
+    public void aGameJarFromTheSettingsThatIsNotTheLaunchOneIsFlagged() {
+        org.junit.Assert.assertFalse(SlotController.otherJar("", "/a/game.jar"));
+        org.junit.Assert.assertFalse(SlotController.otherJar("/a/game.jar", "/a/game.jar"));
+        org.junit.Assert.assertFalse(SlotController.otherJar("/a/./game.jar", "/a/game.jar"));
+        org.junit.Assert.assertTrue(SlotController.otherJar("/old/nro-mod-1.0.0-beta.13/game.jar", "/a/game.jar"));
+    }
 }

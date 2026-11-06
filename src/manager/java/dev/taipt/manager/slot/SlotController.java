@@ -596,7 +596,23 @@ public final class SlotController implements LoginTarget {
     }
 
     public void setGameJar(String path) {
+        String before = gameJar;
         gameJar = path != null ? path : "";
+        if (!gameJar.equals(before) && otherJar(gameJar, launchJar)) {
+            ManagerLog.warn("Slot nạp game từ " + gameJar + " (Cài đặt → File game nạp vào slot), không phải game.jar cùng"
+                + " thư mục với manager (" + launchJar + "). Nếu đó là file của bản cũ thì các bản sửa mới không chạy trong"
+                + " game: để trống ô này.");
+        }
+    }
+
+    /** The settings name a game jar that is not the one the manager was started with. Pure. */
+    static boolean otherJar(String setting, String launch) {
+        if (setting.isEmpty() || launch.isEmpty()) return false;
+        try {
+            return !new java.io.File(setting).getCanonicalFile().equals(new java.io.File(launch).getCanonicalFile());
+        } catch (java.io.IOException e) {
+            return !setting.equals(launch);
+        }
     }
 
     /** The jar a login loads: the one in the settings, else the one the emulator was started with. */
@@ -1323,6 +1339,7 @@ public final class SlotController implements LoginTarget {
                 }
                 break;
             case IN_GAME:
+                checkGameVersion(s, slot);
                 if (hook(s.slotId).api < 2) updateMods(s, slot);
                 alerts(s, slot);
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
@@ -1447,16 +1464,30 @@ public final class SlotController implements LoginTarget {
         ManagerLog.info(s.account, "áp nhóm mod (" + desired.size() + " giá trị).");
     }
 
-    private void updateMods(Session s, SlotInfo slot) {
-        if (!s.modKeysChecked && !slot.modKeys.isEmpty()) {
-            s.modKeysChecked = true;
-            Set<String> hook = new HashSet<>(Arrays.asList(slot.modKeys.split(",")));
-            Set<String> cat = new HashSet<>(ModCatalog.hookKeys()); // manager-only keys never reach the game
-            if (!hook.equals(cat)) {
-                ManagerLog.warn("Slot " + s.slotId + ": key mod của game khác catalog của manager (game "
-                    + hook.size() + ", manager " + cat.size() + "). Build lại game.jar.");
-            }
+    /**
+     * The game in the slot is the one this manager was built with: its mod keys are the catalog's. A different set is
+     * almost always an old game.jar, from "File game nạp vào slot" in Cài đặt left pointing at an earlier version's
+     * folder (that setting outlives an upgrade): none of the newer fixes or features, such as Chẩn đoán màn hình, run.
+     */
+    private void checkGameVersion(Session s, SlotInfo slot) {
+        if (s.modKeysChecked || slot.modKeys.isEmpty()) {
+            return;
         }
+        s.modKeysChecked = true;
+        Set<String> hook = new HashSet<>(Arrays.asList(slot.modKeys.split(",")));
+        List<String> missing = new ArrayList<>();
+        for (String k : ModCatalog.hookKeys()) { // manager-only keys never reach the game
+            if (!hook.contains(k)) missing.add(k);
+        }
+        if (!missing.isEmpty()) {
+            ManagerLog.warn(s.account, "game trong slot " + s.slotId + " là bản khác manager (thiếu " + missing.size()
+                + " tính năng, ví dụ " + String.join(", ", missing.subList(0, Math.min(3, missing.size())))
+                + "). Kiểm tra Cài đặt → File game nạp vào slot: để trống hoặc chọn game.jar cùng thư mục manager.jar"
+                + " (đang dùng " + effectiveGameJar() + ").");
+        }
+    }
+
+    private void updateMods(Session s, SlotInfo slot) {
         if (s.modPostedSeq < 0 || slot.seq <= s.modPostedSeq) {
             return;
         }
