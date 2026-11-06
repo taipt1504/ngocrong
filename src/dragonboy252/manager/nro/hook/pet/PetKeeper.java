@@ -214,10 +214,23 @@ public final class PetKeeper {
          fuseTries = 0; // the back-off is over: three more
       }
 
-      Service.gI().petStatus((byte)4); // the stock pet panel's Hợp thể; the server says if it cannot
+      int earring = earring();
+      if (earring >= 0) {
+         // the Porata earring first (user's rule 2026-11-06): used while not fused it fuses, as the player uses it
+         if (!ItemCore.free(ItemCore.PET, now)) {
+            ItemCore.want(ItemCore.PET, now);
+            return;
+         }
+
+         ItemCore.use(ItemCore.PET, earring);
+         state = "hợp thể bằng bông tai Porata (lần " + (fuseTries + 1) + ")";
+      } else {
+         Service.gI().petStatus((byte)4); // no earring: the stock pet panel's Hợp thể; the server says if it cannot
+         state = "hợp thể (lần " + (fuseTries + 1) + ")";
+      }
+
       fuseAt = now;
       fuseTries++;
-      state = "hợp thể (lần " + fuseTries + ")";
    }
 
    /** The first Porata earring template in the bag, -1 none. */

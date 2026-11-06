@@ -249,7 +249,8 @@ public final class ModCatalog {
         l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
             "Đang hợp thể thì dùng bông tai Porata để tách, cứ 10 s thử một lần"));
         l.add(bool("petfuse", "Auto up đệ", "Tự hợp thể", Tier.SAFE, false,
-            "Chưa hợp thể thì chọn Hợp thể ở bảng đệ tử như người chơi, cứ 10 s một lần; 3 lần không được thì chờ 2 phút. "
+            "Chưa hợp thể thì dùng bông tai Porata nếu có trong túi, không có thì chọn Hợp thể ở bảng đệ tử; cứ 10 s một lần, "
+                + "3 lần không được thì chờ 2 phút. "
                 + "Bật cùng Tự tách hợp thể thì chỉ Tự tách chạy"));
         l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
         l.add(bool("annguoi", "Cấu hình đồ hoạ", "Ẩn người chơi khác", Tier.SAFE, false, ""));
