@@ -833,7 +833,12 @@ public final class SlotController implements LoginTarget {
 
     /**
      * Deletes the account records the game keeps in the slot's RMS (acc, pass, userAo<server>), so a reused slot
-     * cannot log in the previous account on its own and no password stays behind (DESIGN.md 3.3).
+     * cannot log in the previous account on its own and no password stays behind (DESIGN.md 3.3). Also the cached
+     * server list (NRlink3: names, addresses, ports): the game reads it instead of fetching the list whenever it is
+     * there, so a slot where another game build once ran kept that build's addresses (user report 2026-11-06: tab 5,
+     * where Dragonboy250 v3.5 had been loaded, failed every login with "Máy chủ tắt hoặc mất sóng" whatever the
+     * account, while the same accounts got in from other tabs). Without it the game fetches the list as on a fresh
+     * install.
      */
     static void wipeLoginData(int slotId) {
         File[] suites = new File(Config.getConfigPath(), "slot_" + slotId).listFiles();
@@ -847,7 +852,8 @@ public final class SlotController implements LoginTarget {
             }
             for (File f : files) {
                 String n = f.getName();
-                if (n.equals("vjacc.rs") || n.equals("vjpass.rs") || (n.startsWith("vjuserAo") && n.endsWith(".rs"))) {
+                if (n.equals("vjacc.rs") || n.equals("vjpass.rs") || (n.startsWith("vjuserAo") && n.endsWith(".rs"))
+                    || n.equals("vjNRlink3.rs")) {
                     if (!f.delete()) {
                         ManagerLog.warn("không xoá được " + f);
                     }
