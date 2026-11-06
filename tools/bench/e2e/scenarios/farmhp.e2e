@@ -1,6 +1,6 @@
 # DoD: with Ngưỡng HP quái max 1, no mob of the map qualifies: Tàn sát sends no attack.
 #card farmhp
-#block 0
+#block 1
 #group Hp farm=1,farmhpmin=0,farmhpmax=1
 #forbid \[ftrace\] \d+ FIRE
 #expect \[bench\]

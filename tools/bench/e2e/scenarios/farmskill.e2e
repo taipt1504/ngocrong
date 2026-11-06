@@ -1,15 +1,15 @@
-# DoD: with only Đấm Galick (4) in both Skill auto luyện tập and Skill được chọn, a Xayda in Tàn sát uses no other
-# skill: never Biến hình (13), Huýt sáo (21), Tái tạo (8) or any other, for 5 min.
+# DoD: with only Liên hoàn (17) in both Skill auto luyện tập and Skill được chọn, a Namek in Tàn sát without TDLT
+# uses no other skill for 5 min (farmskill-tdlt.e2e: the same with TDLT, the stock auto-play running).
 #card farmskill
-#block 0
-#group Gal farm=1,farmskill2=4,autoskill2=4
-#expect \[driver\] watch \d+ skill 4 monkey 0
-#forbid \[driver\] watch \d+ skill (?!4 )\d+
+#block 1
+#group Lh farm=1,farmskill1=17,autoskill1=17
+#expect \[driver\] watch \d+ skill 17 monkey 0
+#forbid \[driver\] watch \d+ skill (?!17 )\d+
 #forbid monkey [1-9]
 #expect \[ftrace\] \d+ DIE mob=
 wait|3
 addfile|Acc|{cred}|{server}
-assign|Acc|Gal
+assign|Acc|Lh
 login|Acc
 waitgame|Acc|300
 goto|Acc|14

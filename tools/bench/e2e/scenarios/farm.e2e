@@ -1,6 +1,6 @@
 # DoD: Tàn sát kills mob after mob in a farm map, at least 10 in 3 min, finishing a mob before taking another.
 #card farm
-#block 0
+#block 1
 #group Farm farm=1
 #expectn 10 \[ftrace\] \d+ DIE mob=
 wait|3

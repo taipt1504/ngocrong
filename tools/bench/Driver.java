@@ -255,7 +255,8 @@ public class Driver {
                             v = pet == null ? null : pet.getClass().getField(e.substring(4)).get(pet);
                         } else {
                             String[] cf = e.split("#");
-                            v = cl.loadClass(cf[0]).getField(cf[1]).get(null);
+                            v = cf[1].endsWith("()") ? cl.loadClass(cf[0]).getMethod(cf[1].substring(0, cf[1].length() - 2)).invoke(null)
+                                : cl.loadClass(cf[0]).getField(cf[1]).get(null);
                         }
                         if (v != null && v.getClass().isArray()) {
                             StringBuilder a2 = new StringBuilder();

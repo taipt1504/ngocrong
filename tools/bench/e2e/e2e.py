@@ -27,6 +27,8 @@ import tempfile
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+# Every E2E run is on Vũ trụ 15 (user 2026-11-07: all test accounts there); E2E_SERVER= (empty) uses the block's.
+SERVER = 'Vũ trụ 15'
 SAFE = {'drop': '0', 'itemusems': '', 'petx2': '0', 'petbean': '0', 'mapcs193': '0', 'flagoff': '0', 'flagon': '0'}
 
 
@@ -37,6 +39,7 @@ def account(block):
     user = next(v for k, v in d.items() if k not in ('password', 'server'))
     server = d.get('server', '')
     server = server[:1].upper() + server[1:]  # "vũ trụ 4" -> "Vũ trụ 4", as the game lists it
+    server = os.environ.get('E2E_SERVER', SERVER) or server
     return user, d['password'], server
 
 

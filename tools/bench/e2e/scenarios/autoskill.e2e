@@ -1,8 +1,8 @@
-# DoD: Skill được chọn uses the listed skill by itself when it is ready, without Tàn sát (Huýt sáo, 21).
+# DoD: Skill được chọn uses the listed skill by itself when it is ready, without Tàn sát (Masenko, 3).
 #card autoskill
-#block 0
-#group Auto farm=0,autoskill2=21
-#expect \[dump\] buff = .*autoskill=21
+#block 1
+#group Auto farm=0,autoskill1=3
+#expect \[dump\] buff = .*autoskill=3
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Auto

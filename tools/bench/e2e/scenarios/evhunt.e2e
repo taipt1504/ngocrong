@@ -1,6 +1,6 @@
 # DoD: Săn boss Halloween: goes through the event maps zone by zone and kills a chosen event creature (until 17/11).
 #card evhunt evboss
-#block 0
+#block 1
 #group Ev farm=0,evhunt=1,evzombie=1,evbima=1,evmatroi=1,evdoinhi=1
 #expect \[bench\] .*(Bí ma|Ma trơi|Zombie|Dơi nhí):[1-9]
 wait|3

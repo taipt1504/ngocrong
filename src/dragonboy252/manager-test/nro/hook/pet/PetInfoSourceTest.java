@@ -62,4 +62,15 @@ public class PetInfoSourceTest {
       PetInfoSource.onInfo(t + 1500L);
       assertEquals(0, asks(t + 1500L, t + 60000L, true));
    }
+
+   /** A new session asks at once, whatever the session before asked (E2E petunfuse 2026-11-07). */
+   @Test
+   public void afterALogoutTheNextSessionAsksAtOnce() {
+      PetInfoSource.reset();
+      assertTrue(PetInfoSource.ask(1000000L, true, true));
+      assertFalse("asked: not again within 5 min", PetInfoSource.ask(1000000L + 60000L, true, true));
+      PetInfoSource.offline();
+      assertTrue(PetInfoSource.ask(1000000L + 61000L, true, true));
+      assertFalse("nothing known of the pet yet", PetKeeper.petKnown(PetInfoSource.infoAt()));
+   }
 }

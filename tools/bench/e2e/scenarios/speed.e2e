@@ -1,6 +1,6 @@
 # DoD: Tốc chạy 6: the character's run speed becomes 6.
 #card speed
-#block 0
+#block 1
 #group Speed farm=0,speed=6
 #expect \[driver\] peek me.cspeed=6
 wait|3

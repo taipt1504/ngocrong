@@ -1,6 +1,6 @@
 # DoD: Chống mất kết nối: standing still 4-7 min, the character steps 12 px aside.
 #card antiidle
-#block 0
+#block 1
 #group Idle farm=0,antiidle=1
 #expect \[driver\] peek me.cx=(\d+)[\s\S]*\[driver\] peek me.cx=(?!\1\b)\d+
 wait|3

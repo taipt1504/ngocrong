@@ -84,6 +84,15 @@ public final class PetInfoSource {
       }
    }
 
+   /**
+    * Logged out (ManagerHook): the next session knows nothing of the pet yet and asks at once. Without it an ask of the
+    * session before (a login that ended on a dialog, a drop) kept the next one waiting EVERY_MS, so Tự hợp thể and Tự
+    * tách hợp thể did nothing for up to 5 min after each login (E2E 2026-11-07).
+    */
+   public static void offline() {
+      reset();
+   }
+
    /** Tests: as at start. */
    static void reset() {
       infoAt = -EVERY_MS;

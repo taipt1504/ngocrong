@@ -308,6 +308,7 @@ public final class ManagerHook {
          GoBackTask.offline(); // logged out: after a drop the manager feeds the spot back (goto map zone x,y)
          nro.hook.core.TnGain.offline();
          nro.hook.core.DeadHome.offline();
+         nro.hook.pet.PetInfoSource.offline(); // the next session asks for the pet's info at once (E2E petunfuse)
       }
 
       try {

@@ -1,9 +1,9 @@
 # DoD: Item auto bỏ trong hành trang drops a listed item from the bag by itself, confirming the game's prompt
-# (Cục xương, 460, one in the bag of block 0; spend approved 2026-11-07).
+# (Áo len Pico, 4, one in the bag of block 0; spend approved 2026-11-07).
 #card drop
 #block 0
-#group Drop farm=0,drop=1,dropids=460
-#expect \[driver\] profile .* bag .* 460x1
+#group Drop farm=0,drop=1,dropids=4
+#expect \[driver\] profile .* bag .* 4x1
 #expect Item auto bỏ trong hành trang — lần thứ 1
 wait|3
 addfile|Acc|{cred}|{server}

@@ -1,6 +1,6 @@
 # DoD: Tự động đổi khu with Đổi khu định kỳ 60 s changes zone at least 3 times in 4 min.
 #card farmhop
-#block 0
+#block 1
 #group Hop farm=1,farmhop=1,farmhopevery=60000
 #expect \[bench\] [\d:]+,1,\d+,\d+,\d+,\d+,([3-9]|\d\d),
 wait|3

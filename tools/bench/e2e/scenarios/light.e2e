@@ -1,6 +1,6 @@
 # DoD: Đồ hoạ: Xoá đồ hoạ, Ẩn quái, Ẩn người take effect in the game (Chẩn đoán màn hình reads them).
 #card light
-#block 0
+#block 1
 #group Light farm=0,xdh=1,anquai=1,annguoi=1,anitem=1,fx=1
 #expect Chẩn đoán màn hình .*gfx xdh true low false hideChar true hideMob true
 wait|3
