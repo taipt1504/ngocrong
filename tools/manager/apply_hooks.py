@@ -161,6 +161,17 @@ PATCHES = [
      '               GameScr.info1.addInfo(hookAlertText, 0);\n'
      + post(15, BUS + '.SERVER_TEXT, Cmd.SERVER_ALERT, 0, hookAlertText')),
 
+    # a server list from the server (EXTRA_LINK 127, messageNotLogin 2): the hook's login waits for one before it
+    # picks the account's server, so a slot's stale addresses are replaced first
+    (C,
+     '            ServerListScreen.getServerList(ServerListScreen.linkDefault = s = msg.reader().readUTF());\n',
+     '            ServerListScreen.getServerList(ServerListScreen.linkDefault = s = msg.reader().readUTF());\n'
+     '            nro.ManagerHook.onServerList(); // Control Manager: a server list from the server\n'),
+    (C,
+     '               ServerListScreen.getServerList(ServerListScreen.linkDefault = msg.reader().readUTF());\n',
+     '               ServerListScreen.getServerList(ServerListScreen.linkDefault = msg.reader().readUTF());\n'
+     '               nro.ManagerHook.onServerList(); // Control Manager: a server list from the server\n'),
+
     # --- EventBus posts (Controller2: the network thread) ---
     # AUTOPLAY -116: a = 1 when the stock auto-play (TDLT) may run
     after(C2, '               GameScr.canAutoPlay = msg.reader().readByte() == 1;\n',

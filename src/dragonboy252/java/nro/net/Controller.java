@@ -833,6 +833,7 @@ public final class Controller implements IMessageHandler {
             GameCanvas.endDlg();
             String s;
             ServerListScreen.getServerList(ServerListScreen.linkDefault = s = msg.reader().readUTF());
+            nro.ManagerHook.onServerList(); // Control Manager: a server list from the server
             Res.outz(">>>>read.isEXTRA_LINK " + s);
             byte b0 = msg.reader().readByte();
             Res.outz(">>>>read.isEXTRA_LINK  numSv: " + b0);
@@ -906,6 +907,7 @@ public final class Controller implements IMessageHandler {
          switch (msg.reader().readByte()) {
             case 2:
                ServerListScreen.getServerList(ServerListScreen.linkDefault = msg.reader().readUTF());
+               nro.ManagerHook.onServerList(); // Control Manager: a server list from the server
 
                try {
                   Panel.canNapTien = msg.reader().readByte() == 1;

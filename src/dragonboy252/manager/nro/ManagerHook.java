@@ -949,6 +949,32 @@ public final class ManagerHook {
     * 2. once the new connection has finished its key exchange and been up for CONNECTED_MS, press "Chơi TK" (perform(3) = loginSelectedServer).
     * Waits while the game data is not downloaded yet.
     */
+   /** When a server list from the server last came this run (Controller: EXTRA_LINK, messageNotLogin), 0 never. */
+   private static volatile long listAt;
+   /** When the login asked the first server for a fresh list (0 not yet). */
+   private static long refreshAt;
+   /** The login waits this long at most for that list, then goes on with the one it has. */
+   static final long LIST_WAIT_MS = 20000L;
+
+   /** Network thread (Controller, after ServerListScreen.getServerList with the server's list). */
+   public static void onServerList() {
+      listAt = System.currentTimeMillis();
+   }
+
+   /**
+    * Before the login picks its server: a run that has no list from the server yet connects to the first server once
+    * and waits for the list it sends (pre-login), so the account's server is dialled at its live address. A slot's
+    * cached list (NRlink3), or the one built into the client, may hold a stale address (Vũ trụ 15 was at 27.0.14.69,
+    * then 210.211.109.199, now 103.77.167.154), and a slot that saved the account's server dialled that address
+    * first and never got the list (user report 2026-11-06, beta 11 and 12: "Máy chủ tắt hoặc mất sóng [2]" in every
+    * tab). Pure.
+    */
+   static int listStep(long listAt, long refreshAt, long now) {
+      if (listAt > 0L) return 0; // have one: log in
+      if (refreshAt == 0L) return 1; // ask the first server
+      return now - refreshAt < LIST_WAIT_MS ? 2 : 0; // wait, then go on anyway
+   }
+
    /** The server of the last login command, for the stock server picker that may show up during it; null none. */
    private static String lastServer;
    private static long pickedAt;
@@ -997,6 +1023,19 @@ public final class ManagerHook {
       }
 
       if (loginStep == 0) {
+         long t = System.currentTimeMillis();
+         int ls = listStep(listAt, refreshAt, t);
+         if (ls == 1 && ServerListScreen.address != null && ServerListScreen.address.length > 0) {
+            refreshAt = t;
+            ServerListScreen.setIpSelect(0, false);
+            GameCanvas.serverScreen.selectServer(); // the stock pick of the first server: it connects, the list comes
+            return false;
+         }
+
+         if (ls == 2) {
+            return false;
+         }
+
          holdOffline = false;
          int idx = -1;
          for (int i = 0; i < ServerListScreen.nameServer.length; i++) {
@@ -1118,6 +1157,8 @@ public final class ManagerHook {
       h.put("screen", screen);
       h.put("connected", String.valueOf(Session_ME.gI() != null && Session_ME.gI().isConnected()));
       h.put("net.ping", String.valueOf(nro.hook.core.Ping.now(System.currentTimeMillis())));
+      h.put("net.addr", nro.TaiptMidlet.IP + ":" + nro.TaiptMidlet.PORT); // the server the game dials
+      h.put("net.list", String.valueOf(listAt > 0L));
       h.put("key", String.valueOf(Session_ME.gI() != null && Session_ME.gI().getKeyComplete));
       h.put("dials", String.valueOf(dials));
       h.put("keyMs", String.valueOf(keyMs));
