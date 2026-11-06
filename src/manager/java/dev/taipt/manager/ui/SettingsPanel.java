@@ -81,7 +81,7 @@ final class SettingsPanel extends JPanel {
     private final JSpinner gap = new JSpinner(new SpinnerNumberModel(10000, 3000, 600000, 500));
     private final JCheckBox stopOnError = new JCheckBox("Dừng \"Đăng nhập tất cả\" khi một tài khoản lỗi");
     private final JSpinner ipWarn = new JSpinner(new SpinnerNumberModel(2, 1, 10, 1));
-    private final JSpinner dial = new JSpinner(new SpinnerNumberModel(1500, 1000, 10000, 250));
+    private final JSpinner dial = new JSpinner(new SpinnerNumberModel(5000, 1000, 30000, 250));
     private final JSpinner keyWait = new JSpinner(new SpinnerNumberModel(3000, 1000, 10000, 250));
     private final JSpinner maxDialing = new JSpinner(new SpinnerNumberModel(2, 1, 10, 1));
     private final JRadioButton light = new JRadioButton("Sáng");

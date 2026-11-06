@@ -117,4 +117,19 @@ public class ManagerStoreTest {
         java.nio.file.Files.write(d.resolve("settings.properties"), "loginGapSec=12\n".getBytes("UTF-8"));
         assertEquals(12000, new ManagerStore(d).loadSettings().loginGapMs);
     }
+
+    /** beta 13: an older settings file dials at least every 5 000 ms and at most 2 slots at once. */
+    @Test
+    public void anOldFileDialsSlowerAndFewer() throws Exception {
+        Path d = dir();
+        java.nio.file.Files.createDirectories(d);
+        java.nio.file.Files.write(d.resolve("settings.properties"), "dialMs=1500\nmaxDialing=5\n".getBytes("UTF-8"));
+        Settings s = new ManagerStore(d).loadSettings();
+        assertEquals(5000, s.dialMs);
+        assertEquals(2, s.maxDialing);
+        new ManagerStore(d).saveSettings(new Settings("", 10000, true, 2, 2000, 3000, 4, 10));
+        Settings again = new ManagerStore(d).loadSettings();
+        assertEquals("saved by this version: as set", 2000, again.dialMs);
+        assertEquals(4, again.maxDialing);
+    }
 }

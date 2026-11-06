@@ -399,12 +399,37 @@ public final class ManagerStore {
             loginGapMs(p, d),
             Boolean.parseBoolean(p.getProperty("stopOnError", String.valueOf(d.stopOnError))),
             Integer.parseInt(p.getProperty("ipWarnLimit", String.valueOf(d.ipWarnLimit))),
-            Integer.parseInt(p.getProperty("dialMs", String.valueOf(d.dialMs))),
+            dialMs(p, d),
             Integer.parseInt(p.getProperty("keyWaitMs", String.valueOf(d.keyWaitMs))),
-            Integer.parseInt(p.getProperty("maxDialing", String.valueOf(d.maxDialing))),
+            maxDialing(p, d),
             Integer.parseInt(p.getProperty("maxSlots", String.valueOf(d.maxSlots))),
             Boolean.parseBoolean(p.getProperty("statsOn", String.valueOf(d.statsOn))),
             Integer.parseInt(p.getProperty("statsDays", String.valueOf(d.statsDays))));
+    }
+
+    /**
+     * Settings saved before version 2 (beta 13) had dialMs 1500 and up to 10 slots dialling at once: with an unlimited
+     * auto login that was 1-2 new connections a second to one server from 5 tabs, likely what got a user's IP refused
+     * (2026-11-06, every tab "Máy chủ tắt hoặc mất sóng"). Those files are raised to at least 5 000 ms and at most 2.
+     */
+    static final int SETTINGS_VERSION = 2;
+
+    static int dialMs(Properties p, Settings d) {
+        int v = Integer.parseInt(p.getProperty("dialMs", String.valueOf(d.dialMs)));
+        return version(p) < SETTINGS_VERSION ? Math.max(5000, v) : v;
+    }
+
+    static int maxDialing(Properties p, Settings d) {
+        int v = Integer.parseInt(p.getProperty("maxDialing", String.valueOf(d.maxDialing)));
+        return version(p) < SETTINGS_VERSION ? Math.min(2, v) : v;
+    }
+
+    private static int version(Properties p) {
+        try {
+            return Integer.parseInt(p.getProperty("settingsVersion", "1").trim());
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     /** The login gap in ms; a file saved before the ms units holds loginGapSec (seconds). */
@@ -427,6 +452,7 @@ public final class ManagerStore {
         p.setProperty("maxSlots", String.valueOf(s.maxSlots));
         p.setProperty("statsOn", String.valueOf(s.statsOn));
         p.setProperty("statsDays", String.valueOf(s.statsDays));
+        p.setProperty("settingsVersion", String.valueOf(SETTINGS_VERSION));
         write(SETTINGS, p);
     }
 

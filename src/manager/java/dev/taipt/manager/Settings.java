@@ -4,7 +4,7 @@ package dev.taipt.manager;
 public final class Settings {
     /** Upper bound of maxSlots: past this the emulator tabs and the 1 s poll get too crowded to use. */
     public static final int MAX_SLOTS_LIMIT = 40;
-    public static final Settings DEFAULT = new Settings("", 10000, true, 2, 1500, 3000, 2, 10);
+    public static final Settings DEFAULT = new Settings("", 10000, true, 2, 5000, 3000, 2, 10);
     /** Days of minute statistics kept (Thống kê); the hourly rollups stay. */
     public static final int STATS_DAYS_MIN = 3;
     public static final int STATS_DAYS_MAX = 365;

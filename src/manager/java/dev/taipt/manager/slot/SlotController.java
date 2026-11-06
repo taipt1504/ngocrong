@@ -229,7 +229,7 @@ public final class SlotController implements LoginTarget {
     private volatile Map<String, AccountSession> published = Collections.emptyMap();
     private volatile List<String> servers = Collections.emptyList();
     private volatile String gameJar = "";
-    private volatile int dialMs = 1500;
+    private volatile int dialMs = 5000;
     private volatile int keyWaitMs = 3000;
     private volatile int maxDialing = 2;
     /** Mod group values for an account id (empty: no group). Set by the window, read on the poll thread. */
