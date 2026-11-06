@@ -208,6 +208,8 @@ public final class SlotController implements LoginTarget {
     private final Map<String, Integer> retries = new HashMap<>();
     /** Auto login, poll thread only: logins in a row the server did not answer at all (AutoLogin.silent). */
     private final Map<String, Integer> silent = new HashMap<>();
+    /** Auto login, poll thread only: drops in a row that look like a second login kicking us (AutoLogin.kick). */
+    private final Map<String, Integer> kicks = new HashMap<>();
     /**
      * Go back: {map, zone ("-1" while a feature picks the zone), "x,y"} the account held when it dropped, sent to the
      * hook's GoBackTask after the relogin (FEATURES.md 2.1, P1.7); poll thread only.
@@ -625,6 +627,7 @@ public final class SlotController implements LoginTarget {
         worker.execute(() -> safely(() -> {
             retries.remove(a.id);
             silent.remove(a.id);
+            kicks.remove(a.id);
             returnTo.remove(a.id);
             doLogin(a);
         }));
@@ -786,6 +789,7 @@ public final class SlotController implements LoginTarget {
     private void doLogout(String accountId) throws Exception {
         retries.remove(accountId);
         silent.remove(accountId);
+        kicks.remove(accountId);
         returnTo.remove(accountId);
         Session s = sessions.remove(accountId);
         stats.recorder().leave(accountId, System.currentTimeMillis());
@@ -1306,6 +1310,7 @@ public final class SlotController implements LoginTarget {
                     fail(s, slot.error);
                 } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
                     && now - s.postedAt > DIALOG_GRACE_MS) {
+                    noteKick(s, AutoLogin.kick(slot.dialog, -1L, slot.screen == SlotInfo.Screen.LOGIN));
                     fail(s, "Game báo: " + slot.dialog);
                 } else if (now > s.deadline) {
                     fail(s, s.drops > 0 || s.offlinePolls > 5
@@ -1328,6 +1333,9 @@ public final class SlotController implements LoginTarget {
                     if (now - s.inGameSince >= AutoLogin.STABLE_MS) {
                         retries.remove(s.account.id);
                     }
+                    if (now - s.inGameSince >= AutoLogin.KICK_SESSION_MS) {
+                        kicks.remove(s.account.id);
+                    }
                     travelProgress(s, slot);
                     saveZoneMemory(s, slot);
                     recordPicks(s, slot);
@@ -1348,6 +1356,7 @@ public final class SlotController implements LoginTarget {
                         returnTo.put(s.account.id, new String[] {String.valueOf(s.mapId),
                             String.valueOf(zone ? s.zone : -1), s.pos});
                     }
+                    noteKick(s, AutoLogin.kick(why, now - s.inGameSince, false));
                     if (!scheduleRetry(s, why, true)) {
                         ManagerLog.warn(s.account, why + " (slot " + s.slotId + "). Không tự đăng nhập lại.");
                     }
@@ -1774,13 +1783,27 @@ public final class SlotController implements LoginTarget {
         }
         long now = System.currentTimeMillis();
         int quiet = AutoLogin.silent(why) ? silent.getOrDefault(s.account.id, 0) : 0;
-        s.retryAt = now + (quiet > 0 ? AutoLogin.silentDelayMs(quiet) : AutoLogin.delayMs(n, why, dropped));
+        long kickPause = AutoLogin.kickDelayMs(kicks.getOrDefault(s.account.id, 0));
+        s.retryAt = now + Math.max(kickPause,
+            quiet > 0 ? AutoLogin.silentDelayMs(quiet) : AutoLogin.delayMs(n, why, dropped));
+        if (kickPause > 0) {
+            why = why + " " + AutoLogin.KICK_NOTE;
+        }
         String at = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date(s.retryAt));
         s.state = AccountSession.State.WAITING;
         s.error = why + " Thử lại lúc " + at + " (lần " + n + ").";
         ManagerLog.warn(s.account, why + " Tự đăng nhập lại lúc " + at + " (lần " + n
             + (quiet > 0 ? ", server không trả lời " + quiet + " lần liền" : "") + ").");
         return true;
+    }
+
+    /** Counts a drop that looks like a kick by a second login (AutoLogin.kick); any other failure ends the run. */
+    private void noteKick(Session s, boolean kicked) {
+        if (kicked) {
+            kicks.merge(s.account.id, 1, Integer::sum);
+        } else {
+            kicks.remove(s.account.id);
+        }
     }
 
     /** The slot's game got past loading (server list or later): a new attempt can start from it without a reload. */

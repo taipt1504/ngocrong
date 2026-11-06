@@ -122,3 +122,19 @@ Vũ trụ 4, chạy thật: trong 4 giờ manager gửi đăng nhập 188 lần,
 - Lần thứ 6 liền (`AutoLogin.MAX_SILENT`, khoảng 42 phút tính cả 6 lần chờ 45 s) thì dừng: ghi WARN, trạng thái
   tài khoản là `AutoLogin.SILENT_STOP`, game về màn chọn server và không tự gọi server.
 - Bộ đếm về 0 khi vào game, khi bấm **Đăng nhập** hoặc **Thoát**. Lỗi khác xen giữa không xoá bộ đếm.
+
+## 8. Một tài khoản đăng nhập ở hai nơi (2026-11-06)
+
+- Đo (Vũ trụ 4, tài khoản test, hai Control Manager riêng): khi tài khoản đang trong game ở A mà B đăng nhập, server đá
+  **cả hai**. A thấy "Mất kết nối (game báo: Máy chủ tắt hoặc mất sóng [2])", B bị báo đúng câu đó ngay ở màn đăng
+  nhập. Không có câu nào nói là đăng nhập trùng. Hai bên tự đăng nhập lại 4 lần trong 3 phút, lần nào cũng đá nhau, mỗi
+  lần chỉ ở trong game khoảng 10 s. Người dùng thấy "vừa vào game là rớt, rớt liên tục".
+- Một lần bị đá (`AutoLogin.kick`) là lỗi mất sóng xảy ra khi mới ở trong game chưa tới 2 phút (`KICK_SESSION_MS`),
+  hoặc xảy ra ngay ở màn đăng nhập. Từ lần thứ 2 liền (`KICKS`), khoảng chờ tăng dần 5, 10, 20 rồi 30 phút
+  (`kickDelayMs`), để bên kia ở lại được trong game. Lý do ghi thêm `KICK_NOTE` ("Có thể tài khoản cũng đang chạy ở máy
+  khác hoặc tool khác…"). Ở trong game đủ 2 phút, hoặc gặp một lỗi khác, thì đếm lại từ đầu. Tự đăng nhập lại vẫn
+  chạy tiếp, chỉ thưa hơn.
+- Đo lại sau khi sửa: lần bị đá thứ 2 của cả hai bên (14:10:34) chuyển sang chờ 5 phút kèm câu cảnh báo, không còn vòng
+  30 s.
+- Trong một Control Manager không thể thêm hai lần cùng tài khoản trên cùng server (`AccountDialog`), nên trùng chỉ xảy
+  ra giữa hai máy hoặc hai tool.

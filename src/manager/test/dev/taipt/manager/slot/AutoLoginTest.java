@@ -89,4 +89,23 @@ public class AutoLoginTest {
         assertFalse(AutoLogin.lockout(why));
         assertEquals(30_000L, AutoLogin.delayMs(1, why, false));
     }
+
+    @Test
+    public void aSecondLoginKickIsAShortStayOrTheLoginScreen() {
+        String lost = "Mất kết nối (game báo: Máy chủ tắt hoặc mất sóng [2]).";
+        assertTrue(AutoLogin.kick(lost, 10_000L, false));
+        assertFalse(AutoLogin.kick(lost, AutoLogin.KICK_SESSION_MS, false));
+        assertTrue(AutoLogin.kick("Máy chủ tắt hoặc mất sóng [2]", -1L, true));
+        assertFalse(AutoLogin.kick("Máy chủ tắt hoặc mất sóng [2]", -1L, false));
+        assertFalse(AutoLogin.kick("Quá 45 s chưa vào game.", 10_000L, false));
+    }
+
+    @Test
+    public void kicksInARowGrowThePause() {
+        assertEquals(0L, AutoLogin.kickDelayMs(1));
+        assertEquals(300_000L, AutoLogin.kickDelayMs(2));
+        assertEquals(600_000L, AutoLogin.kickDelayMs(3));
+        assertEquals(1_800_000L, AutoLogin.kickDelayMs(9));
+        assertTrue(AutoLogin.retryable("Mất kết nối (game báo: Máy chủ tắt hoặc mất sóng [2]). " + AutoLogin.KICK_NOTE));
+    }
 }

@@ -39,6 +39,20 @@ public final class AutoLogin {
      * up on its own (user's rule, 2026-11-05: until it gets into the game); only the STOP and LOCKOUT reasons end it.
      */
     private static final long[] SILENT_PAUSE_MS = {45_000L, 120_000L, 300_000L, 600_000L, 1_200_000L, 1_800_000L};
+    /**
+     * The account logged in somewhere else too (another PC, another tool): the server kicks both sessions and both see
+     * only "Máy chủ tắt hoặc mất sóng [2]" (Vũ trụ 4, 2026-11-06, two clients on one account: the one in game dropped
+     * at once, the one logging in failed at the login screen; both relogged 4 times in 3 min and kicked each other each
+     * time, in game for about 10 s). A kick here is such a drop: in game shorter than KICK_SESSION_MS, or "mất sóng"
+     * on the login screen. From KICKS in a row the pause grows (KICK_PAUSE_MS) so the other side can stay in; the count
+     * resets after KICK_SESSION_MS in game.
+     */
+    static final long KICK_SESSION_MS = 120_000L;
+    static final int KICKS = 2;
+    private static final long[] KICK_PAUSE_MS = {300_000L, 600_000L, 1_200_000L, 1_800_000L};
+    /** Added to the reason when the pause grows for kicks. */
+    static final String KICK_NOTE = "Có thể tài khoản cũng đang chạy ở máy khác hoặc tool khác: server đá cả"
+        + " hai bên và chỉ báo mất sóng. Thoát ở nơi kia để chạy ở đây.";
     /** In game this long without a drop: the next drop starts the backoff again from the first pause. */
     static final long STABLE_MS = 10 * 60_000L;
 
@@ -96,6 +110,25 @@ public final class AutoLogin {
     /** Pause after the {@code n}-th login in a row with no answer (1 = first): 45 s, 2, 5, 10, 20, then 30 min. */
     static long silentDelayMs(int n) {
         return SILENT_PAUSE_MS[Math.max(0, Math.min(n, SILENT_PAUSE_MS.length) - 1)];
+    }
+
+    /** Whether the reason is the game's "Máy chủ tắt hoặc mất sóng". Pure. */
+    static boolean lostSignal(String reason) {
+        return fold(reason).contains("mat song");
+    }
+
+    /**
+     * Whether this drop looks like a kick by a second login: a lost signal after a short stay in game
+     * ({@code inGameMs} >= 0) or on the login screen ({@code inGameMs} < 0, {@code atLogin}). Pure.
+     */
+    static boolean kick(String reason, long inGameMs, boolean atLogin) {
+        return lostSignal(reason) && (inGameMs >= 0 ? inGameMs < KICK_SESSION_MS : atLogin);
+    }
+
+    /** Pause after the {@code n}-th kick in a row, 0 below KICKS: 5, 10, 20, then 30 min. Pure. */
+    static long kickDelayMs(int n) {
+        if (n < KICKS) return 0L;
+        return KICK_PAUSE_MS[Math.min(n - KICKS, KICK_PAUSE_MS.length - 1)];
     }
 
     /** Lower case, accents and đ removed: server texts come with and without diacritics. */
