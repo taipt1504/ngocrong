@@ -218,7 +218,7 @@ public final class ModCatalog {
                 + "và gửi đòn ngay; không có TDLT thì đi bộ và ra đòn như client gốc. Tự nhặt đồ của mình. Gặp boss không có trong "
                 + "danh sách Boss cần auto đánh thì đổi khu ngay, kể cả khi tắt Tự đổi khu; tắt Tàn sát cũ, "
                 + "tự đánh, auto nhặt của mod và vòng tự đánh TDLT khi bật"));
-        l.add(bool("hoisinh", "Auto luyện tập", "Tự hồi sinh bằng ngọc", Tier.SPENDS, false,
+        l.add(bool("hoisinh", "Auto luyện tập", "Tự hồi sinh bằng ngọc", Tier.CONSUMES, false, // no "Tiêu ngọc" sheet: turning it on is the confirmation (MODS.md 0.7)
             "Chết khi đang luyện tập (Tàn sát, TDLT, săn boss...) thì bấm \"Hồi sinh ngay (1 ngọc)\" của game và luyện "
                 + "tập tiếp tại chỗ. Hết ngọc, server không hồi sinh, hoặc quá 10 lần trong 10 phút thì về nhà miễn phí như cũ"));
         l.add(choice("gb", "Auto luyện tập", "Trở lại", "1",

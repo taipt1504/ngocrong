@@ -69,6 +69,12 @@ Tàn sát v2 theo nguyên tắc này chỉ còn các setting: `farm` (bật), `f
      (`act focus`, bản mod `g`), xem toạ độ (snapshot `pos`, bản mod `xy`).
    - Bỏ hẳn: hẹn giờ theo thông báo bảo trì (manager đã tự chờ và thử lại khi bảo trì).
    - Lệnh chat cũ (`ts`, `xmap`...) gõ trong game giờ là chat công khai lên server.
+7. **Bật tính năng là đã xác nhận** (người dùng chốt 2026-11-06). Một thao tác của game có hộp xác nhận (vứt đồ, hồi
+   sinh bằng ngọc...) khi chuyển thành tính năng mod thì mod tự trả lời "Có" như người chơi bấm, không hỏi lại trong
+   game: người chơi bật tính năng nghĩa là luôn đồng ý dùng. Tính năng mới loại này cũng không có hộp hỏi khi bật trong
+   Control Manager (bậc `CONSUMES`, không phải `SPENDS`). Ví dụ: `DropQueue` tự xác nhận lời hỏi vứt
+   đồ của server; `hoisinh` gửi "Hồi sinh ngay (1 ngọc)" thẳng như nút của menu chết và bật không có hộp "Tiêu ngọc".
+   Giới hạn an toàn của tính năng (số lần, giữ lại tài nguyên) vẫn giữ trong mod.
 
 ## 1. Mục tiêu
 

@@ -20,6 +20,9 @@ và đẩy nhanh tiến trình chơi của người chơi.
    `ModControl`); tính năng cũ có bản thay thì xoá (MODS.md mục 0.6).
 7. Lõi Tàn sát: đánh chết quái rồi mới đổi mục tiêu; giảm tối đa trễ client tới lúc server chấp nhận gói đánh; quái
    chết thì bỏ ngay, không gửi gói vào quái chết; toạ độ đứng để đổi mục tiêu nhanh nhất (MODS.md mục 0).
+8. Bật tính năng là đã xác nhận: thao tác game có hộp xác nhận (vứt đồ, hồi sinh bằng ngọc...) khi thành tính năng mod
+   thì mod tự bấm "Có", không hỏi lại trong game; tính năng mới loại này cũng không có hộp hỏi khi bật trong manager
+   (MODS.md mục 0.7).
 
 ## Làm việc
 

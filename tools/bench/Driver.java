@@ -73,7 +73,7 @@ public class Driver {
             case "logout": select(w, s[1]); click(w, "Thoát", false); okDialog("Thoát"); break;
             case "check": select(w, s[1]); onEdt(() -> { JTable t = table(w); t.setValueAt(true, t.getSelectedRow(), 0); }); break;
             case "loginall": click(w, s.length > 1 ? s[1] : "Đăng nhập tất cả", false); okDialog("Đăng nhập "); break;
-            case "assign": assign(w, s[1], s[2]); break;
+            case "assign": assign(w, s[1], s[2], s.length > 3 && s[3].equals("spend")); break; // assign|label|group[|spend]: spend answers the "Tiêu ngọc" sheet OK
             case "dumpmods": onEdt(() -> { JTable t = table(w); javax.swing.table.TableModel m = t.getModel(); for (int r = 0; r < m.getRowCount(); r++) System.out.println("[row] " + m.getValueAt(r, 1) + " | " + str(m.getValueAt(r, 5)) + " | " + str(m.getValueAt(r, 6))); }); break;
             case "goto": {
                 Object slots = field(w, "slots");
@@ -137,6 +137,43 @@ public class Driver {
             }); break;
             case "drop": org.microemu.app.util.ProxyManager.getInstance().triggerSlotReconnect(Integer.parseInt(s[1])); break;
             case "dumplog": System.out.println(text(w)); break;
+            case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                java.util.Vector<?> skills = (java.util.Vector<?>) me.getClass().getField("vSkill").get(me);
+                Object pick = null;
+                for (Object sk : skills) {
+                    Object t = sk.getClass().getField("template").get(sk);
+                    if (String.valueOf(t.getClass().getField("id").get(t)).equals(s[2])) pick = sk;
+                }
+                if (pick == null) fail("skill: no skill " + s[2]);
+                Object gs = cl.loadClass("nro.screen.GameScr").getMethod("gI").invoke(null);
+                Class<?> tm = cl.loadClass("nro.map.TileMap");
+                Object[] sks = (Object[]) cl.loadClass("nro.screen.GameScr").getField("sks").get(null);
+                int sid = ((Number) pick.getClass().getField("skillId").get(pick)).intValue();
+                System.out.println("[driver] skill gates: stone " + me.getClass().getField("stone").get(me) + ", dart "
+                    + me.getClass().getField("dart").get(me) + ", sleep " + me.getClass().getField("sleepEff").get(me) + ", blind "
+                    + me.getClass().getField("blindEff").get(me) + ", map " + tm.getField("mapID").get(null) + ", offline "
+                    + tm.getMethod("isOfflineMap").invoke(null) + ", sks[" + sid + "] " + (sid < sks.length ? sks[sid] : "out"));
+                // the skill bar's tap on a skill used alone (GameScr.doUseSkill with this skill already selected)
+                gs.getClass().getMethod("doUseSkillNotFocus", pick.getClass()).invoke(gs, pick);
+                Thread.sleep(200);
+                Object my = me.getClass().getField("myskill").get(me);
+                Object myT = my == null ? null : my.getClass().getField("template").get(my);
+                System.out.println("[driver] skill " + s[2] + " tapped: point " + pick.getClass().getField("point").get(pick)
+                    + ", manaUse " + pick.getClass().getField("manaUse").get(pick) + ", KI " + me.getClass().getField("cMP").get(me)
+                    + "/" + me.getClass().getField("cMPFull").get(me) + ", now " + (myT == null ? "-" : myT.getClass().getField("id").get(myT))
+                    + ", status " + me.getClass().getField("statusMe").get(me) + ", cd " + pick.getClass().getField("coolDown").get(pick)
+                    + ", since " + (System.currentTimeMillis() - ((Number) pick.getClass().getField("lastTimeUseThisSkill").get(pick)).longValue()));
+                for (int i = 0; i < 6; i++) {
+                    Thread.sleep(2000);
+                    System.out.println("[driver] skill +" + (i + 1) * 2 + " s: charge " + me.getClass().getField("isStandAndCharge").get(me)
+                        + ", status " + me.getClass().getField("statusMe").get(me) + ", HP " + me.getClass().getField("cHP").get(me));
+                }
+                break;
+            }
             case "stash": {
                 Object slots = field(w, "slots");
                 java.util.List<?> accs = (java.util.List<?>) field(w, "accounts");
@@ -422,7 +459,7 @@ public class Driver {
      * account's group really is the one asked for; any other dialog on the way (the ConfirmSheet of a group with a
      * spending key on, above all) or a group name that is not in the list ends the run unanswered (exit 4).
      */
-    static void assign(JFrame w, String label, String group) throws Exception {
+    static void assign(JFrame w, String label, String group, boolean spend) throws Exception {
         String target = null;
         for (Object p : (java.util.List<?>) field(w, "profiles")) {
             if (group.equals(String.valueOf(p))) target = (String) p.getClass().getField("id").get(p);
@@ -460,6 +497,13 @@ public class Driver {
             long end = System.currentTimeMillis() + 5000;
             while (true) {
                 for (Window x : Window.getWindows()) {
+                    if (x instanceof JDialog && x.isShowing() && spend && labels(((JDialog) x).getContentPane()).contains("Tiêu ngọc / tài nguyên")) {
+                        JDialog sheet = (JDialog) x;
+                        onEdt(() -> button(sheet.getContentPane(), "OK").doClick());
+                        spend = false; // one sheet, once
+                        Thread.sleep(300);
+                        continue;
+                    }
                     if (x instanceof JDialog && x.isShowing()) unexpected((JDialog) x, "assign " + group + " asks to confirm");
                 }
                 if (target.equals(profileOf(w, label))) return;
