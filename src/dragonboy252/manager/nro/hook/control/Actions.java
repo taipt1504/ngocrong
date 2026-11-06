@@ -22,6 +22,8 @@ public final class Actions {
          useFirst(new short[] {193, 194}, "Không có Capsule"); // opens the game's own map list
       } else if (name.equals("earring")) {
          useFirst(new short[] {454, 921}, "Không có Bông tai");
+      } else if (name.equals("diag")) {
+         nro.hook.core.Diag.request(); // Chẩn đoán màn hình: one line of state to the manager's log
       } else if (name.equals("zone")) {
          ZoneCore.join(Values.clamp(arg, 0, 99), ZoneCore.MANAGER); // a player's command or Rà boss: above every chooser
       } else if (name.equals("move")) {

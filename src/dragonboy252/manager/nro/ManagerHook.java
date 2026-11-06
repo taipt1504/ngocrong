@@ -1167,6 +1167,7 @@ public final class ManagerHook {
          h.put("char", Char.myCharz().cName);
          h.put("map", TileMap.mapName != null ? TileMap.mapName : "");
          FarmEngine.report(h);
+         nro.hook.core.Diag.report(h); // Chẩn đoán màn hình (act diag)
          nro.hook.farm.EventHunter.report(h);
          nro.hook.farm.BossHunt.report(h);
          BuffScheduler.report(h);

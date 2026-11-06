@@ -149,6 +149,24 @@ PATCHES = [
           24, 'Cmd.PLAYER_ATTACK_PLAYER, i2, 0, c38'),
     # MAP_READY: a map (or zone) finished loading
     after(C, '      Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");\n', 6, BUS + '.MAP_READY, 0, 0, null'),
+    # Chẩn đoán màn hình (Diag, act diag): the last map loads and a load that threw, for the manager's log
+    (C, '      nro.hook.core.EventBus.post(nro.hook.core.EventBus.MAP_READY, 0, 0, null); // Control Manager: event for the game thread\n',
+     '      nro.hook.core.EventBus.post(nro.hook.core.EventBus.MAP_READY, 0, 0, null); // Control Manager: event for the game thread\n'
+     '      nro.hook.core.Diag.mapReady(); // Control Manager: Chẩn đoán màn hình\n'),
+    (C, '         Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap khong thanh cong");\n',
+     '         Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap khong thanh cong");\n'
+     '         nro.hook.core.Diag.mapFailed(exception); // Control Manager: Chẩn đoán màn hình\n'
+     '         exception.printStackTrace();\n'),
+    (C, '                  TileMap.loadMapFromResource(TileMap.mapID);\n'
+        '               } catch (Exception exception32) {\n',
+     '                  TileMap.loadMapFromResource(TileMap.mapID);\n'
+     '                  nro.hook.core.Diag.mapInfo(TileMap.mapID, TileMap.zoneID, true); // Control Manager: Chẩn đoán màn hình\n'
+     '               } catch (Exception exception32) {\n'
+     '                  nro.hook.core.Diag.mapInfo(TileMap.mapID, TileMap.zoneID, false); // Control Manager: Chẩn đoán màn hình\n'),
+    (C, '                  TileMap.types = new int[TileMap.maps.length];\n                  msg = this.messWait;\n',
+     '                  TileMap.types = new int[TileMap.maps.length];\n'
+     '                  nro.hook.core.Diag.template(this.messWait != null); // Control Manager: Chẩn đoán màn hình\n'
+     '                  msg = this.messWait;\n'),
     # server notices in the info line: the text read into a local first, then shown as before
     (C,
      '            case Cmd.SERVER_MESSAGE:\n               GameScr.info1.addInfo(msg.reader().readUTF(), 0);\n',

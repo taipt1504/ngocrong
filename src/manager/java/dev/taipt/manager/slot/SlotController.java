@@ -137,6 +137,8 @@ public final class SlotController implements LoginTarget {
         final int[] killSeq = {0};
         /** Săn boss sự kiện: the hunter's last warning, logged once each time it changes. */
         String eventWarn = "";
+        /** The last "Chẩn đoán màn hình" line logged (event.diag, "seq|text"). */
+        String diagSeen = "";
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         long inGameSince;
@@ -1340,6 +1342,12 @@ public final class SlotController implements LoginTarget {
                     saveZoneMemory(s, slot);
                     recordPicks(s, slot);
                     recordKills(s, slot);
+                    String diag = slot.event.getOrDefault("diag", "");
+                    if (!diag.isEmpty() && !diag.equals(s.diagSeen)) {
+                        s.diagSeen = diag;
+                        int bar = diag.indexOf('|');
+                        ManagerLog.warn(s.account, "Chẩn đoán màn hình (slot " + s.slotId + "): " + diag.substring(bar + 1));
+                    }
                     String warn = slot.event.getOrDefault("warn", "");
                     if (!warn.equals(s.eventWarn)) {
                         s.eventWarn = warn;

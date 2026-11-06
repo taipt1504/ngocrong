@@ -137,6 +137,29 @@ public class Driver {
             }); break;
             case "drop": org.microemu.app.util.ProxyManager.getInstance().triggerSlotReconnect(Integer.parseInt(s[1])); break;
             case "dumplog": System.out.println(text(w)); break;
+            case "mapfail": { // mapfail|slot: what Controller.loadInfoMap's catch did when a map load threw (resetToLoginScr while connected)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                cl.loadClass("nro.GameCanvas").getMethod("resetToLoginScr").invoke(null);
+                cl.loadClass("nro.screen.ServerListScreen").getField("waitToLogin").set(null, true);
+                cl.loadClass("nro.GameCanvas").getMethod("endDlg").invoke(null);
+                cl.loadClass("nro.net.Controller").getMethod("loadCurrMap", byte.class).invoke(null, (byte) 0);
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("finishLoadMap").invoke(svc);
+                cl.loadClass("nro.model.Char").getField("isLoadingMap").set(null, false);
+                System.out.println("[driver] mapfail done");
+                break;
+            }
+            case "rawzone": { // rawzone|slot|zone: the stock zone request (Service.requestChangeZone), whatever screen is up
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("requestChangeZone", int.class).invoke(svc, Integer.parseInt(s[2]));
+                System.out.println("[driver] rawzone " + s[2]);
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

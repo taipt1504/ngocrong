@@ -553,6 +553,7 @@ public final class Controller implements IMessageHandler {
                   }
 
                   TileMap.types = new int[TileMap.maps.length];
+                  nro.hook.core.Diag.template(this.messWait != null); // Control Manager: Chẩn đoán màn hình
                   msg = this.messWait;
                   this.loadInfoMap(msg);
 
@@ -1296,6 +1297,8 @@ public final class Controller implements IMessageHandler {
          loadCurrMap(msg.reader().readByte());
       } catch (Exception exception) {
          Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap khong thanh cong");
+         nro.hook.core.Diag.mapFailed(exception); // Control Manager: Chẩn đoán màn hình
+         exception.printStackTrace();
          GameCanvas.resetToLoginScr();
          ServerListScreen.waitToLogin = true;
          GameCanvas.endDlg();
@@ -1307,6 +1310,7 @@ public final class Controller implements IMessageHandler {
       GameCanvas.isLoading = false;
       Res.err(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Loadmap thanh cong");
       nro.hook.core.EventBus.post(nro.hook.core.EventBus.MAP_READY, 0, 0, null); // Control Manager: event for the game thread
+      nro.hook.core.Diag.mapReady(); // Control Manager: Chẩn đoán màn hình
    }
 
    public final void onDisconnected(boolean isMain1) {
@@ -4441,7 +4445,9 @@ public final class Controller implements IMessageHandler {
 
                try {
                   TileMap.loadMapFromResource(TileMap.mapID);
+                  nro.hook.core.Diag.mapInfo(TileMap.mapID, TileMap.zoneID, true); // Control Manager: Chẩn đoán màn hình
                } catch (Exception exception32) {
+                  nro.hook.core.Diag.mapInfo(TileMap.mapID, TileMap.zoneID, false); // Control Manager: Chẩn đoán màn hình
                   Service.gI().requestMaptemplate(TileMap.mapID);
                   this.messWait = msg;
                   break;

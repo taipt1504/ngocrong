@@ -489,6 +489,8 @@ public final class ManagerWindow extends JFrame {
         commands.add(new Command("act.focus", "Tới mục tiêu đang chọn trong game", cmd, "", null,
             () -> actChosen("focus", "", "tới mục tiêu đang chọn"), null));
         commands.add(new Command("act.position", "Xem toạ độ", cmd, "vi tri", null, this::showPositions, null));
+        commands.add(new Command("act.diag", "Chẩn đoán màn hình (ghi vào Nhật ký)", cmd, "chan doan loi man hinh debug", null,
+            () -> actChosen("diag", "", "chẩn đoán màn hình"), null));
         commands.add(new Command("export", "Xuất cấu hình…", cmd, "sao luu backup", null, this::exportConfig, null));
         commands.add(new Command("import", "Nhập cấu hình…", cmd, "khoi phuc restore", null, this::importConfig, null));
         commands.add(new Command("theme", "Đổi giao diện sáng / tối", cmd, "dark light theme", null, this::toggleTheme, null));
@@ -1337,7 +1339,7 @@ public final class ManagerWindow extends JFrame {
         add(m, "Đi tới map…" + of, this::gotoMapChosen);
         javax.swing.JMenu act = new javax.swing.JMenu("Thao tác" + of);
         for (String id : new String[] {"act.capsule", "act.earring", "act.zone", "act.uppoint", "act.uppoint.stop",
-            "act.move", "act.focus", "act.position"}) {
+            "act.move", "act.focus", "act.position", "act.diag"}) {
             Command c = commands.get(id);
             JMenuItem i = new JMenuItem(c.title);
             i.addActionListener(ev -> c.run());
@@ -1441,7 +1443,7 @@ public final class ManagerWindow extends JFrame {
     private void actionsMenu(JButton anchor) {
         JPopupMenu m = new JPopupMenu();
         for (String id : new String[] {"act.capsule", "act.earring", "act.zone", "act.uppoint", "act.uppoint.stop", "",
-            "act.move", "act.focus", "act.position"}) {
+            "act.move", "act.focus", "act.position", "", "act.diag"}) {
             if (id.isEmpty()) {
                 m.addSeparator();
                 continue;
