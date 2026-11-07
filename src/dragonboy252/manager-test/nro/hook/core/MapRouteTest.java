@@ -125,4 +125,12 @@ public class MapRouteTest {
       assertTrue(Travel.blocked(20).containsKey(new Integer(97)));
       assertFalse(Travel.blocked(30).containsKey(new Integer(97)));
    }
+
+   /** An exit MoveCore gave up on is tried with a fresh leg three times in that map before the trip reports "kẹt". */
+   @Test
+   public void aStuckExitIsTriedAgainThreeTimes() {
+      assertTrue(Travel.retryStuck(0));
+      assertTrue(Travel.retryStuck(2));
+      assertFalse(Travel.retryStuck(3));
+   }
 }

@@ -549,6 +549,25 @@ public class Driver {
                 System.out.println("[driver] boxfill done free " + empty.invoke(null) + " bag valuable " + worth);
                 break;
             }
+            case "waypoints": { // waypoints|slot: this map's exits (box, name) and where we stand
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Class<?> tm = cl.loadClass("nro.map.TileMap");
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                StringBuilder b = new StringBuilder("[driver] waypoints map " + tm.getField("mapID").get(null) + " size " + tm.getField("pxw").get(null) + "x" + tm.getField("pxh").get(null)
+                    + " me " + me.getClass().getField("cx").get(me) + "," + me.getClass().getField("cy").get(me) + ":");
+                for (Object wp : (java.util.Vector<?>) tm.getField("vGo").get(null)) {
+                    Object pop = wp.getClass().getField("popup").get(wp);
+                    String name = "";
+                    if (pop != null) for (String x : (String[]) pop.getClass().getField("says").get(pop)) name += x + " ";
+                    b.append(" [").append(wp.getClass().getField("minX").get(wp)).append('-').append(wp.getClass().getField("maxX").get(wp)).append(',')
+                        .append(wp.getClass().getField("minY").get(wp)).append('-').append(wp.getClass().getField("maxY").get(wp)).append(' ').append(name.trim())
+                        .append(" enter=").append(wp.getClass().getField("isEnter").get(wp)).append(']');
+                }
+                System.out.println(b);
+                break;
+            }
             case "waitmap": { // waitmap|slot|mapId|seconds: until the character stands in that map
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

@@ -78,6 +78,12 @@ public final class Travel {
    private static String gateMenu = "";
    private static int mapSeen = -1;
    private static long mapSeenSince;
+   /**
+    * Fresh legs tried after MoveCore gave up on an exit in this map. A stuck leg that a new one gets past: map 93 on
+    * Vũ trụ 15 (2026-11-08) stopped a trip with "kẹt địa hình" that the next goto from the same spot walked through.
+    */
+   private static int stuckRetries;
+   static final int STUCK_RETRIES = 3;
    private static long escalatedAt;
    /** What the trip waits for now. */
    private static String waitFor = "";
@@ -163,6 +169,7 @@ public final class Travel {
       if (TileMap.mapID != mapSeen) {
          mapSeen = TileMap.mapID;
          mapSeenSince = now;
+         stuckRetries = 0;
          escalatedAt = now;
       }
 
@@ -173,6 +180,13 @@ public final class Travel {
 
       nextStepAt = now + Math.max(500L, TaiptMod.xmapDelay);
       step(mapId, now);
+      if (MoveCore.stuck() && retryStuck(stuckRetries)) {
+         stuckRetries++;
+         MoveCore.reset(); // a new leg: its walk, jumps and recoveries start over
+         nextStepAt = now + 1500L;
+         return "go";
+      }
+
       if (MoveCore.stuck()) {
          stop();
          return "need:kẹt địa hình ở map " + TileMap.mapID + ", không tới được cổng"
@@ -448,6 +462,11 @@ public final class Travel {
       lastNext = next;
       lastGoAt = System.currentTimeMillis();
       MapLinks.goToNextMap(next);
+   }
+
+   /** Whether a leg MoveCore gave up on is tried again from a fresh start (STUCK_RETRIES per map). Pure. */
+   static boolean retryStuck(int retries) {
+      return retries < STUCK_RETRIES;
    }
 
    /**
