@@ -303,6 +303,14 @@ public final class PetKeeper {
             hurtAt = System.currentTimeMillis();
          }
       };
+      EventBus.listen(EventBus.SERVER_TEXT, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            if (System.currentTimeMillis() - flagSentAt < 3000L) {
+               System.out.println("[flag] " + System.currentTimeMillis() + " server: " + e.obj); // why a flag change was refused
+               state = "cờ: " + e.obj;
+            }
+         }
+      });
       EventBus.listen(nro.net.Cmd.NPC_ATTACK_ME, hit);
       EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_PLAYER, hit); // posted only when we are a target
    }
@@ -318,10 +326,12 @@ public final class PetKeeper {
          heldFlag = me.cFlag;
          Service.gI().getFlag((byte)1, (byte)0); // the flag panel's own request
          flagSentAt = now;
+         System.out.println("[flag] " + now + " bị đánh: tắt cờ " + heldFlag);
          state = "bị đánh: tắt cờ";
       } else if (a == FLAG_UP) {
          Service.gI().getFlag((byte)1, heldFlag);
          flagSentAt = now;
+         System.out.println("[flag] " + now + " bật lại cờ " + heldFlag);
          state = flagOnMs + " ms không bị đánh: bật cờ";
       }
    }

@@ -3,6 +3,7 @@
 #block 2
 #group Pick farm=1,anhat=1
 #expect RUNNING IN_GAME .* picks [1-9]
+#expect \[pick\] \d+ picked \d+
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Pick

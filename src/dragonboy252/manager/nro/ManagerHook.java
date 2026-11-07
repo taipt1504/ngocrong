@@ -575,6 +575,7 @@ public final class ManagerHook {
     * handed to the game thread (EventBus PICKED, wire).
     */
    public static void onPick(int templateId, int quantity) {
+      System.out.println("[pick] " + System.currentTimeMillis() + " picked " + templateId + " x" + quantity);
       EventBus.post(EventBus.PICKED, templateId, quantity, new Integer(TileMap.mapID));
    }
 

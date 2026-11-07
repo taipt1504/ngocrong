@@ -1,15 +1,16 @@
-# DoD: Chỉ đánh các loại quái: with one kind listed (Rừng băng's 68), Tàn sát attacks no other kind.
+# DoD: Chỉ đánh các loại quái: with one kind listed (Rừng băng's 68), Tàn sát attacks no other kind: the others are
+# left out as "unwanted" and get no attack packet.
 #card farmmobs
 #block 2
 #group Mobs farm=1,farmmobs=68
-#expect \[ctrace\] A,\d+,farm,[^,]*,m,\d+,68,
+#expect \[ftrace\] \d+ NOPICK.* \d+:unwanted
 #forbid \[ctrace\] A,\d+,farm,[^,]*,m,\d+,(?!68,)\d+,
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Mobs
 login|Acc
 waitgame|Acc|300
-goto|Acc|109
+goto|Acc|14
 bench|180|10
 assign|Acc|Bench idle
 logout|Acc
