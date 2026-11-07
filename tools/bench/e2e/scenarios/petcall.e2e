@@ -1,4 +1,4 @@
-# DoD: Đánh quái khi đệ gọi: when the pet calls ("sao sư phụ") or the master has not attacked for 15 min, the master
+# DoD: Đánh quái khi đệ gọi: when the pet calls ("sao sư phụ") or the master has not attacked for 15 min (the keep-alive then comes 15-25 min after the last one, at random), the master
 # (left among the mobs by a short Tàn sát first) hits one near mob once, with the planet's listed skill (Liên hoàn 17), and stops.
 #card petcall
 #block 1
@@ -14,7 +14,7 @@ goto|Acc|8
 waitmap|1|8|180
 bench|40|10
 assign|Acc|Call
-bench|1080|60
+bench|1620|60
 assign|Acc|Bench idle
 logout|Acc
 wait|5

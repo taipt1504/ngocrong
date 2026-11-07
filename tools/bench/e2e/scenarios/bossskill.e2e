@@ -1,8 +1,8 @@
-# DoD: Skill săn boss: a listed boss is attacked with the planet's listed skill, reached through Đi săn boss. Block 0
-# (Namek, knows 2 and 3): the list holds Đấm Demon (2), not the stronger Masenko (3) the stock choice would take.
-# Block 2 lost its connection again and again in the crowded boss maps (2026-11-08), block 0 reached a boss before.
+# DoD: Skill săn boss: a listed boss is attacked with the planet's listed skill, reached through Đi săn boss. Block 3
+# (Namek, task 25, knows 2 3 7 17): the list holds Đấm Demon (2), not a stronger skill the stock choice would take.
+# Block 0 (task 12) never reached a boss in three 15 min runs (2026-11-08): too weak and too far.
 #card bossskill
-#block 0
+#block 3
 #group Bs farm=0,akb=1,bosshunt=1,bossskill1=2,bossnames=Broly,Số 1,Số 2,Số 3,Số 4,Kuku,Mập đầu đinh,Rambo,Fide,Cell,Xên
 #expect \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,2,
 #forbid \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,(?!2,)\d+,
@@ -11,7 +11,7 @@ addfile|Acc|{cred}|{server}
 assign|Acc|Bs
 login|Acc
 waitgame|Acc|900
-bench|900|30
+bench|1500|60
 assign|Acc|Bench idle
 logout|Acc
 wait|5

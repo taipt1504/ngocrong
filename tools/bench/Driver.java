@@ -520,20 +520,33 @@ public class Driver {
                 Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
                 java.lang.reflect.Method get = svc.getClass().getMethod("getItem", byte.class, byte.class);
                 int want = Integer.parseInt(s[2]);
-                for (int pass = 0; pass < 2; pass++) { // valuable first, then any
+                Object panel = cl.loadClass("nro.GameCanvas").getField("panel").get(null);
+                for (int k = 0; k < 40 && !(panel != null && (Boolean) panel.getClass().getField("isShow").get(panel)
+                    && ((Number) panel.getClass().getField("type").get(panel)).intValue() == 2); k++) Thread.sleep(150);
+                if (panel == null || !(Boolean) panel.getClass().getField("isShow").get(panel) || ((Number) panel.getClass().getField("type").get(panel)).intValue() != 2) {
+                    System.out.println("[driver] boxfill chest not open"); // never ask the server for chest items without it (a run was dropped)
+                    break;
+                }
+                boolean stuck = false;
+                for (int pass = 0; pass < 2 && !stuck; pass++) { // valuable first, then any
                     Object[] box = (Object[]) me.getClass().getField("arrItemBox").get(me);
                     for (int i = 0; box != null && i < box.length && (Integer) empty.invoke(null) > want; i++) {
                         Object it = box[i];
                         if (it == null || (pass == 0) != (Boolean) valuable.invoke(null, it)) continue;
                         Object tt = itemC.getField("template").get(it);
-                        int before = (Integer) empty.invoke(null);
+                        java.lang.reflect.Field boxF = me.getClass().getField("arrItemBox");
+                        Object before = ((Object[]) boxF.get(me))[i];
                         get.invoke(svc, (byte) 0, (byte) i); // Panel.BOX_BAG
-                        for (int k = 0; k < 20 && (Integer) empty.invoke(null) == before; k++) Thread.sleep(150);
+                        for (int k = 0; k < 20 && ((Object[]) boxF.get(me))[i] == before; k++) Thread.sleep(150);
+                        if (((Object[]) boxF.get(me))[i] == before) { stuck = true; System.out.println("[driver] boxfill no change, stop"); break; }
                         System.out.println("[driver] boxfill " + (tt == null ? "?" : tt.getClass().getField("id").get(tt)) + (pass == 0 ? " valuable" : "") + " free " + empty.invoke(null));
                         Thread.sleep(700);
                     }
                 }
-                System.out.println("[driver] boxfill done free " + empty.invoke(null));
+                int worth = 0;
+                Object[] bag = (Object[]) me.getClass().getField("arrItemBag").get(me);
+                for (int i = 0; bag != null && i < bag.length; i++) if (bag[i] != null && (Boolean) valuable.invoke(null, bag[i])) worth++;
+                System.out.println("[driver] boxfill done free " + empty.invoke(null) + " bag valuable " + worth);
                 break;
             }
             case "waitmap": { // waitmap|slot|mapId|seconds: until the character stands in that map
