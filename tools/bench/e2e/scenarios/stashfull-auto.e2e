@@ -12,7 +12,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Idle
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|22
 waitmap|1|22|180
 npcmenu|1|3

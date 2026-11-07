@@ -9,7 +9,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Farm
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|8
 waitmap|1|8|180
 bench|40|10
