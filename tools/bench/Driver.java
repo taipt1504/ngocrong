@@ -384,6 +384,14 @@ public class Driver {
                 }
                 break;
             }
+            case "files": { // files|text: files under the run's home whose path contains text (the manager's stores)
+                java.nio.file.Path home = java.nio.file.Paths.get(System.getProperty("user.home"), ".microemulator", "manager");
+                try (java.util.stream.Stream<java.nio.file.Path> st = java.nio.file.Files.walk(home)) {
+                    st.filter(p -> p.toString().toLowerCase().contains(s[1].toLowerCase()))
+                        .forEach(p -> System.out.println("[driver] file " + home.relativize(p) + " " + p.toFile().length()));
+                }
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

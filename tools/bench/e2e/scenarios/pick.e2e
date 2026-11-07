@@ -2,8 +2,9 @@
 #card pick pickhist
 #block 2
 #group Pick farm=1,anhat=1
-#expect RUNNING IN_GAME .* picks [1-9]
-#expect \[pick\] \d+ picked \d+
+#expect[pick] RUNNING IN_GAME .* picks [1-9]
+#expect[pick] \[pick\] \d+ picked \d+
+#expect[pickhist] \[driver\] file .*pick
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Pick
@@ -11,6 +12,7 @@ login|Acc
 waitgame|Acc|300
 goto|Acc|109
 bench|240|10
+files|pick
 assign|Acc|Bench idle
 logout|Acc
 wait|5

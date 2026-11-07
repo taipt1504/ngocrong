@@ -1,8 +1,9 @@
 # DoD: Đồ hoạ: Xoá đồ hoạ, Ẩn quái, Ẩn người take effect in the game (Chẩn đoán màn hình reads them).
 #card light
 #block 1
-#group Light farm=0,xdh=1,anquai=1,annguoi=1,anitem=1,fx=1
+#group Light farm=0,xdh=1,anquai=1,annguoi=1,anitem=1,fx=1,tdhs=1,tg=80,loginmask=1
 #expect Chẩn đoán màn hình .*gfx xdh true low false hideChar true hideMob true
+#expect \[driver\] peek nro.mod.auto.HideObjects#hideTdhs=true nro.mod.TaiptMod#gameSpeedDelay=20 nro.mod.auto.HideObjects#hideItem=true
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Light
@@ -10,6 +11,7 @@ login|Acc
 waitgame|Acc|300
 bench|15|5
 act|Acc|diag
+peek|1|nro.mod.auto.HideObjects#hideTdhs;nro.mod.TaiptMod#gameSpeedDelay;nro.mod.auto.HideObjects#hideItem
 bench|10|5
 assign|Acc|Bench idle
 logout|Acc

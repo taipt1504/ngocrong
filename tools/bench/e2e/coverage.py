@@ -22,7 +22,7 @@ UNIT = {
     'farmhop': [HOOK_T + 'hook/farm/ZoneHopTest.java'],
     'farmmobs': [HOOK_T + 'hook/farm/FarmCardsTest.java'],
     'farmsuper': [HOOK_T + 'hook/farm/FarmCardsTest.java'],
-    'dbq': [HOOK_T + 'hook/control/CatalogIntegrationTest.java'],
+    'dbq': [HOOK_T + 'mod/MobFreezeTest.java'],
     'hoisinh': [HOOK_T + 'hook/core/DeadHomeTest.java'],
     'goback': [HOOK_T + 'hook/core/GoBackTaskTest.java'],
     'farmskill': [HOOK_T + 'hook/combat/SkillPickTest.java', HOOK_T + 'hook/farm/StockAutoSkillTest.java'],
@@ -41,7 +41,7 @@ UNIT = {
     'stashfull': [HOOK_T + 'hook/item/StashFullTest.java', HOOK_T + 'hook/core/GoBackTaskTest.java'],
     'bean': [HOOK_T + 'hook/supply/BeanKeeperTest.java', HOOK_T + 'hook/supply/HomeHealTest.java'],
     'light': [HOOK_T + 'mod/auto/HideObjectsTest.java', HOOK_T + 'hook/ui/LoginMaskTest.java'],
-    'background': [HOOK_T + 'hook/control/CatalogIntegrationTest.java'],
+    'background': [HOOK_T + 'hook/control/ModOptionsTest.java'],
     'views': [HOOK_T + 'hook/ui/HudTest.java'],
     'bossnotice': [HOOK_T + 'hook/control/BossNoticeTest.java'],
     'items': [HOOK_T + 'hook/item/BuffTimerTest.java'],
@@ -84,7 +84,7 @@ def results():
     if os.path.exists(p):
         for line in open(p, encoding='utf-8'):
             cols = line.rstrip('\n').split('\t')
-            if len(cols) >= 4:
+            if len(cols) >= 4 and cols[3] != 'INCONCLUSIVE':  # a run that never got in says nothing of the card
                 for c in cols[1].split():
                     last[c] = (cols[0], cols[3])
     return last

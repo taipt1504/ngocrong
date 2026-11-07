@@ -3,7 +3,8 @@
 #card bossauto hoisinh
 #block 0
 #group Boss farm=0,akb=1,bosshunt=1,hoisinh=1,bossnames=Broly,Số 1,Số 2,Số 3,Số 4,Kuku,Mập đầu đinh,Rambo,Fide,Cell,Xên
-#expect \[ctrace\] A,\d+,akb,[^,]*,c,
+#expect[bossauto] \[ctrace\] A,\d+,akb,[^,]*,c,
+#expect[hoisinh] \[deadhome\] \d+ dead \d+ s: Hồi sinh \(1 ngọc\)
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Boss

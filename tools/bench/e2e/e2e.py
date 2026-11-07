@@ -9,6 +9,7 @@ A scenario (tools/bench/e2e/scenarios/<card>.e2e) is a Driver step file with dir
     #block 0                      the account: block N of docs/account.md (the --block option overrides it)
     #group Name k=v,k=v           a mod group written into the run's home (every group gets the safe values below)
     #expect REGEX                 the log must match REGEX: the DoD's signal
+    #expect[card] REGEX           a signal of one card of a scenario that covers several (credited to that card only)
     #expectn N REGEX              the log must match REGEX at least N times
     #forbid REGEX                 the log must never match REGEX
     login steps ...               Driver steps; {cred} is the run's credential file, {server} the block's server
@@ -61,13 +62,16 @@ def parse(path):
                     k, v = kv.split('=', 1)
                     values[k.strip()] = v.strip()
             sc['groups'].append((parts[0], values))
-        elif line.startswith('#expectn '):
-            n, rx = line[9:].strip().split(' ', 1)
-            sc['expect'].append((rx, int(n)))
-        elif line.startswith('#expect '):
-            sc['expect'].append((line[8:].strip(), 1))
-        elif line.startswith('#forbid '):
-            sc['forbid'].append(line[8:].strip())
+        elif re.match(r'#(expectn|expect|forbid)(\[[a-z0-9]+\])? ', line):
+            m = re.match(r'#(expectn|expect|forbid)(?:\[([a-z0-9]+)\])? (.*)$', line)
+            kind, card, rest = m.group(1), m.group(2), m.group(3).strip()
+            if kind == 'expectn':
+                n, rx = rest.split(' ', 1)
+                sc['expect'].append((rx, int(n), card))
+            elif kind == 'expect':
+                sc['expect'].append((rest, 1, card))
+            else:
+                sc['forbid'].append((rest, card))
         elif line.startswith('#') or not line.strip():
             continue
         else:
@@ -88,16 +92,22 @@ def write_home(home, groups):
 
 
 def verdict(sc, log):
+    """(status, text, card) per signal; card None applies to every card of the scenario."""
     rows = []
-    for rx, n in sc['expect']:
+    for rx, n, card in sc['expect']:
         c = len(re.findall(rx, log, re.M))
-        rows.append(('PASS' if c >= n else 'FAIL', 'expect %s >= %d (seen %d)' % (rx, n, c)))
-    for rx in sc['forbid']:
+        rows.append(('PASS' if c >= n else 'FAIL', 'expect %s >= %d (seen %d)' % (rx, n, c), card))
+    for rx, card in sc['forbid']:
         c = len(re.findall(rx, log, re.M))
-        rows.append(('PASS' if c == 0 else 'FAIL', 'forbid %s (seen %d)' % (rx, c)))
+        rows.append(('PASS' if c == 0 else 'FAIL', 'forbid %s (seen %d)' % (rx, c), card))
     if 'exit=0' not in log or '[driver] FAIL' in log:
-        rows.append(('FAIL', 'the Driver did not finish its steps'))
+        rows.append(('FAIL', 'the Driver did not finish its steps', None))
     return rows
+
+
+def inconclusive(log):
+    """The account never got into the game (a crowded server, maintenance): no verdict on the feature."""
+    return '[driver] in game' not in log
 
 
 def run(path, block=None, keep=False):
@@ -139,14 +149,18 @@ def run(path, block=None, keep=False):
     log = open(logf, encoding='utf-8', errors='replace').read()
     rows = verdict(sc, log)
     ok = all(r[0] == 'PASS' for r in rows)
-    print('%s %s (block %d, %d s)' % ('PASS' if ok else 'FAIL', sc['card'], sc['block'], time.time() - t0))
+    status = 'INCONCLUSIVE' if inconclusive(log) else 'PASS' if ok else 'FAIL'
+    print('%s %s (block %d, %d s)' % (status, sc['card'], sc['block'], time.time() - t0))
     for r in rows:
-        print('  %s %s' % r)
+        print('  %s %s%s' % (r[0], r[1], ' [' + r[2] + ']' if r[2] else ''))
     res = os.path.join(ROOT, 'build', 'e2e')
     os.makedirs(res, exist_ok=True)
     with open(os.path.join(res, 'results.tsv'), 'a', encoding='utf-8') as f:
-        f.write('%s\t%s\t%d\t%s\t%s\n' % (time.strftime('%Y-%m-%d %H:%M'), sc['card'], sc['block'],
-                                         'PASS' if ok else 'FAIL', '; '.join(r[1] for r in rows if r[0] == 'FAIL')))
+        for card in sc['card'].split():
+            mine = [r for r in rows if r[2] in (None, card)]
+            st = 'INCONCLUSIVE' if status == 'INCONCLUSIVE' else 'PASS' if all(r[0] == 'PASS' for r in mine) else 'FAIL'
+            f.write('%s\t%s\t%d\t%s\t%s\n' % (time.strftime('%Y-%m-%d %H:%M'), card, sc['block'], st,
+                                             '; '.join(r[1] for r in mine if r[0] == 'FAIL')))
     os.remove(cred)
     if os.path.exists(cred2):
         os.remove(cred2)

@@ -2,9 +2,9 @@
 #card autologin goback
 #block 1
 #group Back farm=1,gb=1
-#expect WARN Acc: Mất kết nối
-#expectn 2 OK Acc: vào game
-#expect \[bench\] [\d:]+,1,14,\d+,\d+,3,
+#expect[autologin] WARN Acc: Mất kết nối
+#expectn[autologin] 2 OK Acc: vào game
+#expect[goback] \[bench\] [\d:]+,1,14,\d+,\d+,3,
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Back

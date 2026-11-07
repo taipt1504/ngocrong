@@ -1,15 +1,15 @@
-# DoD: Bảng thông tin: the chosen panels (người và boss, sư phụ, đệ tử, up, check, đồng hồ hiệu ứng, HUD) are on.
+# DoD: Bảng thông tin: the chosen panels (người và boss, sư phụ, đệ tử, up, check, đồng hồ hiệu ứng, HUD, debug, phím tắt) are on.
 #card views
 #block 1
-#group Views farm=0,view2=1,view3=1,view4=1,view5=1,view6=1,view7=1,hud=1
-#expect \[driver\] peek \S+=true \S+=true \S+=true \S+=true \S+=true \S+=true \S+=true
+#group Views farm=0,view2=1,view3=1,view4=1,view5=1,view6=1,view7=1,hud=1,uidebug=1,uikeys=1
+#expect \[driver\] peek \S+=true \S+=true \S+=true \S+=true \S+=true \S+=true \S+=true \S+=true \S+=true
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Views
 login|Acc
 waitgame|Acc|300
 bench|15|5
-peek|1|nro.mod.ModInfoOverlay#showCharsInMap;nro.mod.ModInfoOverlay#showMasterInfo;nro.mod.ModInfoOverlay#showPetInfo;nro.mod.ModInfoOverlay#showUpInfo;nro.mod.ModInfoOverlay#showCheckInfo;nro.hook.ui.EffectClock#on;nro.hook.ui.UiFlags#hud
+peek|1|nro.mod.ModInfoOverlay#showCharsInMap;nro.mod.ModInfoOverlay#showMasterInfo;nro.mod.ModInfoOverlay#showPetInfo;nro.mod.ModInfoOverlay#showUpInfo;nro.mod.ModInfoOverlay#showCheckInfo;nro.hook.ui.EffectClock#on;nro.hook.ui.UiFlags#hud;nro.hook.ui.UiFlags#debug;nro.hook.ui.UiFlags#keys
 shotemu|views
 assign|Acc|Bench idle
 logout|Acc

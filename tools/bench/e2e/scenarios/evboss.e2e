@@ -1,0 +1,16 @@
+# DoD: Boss cần săn: with only Zombie chosen, the event hunter kills no other event creature. Opportunistic (event
+# until 17/11): passes once a Zombie is killed with none of the others.
+#card evboss
+#block 1
+#group Zo farm=0,evhunt=1,evzombie=1,evbima=0,evmatroi=0,evdoinhi=0
+#expect \[bench\] .*Zombie:[1-9]
+#forbid \[bench\] .*(Bí ma|Ma trơi|Dơi nhí):[1-9]
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Zo
+login|Acc
+waitgame|Acc|300
+bench|900|30
+assign|Acc|Bench idle
+logout|Acc
+wait|5
