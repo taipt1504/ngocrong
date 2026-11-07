@@ -1,9 +1,10 @@
-# DoD: with Ngưỡng HP quái max 1, no mob of the map qualifies: Tàn sát sends no attack.
+# DoD: Ngưỡng HP quái: with max 1 no mob of the map qualifies and Tàn sát sends no attack; with no bound it attacks.
 #card farmhp
 #block 1
 #group Hp farm=1,farmhpmin=0,farmhpmax=1
-#forbid \[ftrace\] \d+ FIRE
-#expect \[bench\]
+#group Wide farm=1,farmhpmin=0,farmhpmax=0
+#forbid \[ftrace\] \d+ FIRE[\s\S]*\[driver\] peek me.cHP=
+#expect \[driver\] peek me.cHP=[\s\S]*\[ftrace\] \d+ FIRE
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Hp
@@ -11,6 +12,9 @@ login|Acc
 waitgame|Acc|300
 goto|Acc|14
 bench|90|10
+peek|1|me.cHP
+assign|Acc|Wide
+bench|60|10
 assign|Acc|Bench idle
 logout|Acc
 wait|5
