@@ -399,9 +399,12 @@ public class Driver {
                 ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
                 Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
                 Object npc = null;
-                for (Object n : new java.util.ArrayList<Object>((java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vNpc").get(null))) {
-                    Object t = n.getClass().getField("template").get(n);
-                    if (t != null && String.valueOf(t.getClass().getField("npcTemplateId").get(t)).equals(s[2])) npc = n;
+                for (int wait = 0; wait < 50 && npc == null; wait++) { // the map's NPCs come with its info
+                    for (Object n : new java.util.ArrayList<Object>((java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vNpc").get(null))) {
+                        Object t = n.getClass().getField("template").get(n);
+                        if (t != null && String.valueOf(t.getClass().getField("npcTemplateId").get(t)).equals(s[2])) npc = n;
+                    }
+                    if (npc == null) Thread.sleep(200);
                 }
                 if (npc == null) { System.out.println("[driver] npcmenu no npc " + s[2] + " here"); break; }
                 int nx = ((Number) npc.getClass().getField("cx").get(npc)).intValue(), ny = ((Number) npc.getClass().getField("cy").get(npc)).intValue();
@@ -444,7 +447,7 @@ public class Driver {
                 printMenu(cl);
                 break;
             }
-            case "shopdump": { // shopdump|slot: the open shop's tabs and their item template ids
+            case "shopdump": { // shopdump|slot[|templateId]: (and that item's prices) the open shop's tabs and their item template ids
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
                 ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
@@ -458,6 +461,10 @@ public class Driver {
                         if (it == null) continue;
                         Object tt = it.getClass().getField("template").get(it);
                         b.append(' ').append(tt == null ? "?" : tt.getClass().getField("id").get(tt));
+                        if (s.length > 2 && tt != null && String.valueOf(tt.getClass().getField("id").get(tt)).equals(s[2]))
+                            System.out.println("[driver] shop price " + s[2] + " buyGold=" + it.getClass().getField("buyGold").get(it)
+                                + " buyCoin=" + it.getClass().getField("buyCoin").get(it) + " buyGoldLock=" + it.getClass().getField("buyGoldLock").get(it)
+                                + " buyCoinLock=" + it.getClass().getField("buyCoinLock").get(it) + " buySpec=" + it.getClass().getField("buySpec").get(it));
                     }
                     System.out.println(b);
                 }
@@ -483,6 +490,40 @@ public class Driver {
                     if (t != null) b.append(' ').append(t.getClass().getField("npcTemplateId").get(t));
                 }
                 System.out.println(b);
+                break;
+            }
+            case "input": { // input|slot|value: the server's input box (e.g. how many to buy) filled and OK'd as a player does
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Class<?> ci = cl.loadClass("nro.screen.ClientInput");
+                Object in = null;
+                for (int i = 0; i < 20 && (in = ci.getField("instance").get(null)) == null; i++) Thread.sleep(250);
+                if (in == null) { System.out.println("[driver] input none open"); break; }
+                Object[] tf = (Object[]) ci.getField("tf").get(in);
+                for (Object t : tf) t.getClass().getMethod("setText", String.class).invoke(t, s[2]);
+                Object chat = ci.getField("chatTField").get(in);
+                if (chat != null) { Object tc = chat.getClass().getField("tfChat").get(chat); if (tc != null) tc.getClass().getMethod("setText", String.class).invoke(tc, s[2]); }
+                System.out.println("[driver] input " + ci.getField("title").get(in) + " = " + s[2]);
+                ci.getMethod("perform", int.class, Object.class).invoke(in, 2, null);
+                Thread.sleep(2000);
+                break;
+            }
+            case "waitmap": { // waitmap|slot|mapId|seconds: until the character stands in that map
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                java.lang.reflect.Field f = cl.loadClass("nro.map.TileMap").getField("mapID");
+                long end = System.currentTimeMillis() + Integer.parseInt(s[3]) * 1000L;
+                while (System.currentTimeMillis() < end && f.getInt(null) != Integer.parseInt(s[2])) Thread.sleep(500);
+                Thread.sleep(2000); // the map's NPCs and mobs come right after
+                System.out.println("[driver] waitmap " + s[2] + " " + (f.getInt(null) == Integer.parseInt(s[2]) ? "ok" : "timeout at " + f.getInt(null)));
+                break;
+            }
+            case "printmenu": { // printmenu|slot: the menu open now
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                printMenu((ClassLoader) entry.getClass().getField("loader").get(entry));
                 break;
             }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ

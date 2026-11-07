@@ -504,7 +504,9 @@ public final class Travel {
    private static Hashtable links() {
       Integer m84 = new Integer(84);
       Vector back = new Vector();
-      back.addElement(new MapStep(24 + Char.myCharz().cgender, 10, new int[]{Char.myCharz().cgender}));
+      // Siêu thị's NPC 10 offers only the way to the player's own planet ("Đến Namếc" alone for a Namek, seen
+      // 2026-11-08): option 0. Picking option cgender left a Namek stuck in 84.
+      back.addElement(new MapStep(24 + Char.myCharz().cgender, 10, new int[]{0}));
       MapLinks.mapLinks.put(m84, back); // the way back from 84 depends on the planet: set before each step
       Hashtable out = new Hashtable();
       for (Enumeration e = MapLinks.mapLinks.keys(); e.hasMoreElements(); ) {

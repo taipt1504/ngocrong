@@ -1,0 +1,32 @@
+# DoD: Bùa x2 đệ: with a Bùa x2 tn,sm đệ tử (1628) in the bag and its effect off, it is used (bag count drops, the
+# pet keeper says it used it). The charm is bought first at Santa (NPC 39, Đảo Guru 13 for a Namek), Cửa hàng, tab
+# Hỗ trợ, 5 ngọc, as a player buys it (user 2026-11-08: Santa sells it; 2026-11-07: buying 1-2 to test is fine).
+#card petx2
+#block 1
+#group Idle farm=0
+#group X2 farm=0,petx2=1
+#expect \[driver\] shop tab .* 1628
+#expect \[driver\] profile .* bag .* 1628x(\d+)[\s\S]*\[driver\] profile (?!.* 1628x\1\b)
+#expect petmode=đã dùng x2 tiềm năng sức mạnh cho đệ
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|300
+goto|Acc|13
+waitmap|1|13|180
+npcmenu|1|39
+menupick|1|cửa hàng
+bench|4|2
+shopdump|1|1628
+buy|1|1|1628
+input|1|1
+bench|5|5
+profile|1
+assign|Acc|X2
+bench|30|10
+dump|Acc
+profile|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5
