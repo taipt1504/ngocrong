@@ -1,0 +1,16 @@
+# DoD: Skill săn boss: a listed boss is attacked with the planet's listed skill (Namek: Liên hoàn, 17), reached
+# through Đi săn boss.
+#card bossskill
+#block 2
+#group Bs farm=0,akb=1,bosshunt=1,bossskill1=17,bossnames=Broly,Số 1,Số 2,Số 3,Số 4,Kuku,Mập đầu đinh,Rambo,Fide,Cell,Xên
+#expect \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,17,
+#forbid \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,(?!17,)\d+,
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bs
+login|Acc
+waitgame|Acc|300
+bench|900|30
+assign|Acc|Bench idle
+logout|Acc
+wait|5

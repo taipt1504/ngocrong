@@ -1,10 +1,9 @@
 # DoD: Rà boss: two accounts of one group in one map stand in different zones; when one sees a listed boss the other
-# asks for that zone. Skill săn boss: the boss is attacked with the listed skill (Liên hoàn, 17).
-#card bossscan bossskill
+# asks for that zone.
+#card bossscan
 #block 1
 #block2 3
 #group Scan farm=0,bossscan=1,akb=1,bossnames=Broly,bossskill1=17
-#expect[bossskill] \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,17,
 #expect[bossscan] \[bench\] [\d:]+,1,14,\d+,\d+,(\d+),[\s\S]*?\[bench\] [\d:]+,2,14,\d+,\d+,(?!\1,)\d+,
 wait|3
 addfile|A|{cred}|{server}

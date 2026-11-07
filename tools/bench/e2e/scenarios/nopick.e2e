@@ -1,0 +1,16 @@
+# DoD: Item auto bỏ qua không nhặt: listed items (gold, 76 and 189) are never picked while the others still are.
+#card nopick
+#block 2
+#group NoGold farm=1,anhat=1,nopickids=76,189
+#expect \[pick\] \d+ picked (?!76 |189 )\d+
+#forbid \[pick\] \d+ picked (76|189) 
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|NoGold
+login|Acc
+waitgame|Acc|300
+goto|Acc|109
+bench|360|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5

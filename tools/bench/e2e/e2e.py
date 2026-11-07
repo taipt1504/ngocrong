@@ -186,7 +186,14 @@ def main(argv):
         i += 1
     subprocess.check_call([os.path.join(ROOT, 'gradlew'), '-q', 'build', '-x', 'test'], cwd=ROOT,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    results = [run(p, block, keep) for p in paths]
+    results = []
+    last = None
+    for p in paths:
+        b = block if block is not None else parse(p)['block']
+        if last is not None and b == last:
+            time.sleep(45)  # the server still holds the account's last session a while: a login now kicks both
+        results.append(run(p, block, keep))
+        last = b
     sys.exit(0 if all(results) else 1)
 
 
