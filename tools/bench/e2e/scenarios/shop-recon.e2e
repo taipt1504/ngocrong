@@ -1,4 +1,4 @@
-# Not a card: which NPC sells Bùa x2 tn,sm đệ tử (1628): Bà Hạt Mít (21, Đảo Kamê) and Santa (39, the villages).
+# Not a card: Bà Hạt Mít (21) in Siêu thị (84): her menu and her charm shop, for Bùa x2 tn,sm đệ tử (1628).
 #card shop-recon
 #block 3
 #group Idle farm=0
@@ -8,15 +8,16 @@ addfile|Acc|{cred}|{server}
 assign|Acc|Idle
 login|Acc
 waitgame|Acc|300
-goto|Acc|5
+goto|Acc|84
 bench|10|5
+npcs|1
 npcmenu|1|21
-menupick|1|bùa
+menupick|1|cửa hàng bùa
+bench|6|3
+peek|1|nro.GameCanvas#currentDialog
 shopdump|1
-goto|Acc|7
-bench|10|5
-npcmenu|1|39
-menupick|1|cửa hàng
+menupick|1|giờ
+bench|6|3
 shopdump|1
 assign|Acc|Bench idle
 logout|Acc

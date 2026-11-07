@@ -1,0 +1,53 @@
+# Not a card: which NPCs stand in which map (shops for Bùa x2 đệ, 1628), and the account's main task.
+#card npc-recon
+#block 3
+#group Idle farm=0
+#expect \[driver\] npcs map
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|300
+profile|1
+goto|Acc|0
+bench|8|4
+npcs|1
+goto|Acc|5
+bench|8|4
+npcs|1
+goto|Acc|7
+bench|8|4
+npcs|1
+goto|Acc|14
+bench|8|4
+npcs|1
+goto|Acc|84
+bench|8|4
+npcs|1
+goto|Acc|24
+bench|8|4
+npcs|1
+goto|Acc|25
+bench|8|4
+npcs|1
+goto|Acc|26
+bench|8|4
+npcs|1
+goto|Acc|47
+bench|8|4
+npcs|1
+goto|Acc|111
+bench|8|4
+npcs|1
+goto|Acc|42
+bench|8|4
+npcs|1
+goto|Acc|43
+bench|8|4
+npcs|1
+goto|Acc|44
+bench|8|4
+npcs|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

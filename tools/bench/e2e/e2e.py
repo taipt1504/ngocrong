@@ -191,7 +191,7 @@ def main(argv):
     for p in paths:
         b = block if block is not None else parse(p)['block']
         if last is not None and b == last:
-            time.sleep(45)  # the server still holds the account's last session a while: a login now kicks both
+            time.sleep(120)  # the server still holds the account's last session a while: a login now kicks both
         results.append(run(p, block, keep))
         last = b
     sys.exit(0 if all(results) else 1)

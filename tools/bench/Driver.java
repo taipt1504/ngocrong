@@ -413,8 +413,12 @@ public class Driver {
                 }
                 me.getClass().getField("npcFocus").set(me, npc);
                 Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
-                svc.getClass().getMethod("openMenu", int.class).invoke(svc, Integer.parseInt(s[2]));
-                Thread.sleep(2500);
+                Object menuObj = cl.loadClass("nro.GameCanvas").getField("menu").get(null);
+                for (int tries = 0; tries < 3; tries++) {
+                    svc.getClass().getMethod("openMenu", int.class).invoke(svc, Integer.parseInt(s[2]));
+                    for (int i = 0; i < 30 && !(Boolean) menuObj.getClass().getField("showMenu").get(menuObj); i++) Thread.sleep(200);
+                    if ((Boolean) menuObj.getClass().getField("showMenu").get(menuObj)) break;
+                }
                 printMenu(cl);
                 break;
             }
@@ -467,6 +471,18 @@ public class Driver {
                 svc.getClass().getMethod("buyItem", byte.class, int.class, int.class).invoke(svc, Byte.parseByte(s[2]), Integer.parseInt(s[3]), 0);
                 System.out.println("[driver] buy " + s[2] + " " + s[3]);
                 Thread.sleep(2000);
+                break;
+            }
+            case "npcs": { // npcs|slot: the NPC template ids of this map
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                StringBuilder b = new StringBuilder("[driver] npcs map " + cl.loadClass("nro.map.TileMap").getField("mapID").get(null) + ":");
+                for (Object n : new java.util.ArrayList<Object>((java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vNpc").get(null))) {
+                    Object t = n.getClass().getField("template").get(n);
+                    if (t != null) b.append(' ').append(t.getClass().getField("npcTemplateId").get(t));
+                }
+                System.out.println(b);
                 break;
             }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
