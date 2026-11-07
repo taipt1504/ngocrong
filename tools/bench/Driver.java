@@ -392,6 +392,82 @@ public class Driver {
                 }
                 break;
             }
+            case "npcmenu": { // npcmenu|slot|npcTemplateId: walk to the NPC, open its menu as a tap does, print the options
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Object npc = null;
+                for (Object n : new java.util.ArrayList<Object>((java.util.Vector<?>) cl.loadClass("nro.screen.GameScr").getField("vNpc").get(null))) {
+                    Object t = n.getClass().getField("template").get(n);
+                    if (t != null && String.valueOf(t.getClass().getField("npcTemplateId").get(t)).equals(s[2])) npc = n;
+                }
+                if (npc == null) { System.out.println("[driver] npcmenu no npc " + s[2] + " here"); break; }
+                int nx = ((Number) npc.getClass().getField("cx").get(npc)).intValue(), ny = ((Number) npc.getClass().getField("cy").get(npc)).intValue();
+                Class<?> mp = cl.loadClass("nro.map.MovePoint");
+                for (int i = 0; i < 100 && Math.abs(((Number) me.getClass().getField("cx").get(me)).intValue() - nx) >= 40; i++) {
+                    if (me.getClass().getField("currentMovePoint").get(me) == null)
+                        me.getClass().getField("currentMovePoint").set(me, mp.getConstructor(int.class, int.class).newInstance(nx - 25, ny));
+                    Thread.sleep(200);
+                }
+                me.getClass().getField("npcFocus").set(me, npc);
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("openMenu", int.class).invoke(svc, Integer.parseInt(s[2]));
+                Thread.sleep(2500);
+                printMenu(cl);
+                break;
+            }
+            case "menupick": { // menupick|slot|text: the menu option whose caption contains text, as a tap
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object menu = cl.loadClass("nro.GameCanvas").getField("menu").get(null);
+                java.util.Vector<?> items = (java.util.Vector<?>) menu.getClass().getField("menuItems").get(menu);
+                boolean done = false;
+                for (int i = 0; items != null && i < items.size() && !done; i++) {
+                    Object c = items.elementAt(i);
+                    String cap = String.valueOf(c.getClass().getField("caption").get(c)).replace('\n', ' ');
+                    if (cap.toLowerCase().contains(s[2].toLowerCase())) {
+                        menu.getClass().getField("menuSelectedItem").set(menu, i);
+                        c.getClass().getMethod("performAction").invoke(c);
+                        System.out.println("[driver] menupick " + cap);
+                        done = true;
+                    }
+                }
+                if (!done) System.out.println("[driver] menupick none: " + s[2]);
+                Thread.sleep(2500);
+                printMenu(cl);
+                break;
+            }
+            case "shopdump": { // shopdump|slot: the open shop's tabs and their item template ids
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Object panel = cl.loadClass("nro.GameCanvas").getField("panel").get(null);
+                String[][] tabs = (String[][]) panel.getClass().getField("shopTabName").get(panel);
+                Object[][] shop = (Object[][]) me.getClass().getField("arrItemShop").get(me);
+                for (int t = 0; shop != null && t < shop.length; t++) {
+                    StringBuilder b = new StringBuilder("[driver] shop tab " + t + " " + (tabs != null && tabs[t] != null ? String.join(" ", tabs[t]) : "") + ":");
+                    for (Object it : shop[t]) {
+                        if (it == null) continue;
+                        Object tt = it.getClass().getField("template").get(it);
+                        b.append(' ').append(tt == null ? "?" : tt.getClass().getField("id").get(tt));
+                    }
+                    System.out.println(b);
+                }
+                break;
+            }
+            case "buy": { // buy|slot|type|templateId: the shop's own buy request (Panel 3000 type 0, 3001 type 1)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("buyItem", byte.class, int.class, int.class).invoke(svc, Byte.parseByte(s[2]), Integer.parseInt(s[3]), 0);
+                System.out.println("[driver] buy " + s[2] + " " + s[3]);
+                Thread.sleep(2000);
+                break;
+            }
             case "skill": { // skill|slot|templateId: the skill bar's tap on a skill used alone (GameScr.doUseSkillNotFocus), e.g. 14 Tự phát nổ
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
@@ -499,6 +575,19 @@ public class Driver {
             }
             Thread.sleep(period * 1000L);
         }
+    }
+
+    /** Prints the open NPC menu's options, or the chat popup's text (an NPC that talks first). */
+    static void printMenu(ClassLoader cl) throws Exception {
+        Object menu = cl.loadClass("nro.GameCanvas").getField("menu").get(null);
+        java.util.Vector<?> items = (java.util.Vector<?>) menu.getClass().getField("menuItems").get(menu);
+        boolean shown = (Boolean) menu.getClass().getField("showMenu").get(menu);
+        StringBuilder b = new StringBuilder("[driver] menu " + (shown ? "shown" : "hidden") + ":");
+        for (int i = 0; items != null && i < items.size(); i++) {
+            Object c = items.elementAt(i);
+            b.append(" | ").append(String.valueOf(c.getClass().getField("caption").get(c)).replace('\n', ' '));
+        }
+        System.out.println(b);
     }
 
     static Window find(String titlePrefix) {
