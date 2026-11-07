@@ -97,4 +97,32 @@ public class MapRouteTest {
       assertEquals(-1, MapRoute.hops(g, 21, 999, false));
       assertEquals(0, MapRoute.hops(g, 21, 21, false));
    }
+
+   /** A map the main task has not opened (or the server refused) is never crossed nor reached (user 2026-11-07). */
+   @Test
+   public void aBlockedMapIsNeitherCrossedNorReached() {
+      java.util.Hashtable g = new java.util.Hashtable();
+      g.put(new Integer(1), new int[] {97, 3});
+      g.put(new Integer(97), new int[] {2});
+      g.put(new Integer(3), new int[] {4});
+      g.put(new Integer(4), new int[] {2});
+      java.util.Hashtable blocked = new java.util.Hashtable();
+      assertArrayEquals(new int[] {1, 97, 2}, MapRoute.route(g, 1, 2, false, new int[0], 1, blocked).maps);
+      blocked.put(new Integer(97), Boolean.TRUE);
+      assertArrayEquals("around Thành phố phía bắc", new int[] {1, 3, 4, 2}, MapRoute.route(g, 1, 2, false, new int[0], 1, blocked).maps);
+      assertNull(MapRoute.route(g, 1, 97, false, new int[0], 1, blocked));
+      assertEquals(-1, MapRoute.hops(g, 1, 97, false, blocked));
+      assertNull("no capsule landing on it", MapRoute.route(g, 1, 97, false, new int[] {97}, 1, blocked));
+   }
+
+   /** The server's refusal right after our hop: "chưa thể" blocks at once, "không thể" only the second time. */
+   @Test
+   public void aRefusalAfterOurHopIsLearnt() {
+      assertEquals(2, Travel.refusal("Bạn chưa thể đến khu vực này", 800L));
+      assertEquals(1, Travel.refusal("Không thể đến khu vực này", 800L));
+      assertEquals(0, Travel.refusal("Bạn chưa thể đến khu vực này", 6000L));
+      assertEquals(0, Travel.refusal("Boss xuất hiện", 800L));
+      assertTrue(Travel.blocked(20).containsKey(new Integer(97)));
+      assertFalse(Travel.blocked(30).containsKey(new Integer(97)));
+   }
 }

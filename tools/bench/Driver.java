@@ -222,7 +222,8 @@ public class Driver {
                 StringBuilder b = new StringBuilder("[driver] profile gender " + c.getField("cgender").get(me) + " power "
                     + c.getField("cPower").get(me) + " pet " + c.getField("havePet").get(me) + " fused " + c.getField("isNhapThe").get(me)
                     + " clan " + (c.getField("clan").get(me) != null) + " gems " + c.getField("luong").get(me) + "/" + c.getField("luongKhoa").get(me)
-                    + " canAutoPlay " + cl.loadClass("nro.screen.GameScr").getField("canAutoPlay").get(null) + " skills");
+                    + " canAutoPlay " + cl.loadClass("nro.screen.GameScr").getField("canAutoPlay").get(null)
+                    + " task " + taskOf(me) + " skills");
                 for (Object sk : (java.util.Vector<?>) c.getField("vSkill").get(me)) {
                     Object t = sk.getClass().getField("template").get(sk);
                     b.append(' ').append(t.getClass().getField("id").get(t));
@@ -588,6 +589,15 @@ public class Driver {
             b.append(" | ").append(String.valueOf(c.getClass().getField("caption").get(c)).replace('\n', ' '));
         }
         System.out.println(b);
+    }
+
+    static String taskOf(Object me) {
+        try {
+            Object t = me.getClass().getField("taskMaint").get(me);
+            return t == null ? "-" : String.valueOf(t.getClass().getField("taskId").get(t));
+        } catch (ReflectiveOperationException e) {
+            return "?";
+        }
     }
 
     static Window find(String titlePrefix) {

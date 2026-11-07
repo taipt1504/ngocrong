@@ -56,6 +56,13 @@ public final class Travel {
    private static int[] capsuleMaps = new int[0];
 
    private static int target = -1;
+   /** Maps the server refused this session ("Bạn chưa thể đến khu vực này": the main task has not opened them). */
+   private static final Hashtable refused = new Hashtable();
+   /** Refusal weight per map (refusal), blocked at 2. */
+   private static final Hashtable refusals = new Hashtable();
+   private static int lastNext = -1;
+   private static long lastGoAt;
+   private static boolean wired;
    private static long startedAt;
    private static long nextStepAt;
    private static boolean capsuleBlocked;
@@ -90,6 +97,7 @@ public final class Travel {
    public static String to(int mapId) {
       long now = System.currentTimeMillis();
       Char me = Char.myCharz();
+      wire();
       if (TileMap.mapID == mapId && !Char.isLoadingMap) {
          stop();
          return "ok";
@@ -101,7 +109,8 @@ public final class Travel {
       }
 
       if (target != mapId) {
-         String locked = locked(mapId, me.taskMaint.taskId);
+         String locked = refused.containsKey(new Integer(mapId)) ? "map " + mapId + " server chưa cho vào (nhiệm vụ)"
+            : locked(mapId, me.taskMaint.taskId);
          if (locked != null) {
             return "need:" + locked;
          }
@@ -347,7 +356,8 @@ public final class Travel {
       learn(ids);
       Hashtable links = links();
       boolean cold = Char.myCharz().taskMaint.taskId > 30;
-      int walk = MapRoute.hops(links, TileMap.mapID, mapId, cold);
+      Hashtable blocked = blocked(Char.myCharz().taskMaint.taskId);
+      int walk = MapRoute.hops(links, TileMap.mapID, mapId, cold, blocked);
       int best = -1;
       int bestHops = walk < 0 ? Integer.MAX_VALUE : walk;
       for (int i = 0; i < ids.length; i++) {
@@ -355,7 +365,7 @@ public final class Travel {
             continue;
          }
 
-         int h = MapRoute.hops(links, ids[i], mapId, cold);
+         int h = MapRoute.hops(links, ids[i], mapId, cold, blocked);
          if (h >= 0 && 1 + h < bestHops) {
             bestHops = 1 + h;
             best = i;
@@ -421,7 +431,7 @@ public final class Travel {
          caps = capsuleMaps;
       }
 
-      MapRoute.Plan p = MapRoute.route(links, TileMap.mapID, mapId, cold, caps, 1);
+      MapRoute.Plan p = MapRoute.route(links, TileMap.mapID, mapId, cold, caps, 1, blocked(Char.myCharz().taskMaint.taskId));
       if (p != null) {
          lastRoute = p.maps;
          lastRouteCapsule = p.capsule;
@@ -435,7 +445,59 @@ public final class Travel {
     * open the menu.
     */
    private static void go(int next) {
+      lastNext = next;
+      lastGoAt = System.currentTimeMillis();
       MapLinks.goToNextMap(next);
+   }
+
+   /**
+    * The maps no route may cross for this main task: the ranges locked() knows, and the maps the server refused this
+    * session. A map that is neither is tried; a refusal is learnt (wire) and the route is planned again around it.
+    */
+   static Hashtable blocked(int taskId) {
+      Hashtable b = new Hashtable();
+      for (int m = 0; m < 220; m++) {
+         if (locked(m, taskId) != null) b.put(new Integer(m), Boolean.TRUE);
+      }
+
+      for (Enumeration e = refused.keys(); e.hasMoreElements();) {
+         b.put(e.nextElement(), Boolean.TRUE);
+      }
+
+      return b;
+   }
+
+   /** The server's "chưa thể đến khu vực này" right after a hop of ours: that map is closed to this character. */
+   private static void wire() {
+      if (wired) {
+         return;
+      }
+
+      wired = true;
+      EventBus.listen(EventBus.SERVER_TEXT, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            int w = refusal(String.valueOf(e.obj), System.currentTimeMillis() - lastGoAt);
+            if (w > 0 && lastNext >= 0) {
+               Integer key = new Integer(lastNext);
+               int n = (refusals.get(key) != null ? ((Integer)refusals.get(key)).intValue() : 0) + w;
+               refusals.put(key, new Integer(n));
+               if (n >= 2) refused.put(key, Boolean.TRUE);
+               System.out.println("[travel] " + System.currentTimeMillis() + " server refused map " + lastNext + " (" + n + "): " + e.obj);
+            }
+         }
+      });
+   }
+
+   /**
+    * How much the server's text within 5 s of our hop says the map is closed to us: 2 for "chưa thể đến khu vực" (not
+    * yet: the main task), 1 for "không thể đến khu vực" (also said when we did not stand in the exit), 0 otherwise. A
+    * map is blocked at 2. Pure.
+    */
+   static int refusal(String text, long sinceHop) {
+      String t = text.toLowerCase();
+      if (sinceHop >= 5000L) return 0;
+      if (t.indexOf("chưa thể đến khu vực") >= 0) return 2;
+      return t.indexOf("thể đến khu vực") >= 0 ? 1 : 0;
    }
 
    /** The links as map id -> reachable map ids, with the per-planet return link from map 84. */
