@@ -1,0 +1,30 @@
+# DoD: Cất đồ vào rương khi đầy túi: farming with 2 free bag slots or fewer and an item worth keeping in the bag (stars,
+# set, +N), the trip starts by itself: home, the chest, the worth-keeping stacks into it, back to the farm map. The bag
+# is filled first from the account's own chest (the panel's "Lấy", worth-keeping stacks first): nothing bought or dropped.
+#card stashfull
+#block 2
+#group Idle farm=0
+#group Farm farm=1,stashfull=1
+#expect \[driver\] boxfill \d+ valuable
+#expect \[stash\] \d+ túi đầy: về nhà cất đồ
+#expect \[stash\] \d+ ok:[1-9]
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|300
+goto|Acc|22
+waitmap|1|22|180
+npcmenu|1|3
+menupick|1|rương
+bench|4|2
+boxfill|1|2
+profile|1
+assign|Acc|Farm
+goto|Acc|8
+bench|300|30
+profile|1
+dump|Acc
+assign|Acc|Bench idle
+logout|Acc
+wait|5

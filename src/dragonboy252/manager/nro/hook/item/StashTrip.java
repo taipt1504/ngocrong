@@ -186,7 +186,14 @@ public final class StashTrip {
       return state;
    }
 
+   private static String traced = "";
+
    public static void report(Hashtable h) {
+      if (!state.equals(traced)) {
+         traced = state;
+         if (state.length() > 0) System.out.println("[stash] " + System.currentTimeMillis() + " " + state);
+      }
+
       h.put("stash", state);
    }
 

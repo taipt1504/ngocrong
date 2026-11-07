@@ -509,6 +509,33 @@ public class Driver {
                 Thread.sleep(2000);
                 break;
             }
+            case "boxfill": { // boxfill|slot|free: with the chest open, its stacks into the bag (the panel's "Lấy"), worth-keeping ones first, until the bag has that many free slots
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object me = cl.loadClass("nro.model.Char").getMethod("myCharz").invoke(null);
+                Class<?> itemC = cl.loadClass("nro.model.Item");
+                java.lang.reflect.Method empty = itemC.getMethod("getEmptyBagSlotCount");
+                java.lang.reflect.Method valuable = cl.loadClass("nro.hook.item.ItemGuard").getMethod("isValuable", itemC);
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                java.lang.reflect.Method get = svc.getClass().getMethod("getItem", byte.class, byte.class);
+                int want = Integer.parseInt(s[2]);
+                for (int pass = 0; pass < 2; pass++) { // valuable first, then any
+                    Object[] box = (Object[]) me.getClass().getField("arrItemBox").get(me);
+                    for (int i = 0; box != null && i < box.length && (Integer) empty.invoke(null) > want; i++) {
+                        Object it = box[i];
+                        if (it == null || (pass == 0) != (Boolean) valuable.invoke(null, it)) continue;
+                        Object tt = itemC.getField("template").get(it);
+                        int before = (Integer) empty.invoke(null);
+                        get.invoke(svc, (byte) 0, (byte) i); // Panel.BOX_BAG
+                        for (int k = 0; k < 20 && (Integer) empty.invoke(null) == before; k++) Thread.sleep(150);
+                        System.out.println("[driver] boxfill " + (tt == null ? "?" : tt.getClass().getField("id").get(tt)) + (pass == 0 ? " valuable" : "") + " free " + empty.invoke(null));
+                        Thread.sleep(700);
+                    }
+                }
+                System.out.println("[driver] boxfill done free " + empty.invoke(null));
+                break;
+            }
             case "waitmap": { // waitmap|slot|mapId|seconds: until the character stands in that map
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
