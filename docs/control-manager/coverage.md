@@ -1,6 +1,6 @@
 # Độ phủ test theo thẻ
 
-Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2). Phủ: 37/43 thẻ (86.0 %).
+Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2). Phủ: 41/43 thẻ (95.3 %).
 
 | Nhóm | Thẻ | id | Unit | Integration | E2E gần nhất | Phủ |
 |---|---|---|---|---|---|---|
@@ -22,11 +22,11 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Auto boss | Boss cần auto đánh | bossauto | BossAttackTest | CatalogIntegrationTest | PASS 2026-11-07 14:49 | đủ |
 | Auto boss | Rà boss | bossscan | SlotControllerTest | CatalogIntegrationTest | PASS 2026-11-07 13:52 | đủ |
 | Auto boss | Đi săn boss được thông báo | bosshunt | BossHuntTest | CatalogIntegrationTest | PASS 2026-11-07 07:21 | đủ |
-| Auto boss | Skill săn boss | bossskill | SkillKeeperTest | CatalogIntegrationTest | FAIL 2026-11-07 14:16 | **chưa** |
+| Auto boss | Skill săn boss | bossskill | SkillKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 05:59 | **chưa** |
 | Auto nhặt | Item cần auto nhặt | pick | PickCoreTest | CatalogIntegrationTest | PASS 2026-11-07 13:46 | đủ |
-| Auto nhặt | Item auto bỏ qua không nhặt | nopick | PickCoreTest | CatalogIntegrationTest | **chưa chạy** | **chưa** |
+| Auto nhặt | Item auto bỏ qua không nhặt | nopick | PickCoreTest | CatalogIntegrationTest | PASS 2026-11-08 03:28 | đủ |
 | Auto nhặt | Item auto bỏ trong hành trang | drop | DropQueueTest | CatalogIntegrationTest | PASS 2026-11-07 07:43 | đủ |
-| Auto nhặt | Cất đồ vào rương khi đầy túi | stashfull | StashFullTest, GoBackTaskTest | CatalogIntegrationTest | **chưa chạy** | **chưa** |
+| Auto nhặt | Cất đồ vào rương khi đầy túi | stashfull | StashFullTest, GoBackTaskTest | CatalogIntegrationTest | FAIL 2026-11-08 05:32 | **chưa** |
 | Auto đậu thần | Đậu thần | bean | BeanKeeperTest, HomeHealTest | CatalogIntegrationTest | PASS 2026-11-07 04:29 | đủ |
 | Cấu hình đồ hoạ | Đồ hoạ | light | HideObjectsTest, LoginMaskTest | CatalogIntegrationTest | PASS 2026-11-07 12:26 | đủ |
 | Cấu hình đồ hoạ | Nền | background | ModOptionsTest | CatalogIntegrationTest | PASS 2026-11-07 13:21 | đủ |
@@ -34,11 +34,11 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Cấu hình hiển thị | Thông báo boss | bossnotice | BossNoticeTest | CatalogIntegrationTest | PASS 2026-11-07 12:57 | đủ |
 | Auto item | Item dùng tự động | items | BuffTimerTest | CatalogIntegrationTest | PASS 2026-11-07 04:35 | đủ |
 | Auto item | TDLT (tự động luyện tập) | tdlt | TdltKeeperTest | CatalogIntegrationTest | PASS 2026-11-07 05:29 | đủ |
-| Auto up đệ | Đánh quái khi đệ gọi | petcall | PetCallTest | CatalogIntegrationTest | FAIL 2026-11-07 15:24 | **chưa** |
+| Auto up đệ | Đánh quái khi đệ gọi | petcall | PetCallTest | CatalogIntegrationTest | PASS 2026-11-08 06:00 | đủ |
 | Auto up đệ | Chống mất kết nối | antiidle | PetCardsTest | CatalogIntegrationTest | PASS 2026-11-07 05:03 | đủ |
 | Auto up đệ | Up đệ Kaioken | kaioken | AutoKaiokenTest | CatalogIntegrationTest | PASS 2026-11-07 06:40 | đủ |
-| Auto up đệ | Cờ khi bị đánh | flag | FlagTest | CatalogIntegrationTest | FAIL 2026-11-07 14:27 | **chưa** |
-| Auto up đệ | Bùa x2 đệ | petx2 | PetCardsTest | CatalogIntegrationTest | **chưa có kịch bản** | **chưa** |
+| Auto up đệ | Cờ khi bị đánh | flag | FlagTest | CatalogIntegrationTest | PASS 2026-11-08 03:29 | đủ |
+| Auto up đệ | Bùa x2 đệ | petx2 | PetCardsTest | CatalogIntegrationTest | PASS 2026-11-08 02:41 | đủ |
 | Auto up đệ | Tự tách hợp thể | petunfuse | PetCardsTest | CatalogIntegrationTest | PASS 2026-11-07 04:15 | đủ |
 | Auto up đệ | Tự hợp thể | petfuse | PetFuseTest, PetInfoSourceTest | CatalogIntegrationTest | PASS 2026-11-07 05:21 | đủ |
 | Auto up đệ | Trạng thái đệ | petmode | PetModeResetTest | CatalogIntegrationTest | PASS 2026-11-07 04:26 | đủ |
