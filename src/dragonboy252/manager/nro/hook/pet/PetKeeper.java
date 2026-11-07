@@ -353,6 +353,11 @@ public final class PetKeeper {
       flagSentAt = sentAt;
    }
 
+   /** Bùa x2 đệ: used when its icon is not shown, the time is due and one is in the bag. Pure. */
+   static boolean x2Due(boolean iconShown, long now, long due, boolean inBag) {
+      return !iconShown && now >= due && inBag;
+   }
+
    private static void x2Step(long now) {
       nro.model.ItemTemplate t = nro.model.ItemTemplates.get((short)X2);
       if (t != null && nro.model.ItemTime.getItemById(t.iconID) != null) {

@@ -24,4 +24,13 @@ public class PetCardsTest {
       assertEquals(-12, PetKeeper.idleStep(12, true));
       assertEquals(12, PetKeeper.idleStep(-12, false));
    }
+
+   /** Bùa x2 đệ: used only with its icon gone, the time due and one in the bag. */
+   @Test
+   public void theX2CharmIsUsedOnlyWhenDueAndInTheBag() {
+      assertTrue(PetKeeper.x2Due(false, 1000L, 1000L, true));
+      assertFalse("still shown", PetKeeper.x2Due(true, 1000L, 0L, true));
+      assertFalse("not due", PetKeeper.x2Due(false, 999L, 1000L, true));
+      assertFalse("none in the bag", PetKeeper.x2Due(false, 1000L, 0L, false));
+   }
 }
