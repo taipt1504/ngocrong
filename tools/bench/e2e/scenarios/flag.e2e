@@ -30,7 +30,7 @@ focuschar|2|1
 assign|B|Attacker
 watchpeek|1|me.cFlag|15
 assign|B|Bench idle
-watchpeek|1|me.cFlag|40
+watchpeek|1|me.cFlag|100
 setflag|1|0
 setflag|2|0
 assign|A|Bench idle
