@@ -30,7 +30,7 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 # Every E2E run is on Vũ trụ 15 (user 2026-11-07: all test accounts there); E2E_SERVER= (empty) uses the block's.
 SERVER = 'Vũ trụ 15'
-SAFE = {'drop': '0', 'itemusems': '', 'petx2': '0', 'petbean': '0', 'mapcs193': '0', 'flagoff': '0', 'flagon': '0'}
+SAFE = {'drop': '0', 'itemusems': '', 'petx2': '0', 'petbean': '0', 'mapcs193': '0', 'flagoff': '0', 'flagon': '0', 'ak': '0'}  # ak: an attacker group stops hitting
 
 
 def account(block):

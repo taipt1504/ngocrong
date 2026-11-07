@@ -10,6 +10,7 @@ assign|Acc|NoGold
 login|Acc
 waitgame|Acc|300
 goto|Acc|109
+waitmap|1|109|240
 bench|360|10
 assign|Acc|Bench idle
 logout|Acc

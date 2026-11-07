@@ -300,7 +300,12 @@ public final class PetKeeper {
       wired = true;
       EventBus.Listener hit = new EventBus.Listener() {
          public void on(EventBus.Event e) {
-            hurtAt = System.currentTimeMillis();
+            long now = System.currentTimeMillis();
+            if (heldFlag > 0 && now - hurtAt > 5000L) {
+               System.out.println("[flag] " + now + " bị đánh (cmd " + e.type + "), chờ lại " + flagOnMs + " ms"); // what keeps the flag down
+            }
+
+            hurtAt = now;
          }
       };
       EventBus.listen(EventBus.SERVER_TEXT, new EventBus.Listener() {

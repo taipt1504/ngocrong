@@ -1,10 +1,10 @@
-# DoD: Cờ khi bị đánh: attacked by a player, the flag goes down (0); after Bật lại cờ sau 20 s without a hit it goes up
+# DoD: Cờ khi bị đánh: attacked by a player, the flag goes down (0); after Bật lại cờ sau (60 s, the least the card takes) without a hit it goes up
 # again. Two test accounts (user 2026-11-07): A (block 1, slot 1) with flag 1, B (block 3, slot 2) with flag 2 attacks A.
 # Flags are set 75 s before the attack: the server refuses a flag change within its cool-down.
 #card flag
 #block 1
 #block2 3
-#group Victim farm=0,flagoff=1,flagon=1,flagonms=20000
+#group Victim farm=0,flagoff=1,flagon=1,flagonms=60000
 #group Attacker farm=0,ak=1
 #expect \[driver\] peek me.cFlag=1[\s\S]*\[driver\] peek me.cFlag=0[\s\S]*\[driver\] peek me.cFlag=1
 wait|3
@@ -16,12 +16,15 @@ login|A
 waitgame|A|300
 login|B
 waitgame|B|300
-goto|A|14
-goto|B|14
-bench|60|10
+goto|A|8
+goto|B|8
+waitmap|1|8|180
+waitmap|2|8|180
 act|A|zone|5
 act|B|zone|5
 bench|20|10
+peek|1|nro.map.TileMap#zoneID
+peek|2|nro.map.TileMap#zoneID
 setflag|1|1
 setflag|2|2
 bench|75|15
