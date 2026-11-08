@@ -732,6 +732,8 @@ public final class Service {
    /** Pick requests sent, by the caller "Class.method" (Control Manager research: who picks what). */
    public static final java.util.Hashtable pickCallers = new java.util.Hashtable();
 
+   private static final boolean PICK_TRACE = "true".equals(System.getProperty("nro.farmtrace"));
+
    public final void pickItem(int itemMapId) {
       if (!nro.hook.core.PickCore.packet()) { // Control Manager: one pick a second for the whole client (E18)
          return;
@@ -742,6 +744,15 @@ public final class Service {
          String k = st.length > 1 ? st[1].getClassName() + "." + st[1].getMethodName() : "?";
          Integer n = (Integer)pickCallers.get(k);
          pickCallers.put(k, new Integer(n == null ? 1 : n.intValue() + 1));
+         if (PICK_TRACE) { // -Dnro.farmtrace: who asked for which item (E2E nopick)
+            int tpl = -1;
+            for (int i = 0; i < nro.screen.GameScr.vItemMap.size(); i++) {
+               nro.model.ItemMap it = (nro.model.ItemMap)nro.screen.GameScr.vItemMap.elementAt(i);
+               if (it.itemMapID == itemMapId && it.template != null) tpl = it.template.id;
+            }
+
+            System.out.println("[pickreq] " + System.currentTimeMillis() + " " + k + " " + tpl);
+         }
       } catch (Throwable t) {
       }
 

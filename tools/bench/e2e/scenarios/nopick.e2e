@@ -4,8 +4,9 @@
 #card nopick
 #block 2
 #group NoGold farm=1,anhat=1,nopickids=225,901
-#expect \[pick\] \d+ picked (?!225 |901 )\d+
-#forbid \[pick\] \d+ picked (225|901) 
+# what the client asks for ([pickreq], -Dnro.farmtrace): never a listed item, other items still
+#expect \[pickreq\] \d+ \S+ (?!225$|901$)\d+$
+#forbid \[pickreq\] \d+ \S+ (225|901)$
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|NoGold
