@@ -15,6 +15,11 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 HOOK_T = 'src/dragonboy252/manager-test/nro/'
 MGR_T = 'src/manager/test/dev/taipt/manager/'
+# Cards whose E2E the user put on hold (2026-11-08): shown as such, still counted as not covered.
+ON_HOLD = {
+    'bossskill': 'treo (người dùng 2026-11-08): chưa gặp boss trong 5 lượt',
+    'stashfull': 'treo (người dùng 2026-11-08): tài khoản test không có đồ sao/+N/set',
+}
 UNIT = {
     'farm': [HOOK_T + 'hook/farm/FarmPlannerTest.java', HOOK_T + 'hook/combat/CombatCoreTest.java'],
     'farmhp': [HOOK_T + 'hook/farm/FarmPlannerTest.java'],
@@ -101,7 +106,7 @@ def main(argv):
         rows.append('| %s | %s | %s | %s | %s | %s | %s |' % (
             group, title, cid, ', '.join(os.path.basename(u)[:-5] for u in unit) or '**thiếu**',
             'CatalogIntegrationTest', ('%s %s' % (e2e[1], e2e[0])) if e2e else ('**chưa chạy**' if cid in sc else '**chưa có kịch bản**'),
-            'đủ' if ok else '**chưa**'))
+            'đủ' if ok else ('**' + ON_HOLD[cid] + '**' if cid in ON_HOLD else '**chưa**')))
     total = len(rows)
     head = ['# Độ phủ test theo thẻ', '',
             'Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2). Phủ: %d/%d thẻ (%.1f %%).'

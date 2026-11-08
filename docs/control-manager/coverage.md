@@ -22,11 +22,11 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Auto boss | Boss cần auto đánh | bossauto | BossAttackTest | CatalogIntegrationTest | PASS 2026-11-07 14:49 | đủ |
 | Auto boss | Rà boss | bossscan | SlotControllerTest | CatalogIntegrationTest | PASS 2026-11-07 13:52 | đủ |
 | Auto boss | Đi săn boss được thông báo | bosshunt | BossHuntTest | CatalogIntegrationTest | PASS 2026-11-07 07:21 | đủ |
-| Auto boss | Skill săn boss | bossskill | SkillKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 06:48 | **chưa** |
+| Auto boss | Skill săn boss | bossskill | SkillKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 06:48 | **treo (người dùng 2026-11-08): chưa gặp boss trong 5 lượt** |
 | Auto nhặt | Item cần auto nhặt | pick | PickCoreTest | CatalogIntegrationTest | PASS 2026-11-07 13:46 | đủ |
 | Auto nhặt | Item auto bỏ qua không nhặt | nopick | PickCoreTest | CatalogIntegrationTest | PASS 2026-11-08 03:28 | đủ |
 | Auto nhặt | Item auto bỏ trong hành trang | drop | DropQueueTest | CatalogIntegrationTest | PASS 2026-11-07 07:43 | đủ |
-| Auto nhặt | Cất đồ vào rương khi đầy túi | stashfull | StashFullTest, GoBackTaskTest | CatalogIntegrationTest | FAIL 2026-11-08 05:32 | **chưa** |
+| Auto nhặt | Cất đồ vào rương khi đầy túi | stashfull | StashFullTest, GoBackTaskTest | CatalogIntegrationTest | FAIL 2026-11-08 05:32 | **treo (người dùng 2026-11-08): tài khoản test không có đồ sao/+N/set** |
 | Auto đậu thần | Đậu thần | bean | BeanKeeperTest, HomeHealTest | CatalogIntegrationTest | PASS 2026-11-07 04:29 | đủ |
 | Cấu hình đồ hoạ | Đồ hoạ | light | HideObjectsTest, LoginMaskTest | CatalogIntegrationTest | PASS 2026-11-07 12:26 | đủ |
 | Cấu hình đồ hoạ | Nền | background | ModOptionsTest | CatalogIntegrationTest | PASS 2026-11-07 13:21 | đủ |
