@@ -128,10 +128,6 @@ public final class SlotController implements LoginTarget {
         final int[] pickSeq = {0};
         /** Lịch sử diệt boss: the last kill sequence of this game load already written. */
         final int[] killSeq = {0};
-        /** Săn boss sự kiện: the hunter's last warning, logged once each time it changes. */
-        String eventWarn = "";
-        /** The last "Chẩn đoán màn hình" line logged (event.diag, "seq|text"). */
-        String diagSeen = "";
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         long inGameSince;
@@ -1356,16 +1352,9 @@ public final class SlotController implements LoginTarget {
                     saveZoneMemory(s, slot);
                     recordPicks(s, slot);
                     recordKills(s, slot);
-                    String diag = slot.event.getOrDefault("diag", "");
-                    if (!diag.isEmpty() && !diag.equals(s.diagSeen)) {
-                        s.diagSeen = diag;
-                        int bar = diag.indexOf('|');
-                        ManagerLog.warn(s.account, "Chẩn đoán màn hình (slot " + s.slotId + "): " + diag.substring(bar + 1));
-                    }
-                    String warn = slot.event.getOrDefault("warn", "");
-                    if (!warn.equals(s.eventWarn)) {
-                        s.eventWarn = warn;
-                        if (!warn.isEmpty()) ManagerLog.warn(s.account, "Săn boss sự kiện: " + warn + ".");
+                    for (String line : s.alerts.events(s.slotId, slot.event.getOrDefault("diag", ""),
+                        slot.event.getOrDefault("warn", ""))) {
+                        ManagerLog.warn(s.account, line);
                     }
                 } else if (slot.connected && slot.screen == SlotInfo.Screen.OTHER) {
                     s.missing = 0; // another game screen while still online (seen on Vũ trụ 15), not a drop
@@ -1554,13 +1543,7 @@ public final class SlotController implements LoginTarget {
 
     /** The capsules the account's Auto map group allows (special unless turned off, normal only when turned on). */
     private void sendTravel(Session s) {
-        String known = "";
-        try {
-            Path f = capsuleFile(s.account);
-            if (Files.isRegularFile(f)) known = new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            ManagerLog.warn(s.account, "không đọc được danh sách capsule: " + e);
-        }
+        String known = AccountText.read(capsuleFile(s.account), s.account, "danh sách capsule");
         s.capsuleSaved = known;
         Map<String, String> v = modValues.apply(s.account.id);
         int bits = ("0".equals(v.get("mapcs194")) ? 0 : 1) | ("1".equals(v.get("mapcs193")) ? 2 : 0);
@@ -1580,13 +1563,7 @@ public final class SlotController implements LoginTarget {
         }
         if (!slot.capsuleMaps.isEmpty() && !slot.capsuleMaps.equals(s.capsuleSaved)) {
             s.capsuleSaved = slot.capsuleMaps;
-            Path f = capsuleFile(s.account);
-            byte[] data = slot.capsuleMaps.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            Account a = s.account;
-            StoreWriter.shared().submit(f.toString(), 0, () -> {
-                Files.createDirectories(f.getParent());
-                Files.write(f, data);
-            }, e -> ManagerLog.warn(a, "không lưu được danh sách capsule: " + e));
+            AccountText.write(capsuleFile(s.account), slot.capsuleMaps, s.account, "danh sách capsule");
         }
     }
 
@@ -1595,13 +1572,7 @@ public final class SlotController implements LoginTarget {
      * logins (FEATURES.md P2.8, farm-strategy.md 19.3): read back into the game after the login.
      */
     private void sendZoneMemory(Session s) {
-        String known = "";
-        try {
-            Path f = zoneMemFile(s.account);
-            if (Files.isRegularFile(f)) known = new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            ManagerLog.warn(s.account, "không đọc được trần khu đã lưu: " + e);
-        }
+        String known = AccountText.read(zoneMemFile(s.account), s.account, "trần khu đã lưu");
         s.zoneMemSaved = known;
         if (!known.isEmpty()) hook(s.slotId).post("zonemem", known);
     }
@@ -1611,13 +1582,7 @@ public final class SlotController implements LoginTarget {
         String mem = slot.farm.getOrDefault("zonemem", "");
         if (mem.isEmpty() || mem.equals(s.zoneMemSaved)) return;
         s.zoneMemSaved = mem;
-        Path f = zoneMemFile(s.account);
-        byte[] data = mem.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        Account a = s.account;
-        StoreWriter.shared().submit(f.toString(), 0, () -> {
-            Files.createDirectories(f.getParent());
-            Files.write(f, data);
-        }, e -> ManagerLog.warn(a, "không lưu được trần khu: " + e));
+        AccountText.write(zoneMemFile(s.account), mem, s.account, "trần khu");
     }
 
     private Path zoneMemFile(Account a) {

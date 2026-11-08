@@ -100,4 +100,14 @@ public class SlotAlertsTest {
         poll(false, NONE, 10, "B", NOBODY, Arrays.asList("Broly"), 2);
         assertEquals(Arrays.asList("W (slot 2) boss trong map A: Broly.", "W (slot 2) boss trong map B: Broly."), lines);
     }
+
+    @Test
+    public void aDiagnosisAndAnEventWarningAreToldOnceEach() {
+        assertEquals(Collections.singletonList("Chẩn đoán màn hình (slot 2): trắng"), alerts.events(2, "1|trắng", ""));
+        assertTrue(alerts.events(2, "1|trắng", "").isEmpty());
+        assertEquals("a new seq is a new diagnosis", 1, alerts.events(2, "2|trắng", "").size());
+        assertEquals(Collections.singletonList("Săn boss sự kiện: thiếu túi."), alerts.events(2, "2|trắng", "thiếu túi"));
+        assertTrue(alerts.events(2, "2|trắng", "thiếu túi").isEmpty());
+        assertTrue("cleared: nothing to tell", alerts.events(2, "2|trắng", "").isEmpty());
+    }
 }

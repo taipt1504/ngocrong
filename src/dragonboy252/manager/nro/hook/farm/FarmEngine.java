@@ -866,12 +866,19 @@ public final class FarmEngine {
    }
 
    private static String pauseReason(Char me) {
-      if (TaiptMod.isMeDead()) return "chết";
-      if (Char.isLoadingMap) return "đang tải map";
-      if (GameScr.gI().mobCapcha != null) return "captcha";
-      if (me.cStamina <= 0) return "hết thể lực";
-      if (GameScr.isAutoPlaySuspended) return "bị tấn công";
-      if (Body.busyAt(Body.HOME)) return "ăn đùi gà";
+      return pauseReason(TaiptMod.isMeDead(), Char.isLoadingMap, GameScr.gI().mobCapcha != null, me.cStamina,
+         GameScr.isAutoPlaySuspended, Body.busyAt(Body.HOME));
+   }
+
+   /** Why Tàn sát waits this frame, in this order; "" when it plays. Pure. */
+   static String pauseReason(boolean dead, boolean loadingMap, boolean captcha, int stamina, boolean suspended,
+      boolean eating) {
+      if (dead) return "chết";
+      if (loadingMap) return "đang tải map";
+      if (captcha) return "captcha";
+      if (stamina <= 0) return "hết thể lực";
+      if (suspended) return "bị tấn công";
+      if (eating) return "ăn đùi gà";
       return "";
    }
 
@@ -1615,20 +1622,12 @@ public final class FarmEngine {
       boolean lowHp = me.cHPFull > 0L && me.cHP * 100L / me.cHPFull < 30L;
       for (int i = 0; i < GameScr.keySkill.length; i++) {
          Skill s = GameScr.keySkill[i];
-         if (s == null || s.template.type != 1 || s.paintCanNotUseSkill) {
+         if (s == null || s.paintCanNotUseSkill || !farmAttack(s.template.type, s.template.id, lowHp)
+            || me.cMP < manaCost(me, s)) {
             continue;
          }
 
-         int id = s.template.id;
-         if (id == 7 || id == 10 || id == 11 || id == 14 || id == 23 || id == 9 && lowHp) {
-            continue;
-         }
-
-         if (me.cMP < manaCost(me, s)) {
-            continue;
-         }
-
-         double rate = Math.max(1, (int)s.damage) / (double)Math.max(400, s.coolDown);
+         double rate = rate(s.damage, s.coolDown);
          if (rate > bestRate) {
             bestRate = rate;
             best = s;
@@ -1636,12 +1635,30 @@ public final class FarmEngine {
       }
 
       Skill cur = me.myskill;
-      if (best != null && cur != null && cur != best && cur.template.type == 1 && me.cMP >= 2L * manaCost(me, cur)
-         && Math.max(1, (int)cur.damage) / (double)Math.max(400, cur.coolDown) >= 0.7 * bestRate) {
+      if (best != null && cur != null && cur != best && cur.template.type == 1
+         && keepCurrent(rate(cur.damage, cur.coolDown), bestRate, me.cMP >= 2L * manaCost(me, cur))) {
          return cur; // close enough: not worth a skill-select packet and a stop of the auto-fire
       }
 
       return best;
+   }
+
+   /**
+    * A shortcut-bar skill Tàn sát may fire by itself: an attack (type 1) that no automatic attack avoids
+    * (SkillPick.NEVER_ATTACK), and not Kaioken (9) at low HP. Pure.
+    */
+   static boolean farmAttack(int type, int templateId, boolean lowHp) {
+      return type == 1 && SkillPick.plainAttack(type, false, templateId) && !(templateId == 9 && lowHp);
+   }
+
+   /** Damage per millisecond of a skill, with a floor on both so a 0-damage or instant skill does not win. Pure. */
+   static double rate(int damage, int coolDown) {
+      return Math.max(1, damage) / (double)Math.max(400, coolDown);
+   }
+
+   /** The selected skill stays when it is within 70 % of the best and two casts of it are affordable. Pure. */
+   static boolean keepCurrent(double currentRate, double bestRate, boolean twoCastsAffordable) {
+      return twoCastsAffordable && currentRate >= 0.7 * bestRate;
    }
 
    static long manaCost(Char me, Skill s) {
@@ -1689,7 +1706,8 @@ public final class FarmEngine {
       ring[index % ring.length] = v;
    }
 
-   private static long median(long[] ring, int count) {
+   /** The median of the first count entries of a ring (all of it once full); -1 when empty. Pure. */
+   static long median(long[] ring, int count) {
       int n = Math.min(count, ring.length);
       if (n == 0) return -1L;
       long[] c = new long[n];

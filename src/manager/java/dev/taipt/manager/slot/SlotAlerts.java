@@ -40,6 +40,9 @@ final class SlotAlerts {
     private final List<String> newStrangers = new ArrayList<>();
     private final Map<String, String> spendSeen = new HashMap<>();
     private long strangerLogAt;
+    /** The last "Chẩn đoán màn hình" line (event.diag, "seq|text") and the event hunter's last warning. */
+    private String diagSeen = "";
+    private String eventWarn = "";
 
     /**
      * One poll's alerts.
@@ -88,5 +91,22 @@ final class SlotAlerts {
                 out.warn(tag + "boss trong map " + mapName + ": " + b + ".");
             }
         }
+    }
+
+    /**
+     * The hook's event lines (warnings), each once: a new "Chẩn đoán màn hình" (diag "seq|text"), and the event
+     * hunter's warning each time it changes to a non-empty one.
+     */
+    List<String> events(int slotId, String diag, String warn) {
+        List<String> out = new ArrayList<>();
+        if (!diag.isEmpty() && !diag.equals(diagSeen)) {
+            diagSeen = diag;
+            out.add("Chẩn đoán màn hình (slot " + slotId + "): " + diag.substring(diag.indexOf('|') + 1));
+        }
+        if (!warn.equals(eventWarn)) {
+            eventWarn = warn;
+            if (!warn.isEmpty()) out.add("Săn boss sự kiện: " + warn + ".");
+        }
+        return out;
     }
 }
