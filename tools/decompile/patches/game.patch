@@ -10340,7 +10340,7 @@ index eb46a17..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..006148a 100644
+index f39a132..2e49f54 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
@@ -10446,7 +10446,31 @@ index f39a132..006148a 100644
                 this.charFocus = null;
              }
  
-@@ -5384,7 +5385,7 @@ public class Char implements IMapObject {
+@@ -5305,6 +5306,11 @@ public class Char implements IMapObject {
+                            if (GameScr.isBagFull() && itemmap1.template.type != 9) {
+                               continue;
+                            }
++
++                           // the auto-fire picks what it focuses: never an item Auto nhặt's lists exclude (nopickids)
++                           if (!nro.hook.core.PickCore.wanted(itemmap1, true)) {
++                              continue;
++                           }
+                         }
+ 
+                         this.itemFocus = itemmap1;
+@@ -5330,6 +5336,11 @@ public class Char implements IMapObject {
+                            if (GameScr.isBagFull() && itemmap.template.type != 9) {
+                               continue;
+                            }
++
++                           // the auto-fire picks what it focuses: never an item Auto nhặt's lists exclude (nopickids)
++                           if (!nro.hook.core.PickCore.wanted(itemmap, true)) {
++                              continue;
++                           }
+                         }
+ 
+                         this.itemFocus = itemmap;
+@@ -5384,7 +5395,7 @@ public class Char implements IMapObject {
                 if (this.charFocus == null) {
                    for (int k3 = 0; k3 < GameScr.vCharInMap.size(); k3++) {
                       Char c1;
@@ -10455,7 +10479,7 @@ index f39a132..006148a 100644
                          int l5 = Math.abs(myCharz().cx - c1.cx);
                          int k7 = Math.abs(myCharz().cy - c1.cy);
                          int j9 = l5 > k7 ? l5 : k7;
-@@ -5400,7 +5401,8 @@ public class Char implements IMapObject {
+@@ -5400,7 +5411,8 @@ public class Char implements IMapObject {
                       && k <= this.charFocus.cy
                       && this.charFocus.cy <= l
                       && this.charFocus.statusMe != 15
@@ -10465,7 +10489,7 @@ index f39a132..006148a 100644
                       this.clearFocus(2);
                       return;
                    }
-@@ -5409,7 +5411,7 @@ public class Char implements IMapObject {
+@@ -5409,7 +5421,7 @@ public class Char implements IMapObject {
  
                    for (int j3 = 0; j3 < GameScr.vCharInMap.size(); j3++) {
                       Char c0;
@@ -10474,7 +10498,7 @@ index f39a132..006148a 100644
                          int k5 = Math.abs(myCharz().cx - c0.cx);
                          int j7 = Math.abs(myCharz().cy - c0.cy);
                          int i9 = k5 > j7 ? k5 : j7;
-@@ -6091,10 +6093,6 @@ public class Char implements IMapObject {
+@@ -6091,10 +6103,6 @@ public class Char implements IMapObject {
  
     public final void addInfo(String info) {
        nro.ManagerHook.onChat(this, info);
