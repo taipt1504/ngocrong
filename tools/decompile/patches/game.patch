@@ -11079,7 +11079,7 @@ index 5018129..91ba014 100644
              }
  
 diff --git b/src/dragonboy252/java/nro/net/Service.java a/src/dragonboy252/java/nro/net/Service.java
-index f4dbc2c..89c96a6 100644
+index f4dbc2c..fc681e5 100644
 --- b/src/dragonboy252/java/nro/net/Service.java
 +++ a/src/dragonboy252/java/nro/net/Service.java
 @@ -55,7 +55,8 @@ public final class Service {
@@ -11129,12 +11129,14 @@ index f4dbc2c..89c96a6 100644
           Message message = null;
  
           try {
-@@ -724,7 +729,22 @@ public final class Service {
+@@ -724,7 +729,33 @@ public final class Service {
        }
     }
  
 +   /** Pick requests sent, by the caller "Class.method" (Control Manager research: who picks what). */
 +   public static final java.util.Hashtable pickCallers = new java.util.Hashtable();
++
++   private static final boolean PICK_TRACE = "true".equals(System.getProperty("nro.farmtrace"));
 +
     public final void pickItem(int itemMapId) {
 +      if (!nro.hook.core.PickCore.packet()) { // Control Manager: one pick a second for the whole client (E18)
@@ -11146,13 +11148,22 @@ index f4dbc2c..89c96a6 100644
 +         String k = st.length > 1 ? st[1].getClassName() + "." + st[1].getMethodName() : "?";
 +         Integer n = (Integer)pickCallers.get(k);
 +         pickCallers.put(k, new Integer(n == null ? 1 : n.intValue() + 1));
++         if (PICK_TRACE) { // -Dnro.farmtrace: who asked for which item (E2E nopick)
++            int tpl = -1;
++            for (int i = 0; i < nro.screen.GameScr.vItemMap.size(); i++) {
++               nro.model.ItemMap it = (nro.model.ItemMap)nro.screen.GameScr.vItemMap.elementAt(i);
++               if (it.itemMapID == itemMapId && it.template != null) tpl = it.template.id;
++            }
++
++            System.out.println("[pickreq] " + System.currentTimeMillis() + " " + k + " " + tpl);
++         }
 +      } catch (Throwable t) {
 +      }
 +
        Message message = null;
  
        try {
-@@ -900,6 +920,9 @@ public final class Service {
+@@ -900,6 +931,9 @@ public final class Service {
              }
  
              this.session.sendMessage(message);
@@ -11162,7 +11173,7 @@ index f4dbc2c..89c96a6 100644
           } catch (Exception exception) {
              exception.printStackTrace();
              return;
-@@ -1148,6 +1171,7 @@ public final class Service {
+@@ -1148,6 +1182,7 @@ public final class Service {
        try {
           message.writer().writeByte(zoneId);
           this.session.sendMessage(message);
