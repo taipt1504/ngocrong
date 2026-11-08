@@ -1267,68 +1267,85 @@ public final class SlotController implements LoginTarget {
         switch (st) {
             case LOADING:
             case READY:
-                if (slot.emu == SlotInfo.Emu.ERROR) {
-                    fail(s, "Lỗi nạp game vào slot " + s.slotId + ".");
-                } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
-                    && !slot.servers.isEmpty() && slot.data.equals("ready")) {
-                    if (autoLogin(s.account) && dialingCount() >= maxDialing) {
+                switch (LoginFlow.load(slot.emu, slot.screen, !slot.servers.isEmpty(), slot.data.equals("ready"),
+                    !slot.data.isEmpty() && !slot.data.equals("ready"), autoLogin(s.account) && dialingCount() >= maxDialing,
+                    slot.connected, now - s.nudgedAt >= NUDGE_MS && timerTick, now > s.deadline,
+                    st == AccountSession.State.LOADING)) {
+                    case LOAD_ERROR:
+                        fail(s, "Lỗi nạp game vào slot " + s.slotId + ".");
+                        break;
+                    case WAIT_DIAL:
                         s.deadline = now + LOAD_TIMEOUT_MS; // wait for a dialing slot to get in or give up
                         s.state = AccountSession.State.READY;
-                    } else {
+                        break;
+                    case LOGIN:
                         sendLogin(s, slot, now);
-                    }
-                } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.SERVER_LIST
-                    && !slot.data.isEmpty() && !slot.data.equals("ready")) {
-                    s.state = AccountSession.State.READY;
-                    if (!s.downloadRequested) {
-                        s.downloadRequested = hook(s.slotId).post("download");
-                        ManagerLog.info(s.account, "slot " + s.slotId + " chưa có dữ liệu game, tải lần đầu.");
-                    }
-                    if (slot.percent != s.lastPercent) {
-                        s.lastPercent = slot.percent;
-                        s.deadline = now + LOAD_TIMEOUT_MS; // still downloading: keep waiting
-                    }
-                } else if (slot.emu == SlotInfo.Emu.RUNNING && slot.screen == SlotInfo.Screen.LOGIN && !slot.connected
-                    && now - s.nudgedAt >= NUDGE_MS && timerTick) {
-                    // the game left the server list between two attempts (after "Hệ thống đang quá tải"): the login
-                    // command starts from the server list, so bring it back instead of waiting out LOAD_TIMEOUT_MS
-                    s.nudgedAt = now;
-                    hook(s.slotId).post("offline");
-                } else if (now > s.deadline) {
-                    fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa tới màn chọn server.");
-                } else if (st == AccountSession.State.LOADING && slot.emu == SlotInfo.Emu.RUNNING) {
-                    s.state = AccountSession.State.READY;
-                    titleSlot(s.slotId, Badges.alias(s.account, s.slotId, privacy));
+                        break;
+                    case DOWNLOAD:
+                        s.state = AccountSession.State.READY;
+                        if (!s.downloadRequested) {
+                            s.downloadRequested = hook(s.slotId).post("download");
+                            ManagerLog.info(s.account, "slot " + s.slotId + " chưa có dữ liệu game, tải lần đầu.");
+                        }
+                        if (slot.percent != s.lastPercent) {
+                            s.lastPercent = slot.percent;
+                            s.deadline = now + LOAD_TIMEOUT_MS; // still downloading: keep waiting
+                        }
+                        break;
+                    case NUDGE:
+                        // the game left the server list between two attempts (after "Hệ thống đang quá tải"): the login
+                        // command starts from the server list, so bring it back instead of waiting out LOAD_TIMEOUT_MS
+                        s.nudgedAt = now;
+                        hook(s.slotId).post("offline");
+                        break;
+                    case TIMEOUT:
+                        fail(s, "Quá " + LOAD_TIMEOUT_MS / 1000 + " s chưa tới màn chọn server.");
+                        break;
+                    case RUNNING:
+                        s.state = AccountSession.State.READY;
+                        titleSlot(s.slotId, Badges.alias(s.account, s.slotId, privacy));
+                        break;
+                    default:
+                        break;
                 }
                 break;
             case LOGGING_IN:
-                if (slot.screen == SlotInfo.Screen.IN_GAME) {
-                    s.state = AccountSession.State.IN_GAME;
-                    s.charName = slot.charName;
-                    s.map = slot.map;
-                    s.mapId = slot.mapId;
-                    s.inGameSince = now;
-                    stats.recorder().login(s.account.id, now, retries.containsKey(s.account.id), slot.mapId, slot.zone);
-                    silent.remove(s.account.id);
-                    dev.taipt.manager.store.ItemIcons.retryAbsent();
-                    ManagerLog.ok(s.account, "vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
-                        + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
-                    sendMods(s);
-                    sendTravel(s);
-                    sendZoneMemory(s);
-                    if (!goBackAfterLogin(s)) goToGoal(s, slot);
-                } else if (slot.seq > s.postedSeq && !slot.error.isEmpty()) {
-                    fail(s, slot.error);
-                } else if (!slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost)
-                    && now - s.postedAt > DIALOG_GRACE_MS) {
-                    noteKick(s, AutoLogin.kick(slot.dialog, -1L, slot.screen == SlotInfo.Screen.LOGIN));
-                    fail(s, "Game báo: " + slot.dialog);
-                } else if (now > s.deadline) {
-                    fail(s, s.drops > 0 || s.offlinePolls > 5
-                        ? "Server đông: " + (now - s.postedAt) / 60_000 + " phút vẫn chưa vào được."
-                        : "Quá " + LOGIN_TIMEOUT_MS / 1000 + " s chưa vào game.");
-                } else if (timerTick) {
-                    busyServer(s, slot, now);
+                switch (LoginFlow.login(slot.screen == SlotInfo.Screen.IN_GAME, slot.seq > s.postedSeq && !slot.error.isEmpty(),
+                    !slot.dialog.isEmpty() && !slot.dialog.equals(s.dialogAtPost) && now - s.postedAt > DIALOG_GRACE_MS,
+                    now > s.deadline, timerTick)) {
+                    case IN_GAME:
+                        s.state = AccountSession.State.IN_GAME;
+                        s.charName = slot.charName;
+                        s.map = slot.map;
+                        s.mapId = slot.mapId;
+                        s.inGameSince = now;
+                        stats.recorder().login(s.account.id, now, retries.containsKey(s.account.id), slot.mapId, slot.zone);
+                        silent.remove(s.account.id);
+                        dev.taipt.manager.store.ItemIcons.retryAbsent();
+                        ManagerLog.ok(s.account, "vào game" + (slot.map.isEmpty() ? "" : ", " + slot.map)
+                            + (slot.dials > 0 ? " (gọi " + slot.dials + " lần, key sau " + slot.keyMs + " ms)" : "") + ".");
+                        sendMods(s);
+                        sendTravel(s);
+                        sendZoneMemory(s);
+                        if (!goBackAfterLogin(s)) goToGoal(s, slot);
+                        break;
+                    case ERROR:
+                        fail(s, slot.error);
+                        break;
+                    case DIALOG:
+                        noteKick(s, AutoLogin.kick(slot.dialog, -1L, slot.screen == SlotInfo.Screen.LOGIN));
+                        fail(s, "Game báo: " + slot.dialog);
+                        break;
+                    case TIMEOUT:
+                        fail(s, s.drops > 0 || s.offlinePolls > 5
+                            ? "Server đông: " + (now - s.postedAt) / 60_000 + " phút vẫn chưa vào được."
+                            : "Quá " + LOGIN_TIMEOUT_MS / 1000 + " s chưa vào game.");
+                        break;
+                    case BUSY:
+                        busyServer(s, slot, now);
+                        break;
+                    default:
+                        break;
                 }
                 break;
             case IN_GAME:
