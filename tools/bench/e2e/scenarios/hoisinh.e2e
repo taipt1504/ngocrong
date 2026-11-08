@@ -1,6 +1,6 @@
 # DoD: dead while training (Tàn sát on) with a gem -> the dead menu's "Hồi sinh ngay (1 ngọc)" 2 s after the death,
 # alive again where it died. The VT15 test accounts know no Tự phát nổ (14, the old bomb death): block 0, a weak
-# character (power ~400k), trains in Thung lũng Nappa (68), whose mobs kill it (2026-11-08). Each revive is 1 gem.
+# character (power ~400k), trains in Thung lũng Nappa (68), whose mobs (and those of Vách núi đen on the way) kill it every ~15 s (2026-11-08). Each revive is 1 gem: the run is cut to ~75 s, 2-4 revives (one 2026-11-08 run spent 10).
 #card hoisinh
 #block 0
 #group Rev hoisinh=1,farm=1
@@ -14,8 +14,8 @@ assign|Acc|Rev
 login|Acc
 waitgame|Acc|900
 goto|Acc|68
-waitmap|1|68|600
-bench|300|30
+waitmap|1|68|60
+bench|15|15
 profile|1
 assign|Acc|Bench idle
 logout|Acc

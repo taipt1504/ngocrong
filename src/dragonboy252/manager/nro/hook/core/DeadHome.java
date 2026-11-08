@@ -111,6 +111,7 @@ public final class DeadHome {
 
       nro.model.Char me = nro.model.Char.myCharz();
       int gems = me.luong + me.luongKhoa;
+      if (revives > 0) traceAsk(now);
       boolean training = active() || nro.screen.GameScr.canAutoPlay;
       int recent = recent(reviveTimes, now);
       if (reviveNow(revive, training, gems, now - deadSince, now - revivedAt, revives, recent)) {
@@ -132,6 +133,34 @@ public final class DeadHome {
          askedAt = now;
          asks++;
          System.out.println("[deadhome] " + now + " dead " + (now - deadSince) / 1000L + " s: Về nhà (-15) #" + asks);
+      }
+   }
+
+   private static String askSeen = "";
+
+   /** What the game shows after our revive (a menu or a dialog the server opened), once each: the answer it waits for. */
+   private static void traceAsk(long now) {
+      StringBuffer b = new StringBuffer();
+      nro.ui.Menu m = nro.GameCanvas.menu;
+      if (m != null && m.showMenu && m.menuItems != null) {
+         for (int i = 0; i < m.menuItems.size(); i++) {
+            nro.ui.Command c = (nro.ui.Command)m.menuItems.elementAt(i);
+            b.append(" | ").append(c.caption);
+         }
+      }
+
+      if (nro.GameCanvas.currentDialog != null) {
+         b.append(" dialog ").append(nro.GameCanvas.currentDialog.getClass().getName());
+         nro.ui.MsgDlg d = nro.GameCanvas.msgdlg;
+         if (d != null && d == nro.GameCanvas.currentDialog && d.info != null) {
+            for (int i = 0; i < d.info.length; i++) b.append(' ').append(d.info[i]);
+         }
+      }
+
+      String t = b.toString().replace('\n', ' ');
+      if (!t.equals(askSeen)) {
+         askSeen = t;
+         if (t.length() > 0) System.out.println("[deadhome] " + now + " after revive the game shows:" + t);
       }
    }
 
