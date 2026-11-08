@@ -112,15 +112,8 @@ public final class SlotController implements LoginTarget {
         final Set<String> modMatched = new HashSet<>();
         ModStatus mod = ModStatus.NONE;
         boolean modKeysChecked;
-        /** Alert latches: captcha shown, stamina empty, names already reported in this map. */
-        boolean captchaSeen;
-        boolean staminaSeen;
-        String alertMap = "";
-        final Set<String> knownPlayers = new HashSet<>();
-        final Set<String> knownBosses = new HashSet<>();
-        final List<String> newStrangers = new ArrayList<>();
-        final Map<String, String> spendSeen = new HashMap<>();
-        long strangerLogAt;
+        /** Captcha, spends, stamina, strangers and bosses, each told once (SlotAlerts). */
+        final SlotAlerts alerts = new SlotAlerts();
         /** Crowded server: connection drops seen while logging in, the last connected flag, last progress line. */
         int drops;
         int offlinePolls;
@@ -1493,53 +1486,36 @@ public final class SlotController implements LoginTarget {
      * not strangers. Each event is reported once per map visit.
      */
     private void alerts(Session s, SlotInfo slot) {
-        if (slot.captcha && !s.captchaSeen) {
-            ManagerLog.error(s.account, "(slot " + s.slotId + ") CAPTCHA — cần trả lời bằng tay. Tàn sát v2 đã tạm dừng.");
-            java.awt.Toolkit.getDefaultToolkit().beep();
-            screens.requestFocus(s.slotId, true); // the slot active and the emulator window in front (survey B9.10)
-        }
-        s.captchaSeen = slot.captcha;
-        for (Map.Entry<String, String> e : slot.spend.entrySet()) {
-            String before = s.spendSeen.put(e.getKey(), e.getValue());
-            if (before != null && !before.equals(e.getValue())) {
-                ModCatalog.Feature f = ModCatalog.get(e.getKey());
-                // routine use of a feature the player turned on (MODS.md 0.7): info, not a warning in Cảnh báo và lỗi
-                ManagerLog.info(s.account, "(slot " + s.slotId + ") " + (f != null ? f.label : e.getKey()) + " — lần thứ " + e.getValue()
-                    + " trong phiên.");
-            }
-        }
-        if (slot.stamina <= 0 && !s.staminaSeen && slot.screen == SlotInfo.Screen.IN_GAME) {
-            ManagerLog.warn(s.account, "(slot " + s.slotId + ") hết thể lực, không đánh được.");
-        }
-        s.staminaSeen = slot.stamina <= 0;
-        if (!slot.map.equals(s.alertMap)) {
-            s.alertMap = slot.map;
-            s.knownPlayers.clear();
-            s.knownPlayers.addAll(slot.players); // who was already there is not news
-            s.knownBosses.clear();
-        }
         Set<String> own = new HashSet<>();
         for (Session o : sessions.values()) {
             if (!o.charName.isEmpty()) own.add(o.charName);
         }
-        for (String p : slot.players) {
-            if (s.knownPlayers.add(p) && !own.contains(p)) {
-                s.newStrangers.add(p);
-            }
-        }
-        long now = System.currentTimeMillis();
-        if (!s.newStrangers.isEmpty() && now - s.strangerLogAt >= 60_000) { // busy maps: one line a minute at most
-            List<String> shown = s.newStrangers.subList(0, Math.min(3, s.newStrangers.size()));
-            ManagerLog.warn(s.account, "(slot " + s.slotId + ") " + s.newStrangers.size() + " người lạ vào map " + slot.map + ": "
-                + String.join(", ", shown) + (s.newStrangers.size() > 3 ? "…" : "") + ".");
-            s.newStrangers.clear();
-            s.strangerLogAt = now;
-        }
-        for (String b : slot.bosses) {
-            if (s.knownBosses.add(b)) {
-                ManagerLog.warn(s.account, "(slot " + s.slotId + ") boss trong map " + slot.map + ": " + b + ".");
-            }
-        }
+        Account a = s.account;
+        int slotId = s.slotId;
+        s.alerts.check(slotId, slot.captcha, slot.spend, slot.stamina, slot.screen == SlotInfo.Screen.IN_GAME, slot.map,
+            slot.players, slot.bosses, own, System.currentTimeMillis(), new SlotAlerts.Sink() {
+                public void error(String text) {
+                    ManagerLog.error(a, text);
+                }
+
+                public void warn(String text) {
+                    ManagerLog.warn(a, text);
+                }
+
+                public void info(String text) {
+                    ManagerLog.info(a, text);
+                }
+
+                public void captcha() {
+                    java.awt.Toolkit.getDefaultToolkit().beep();
+                    screens.requestFocus(slotId, true); // the slot active and the emulator window in front (survey B9.10)
+                }
+
+                public String label(String key) {
+                    ModCatalog.Feature f = ModCatalog.get(key);
+                    return f != null ? f.label : key;
+                }
+            });
     }
 
     private SlotInfo slotInfo(int slotId) {
