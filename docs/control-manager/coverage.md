@@ -19,7 +19,7 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Auto map | Map đích | mapgoal | SlotControllerTest | CatalogIntegrationTest | PASS 2026-11-08 12:37 | đủ |
 | Auto map | Phương tiện | mapvehicle | CapsulePaceTest, MapRouteTest | CatalogIntegrationTest | PASS 2026-11-08 19:04 | đủ |
 | Auto map | Tốc chạy | speed | RunSpeedTest | CatalogIntegrationTest | PASS 2026-11-08 14:53 | đủ |
-| Auto boss | Boss cần auto đánh | bossauto | BossAttackTest | CatalogIntegrationTest | FAIL 2026-11-08 19:12 | **chưa** |
+| Auto boss | Boss cần auto đánh | bossauto | BossAttackTest | CatalogIntegrationTest | FAIL 2026-11-08 19:12 | **treo (người dùng 2026-11-08): nhân vật test yếu, hết giờ trên đường tới boss** |
 | Auto boss | Rà boss | bossscan | SlotControllerTest | CatalogIntegrationTest | PASS 2026-11-08 14:34 | đủ |
 | Auto boss | Đi săn boss được thông báo | bosshunt | BossHuntTest | CatalogIntegrationTest | PASS 2026-11-08 15:06 | đủ |
 | Auto boss | Skill săn boss | bossskill | SkillKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 06:48 | **treo (người dùng 2026-11-08): chưa gặp boss trong 5 lượt** |

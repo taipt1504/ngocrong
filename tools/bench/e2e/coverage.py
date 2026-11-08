@@ -19,6 +19,7 @@ MGR_T = 'src/manager/test/dev/taipt/manager/'
 ON_HOLD = {
     'bossskill': 'treo (người dùng 2026-11-08): chưa gặp boss trong 5 lượt',
     'stashfull': 'treo (người dùng 2026-11-08): tài khoản test không có đồ sao/+N/set',
+    'bossauto': 'treo (người dùng 2026-11-08): nhân vật test yếu, hết giờ trên đường tới boss',
 }
 UNIT = {
     'farm': [HOOK_T + 'hook/farm/FarmPlannerTest.java', HOOK_T + 'hook/combat/CombatCoreTest.java'],
