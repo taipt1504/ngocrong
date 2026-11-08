@@ -11,7 +11,7 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Auto luyện tập | Chỉ định quái để đánh | farmmobs | FarmCardsTest | CatalogIntegrationTest | PASS 2026-11-08 11:19 | đủ |
 | Auto luyện tập | Đánh siêu quái | farmsuper | FarmCardsTest | CatalogIntegrationTest | PASS 2026-11-08 11:46 | đủ |
 | Auto luyện tập | Đóng băng quái | dbq | MobFreezeTest | CatalogIntegrationTest | PASS 2026-11-08 14:40 | đủ |
-| Auto luyện tập | Tự hồi sinh bằng ngọc | hoisinh | DeadHomeTest | CatalogIntegrationTest | FAIL 2026-11-08 19:12 | **chưa** |
+| Auto luyện tập | Tự hồi sinh bằng ngọc | hoisinh | DeadHomeTest | CatalogIntegrationTest | FAIL 2026-11-08 21:50 | **chưa** |
 | Auto luyện tập | Go back | goback | GoBackTaskTest | CatalogIntegrationTest | PASS 2026-11-08 11:29 | đủ |
 | Auto luyện tập | Skill auto luyện tập | farmskill | SkillPickTest, StockAutoSkillTest | CatalogIntegrationTest | PASS 2026-11-08 12:21 | đủ |
 | Auto skill | Đóng băng skill | skilllock | SkillPickTest | CatalogIntegrationTest | PASS 2026-11-08 12:50 | đủ |
