@@ -9,8 +9,9 @@ addfile|Acc|{cred}|{server}
 assign|Acc|Ak
 login|Acc
 waitgame|Acc|900
-goto|Acc|14
-bench|15|5
+goto|Acc|8
+waitmap|1|8|300
+bench|10|5
 focusmob|1
 bench|30|10
 assign|Acc|Bench idle
