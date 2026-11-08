@@ -245,8 +245,9 @@ public final class ModCatalog {
         l.add(bool("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", Tier.SAFE, false, "Máu tụt là tắt cờ, như chọn ở bảng cờ"));
         l.add(bool("flagon", "Auto up đệ", "Bật lại cờ khi không bị đánh", Tier.SAFE, false,
             "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết), sau thời gian (ms) bên dưới"));
-        l.add(bool("petx2", "Auto up đệ", "Bùa x2 tn,sm đệ tử (1628)", Tier.CONSUMES, false,
-            "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)"));
+        l.add(bool("petx2", "Auto up đệ", "Item x2 TNSM đệ tử (1628)", Tier.CONSUMES, false,
+            "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)."
+                + " Trong game tên là \"Bùa x2 tn,sm đệ tử\", mua ở Santa (Đảo Kamê, Đảo Guru, Vách núi đen), tab Hỗ trợ"));
         l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
             "Đang hợp thể thì dùng bông tai Porata để tách, cứ 10 s thử một lần"));
         l.add(bool("petfuse", "Auto up đệ", "Tự hợp thể", Tier.SAFE, false,
@@ -433,7 +434,8 @@ public final class ModCatalog {
         new Component("kaioken", "Auto up đệ", "Up đệ Kaioken", "kok", "", "kok"),
         new Component("flag", "Auto up đệ", "Cờ khi bị đánh", "flagoff",
             "Tắt cờ khi bị đánh; tuỳ chọn bật lại cờ sau một lúc không bị đánh.", "flagoff", "flagon", "flagonms"),
-        new Component("petx2", "Auto up đệ", "Bùa x2 đệ", "petx2", "", "petx2"),
+        new Component("petx2", "Auto up đệ", "Item x2 TNSM đệ tử", "petx2",
+            "Item \"Bùa x2 tn,sm đệ tử\" (1628) mua ở Santa: Đảo Kamê, Đảo Guru hoặc Vách núi đen, tab Hỗ trợ.", "petx2"),
         new Component("petunfuse", "Auto up đệ", "Tự tách hợp thể", "petunfuse", "", "petunfuse"),
         new Component("petfuse", "Auto up đệ", "Tự hợp thể", "petfuse", "", "petfuse"),
         new Component("petmode", "Auto up đệ", "Trạng thái đệ", null,

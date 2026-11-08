@@ -1,4 +1,4 @@
-# DoD: Bùa x2 đệ: with a Bùa x2 tn,sm đệ tử (1628) in the bag and its effect off, it is used (bag count drops, the
+# DoD: Item x2 TNSM đệ tử: with a "Bùa x2 tn,sm đệ tử" (1628) in the bag and its effect off, it is used (bag count drops, the
 # pet keeper says it used it). The charm is bought first at Santa (NPC 39, Đảo Guru 13 for a Namek), Cửa hàng, tab
 # Hỗ trợ, 5 ngọc, as a player buys it (user 2026-11-08: Santa sells it; 2026-11-07: buying 1-2 to test is fine).
 #card petx2
@@ -12,7 +12,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Idle
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|13
 waitmap|1|13|180
 npcmenu|1|39

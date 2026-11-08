@@ -1,4 +1,4 @@
-# Not a card: which NPCs stand in which map (Santa 39 sells Bùa x2 đệ 1628 in Đảo Guru 13 for a Namek, user 2026-11-08), Santa's menu and shop.
+# Not a card: which NPCs stand in which map (Santa 39 sells Item x2 TNSM đệ tử 1628 in Đảo Guru 13 for a Namek, user 2026-11-08), Santa's menu and shop.
 #card npc-recon
 #block 1
 #group Idle farm=0
@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Idle
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|13
 waitmap|1|13|120
 npcs|1

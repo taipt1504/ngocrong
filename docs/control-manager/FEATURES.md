@@ -181,7 +181,7 @@ kiểu dữ liệu, trừ các thay đổi ở bảng chuyển đổi (mục 2.1
 | | Chống mất kết nối | `antiidle` | an toàn | giữ | không |
 | | Up đệ Kaioken | `kok` | an toàn | sửa | không |
 | | Cờ khi bị đánh | `flagoff`, `flagon`, `flagonms` | an toàn | giữ (nhận thẻ "Tự bật cờ") | không |
-| | Bùa x2 đệ | `petx2` | tiêu item | sửa (còn lại của "Item cho đệ") | không |
+| | Item x2 TNSM đệ tử | `petx2` | tiêu item | sửa (còn lại của "Item cho đệ") | không |
 | | Tự tách hợp thể | `petunfuse` | an toàn | giữ | không |
 | | Trạng thái đệ | `petmode`, `petgoal`, `petgoalmode` | an toàn | giữ (nhận thẻ "Đổi trạng thái đệ theo sức mạnh") | không |
 | Auto login | Auto login | `autologin` (manager) | an toàn | giữ | không |
@@ -198,7 +198,7 @@ khi vào map, và các class mod cũ ở mục 3 (X10). Tính năng mới tổng
 Thẻ gộp (biến mất khỏi UI, key giữ): "Cho đệ ăn đậu khi đệ xin" (`petbean`) vào "Đậu thần"; "Tự bật cờ khi không bị đánh"
 (`flagon`, `flagonms`) vào "Cờ khi bị đánh" (đổi tên từ "Tự tắt cờ khi bị đánh"); "Đổi trạng thái đệ theo sức mạnh"
 (`petgoal`, `petgoalmode`) vào "Trạng thái đệ". Thẻ "Item cho đệ: TDLT và x2 tiềm năng" tách thành "TDLT" (nhóm Auto item)
-và "Bùa x2 đệ".
+và "Item x2 TNSM đệ tử".
 
 Trong mọi thẻ dưới đây, "Người chơi chọn" là phần thành setting; "Mod tự làm" là chiến lược không có setting. Gói chỉ liệt kê
 gói client gốc gửi cho cùng thao tác người chơi; lõi dùng chung (CombatCore, PickCore, MoveCore, ZoneCore, Body) mô tả ở mục 4.
@@ -696,7 +696,7 @@ Key và giá trị: `eatbean` (0/1), `eatpct` (0..90, mặc định 20), `petpct
   giảm (độc, Kaioken của mình).
 - **Gói:** gói chọn cờ của bảng cờ gốc (`Service.getFlag`), ≤ 1 gói/3 s.
 
-#### Bùa x2 đệ: `petx2` (0/1) · tiêu item · sửa (còn lại của "Item cho đệ")
+#### Item x2 TNSM đệ tử: `petx2` (0/1) · tiêu item · sửa (còn lại của "Item cho đệ")
 
 - Dùng 1628 lại sau 30 phút + 5 s, hoặc 5 s sau khi icon hết. Đi qua cùng bộ lập lịch với `itemusems` (một đồng hồ "hai lần dùng
   item cách ≥ 1,5 s"). **Gói:** `-43` type 0.

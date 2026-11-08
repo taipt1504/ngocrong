@@ -368,7 +368,7 @@ public final class PetKeeper {
       flagSentAt = sentAt;
    }
 
-   /** Bùa x2 đệ: used when its icon is not shown, the time is due and one is in the bag. Pure. */
+   /** Item x2 TNSM đệ tử: used when its icon is not shown, the time is due and one is in the bag. Pure. */
    static boolean x2Due(boolean iconShown, long now, long due, boolean inBag) {
       return !iconShown && now >= due && inBag;
    }
@@ -386,7 +386,7 @@ public final class PetKeeper {
 
       int idx = Item.findBagIndexByTemplateId((short)X2);
       if (idx < 0) {
-         state = "need:không có Bùa x2 tn,sm đệ tử (" + X2 + ")";
+         state = "need:không có item x2 TNSM đệ tử (" + X2 + "), mua ở Santa";
          x2Due = now + 60000L;
          return;
       }

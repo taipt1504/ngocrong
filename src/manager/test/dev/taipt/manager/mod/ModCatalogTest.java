@@ -133,7 +133,7 @@ public class ModCatalogTest {
             {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền"},
             {"Cấu hình hiển thị", "Bảng thông tin", "Thông báo boss"},
             {"Auto item", "Item dùng tự động", "TDLT (tự động luyện tập)"},
-            {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Bùa x2 đệ",
+            {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Item x2 TNSM đệ tử",
                 "Tự tách hợp thể", "Tự hợp thể", "Trạng thái đệ"},
             {"Auto login", "Auto login"},
             {"Auto chat", "Auto chat"},
