@@ -468,19 +468,7 @@ public final class FarmEngine {
       // the stock TDLT loop stays out of the way while we have the body (CombatCore.tick); auto pick stands back on its own
       long now = Clock.now();
       observe(now);
-      if (TRACE && !skillsTraced) {
-         skillsTraced = true;
-         StringBuffer b = new StringBuffer("SKILLS");
-         for (int i = 0; i < GameScr.keySkill.length; i++) {
-            Skill k = GameScr.keySkill[i];
-            if (k != null) {
-               b.append(' ').append(k.template.id).append(":t").append(k.template.type).append(":cd").append(k.coolDown)
-                  .append(":dx").append(k.dx).append(":dmg").append(k.damage);
-            }
-         }
-
-         trace(now, b.toString());
-      }
+      traceSkillsOnce(now);
       if (now - lastDecide < DECIDE_MS && !decideNow) {
          return;
       }
@@ -488,50 +476,9 @@ public final class FarmEngine {
       lastDecide = now;
       decideNow = false;
       Char me = Char.myCharz();
-      String pause = pauseReason(me);
-      if (pause.length() > 0) {
-         state = "paused:" + pause;
+      if (waiting(me, now)) {
          return;
       }
-
-      // never let the stock focus land on a player: the stock auto-fire would then send player attacks (-60)
-      me.charFocus = null;
-      // nor on an item the Auto nhặt lists exclude: the stock auto-fire picks a focused item up instead of attacking
-      // (s117: gold picked with gold on the "không nhặt" list)
-      if (me.itemFocus != null && !PickCore.wanted(me.itemFocus, true)) {
-         me.itemFocus = null;
-      }
-
-      if (Body.busyAt(Body.TRIP)) {
-         String trip = Body.ownerAt(Body.TRIP); // a drop/stash trip owns the character, or the low-HP guard (RECOVER)
-         state = trip.equals(nro.hook.supply.Recover.WHO) ? nro.hook.supply.Recover.state() : "trip:" + trip;
-         return;
-      }
-
-      if (ZoneCore.moving() || Char.ischangingMap || Char.isLoadingMap) {
-         state = "zone:" + ZoneCore.state();
-         return;
-      }
-
-      if (me.isWaitMonkey) {
-         // Biến hình charges (-45 status 6, the stock client locks the character) until the server sends the new body:
-         // a skill select, an attack or a move before that made the server refuse it (run T10, user report)
-         if (monkeyAt == 0L) monkeyAt = now;
-         if (!monkeyRefused(now - monkeyAt)) {
-            state = "cast-wait:Biến hình";
-            return;
-         }
-
-         // no new body: the server refused it (run T10: once 23 s locked after a relogin, its cooldown on the server
-         // still running while the client's had started over); free the character as the stock time-out does, later
-         me.isWaitMonkey = false;
-         me.isLockMove = false;
-         Skill m = findSkill(me, MONKEY);
-         castBlockedUntil.put(new Integer(MONKEY), new Long(now + Math.max(CAST_BLOCK_MS, m != null ? m.coolDown : 0L)));
-         if (TRACE) trace(now, "MONKEY refused after " + (now - monkeyAt) + " ms");
-      }
-
-      monkeyAt = 0L;
 
       // kill through (rule 7): a live target is attacked until it dies, is gone, or is left as unreachable; nothing
       // below (a zone hop judged on its bucket, a drop, the stock focus) takes us off it
@@ -605,6 +552,85 @@ public final class FarmEngine {
          }
       }
 
+      attack(me, mob, id, now);
+   }
+
+   /** Tàn sát's trace: the shortcut bar's skills, once. */
+   private static void traceSkillsOnce(long now) {
+      if (TRACE && !skillsTraced) {
+         skillsTraced = true;
+         StringBuffer b = new StringBuffer("SKILLS");
+         for (int i = 0; i < GameScr.keySkill.length; i++) {
+            Skill k = GameScr.keySkill[i];
+            if (k != null) {
+               b.append(' ').append(k.template.id).append(":t").append(k.template.type).append(":cd").append(k.coolDown)
+                  .append(":dx").append(k.dx).append(":dmg").append(k.damage);
+            }
+         }
+
+         trace(now, b.toString());
+      }
+   }
+
+   /**
+    * The frames Tàn sát does not play: paused (dead, loading, captcha, stamina, attacked, eating), a trip or the low-HP
+    * guard holds the body, a zone or map change, Biến hình charging. Also drops a stock focus on a player or on an item
+    * the lists exclude. Sets the state; true when this frame is skipped.
+    */
+   private static boolean waiting(Char me, long now) {
+      String pause = pauseReason(me);
+      if (pause.length() > 0) {
+         state = "paused:" + pause;
+         return true;
+      }
+
+      // never let the stock focus land on a player: the stock auto-fire would then send player attacks (-60)
+      me.charFocus = null;
+      // nor on an item the Auto nhặt lists exclude: the stock auto-fire picks a focused item up instead of attacking
+      // (s117: gold picked with gold on the "không nhặt" list)
+      if (me.itemFocus != null && !PickCore.wanted(me.itemFocus, true)) {
+         me.itemFocus = null;
+      }
+
+      if (Body.busyAt(Body.TRIP)) {
+         String trip = Body.ownerAt(Body.TRIP); // a drop/stash trip owns the character, or the low-HP guard (RECOVER)
+         state = trip.equals(nro.hook.supply.Recover.WHO) ? nro.hook.supply.Recover.state() : "trip:" + trip;
+         return true;
+      }
+
+      if (ZoneCore.moving() || Char.ischangingMap || Char.isLoadingMap) {
+         state = "zone:" + ZoneCore.state();
+         return true;
+      }
+
+      if (me.isWaitMonkey) {
+         // Biến hình charges (-45 status 6, the stock client locks the character) until the server sends the new body:
+         // a skill select, an attack or a move before that made the server refuse it (run T10, user report)
+         if (monkeyAt == 0L) monkeyAt = now;
+         if (!monkeyRefused(now - monkeyAt)) {
+            state = "cast-wait:Biến hình";
+            return true;
+         }
+
+         // no new body: the server refused it (run T10: once 23 s locked after a relogin, its cooldown on the server
+         // still running while the client's had started over); free the character as the stock time-out does, later
+         me.isWaitMonkey = false;
+         me.isLockMove = false;
+         Skill m = findSkill(me, MONKEY);
+         castBlockedUntil.put(new Integer(MONKEY), new Long(now + Math.max(CAST_BLOCK_MS, m != null ? m.coolDown : 0L)));
+         if (TRACE) trace(now, "MONKEY refused after " + (now - monkeyAt) + " ms");
+      }
+
+      monkeyAt = 0L;
+      return false;
+   }
+
+   /**
+    * The attack on the chosen mob: wait out a direct cast, choose the skill (a buff is cast, an attack selected first),
+    * then the quick hit when in reach, else climb or unstick, else the stock auto-fire on it (skipped after too many
+    * clicks without a fire).
+    */
+   private static void attack(Char me, Mob mob, int id, long now) {
       checkPendingCast(now);
       if (pendingCast != null && me.skillPaint != null && now - pendingCastAt < CAST_CHECK_MS) {
          // a direct cast (freeze...) sends its attack at the end of its animation, as the skill selected on the server

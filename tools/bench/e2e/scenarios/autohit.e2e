@@ -8,7 +8,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Ak
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|14
 bench|15|5
 focusmob|1

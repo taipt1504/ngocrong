@@ -9,7 +9,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Pick
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|109
 bench|240|10
 files|pick

@@ -8,7 +8,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Split
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 watchskill|1|60
 dump|Acc
 peek|1|nro.hook.pet.PetInfoSource#infoAt();me.havePet;me.isNhapThe

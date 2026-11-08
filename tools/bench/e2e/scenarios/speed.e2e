@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Speed
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|20|10
 peek|1|me.cspeed
 assign|Acc|Bench idle

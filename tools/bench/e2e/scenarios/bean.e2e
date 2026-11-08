@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Bean
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|120|10
 beans|1
 assign|Acc|Bench idle

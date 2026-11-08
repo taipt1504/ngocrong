@@ -568,6 +568,20 @@ public class Driver {
                 System.out.println(b);
                 break;
             }
+            case "tdltoff": { // tdltoff|slot: TDLT on (stock auto-play allowed) -> the bag's 521 used once by hand, which switches it off
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                java.lang.reflect.Field on = cl.loadClass("nro.screen.GameScr").getField("canAutoPlay");
+                if (!on.getBoolean(null)) { System.out.println("[driver] tdltoff already off"); break; }
+                int idx = (Integer) cl.loadClass("nro.model.Item").getMethod("findBagIndexByTemplateId", short.class).invoke(null, (short) 521);
+                if (idx < 0) { System.out.println("[driver] tdltoff no 521"); break; }
+                Object svc = cl.loadClass("nro.net.Service").getMethod("gI").invoke(null);
+                svc.getClass().getMethod("useItem", byte.class, byte.class, byte.class, short.class).invoke(svc, (byte) 0, (byte) 1, (byte) idx, (short) -1);
+                for (int k = 0; k < 30 && on.getBoolean(null); k++) Thread.sleep(200);
+                System.out.println("[driver] tdltoff " + (on.getBoolean(null) ? "still on" : "off"));
+                break;
+            }
             case "waitmap": { // waitmap|slot|mapId|seconds: until the character stands in that map
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

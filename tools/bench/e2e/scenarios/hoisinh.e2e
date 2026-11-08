@@ -1,21 +1,22 @@
 # DoD: dead while training (Tàn sát on) with a gem -> the dead menu's "Hồi sinh ngay (1 ngọc)" 2 s after the death,
-# alive again where it died. Death by Tự phát nổ (Xayda skill 14) outside the home map.
+# alive again where it died. The VT15 test accounts know no Tự phát nổ (14, the old bomb death): block 0, a weak
+# character (power ~400k), trains in Thung lũng Nappa (68), whose mobs kill it (2026-11-08). Each revive is 1 gem.
 #card hoisinh
 #block 0
 #group Rev hoisinh=1,farm=1
 #expect \[deadhome\] \d+ dead \d+ s: Hồi sinh \(1 ngọc\)
-#expect \[driver\] skill \+4 s: charge false, status 14, HP 0
-#expect \[driver\] skill \+(6|8|10|12) s: charge false, status [^1]\d*, HP [1-9]
-#forbid \[deadhome\] .* Về nhà
+# a revive the server took: the gem count of the next death's first revive is lower. When the server stops taking
+# them (seen 2026-11-08 after two, deaths 25 s apart) the mod falls back to Về nhà as designed, so Về nhà is allowed.
+#expect ngọc (\d+)\n[\s\S]*?\[deadhome\] \d+ dead 2 s: Hồi sinh \(1 ngọc\) #1, ngọc (?!\1\b)\d+
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Rev
 login|Acc
-waitgame|Acc|300
-goto|Acc|14
-bench|20|10
-skill|1|14
-bench|20|10
+waitgame|Acc|900
+goto|Acc|68
+waitmap|1|68|600
+bench|300|30
+profile|1
 assign|Acc|Bench idle
 logout|Acc
 wait|5

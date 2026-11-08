@@ -94,4 +94,16 @@ public class SlotControllerTest {
         org.junit.Assert.assertTrue(SlotController.wantedBoss(seen, java.util.Collections.<String>emptyList()));
         org.junit.Assert.assertFalse(SlotController.wantedBoss(java.util.Collections.<String>emptyList(), java.util.Collections.<String>emptyList()));
     }
+
+    /** DoD: a game from another build (an old game.jar in Cài đặt) is named by the feature keys it lacks. */
+    @Test
+    public void theGamesMissingKeysAreListedInCatalogOrder() {
+        assertEquals(Arrays.asList("b", "d"), SlotController.missingKeys("a,c", Arrays.asList("a", "b", "c", "d")));
+        assertTrue(SlotController.missingKeys("a,b", Arrays.asList("a", "b")).isEmpty());
+    }
+
+    @Test
+    public void modArgumentsPairUpInOrder() {
+        assertEquals("{farm=1, ak=0}", SlotController.pairs(Arrays.asList("farm", "1", "ak", "0", "odd")).toString());
+    }
 }

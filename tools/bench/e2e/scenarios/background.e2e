@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Bg
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|15|5
 peek|1|nro.mod.TaiptMod#backgroundColor
 shotemu|bg

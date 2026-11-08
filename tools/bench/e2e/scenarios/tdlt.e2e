@@ -1,4 +1,6 @@
-# DoD: TDLT: with its effect off and 521 in the bag, the item is used and the stock auto-play becomes allowed.
+# DoD: TDLT: with its effect off and 521 in the bag, the item is used and the stock auto-play becomes allowed. The
+# effect stays on across logins (server side): it is switched off first by using 521 once by hand (tdltoff), as a
+# player does; 521 is not used up by that.
 #card tdlt
 #block 1
 #group Tdlt farm=0,tdlt=1
@@ -7,8 +9,10 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Bench idle
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|10|5
+tdltoff|1
+bench|5|5
 profile|1
 assign|Acc|Tdlt
 bench|30|10

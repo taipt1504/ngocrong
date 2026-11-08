@@ -1,0 +1,16 @@
+# Not a card: puts back into the chest the stacks stashfull-auto took out to fill the bag (2026-11-08), by the Cất đồ trip.
+#card stash-return
+#block 2
+#group Idle farm=0
+#expect \[driver\] profile gender
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|900
+stash|Acc|224,18,1870
+bench|120|20
+profile|1
+assign|Acc|Bench idle
+logout|Acc
+wait|5

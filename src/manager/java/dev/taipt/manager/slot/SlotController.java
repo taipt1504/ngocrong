@@ -1434,10 +1434,7 @@ public final class SlotController implements LoginTarget {
             ManagerLog.warn(s.account, "không gửi được nhóm mod.");
             return;
         }
-        Map<String, String> desired = new LinkedHashMap<>();
-        for (int i = 0; i + 1 < args.size(); i += 2) {
-            desired.put(args.get(i), args.get(i + 1));
-        }
+        Map<String, String> desired = pairs(args);
         s.modDesired = desired;
         s.modPostedSeq = slot.seq;
         s.modMatched.clear();
@@ -1455,17 +1452,32 @@ public final class SlotController implements LoginTarget {
             return;
         }
         s.modKeysChecked = true;
-        Set<String> hook = new HashSet<>(Arrays.asList(slot.modKeys.split(",")));
-        List<String> missing = new ArrayList<>();
-        for (String k : ModCatalog.hookKeys()) { // manager-only keys never reach the game
-            if (!hook.contains(k)) missing.add(k);
-        }
+        List<String> missing = missingKeys(slot.modKeys, ModCatalog.hookKeys());
         if (!missing.isEmpty()) {
             ManagerLog.warn(s.account, "game trong slot " + s.slotId + " là bản khác manager (thiếu " + missing.size()
                 + " tính năng, ví dụ " + String.join(", ", missing.subList(0, Math.min(3, missing.size())))
                 + "). Kiểm tra Cài đặt → File game nạp vào slot: để trống hoặc chọn game.jar cùng thư mục manager.jar"
                 + " (đang dùng " + effectiveGameJar() + ").");
         }
+    }
+
+    /** The catalog's hook keys (manager-only keys never reach the game) the game's "k1,k2,..." lacks, in order. Pure. */
+    static List<String> missingKeys(String gameKeys, Iterable<String> hookKeys) {
+        Set<String> game = new HashSet<>(Arrays.asList(gameKeys.split(",")));
+        List<String> missing = new ArrayList<>();
+        for (String k : hookKeys) {
+            if (!game.contains(k)) missing.add(k);
+        }
+        return missing;
+    }
+
+    /** "k1, v1, k2, v2, ..." as an ordered map (an odd last key is dropped). Pure. */
+    static Map<String, String> pairs(List<String> args) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < args.size(); i += 2) {
+            m.put(args.get(i), args.get(i + 1));
+        }
+        return m;
     }
 
     private void updateMods(Session s, SlotInfo slot) {

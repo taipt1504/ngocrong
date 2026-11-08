@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Auto
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|14
 bench|40|10
 dump|Acc

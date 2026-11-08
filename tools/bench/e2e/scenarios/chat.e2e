@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Chat
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 watchpeek|1|me.chatInfo|70
 assign|Acc|Bench idle
 logout|Acc

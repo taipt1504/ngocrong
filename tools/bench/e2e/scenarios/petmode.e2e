@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Pet
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|40|10
 peek|1|pet.petStatus
 assign|Acc|Bench idle

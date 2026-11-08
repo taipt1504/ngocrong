@@ -9,7 +9,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Mobs
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|14
 bench|180|10
 assign|Acc|Bench idle

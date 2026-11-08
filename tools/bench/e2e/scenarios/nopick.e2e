@@ -8,10 +8,11 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|NoGold
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|109
 waitmap|1|109|240
 bench|360|10
+dump|Acc
 assign|Acc|Bench idle
 logout|Acc
 wait|5

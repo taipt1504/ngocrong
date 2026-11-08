@@ -5306,6 +5306,11 @@ public class Char implements IMapObject {
                            if (GameScr.isBagFull() && itemmap1.template.type != 9) {
                               continue;
                            }
+
+                           // the auto-fire picks what it focuses: never an item Auto nhặt's lists exclude (nopickids)
+                           if (!nro.hook.core.PickCore.wanted(itemmap1, true)) {
+                              continue;
+                           }
                         }
 
                         this.itemFocus = itemmap1;
@@ -5329,6 +5334,11 @@ public class Char implements IMapObject {
                         if (GameScr.gI().auto != 0) {
                            GameScr.gI();
                            if (GameScr.isBagFull() && itemmap.template.type != 9) {
+                              continue;
+                           }
+
+                           // the auto-fire picks what it focuses: never an item Auto nhặt's lists exclude (nopickids)
+                           if (!nro.hook.core.PickCore.wanted(itemmap, true)) {
                               continue;
                            }
                         }

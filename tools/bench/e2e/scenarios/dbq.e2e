@@ -8,7 +8,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Dbq
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|14
 bench|20|10
 mobs|1

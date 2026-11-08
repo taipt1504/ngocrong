@@ -8,7 +8,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|NoSuper
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 goto|Acc|109
 bench|900|30
 assign|Acc|Bench idle

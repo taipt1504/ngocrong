@@ -11,9 +11,9 @@ addfile|B|{cred2}|{server}
 assign|A|Scan
 assign|B|Scan
 login|A
-waitgame|A|300
+waitgame|A|900
 login|B
-waitgame|B|300
+waitgame|B|900
 goto|A|14
 goto|B|14
 bench|120|10

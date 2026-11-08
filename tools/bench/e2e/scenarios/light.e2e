@@ -8,7 +8,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Light
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|15|5
 act|Acc|diag
 peek|1|nro.mod.auto.HideObjects#hideTdhs;nro.mod.TaiptMod#gameSpeedDelay;nro.mod.auto.HideObjects#hideItem

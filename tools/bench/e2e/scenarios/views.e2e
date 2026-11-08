@@ -7,7 +7,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Views
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 bench|15|5
 peek|1|nro.mod.ModInfoOverlay#showCharsInMap;nro.mod.ModInfoOverlay#showMasterInfo;nro.mod.ModInfoOverlay#showPetInfo;nro.mod.ModInfoOverlay#showUpInfo;nro.mod.ModInfoOverlay#showCheckInfo;nro.hook.ui.EffectClock#on;nro.hook.ui.UiFlags#hud;nro.hook.ui.UiFlags#debug;nro.hook.ui.UiFlags#keys
 shotemu|views

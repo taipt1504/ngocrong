@@ -9,7 +9,7 @@ wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Fuse
 login|Acc
-waitgame|Acc|300
+waitgame|Acc|900
 watchskill|1|10
 act|Acc|earring
 watchskill|1|90

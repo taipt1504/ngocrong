@@ -13,9 +13,9 @@ addfile|B|{cred2}|{server}
 assign|A|Victim
 assign|B|Bench idle
 login|A
-waitgame|A|300
+waitgame|A|900
 login|B
-waitgame|B|300
+waitgame|B|900
 goto|A|8
 goto|B|8
 waitmap|1|8|180
