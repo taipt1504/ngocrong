@@ -1,6 +1,7 @@
 # DoD: Item auto bỏ qua không nhặt: listed items (Mảnh đá vụn 225, Kẹo bàn tay 901) are never picked while the others
 # still are. Not gold (76, 188, 189, 190): the server adds the gold we stand near without a pick request (2026-11-08:
-# 21 gold picks for 7 requests, all of them HomeHeal's and PickCore's), so no list can leave it.
+# 21 gold picks for 7 requests, all of them HomeHeal's and PickCore's), so no list can leave it. The server also
+# added 225 and 901 with no request (21:32 run: 3 and 6 picks, 0 requests): the card controls the requests only.
 #card nopick
 #block 2
 #group NoGold farm=1,anhat=1,nopickids=225,901

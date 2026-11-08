@@ -1,30 +1,30 @@
 # Độ phủ test theo thẻ
 
-Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2). Phủ: 35/43 thẻ (81.4 %).
+Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2). Phủ: 39/43 thẻ (90.7 %).
 
 | Nhóm | Thẻ | id | Unit | Integration | E2E gần nhất | Phủ |
 |---|---|---|---|---|---|---|
 | Auto luyện tập | Tàn sát | farm | FarmPlannerTest, CombatCoreTest | CatalogIntegrationTest | PASS 2026-11-08 11:59 | đủ |
 | Auto luyện tập | Ngưỡng HP quái cần tấn công | farmhp | FarmPlannerTest | CatalogIntegrationTest | PASS 2026-11-08 14:46 | đủ |
-| Auto luyện tập | Tự đánh | autohit | TargetKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 11:23 | **chưa** |
+| Auto luyện tập | Tự đánh | autohit | TargetKeeperTest | CatalogIntegrationTest | PASS 2026-11-08 19:58 | đủ |
 | Auto luyện tập | Tự động đổi khu khi hết quái | farmhop | ZoneHopTest | CatalogIntegrationTest | PASS 2026-11-08 12:06 | đủ |
 | Auto luyện tập | Chỉ định quái để đánh | farmmobs | FarmCardsTest | CatalogIntegrationTest | PASS 2026-11-08 11:19 | đủ |
 | Auto luyện tập | Đánh siêu quái | farmsuper | FarmCardsTest | CatalogIntegrationTest | PASS 2026-11-08 11:46 | đủ |
 | Auto luyện tập | Đóng băng quái | dbq | MobFreezeTest | CatalogIntegrationTest | PASS 2026-11-08 14:40 | đủ |
-| Auto luyện tập | Tự hồi sinh bằng ngọc | hoisinh | DeadHomeTest | CatalogIntegrationTest | PASS 2026-11-08 14:53 | đủ |
+| Auto luyện tập | Tự hồi sinh bằng ngọc | hoisinh | DeadHomeTest | CatalogIntegrationTest | FAIL 2026-11-08 19:12 | **chưa** |
 | Auto luyện tập | Go back | goback | GoBackTaskTest | CatalogIntegrationTest | PASS 2026-11-08 11:29 | đủ |
 | Auto luyện tập | Skill auto luyện tập | farmskill | SkillPickTest, StockAutoSkillTest | CatalogIntegrationTest | PASS 2026-11-08 12:21 | đủ |
 | Auto skill | Đóng băng skill | skilllock | SkillPickTest | CatalogIntegrationTest | PASS 2026-11-08 12:50 | đủ |
 | Auto skill | Skill được chọn | autoskill | SkillKeeperTest | CatalogIntegrationTest | PASS 2026-11-08 11:32 | đủ |
 | Auto map | Map đích | mapgoal | SlotControllerTest | CatalogIntegrationTest | PASS 2026-11-08 12:37 | đủ |
-| Auto map | Phương tiện | mapvehicle | CapsulePaceTest, MapRouteTest | CatalogIntegrationTest | FAIL 2026-11-08 12:43 | **chưa** |
+| Auto map | Phương tiện | mapvehicle | CapsulePaceTest, MapRouteTest | CatalogIntegrationTest | PASS 2026-11-08 19:04 | đủ |
 | Auto map | Tốc chạy | speed | RunSpeedTest | CatalogIntegrationTest | PASS 2026-11-08 14:53 | đủ |
-| Auto boss | Boss cần auto đánh | bossauto | BossAttackTest | CatalogIntegrationTest | FAIL 2026-11-08 11:57 | **chưa** |
+| Auto boss | Boss cần auto đánh | bossauto | BossAttackTest | CatalogIntegrationTest | FAIL 2026-11-08 19:12 | **chưa** |
 | Auto boss | Rà boss | bossscan | SlotControllerTest | CatalogIntegrationTest | PASS 2026-11-08 14:34 | đủ |
 | Auto boss | Đi săn boss được thông báo | bosshunt | BossHuntTest | CatalogIntegrationTest | PASS 2026-11-08 15:06 | đủ |
 | Auto boss | Skill săn boss | bossskill | SkillKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 06:48 | **treo (người dùng 2026-11-08): chưa gặp boss trong 5 lượt** |
 | Auto nhặt | Item cần auto nhặt | pick | PickCoreTest | CatalogIntegrationTest | PASS 2026-11-08 12:08 | đủ |
-| Auto nhặt | Item auto bỏ qua không nhặt | nopick | PickCoreTest | CatalogIntegrationTest | FAIL 2026-11-08 14:48 | **chưa** |
+| Auto nhặt | Item auto bỏ qua không nhặt | nopick | PickCoreTest | CatalogIntegrationTest | PASS 2026-11-08 21:32 | đủ |
 | Auto nhặt | Item auto bỏ trong hành trang | drop | DropQueueTest | CatalogIntegrationTest | PASS 2026-11-08 11:19 | đủ |
 | Auto nhặt | Cất đồ vào rương khi đầy túi | stashfull | StashFullTest, GoBackTaskTest | CatalogIntegrationTest | FAIL 2026-11-08 05:32 | **treo (người dùng 2026-11-08): tài khoản test không có đồ sao/+N/set** |
 | Auto đậu thần | Đậu thần | bean | BeanKeeperTest, HomeHealTest | CatalogIntegrationTest | PASS 2026-11-08 11:41 | đủ |
@@ -33,8 +33,8 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Cấu hình hiển thị | Bảng thông tin | views | HudTest | CatalogIntegrationTest | PASS 2026-11-08 13:12 | đủ |
 | Cấu hình hiển thị | Thông báo boss | bossnotice | BossNoticeTest | CatalogIntegrationTest | PASS 2026-11-08 12:41 | đủ |
 | Auto item | Item dùng tự động | items | BuffTimerTest | CatalogIntegrationTest | PASS 2026-11-08 11:24 | đủ |
-| Auto item | TDLT (tự động luyện tập) | tdlt | TdltKeeperTest | CatalogIntegrationTest | FAIL 2026-11-08 14:37 | **chưa** |
-| Auto up đệ | Đánh quái khi đệ gọi | petcall | PetCallTest | CatalogIntegrationTest | FAIL 2026-11-08 14:18 | **chưa** |
+| Auto item | TDLT (tự động luyện tập) | tdlt | TdltKeeperTest | CatalogIntegrationTest | PASS 2026-11-08 18:59 | đủ |
+| Auto up đệ | Đánh quái khi đệ gọi | petcall | PetCallTest | CatalogIntegrationTest | PASS 2026-11-08 19:52 | đủ |
 | Auto up đệ | Chống mất kết nối | antiidle | PetCardsTest | CatalogIntegrationTest | PASS 2026-11-08 11:19 | đủ |
 | Auto up đệ | Up đệ Kaioken | kaioken | AutoKaiokenTest | CatalogIntegrationTest | PASS 2026-11-08 12:24 | đủ |
 | Auto up đệ | Cờ khi bị đánh | flag | FlagTest | CatalogIntegrationTest | PASS 2026-11-08 14:29 | đủ |
@@ -46,4 +46,4 @@ Sinh bởi `python3 -I tools/bench/e2e/coverage.py --write` (workflow.md mục 2
 | Auto chat | Auto chat | chat | AutoChatTest | CatalogIntegrationTest | PASS 2026-11-08 11:45 | đủ |
 | Lịch sử nhặt | Ghi lịch sử nhặt | pickhist | PickHistoryTest | CatalogIntegrationTest | PASS 2026-11-08 12:08 | đủ |
 | Săn boss sự kiện | Săn boss Halloween | evhunt | EventHunterTest | CatalogIntegrationTest | PASS 2026-11-08 13:29 | đủ |
-| Săn boss sự kiện | Boss cần săn | evboss | EventHunterTest | CatalogIntegrationTest | PASS 2026-11-07 16:36 | đủ |
+| Săn boss sự kiện | Boss cần săn | evboss | EventHunterTest | CatalogIntegrationTest | PASS 2026-11-08 19:21 | đủ |

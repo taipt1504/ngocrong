@@ -411,7 +411,7 @@ public final class ModCatalog {
             "Khi Boss cần auto đánh đang đánh một boss.", "bossskill0", "bossskill1", "bossskill2"),
         new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "anhat", "pickids"),
         new Component("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null,
-            "Vàng (76, 188, 189, 190) do server tự cộng khi đứng gần, không bỏ qua được.", "nopickids"),
+            "Mod không xin nhặt các item này. Đồ server tự cộng khi đứng gần (luôn có vàng 76, 188, 189, 190; có lúc cả đồ khác) thì không chặn được.", "nopickids"),
         new Component("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "drop", "dropids"),
         new Component("stashfull", "Auto nhặt", "Cất đồ vào rương khi đầy túi", "stashfull",
             "Chỉ đồ có sao, +N hoặc set; đồ thường vẫn theo Item auto bỏ trong hành trang. Đi bằng Phương tiện của Auto map.",
