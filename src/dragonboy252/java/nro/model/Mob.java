@@ -612,7 +612,7 @@ public class Mob implements IMapObject {
                SmallImage.drawSmallImage(g, this.smallBody, this.xMFB, this.yMFB, this.dir == 1 ? 0 : 2, 33);
             }
          } else {
-            if (!ReduceGraphics.enabled && this.isShadown && this.status != 0) {
+            if (!ReduceGraphics.at(3) && this.isShadown && this.status != 0) {
                byte b0 = TileMap.size;
                if (TileMap.tileTypeAt(this.xSd + b0 / 2, this.ySd + 1, 4)) {
                   g.setClip(this.xSd / b0 * b0, (this.ySd - 30) / b0 * b0, b0, 100);

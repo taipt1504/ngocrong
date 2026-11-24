@@ -13,6 +13,15 @@ public class HideObjects {
    public static boolean hideFusion = TaiptMod.loadRmsBool("Fusion");
    /** Ẩn hiệu ứng Thái dương hạ san (tdhs): only its white flash in GameScr.paint; being frozen still blocks skills. */
    public static boolean hideTdhs;
+   /** MOD DP 250's "Ẩn Pet": other chars' pets are not drawn (our own pet stays). */
+   public static boolean hidePet;
+   /** MOD DP 250's "Ẩn Vàng" / "Ẩn Ngọc": our own gold and gems show as ****, on this screen only. */
+   public static boolean hideMoney;
+
+   /** Our gold or gem figure as drawn: **** while hideMoney. */
+   public static String money(String s) {
+      return hideMoney ? "****" : s;
+   }
 
    public static void clearItemMap() {
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
@@ -33,6 +42,11 @@ public class HideObjects {
     * char, so nobody unseen is ever targeted.
     */
    public static boolean hidden(Char c) {
-      return hideChar && c.cTypePk != 5 && c.charID != Char.myCharz().charID;
+      int me = Char.myCharz().charID;
+      if (hidePet && (c.isPet || c.isMiniPet) && c.charID != -me) {
+         return true;
+      }
+
+      return hideChar && c.cTypePk != 5 && c.charID != me;
    }
 }

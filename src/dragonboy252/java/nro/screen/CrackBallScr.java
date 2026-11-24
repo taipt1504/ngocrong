@@ -194,10 +194,10 @@ public final class CrackBallScr extends mScreen implements IActionListener {
          g.fillRect(k1, 0, 240, 15);
          g.drawImage(Panel.imgTienHoa, k1 + 11, 8, 3);
          g.drawImage(Panel.imgTicket, k1 + 90, 7, 3);
-         mFont.tahoma_7_yellow.drawString(g, Char.myCharz().xuStr, k1 + 24, 2, 0, mFont.tahoma_7_grey);
-         mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongStr, k1 + 100, 2, 0, mFont.tahoma_7_grey);
+         mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().xuStr), k1 + 24, 2, 0, mFont.tahoma_7_grey);
+         mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongStr), k1 + 100, 2, 0, mFont.tahoma_7_grey);
          g.drawImage(Panel.imgLuong, k1 + 150, 8, 3);
-         mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongKhoaStr, k1 + 160, 2, 0, mFont.tahoma_7_grey);
+         mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongKhoaStr), k1 + 160, 2, 0, mFont.tahoma_7_grey);
          g.drawImage(Panel.imgXu, k1 + 200, 8, 3);
          mFont.tahoma_7_yellow.drawString(g, String.valueOf(this.numTicket), k1 + 210, 2, 0, mFont.tahoma_7_grey);
          if (this.step < 4) {

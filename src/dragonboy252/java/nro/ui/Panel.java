@@ -6607,14 +6607,14 @@ public final class Panel implements IActionListener, IChatable {
             g.drawImage(imgTicket, this.X + 75, this.H - 8, 3);
             int i3 = this.X + 24;
             int j3 = this.H - 13;
-            mFont.tahoma_7_yellow.drawString(g, Char.myCharz().xuStr, i3, j3, 0, mFont.tahoma_7_grey);
+            mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().xuStr), i3, j3, 0, mFont.tahoma_7_grey);
             i3 = this.X + 85;
             j3 = this.H - 13;
-            mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongStr, i3, j3, 0, mFont.tahoma_7_grey);
+            mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongStr), i3, j3, 0, mFont.tahoma_7_grey);
             g.drawImage(imgLuong, this.X + 130, this.H - 8, 3);
             i3 = this.X + 140;
             j3 = this.H - 13;
-            mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongKhoaStr, i3, j3, 0, mFont.tahoma_7_grey);
+            mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongKhoaStr), i3, j3, 0, mFont.tahoma_7_grey);
          }
 
          this.paintTab(g);

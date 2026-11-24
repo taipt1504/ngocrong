@@ -47,8 +47,8 @@ public class ModStatusTest {
     @Test
     public void changedInGame() {
         Set<String> matched = new HashSet<>();
-        ModStatus.compute(map("xdh", "1"), map("xdh", "1"), "xdh=ok", new HashMap<>(), matched);
-        ModStatus s = ModStatus.compute(map("xdh", "1"), map("xdh", "0"), "xdh=ok", new HashMap<>(), matched);
+        ModStatus.compute(map("anquai", "1"), map("anquai", "1"), "anquai=ok", new HashMap<>(), matched);
+        ModStatus s = ModStatus.compute(map("anquai", "1"), map("anquai", "0"), "anquai=ok", new HashMap<>(), matched);
         assertEquals(ModStatus.State.CHANGED, s.state);
     }
 

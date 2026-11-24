@@ -39,6 +39,25 @@ public final class ModStrip {
    private static final int[] colors = new int[MAX_LINES];
    /** status dot colour before the line, -1 none */
    private static final int[] dots = new int[MAX_LINES];
+   /** What a tap on the line does (MOD DP 250): "map:<name>" goes there, "char:<id>" jumps to that char; null none. */
+   private static final String[] actions = new String[MAX_LINES];
+   /** The rendered block (StripTap): left, top, width, line height, lines shown; built lines' actions at build. */
+   private static int shownX;
+   private static int shownY = -1;
+   private static int shownW;
+   private static int shownLh;
+   private static int shownN;
+   private static final String[] shownActions = new String[MAX_LINES];
+   /**
+    * "Danh sách trong khu" filters of MOD DP 250 (AutoScreen 0-4, 8): bosses, Trái Đất, Namếc, Xayda, pets, and hiding
+    * our clan's members. Set by ModFlags (listboss...).
+    */
+   public static boolean listBoss = true;
+   public static boolean listTd = true;
+   public static boolean listNm = true;
+   public static boolean listXd = true;
+   public static boolean listPet = true;
+   public static boolean listNoClan;
    private static int count;
    /** the focus checks (view6), centred under the top bar as before */
    private static final String[] center = new String[12];
@@ -62,6 +81,7 @@ public final class ModStrip {
       mg.translate(-mg.getTranslateX(), -mg.getTranslateY());
       mg.setClip(0, 0, GameCanvas.w, GameCanvas.h);
       render(mg, lines, colors, dots, count, GameCanvas.w, GameCanvas.h, GameCanvas.lowGraphic);
+      for (int i = 0; i < count; i++) shownActions[i] = actions[i];
       renderCenter(mg, center, centerCount, GameCanvas.w, GameCanvas.h, GameCanvas.lowGraphic);
       world(g);
       Perf.end("ui.strip", t0);
@@ -90,6 +110,11 @@ public final class ModStrip {
       }
 
       r[3] = fit * lh + 2 * UiTheme.SP1;
+      shownX = r[0];
+      shownY = r[1] + UiTheme.SP1;
+      shownW = r[2];
+      shownLh = lh;
+      shownN = fit;
       UiTheme.fillSurface(g, r[0], r[1], r[2], r[3]);
       g.setClip(r[0], r[1], r[2], r[3]);
       int shadow = low ? -1 : UiTheme.SHADOW;
@@ -130,12 +155,32 @@ public final class ModStrip {
    };
 
    private static void add(String s, int color, int dot) {
+      add(s, color, dot, null);
+   }
+
+   private static void add(String s, int color, int dot, String action) {
       if (count < MAX_LINES) {
          lines[count] = s;
          colors[count] = color;
          dots[count] = dot;
+         actions[count] = action;
          count++;
       }
+   }
+
+   /** The action of the line drawn at this screen point, or null. Pure on the last render. */
+   public static String actionAt(int px, int py) {
+      int i = lineAt(px, py, shownX, shownY, shownW, shownLh, shownN);
+      return i >= 0 ? shownActions[i] : null;
+   }
+
+   /** The line index at (px, py) in a block of n lines of height lh at (x, y), w wide; -1 none. Pure. */
+   static int lineAt(int px, int py, int x, int y, int w, int lh, int n) {
+      if (y < 0 || lh <= 0 || px < x || px >= x + w || py < y || py >= y + n * lh) {
+         return -1;
+      }
+
+      return (py - y) / lh;
    }
 
    private static void addCenter(String s) {
@@ -190,7 +235,8 @@ public final class ModStrip {
          for (int i = 0; i < BossNotify.listBoss.size(); i++) {
             BossInfo b = (BossInfo)BossNotify.listBoss.elementAt(i);
             boolean here = TileMap.mapName.equalsIgnoreCase(b.mapName.trim());
-            add(b.bossName + " - " + b.mapName + " - " + BossNotify.formatElapsed(now - b.time) + " trước", here ? UiTheme.DANGER : UiTheme.BOSS);
+            add(b.bossName + " - " + b.mapName + " - " + BossNotify.formatElapsed(now - b.time) + " trước", here ? UiTheme.DANGER : UiTheme.BOSS,
+               -1, "map:" + b.mapName.trim());
          }
       }
 
@@ -315,20 +361,61 @@ public final class ModStrip {
       if (mob.holdEffID != 0) addCenter("Bị trói");
    }
 
-   /** ModInfoOverlay.paintCharsInMap as lines. */
+   /**
+    * The chars of the zone as MOD DP 250 lists them (AutoScreen.coa): bosses, players of each planet and pets as the
+    * filters say, our clan's members hidden when asked, bosses first then the strongest (HP full); a tap on a line
+    * jumps to that char (StripTap).
+    */
    private static void charsInMap(Char me) {
-      int i = 0;
+      java.util.Vector shown = new java.util.Vector();
       for (int j = 0; j < GameScr.vCharInMap.size(); j++) {
          Char c0 = (Char)GameScr.vCharInMap.elementAt(j);
-         if (c0 != null && !c0.cName.equals("") && !c0.isPet && !c0.isMiniPet && !c0.cName.startsWith("$") && !c0.cName.startsWith("#")
-            && !c0.cName.equals("Trọng tài")) {
-            String s = me.cx < c0.cx ? " >" : " <";
-            boolean red = c0 == me.charFocus || c0.cTypePk == 5 || c0.cName.startsWith("Ông già") || c0.cName.startsWith("Tuần lộc");
-            add(i + "." + c0.cName + " [" + NinjaUtil.getMoneys(c0.cHP) + " - " + ModInfoOverlay.getGenderShort(c0) + "]" + s,
-               red ? UiTheme.DANGER : UiTheme.TEXT);
-            i++;
+         if (c0 == null || c0 == me || c0.cName.equals("") || c0.cName.equals("Trọng tài")) {
+            continue;
+         }
+
+         boolean boss = BossInfo.isBossChar(c0);
+         boolean pet = !boss && (c0.isPet || c0.isMiniPet || c0.cName.startsWith("$") || c0.cName.startsWith("#") || c0.charID < 0);
+         boolean clanMate = me.clan != null && c0.clanID == me.clan.ID;
+         if (listed(boss, pet, c0.cgender, clanMate, listBoss, listTd, listNm, listXd, listPet, listNoClan)) {
+            int at = 0;
+            while (at < shown.size() && before((Char)shown.elementAt(at), c0)) at++;
+            shown.insertElementAt(c0, at);
          }
       }
+
+      for (int i = 0; i < shown.size(); i++) {
+         Char c0 = (Char)shown.elementAt(i);
+         String s = me.cx < c0.cx ? " >" : " <";
+         boolean red = c0 == me.charFocus || c0.cTypePk == 5 || BossInfo.isBossChar(c0);
+         add(i + "." + c0.cName + " [" + NinjaUtil.getMoneys(c0.cHP) + " - " + ModInfoOverlay.getGenderShort(c0) + "]" + s,
+            red ? UiTheme.DANGER : UiTheme.TEXT, -1, "char:" + c0.charID);
+      }
+   }
+
+   /** a stays before b: a boss before a non-boss, then the larger full HP. */
+   private static boolean before(Char a, Char b) {
+      boolean ba = BossInfo.isBossChar(a);
+      boolean bb = BossInfo.isBossChar(b);
+      return ba != bb ? ba : a.cHPFull >= b.cHPFull;
+   }
+
+   /** Whether a char of the zone is listed under DP's filters. Pure. */
+   static boolean listed(boolean boss, boolean pet, int gender, boolean clanMate, boolean bosses, boolean td, boolean nm,
+      boolean xd, boolean pets, boolean noClan) {
+      if (noClan && clanMate) {
+         return false;
+      }
+
+      if (boss) {
+         return bosses;
+      }
+
+      if (pet) {
+         return pets;
+      }
+
+      return gender == 0 ? td : gender == 1 ? nm : gender == 2 && xd;
    }
 
    /** The world-space marks, per frame as before: no text. */

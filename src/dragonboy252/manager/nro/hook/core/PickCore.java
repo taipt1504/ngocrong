@@ -125,6 +125,11 @@ public final class PickCore {
 
    private static Wire wire = game();
 
+   /** A jump to (x, y) in this map as Auto nhặt jumps (MOD DP 250: three moves without TDLT); StripTap's tap on a char. */
+   public static void teleportTo(int x, int y) {
+      wire.teleport(Char.myCharz(), x, y);
+   }
+
    /** "Item cần auto nhặt" (empty = every item) and "Item auto bỏ qua không nhặt" (the manager's default). */
    private static int[] pickOnly = new int[0];
    private static int[] pickNever = {342, 343, 344, 345};

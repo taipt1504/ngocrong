@@ -123,7 +123,32 @@ Chưa kiểm khi chạy thật: Tự buff Namếc, hợp thể theo HP, chat th�
 19. ~~Auto Captcha~~: không làm (người dùng 2026-11-24).
 20. Proxy SOCKS5 / HTTP cho từng tài khoản (không khoá nhà cung cấp như DP).
 
-### Đợt 4: hiển thị (05)
+### Đợt 4: hiển thị (05) (xong 2026-11-24, trừ phần ghi dưới)
+
+Đã làm:
+
+- Danh sách trong khu (`view2`) theo bộ lọc DP: boss, Trái Đất, Namếc, Xayda, đệ tử, ẩn người cùng bang (`listboss`,
+  `listtd`, `listnm`, `listxd`, `listpet`, `listnoclan`); boss trước rồi người HP lớn nhất; **bấm một dòng để tới chỗ
+  người đó** (chọn làm mục tiêu và dịch chuyển như DP). Bấm dòng thông báo boss để đi tới map (khối trạng thái
+  `ModStrip` giờ nhận bấm).
+- Ẩn pet (`anpet`, đệ của mình vẫn hiện), Ẩn vàng / ngọc (`anmoney`, hiện ****). Giờ và ping đã có trong khối trạng
+  thái.
+- Mức đồ hoạ 0–5 (`gfx`, thay `xdh`; nhóm cũ bật Xoá đồ hoạ thành mức 5): 1 hiệu ứng nền, 2 vật trang trí nền, 3 phụ
+  kiện nhân vật và quái, 4 hiệu ứng và chi tiết ô đất, 5 nền phẳng.
+- Mod Skin nhân vật và đệ (`skin*`, `petskin*`): đầu, thân, chân, đeo lưng, hào quang; chỉ trên máy mình.
+- Ảnh nền: `bgpath` nhận thư mục, đổi ảnh mỗi 60 s (tối đa 20 ảnh).
+
+Không làm / chuyển:
+
+- Màu (hue) từng phần và theme UI: emulator J2ME vẽ không qua shader nên không đổi hue được; HUD mới đã có theme
+  riêng. FPS cố định: `tg` (Tốc game) đã đặt độ dài khung hình.
+- Lưu cài đặt theo tài khoản / toàn bộ / hành tinh với Reload: làm cùng menu trong game ở đợt 5 (menu và Control
+  Manager dùng chung một nguồn cài đặt).
+- Font chữ lớn cho danh sách, thanh mục tiêu mới: HUD mới (`hud`) đã có thanh mục tiêu.
+
+Sửa theo phản hồi (2026-11-24): Tự vứt không bỏ được "Bí ngô N sao" vì mình còn giữ luật cũ "không bỏ đồ có sao, +N,
+set, không giao dịch" và "không bỏ ở map 21–23". DP chỉ giữ lại món có dòng set kích hoạt (option type 9) hoặc dòng
+nâng skill (type 10). Giờ làm đúng như DP: món trong danh sách thì bỏ, ở mọi map.
 
 21. Cài đặt hiển thị: danh sách boss / Trái Đất / Namếc / Xayda / đệ trong khu, ẩn bang, ẩn người, ẩn pet, ẩn vàng /
     ngọc, font lớn, hiện thời gian, thanh mục tiêu mới, bấm dòng để tới người đó.

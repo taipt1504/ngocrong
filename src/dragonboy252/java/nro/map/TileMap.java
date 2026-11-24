@@ -108,7 +108,7 @@ public final class TileMap {
 
    public static void loadTileImage() {
       System.gc();
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(4)) {
          if (lastTileID != tileID) {
             if (mSystem.clientType != 5 && mSystem.clientType != 3 && mSystem.clientType != 8) {
                if (mSystem.loadImageRMS("/t/" + tileID + "$1.png") != null) {
@@ -222,7 +222,7 @@ public final class TileMap {
    }
 
    public static final void loadWaterImages() {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(4)) {
          if (imgWaterfall == null) {
             imgWaterfall = mSystem.loadImageRMS("/tWater/wtf.png");
          }
@@ -356,7 +356,7 @@ public final class TileMap {
 
    public static final void paintOutTilemap(mGraphics g) {
       try {
-         if (ReduceGraphics.enabled) {
+         if (ReduceGraphics.at(4)) {
             ReduceGraphics.paintTopTileOutlines(g);
          } else {
             if (Char.isLoadingMap) {

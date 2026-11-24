@@ -130,8 +130,8 @@ public class ModCatalogTest {
             {"Auto nhặt", "Item cần auto nhặt", "Item auto bỏ qua không nhặt", "Item auto bỏ trong hành trang",
             "Cất đồ vào rương khi đầy túi"},
             {"Auto đậu thần", "Đậu thần"},
-            {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền"},
-            {"Cấu hình hiển thị", "Bảng thông tin", "Thông báo boss"},
+            {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền", "Mod Skin"},
+            {"Cấu hình hiển thị", "Bảng thông tin", "Danh sách trong khu", "Thông báo boss"},
             {"Auto item", "Item dùng tự động", "TDLT (tự động luyện tập)"},
             {"Auto cộng chỉ số", "Auto cộng chỉ số"},
             {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Item x2 TNSM đệ tử",
@@ -167,7 +167,7 @@ public class ModCatalogTest {
         assertEquals("Auto item", byKey.get("tdlt").category);
         assertEquals("tdlt", byKey.get("tdlt").mainKey);
         assertEquals("petx2", byKey.get("petx2").mainKey);
-        assertEquals(47, ModCatalog.components().size());
+        assertEquals(49, ModCatalog.components().size());
         for (ModCatalog.Feature f : ModCatalog.all()) {
             if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
         }
@@ -215,6 +215,11 @@ public class ModCatalogTest {
         assertEquals("a | b", out.get("atcwtext"));
         assertEquals("40000", out.get("atcwdelay"));
         assertFalse(out.containsKey("atcmode"));
+        v.clear();
+        v.put("xdh", "1");
+        out = ManagerStore.migrate(v);
+        assertEquals("Xoá đồ hoạ is the lowest graphics level", "5", out.get("gfx"));
+        assertFalse(out.containsKey("xdh"));
     }
 
     /**

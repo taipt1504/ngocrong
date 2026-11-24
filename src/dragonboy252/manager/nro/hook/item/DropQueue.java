@@ -6,7 +6,6 @@ import java.util.Random;
 import nro.hook.core.Body;
 import nro.hook.core.EventBus;
 import nro.hook.core.Values;
-import nro.map.TileMap;
 import nro.mod.TaiptMod;
 import nro.model.Char;
 import nro.model.Item;
@@ -15,8 +14,8 @@ import nro.net.Service;
 /**
  * Drops listed items as soon as they are in the bag ("Item auto bỏ trong hành trang", enhance-plan.md), one at a time with the
  * stock two-step confirmation: useItem(1) -> the server's prompt -> the YES packet for that same slot only. The prompt
- * for our own request never shows (takePrompt); any other prompt shows as usual. Never in maps 21-23, never a
- * protected item (ItemGuard). The mod's version auto-confirms every prompt and sleeps in AutoThread.
+ * for our own request never shows (takePrompt); any other prompt shows as usual. In any map; a listed item is kept
+ * only for a set activation or skill line option (ItemGuard.keepOnDrop, MOD DP 250). The mod's version auto-confirms every prompt and sleeps in AutoThread.
  * Game thread only, but for takePrompt: the network thread decides there whether the prompt shows and hands the rest
  * to the game thread through the EventBus (USE_PROMPT, onPrompt).
  */
@@ -103,14 +102,13 @@ public final class DropQueue {
          return;
       }
 
-      int map = TileMap.mapID;
-      if (now < nextAt || Body.busyAt(Body.TRIP) || TaiptMod.isMeDead() || map >= 21 && map <= 23) {
+      if (now < nextAt || Body.busyAt(Body.TRIP) || TaiptMod.isMeDead()) { // any map, as MOD DP 250
          return;
       }
 
       for (int i = me.arrItemBag.length - 1; i >= 0; i--) {
          Item it = me.arrItemBag[i];
-         if (it != null && it.template != null && dropNow(it) && !ItemGuard.isProtected(it, true)) {
+         if (it != null && it.template != null && dropNow(it) && !ItemGuard.keepOnDrop(it)) {
             request++;
             pendingIndex = i;
             pendingTemplate = it.template.id;

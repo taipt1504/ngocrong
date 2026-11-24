@@ -66,7 +66,7 @@ public final class BackgroudEffect {
    public int fireFrame;
 
    public static void updateEff() {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          for (int i = 0; i < vBgEffect.size(); i++) {
             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
 
@@ -265,7 +265,7 @@ public final class BackgroudEffect {
    }
 
    public BackgroudEffect(int effectType) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          this.typeEff = effectType;
          switch (this.typeEff) {
             case 0:
@@ -505,7 +505,7 @@ public final class BackgroudEffect {
    }
 
    public static void paintFarAll(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          for (int i = 0; i < vBgEffect.size(); i++) {
             BackgroudEffect backgroudeffect;
             switch ((backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i)).typeEff) {
@@ -542,7 +542,7 @@ public final class BackgroudEffect {
    }
 
    public static void initCloud() {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          if (mSystem.clientType == 1) {
             imgCloud1 = null;
             imgFog = null;
@@ -590,7 +590,7 @@ public final class BackgroudEffect {
    }
 
    public static void paintFront(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          for (int i = 0; i < vBgEffect.size(); i++) {
             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
             mGraphics mgraphics = g;
@@ -708,7 +708,7 @@ public final class BackgroudEffect {
    }
 
    public static void paintBehindTile(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          for (int i = 0; i < vBgEffect.size(); i++) {
             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
             mGraphics mgraphics = g;
@@ -859,7 +859,7 @@ public final class BackgroudEffect {
    }
 
    public static void paintBack(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(1)) {
          for (int i = 0; i < vBgEffect.size(); i++) {
             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
             mGraphics mgraphics = g;

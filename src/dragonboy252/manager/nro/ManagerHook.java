@@ -390,7 +390,8 @@ public final class ManagerHook {
             nro.hook.supply.PointPlan.tick();
             nro.hook.supply.CrackSpin.tick();
             nro.hook.control.AutoClose.tick();
-            nro.hook.ui.BossTap.tick();
+            nro.hook.ui.StripTap.tick();
+            nro.hook.ui.ModSkin.tick();
             StashTrip.tick();
          } catch (Throwable t) {
             error = "items: " + t;

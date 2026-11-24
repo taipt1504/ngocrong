@@ -830,7 +830,7 @@ public class Char implements IMapObject {
                );
             }
 
-            if (!ReduceGraphics.enabled && this.xMount > GameScr.cmx && this.xMount < GameScr.cmx + GameCanvas.w) {
+            if (!ReduceGraphics.at(3) && this.xMount > GameScr.cmx && this.xMount < GameScr.cmx + GameCanvas.w) {
                if (this.me) {
                   if (this.isEndMount || this.isStartMount || this.isMount) {
                      if (this.idMount >= idNewMount) {
@@ -1028,7 +1028,7 @@ public class Char implements IMapObject {
                }
 
                FrameImage frameimage2;
-               if (!ReduceGraphics.enabled
+               if (!ReduceGraphics.at(3)
                   && (!this.me || isPaintAura)
                   && this.idAuraEff >= 0
                   && (this.statusMe == 1 || this.statusMe == 6)
@@ -1039,7 +1039,7 @@ public class Char implements IMapObject {
                }
 
                this.paintEffBehind(g);
-               if (!ReduceGraphics.enabled && this.idEff_Set_Item != -1) {
+               if (!ReduceGraphics.at(3) && this.idEff_Set_Item != -1) {
                   if (this.fraEffSetItem0 != null) {
                      this.fraEffSetItem0.drawFrame(GameCanvas.gameTick / 4 % this.fraEffSetItem0.nFrame, this.cx, this.cy + 3, this.cdir == 1 ? 0 : 2, 33, g);
                   } else {
@@ -1141,7 +1141,7 @@ public class Char implements IMapObject {
 
                      this.paintEffect(g);
                      this.paintMount(g);
-                     if (!ReduceGraphics.enabled && this.idEff_Set_Item != -1) {
+                     if (!ReduceGraphics.at(3) && this.idEff_Set_Item != -1) {
                         if (this.fraEffSetItem1 != null) {
                            this.fraEffSetItem1
                               .drawFrame(GameCanvas.gameTick / 4 % this.fraEffSetItem1.nFrame, this.cx, this.cy + 8, this.cdir == 1 ? 0 : 2, 33, g);
@@ -2751,7 +2751,7 @@ public class Char implements IMapObject {
    }
 
    public void paintOverlay(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          for (int i = 0; i < this.vEff.size(); i++) {
             Effect effect;
             if ((effect = (Effect)this.vEff.elementAt(i)).effId >= 201) {
@@ -3094,7 +3094,7 @@ public class Char implements IMapObject {
    }
 
    public void paintRedEye(mGraphics g, int xx, int yy, int trans, int anchor) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          if (this.head == 934 && (this.statusMe == 1 || this.statusMe == 6)) {
             if (fraRedEye == null || fraRedEye.imgFrame == null) {
                Image image = mSystem.load("/redeye.png");
@@ -3115,7 +3115,7 @@ public class Char implements IMapObject {
    }
 
    public void paintEffect(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          if (this.effPaints != null) {
             for (int i = 0; i < this.effPaints.length; i++) {
                if (this.effPaints[i] != null) {
@@ -3320,7 +3320,7 @@ public class Char implements IMapObject {
    }
 
    public final void paintShadow(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          if (!this.isMabuHold && this.head != 377 && this.leg != 471 && !this.isTeleport && !this.isFlyUp) {
             byte b0 = TileMap.size;
             if ((TileMap.mapID < 114 || TileMap.mapID > 120)
@@ -3399,7 +3399,7 @@ public class Char implements IMapObject {
    }
 
    public void paintEffFront(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          for (int i = 0; i < this.vEff.size(); i++) {
             Effect effect;
             if ((effect = (Effect)this.vEff.elementAt(i)).layer == 1) {
@@ -5507,7 +5507,7 @@ public class Char implements IMapObject {
    }
 
    public final void paintMount(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          if (this.xMount > GameScr.cmx && this.xMount < GameScr.cmx + GameCanvas.w) {
             if (this.me) {
                if (this.isEndMount || this.isStartMount || this.isMount) {
@@ -6267,7 +6267,7 @@ public class Char implements IMapObject {
    }
 
    public void paintEffBehind(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(3)) {
          for (int i = 0; i < this.vEff.size(); i++) {
             Effect effect;
             if ((effect = (Effect)this.vEff.elementAt(i)).layer == 0) {

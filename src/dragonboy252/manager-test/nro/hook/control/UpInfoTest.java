@@ -23,7 +23,7 @@ public class UpInfoTest {
    @Test
    public void reducedGraphicsPaintTheChosenBackgroundColour() throws IOException {
       String s = read("java/nro/GameCanvas.java");
-      int xdh = s.indexOf("} else if (ReduceGraphics.enabled) {");
+      int xdh = s.indexOf("} else if (ReduceGraphics.at(5)) {");
       int custom = s.indexOf("ReduceGraphics.paintCustomBackground(graphics)", xdh);
       int grey = s.indexOf("graphics.setColor(6316128);", xdh);
       assertEquals(true, xdh > 0 && custom > xdh && grey > custom);

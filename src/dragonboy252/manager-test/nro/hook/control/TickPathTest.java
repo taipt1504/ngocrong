@@ -45,7 +45,7 @@ public class TickPathTest {
       m.put("mapmove", new String[] {CONTROL, "MoveCore.tick(now)"});
       m.put("speed", new String[] {CONTROL, "speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed)"});
       m.put("tg", new String[] {"java/nro/TCanvas.java", "TaiptMod.gameSpeedDelay"});
-      m.put("xdh", new String[] {CANVAS, "ReduceGraphics.enabled"});
+      m.put("gfx", new String[] {CANVAS, "ReduceGraphics.at(5)"});
       m.put("anquai", new String[] {SCR, "HideObjects.hideMob"});
       m.put("anitem", new String[] {SCR, "HideObjects.hideItem"});
       m.put("fx", new String[] {"java/nro/model/Char.java", "HideObjects.hideAura"});
@@ -63,6 +63,15 @@ public class TickPathTest {
       m.put("pickall", new String[] {PICK, "s == AUTO && pickAll ? Integer.MAX_VALUE / 2 : s.reach"});
       m.put("pickothers", new String[] {PICK, "s == AUTO && pickOthers"});
       m.put("atc", new String[] {CONTROL, "AutoChat.update(now)"});
+      String strip = "manager/nro/hook/ui/ModStrip.java";
+      m.put("listboss", new String[] {strip, "listBoss, listTd, listNm, listXd, listPet, listNoClan"});
+      m.put("listtd", new String[] {strip, "gender == 0 ? td"});
+      m.put("listnm", new String[] {strip, "gender == 1 ? nm"});
+      m.put("listxd", new String[] {strip, "gender == 2 && xd"});
+      m.put("listpet", new String[] {strip, "return pets;"});
+      m.put("listnoclan", new String[] {strip, "if (noClan && clanMate)"});
+      m.put("anpet", new String[] {"java/nro/mod/auto/HideObjects.java", "if (hidePet && (c.isPet || c.isMiniPet)"});
+      m.put("anmoney", new String[] {"java/nro/ui/Panel.java", "HideObjects.money(Char.myCharz().xuStr)"});
       m.put("atctext", new String[] {CHAT, "if (MAP.isDue(now))"});
       m.put("atcdelay", new String[] {CHAT, "delay(0, MAP.delayMs)"});
       m.put("atcw", new String[] {CHAT, "if (WORLD.isDue(now))"});

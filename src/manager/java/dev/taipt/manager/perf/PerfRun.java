@@ -42,7 +42,7 @@ public final class PerfRun {
     public static final int SLOTS = Integer.getInteger("nro.perf.run", 0);
     private static final String SERVER = "Giả lập";
     /** Bool keys flipped by the apply phase: display keys of the hook, no resource spending, inside the mechanics. */
-    private static final String[] FLIP = {"anquai", "anitem", "xdh", "view2", "view3", "view4", "fx"};
+    private static final String[] FLIP = {"anquai", "anitem", "view2", "view3", "view4", "fx"};
 
     private PerfRun() {
     }

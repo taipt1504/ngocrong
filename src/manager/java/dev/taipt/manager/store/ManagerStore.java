@@ -167,7 +167,7 @@ public final class ManagerStore {
         "tdltbuy", "tdltmin", "tdltrefill", "tdltmax", "gsm", "gsmname", "onoff", "offat", "onat", "farmrest", "kts", "nb",
         "keep", "keepnames", "switch", "xmapdelay", "kokmode", "koktarget", "kokmove", "kokmobs", "pickmode", "pickmove",
         "x", "sb", "bosszone", "bosshp", "bossmode", "fb", "petcallhit", "kvt", "dropfree", "dropmax", "td", "ttnlmode",
-        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag", "donatereserve", "donatemax", "beanmax", "atcmode"};
+        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag", "donatereserve", "donatemax", "beanmax", "atcmode", "xdh"};
 
     /**
      * Values saved before the mod groups were rebuilt (docs/control-manager/enhance-plan.md 1): "Độ dài khung hình"
@@ -178,7 +178,7 @@ public final class ManagerStore {
         Map<String, String> v = new LinkedHashMap<>(values);
         for (String k : REMOVED) {
             if (!k.equals("td") && !k.equals("sz") && !k.equals("ttnl") && !k.equals("ahsnm")
-                && !k.equals("atcmode")) {
+                && !k.equals("atcmode") && !k.equals("xdh")) {
                 v.remove(k);
                 v.remove(k + ".buf");
             }
@@ -268,6 +268,10 @@ public final class ManagerStore {
             v.put("atc", "0");
             if (v.containsKey("atctext")) v.put("atcwtext", v.get("atctext"));
             if (v.containsKey("atcdelay")) v.put("atcwdelay", v.get("atcdelay"));
+        }
+        // Xoá đồ hoạ became MOD DP 250's six graphics levels (2026-11-24): on is the lowest level
+        if ("1".equals(v.remove("xdh")) && !v.containsKey("gfx")) {
+            v.put("gfx", "5");
         }
         String flagMin = v.remove("flagonmin");
         if (flagMin != null && !v.containsKey("flagonms")) {

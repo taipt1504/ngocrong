@@ -20,7 +20,8 @@ final class ModFlags {
       "view1", "akb",
       "anhat",
       "gb", "speed", "tg", "mapmove", "mapdelay", "maplock",
-      "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "view7", "dbq", "loginmask"
+      "gfx", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "view7", "dbq", "loginmask",
+      "listboss", "listtd", "listnm", "listxd", "listpet", "listnoclan", "anpet", "anmoney"
    };
 
    /** The key an older manager sent with view1 ("only listed bosses"); taken but not reported (FEATURES.md 2.16). */
@@ -62,13 +63,21 @@ final class ModFlags {
       if (key.equals("mapdelay")) return String.valueOf(TaiptMod.xmapDelay);
       if (key.equals("maplock")) return Values.bool(nro.hook.core.Travel.mapLock);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
-      if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
+      if (key.equals("gfx")) return String.valueOf(ReduceGraphics.level);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
       if (key.equals("dbq")) return Values.bool(TaiptMod.freezeMobs);
       if (key.equals("loginmask")) return Values.bool(nro.hook.ui.LoginMask.on());
       if (key.equals("anitem")) return Values.bool(HideObjects.hideItem);
       if (key.equals("fx")) return Values.bool(HideObjects.hideAura && HideObjects.hideBombQckk && HideObjects.hideFusion);
       if (key.equals("view2")) return Values.bool(ModInfoOverlay.showCharsInMap);
+      if (key.equals("listboss")) return Values.bool(nro.hook.ui.ModStrip.listBoss);
+      if (key.equals("listtd")) return Values.bool(nro.hook.ui.ModStrip.listTd);
+      if (key.equals("listnm")) return Values.bool(nro.hook.ui.ModStrip.listNm);
+      if (key.equals("listxd")) return Values.bool(nro.hook.ui.ModStrip.listXd);
+      if (key.equals("listpet")) return Values.bool(nro.hook.ui.ModStrip.listPet);
+      if (key.equals("listnoclan")) return Values.bool(nro.hook.ui.ModStrip.listNoClan);
+      if (key.equals("anpet")) return Values.bool(HideObjects.hidePet);
+      if (key.equals("anmoney")) return Values.bool(HideObjects.hideMoney);
       if (key.equals("view3")) return Values.bool(ModInfoOverlay.showMasterInfo);
       if (key.equals("view4")) return Values.bool(ModInfoOverlay.showPetInfo);
       if (key.equals("view5")) return Values.bool(ModInfoOverlay.showUpInfo);
@@ -81,6 +90,22 @@ final class ModFlags {
       boolean on = Values.on(value);
       if (key.equals("kok")) {
          AutoKaioken.autoKaioken = on;
+      } else if (key.equals("listboss")) {
+         nro.hook.ui.ModStrip.listBoss = on; // "Danh sách trong khu" filters (MOD DP 250 AutoScreen)
+      } else if (key.equals("listtd")) {
+         nro.hook.ui.ModStrip.listTd = on;
+      } else if (key.equals("listnm")) {
+         nro.hook.ui.ModStrip.listNm = on;
+      } else if (key.equals("listxd")) {
+         nro.hook.ui.ModStrip.listXd = on;
+      } else if (key.equals("listpet")) {
+         nro.hook.ui.ModStrip.listPet = on;
+      } else if (key.equals("listnoclan")) {
+         nro.hook.ui.ModStrip.listNoClan = on;
+      } else if (key.equals("anpet")) {
+         HideObjects.hidePet = on;
+      } else if (key.equals("anmoney")) {
+         HideObjects.hideMoney = on;
       } else if (key.equals("view1")) {
          // 0 off, 1 every boss, 2 only the bosses of "Boss cần auto đánh" (FEATURES.md 2.8, one enum for the old two BOOLs)
          int mode = Values.clamp(value, 0, 2);
@@ -124,9 +149,9 @@ final class ModFlags {
 
          TaiptMod.gameSpeedDelay = 100L - v; // the mod's "Tốc Game" input does the same
          Rms.saveRMSString("SpeedGame", String.valueOf(TaiptMod.gameSpeedDelay));
-      } else if (key.equals("xdh")) {
-         ReduceGraphics.enabled = on;
-         Rms.saveRMSInt("reduceGraphic", on ? 1 : 0);
+      } else if (key.equals("gfx")) {
+         ReduceGraphics.level = Values.clamp(value, 0, 5); // Mức đồ hoạ (MOD DP 250: 0 Cao .. 5 Siêu thấp)
+         Rms.saveRMSInt("reduceGraphic", ReduceGraphics.level >= 5 ? 1 : 0);
       } else if (key.equals("dbq")) {
          TaiptMod.freezeMobs = on;
       } else if (key.equals("loginmask")) {

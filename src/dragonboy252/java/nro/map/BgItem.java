@@ -29,7 +29,7 @@ public final class BgItem {
    public int[] tileY;
 
    public final void paint(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(2)) {
          if (!Char.isLoadingMap && (this.idImage != 279 || GameScr.gI().tMabuEff < 110)) {
             int i = GameScr.cmx;
             int j = GameScr.cmy;

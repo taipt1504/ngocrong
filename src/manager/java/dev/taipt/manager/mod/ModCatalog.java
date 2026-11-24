@@ -135,8 +135,8 @@ public final class ModCatalog {
         l.add(num("petmppct", "Auto đậu thần", "Ăn đậu khi %KI đệ dưới (0 = tắt)", 0, 100, "0", "", ""));
         l.add(num("beanreserve", "Auto đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
         l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "225, 226", Tier.SAFE, false, "",
-            "Như MOD DP 250: mỗi 2 s bỏ một món; \"ID-N\" chỉ bỏ món còn hạn dưới N ngày; không bỏ đồ có sao, +N, set,"
-                + " set kích hoạt hay dòng nâng skill; không bỏ ở map 21–23"));
+            "Như MOD DP 250: mỗi 2 s bỏ một món, ở mọi map; \"ID-N\" chỉ bỏ món còn hạn dưới N ngày; chỉ giữ lại đồ có"
+                + " dòng set kích hoạt hoặc dòng nâng skill (món có sao, +N vẫn bỏ nếu nằm trong danh sách)"));
         l.add(new Feature("bossnames", "Auto boss", "Tên boss cần auto đánh, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "",
             Tier.SAFE, false, "", "Dùng cho tấn công, khoá mục tiêu và thông báo boss"));
         l.add(new Feature("pickids", "Auto nhặt", "Item cần nhặt (không chọn = mọi món)", Type.TEXT, 0, 0, "", Tier.SAFE,
@@ -155,8 +155,8 @@ public final class ModCatalog {
             Tier.SAFE, false, "", "Gửi lần lượt từng câu; mỗi câu tốn 5 ngọc"));
         l.add(num("atcwdelay", "Auto chat", "Chat thế giới: mỗi câu cách (ms)", 1000, 36000000, "60000", "",
             "Mặc định 60 000 ms như MOD DP 250"));
-        l.add(new Feature("bgpath", "Cấu hình đồ hoạ", "Ảnh nền: đường dẫn file", Type.NAMES, 0, 0, "", Tier.SAFE, false,
-            "", "Ảnh PNG trên máy"));
+        l.add(new Feature("bgpath", "Cấu hình đồ hoạ", "Ảnh nền: đường dẫn file hoặc thư mục", Type.NAMES, 0, 0, "",
+            Tier.SAFE, false, "", "Ảnh PNG/JPG trên máy; một thư mục thì đổi ảnh mỗi 60 s như MOD DP 250 (tối đa 20 ảnh)"));
         l.add(num("bgcolor", "Cấu hình đồ hoạ", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
         l.add(new Feature("itemusems", "Auto item", "Item dùng tự động", Type.NAMES, 0, 0, "", Tier.CONSUMES, false, "", "Dùng lại sau khi hết hiệu lực + đệm (ms) + ngẫu nhiên 0–3 000 ms. Viên Capsule kì bí: mở khi có; Nho: ăn khi"
                 + " thể lực thấp; Máy dò capsule: chỉ ở map Tương lai"));
@@ -327,7 +327,10 @@ public final class ModCatalog {
                 + " đưa về chỗ cũ. Tối đa 10 phút một chuyến; không đi khi Săn boss sự kiện chạy"));
         l.add(bool("anhat", "Auto nhặt", "Auto nhặt", Tier.SAFE, false,
             "Không chạy khi Tàn sát bật (Tàn sát tự nhặt đồ của mình)"));
-        l.add(bool("xdh", "Cấu hình đồ hoạ", "Xoá đồ hoạ", Tier.SAFE, false, "Nên bật khi chạy nhiều slot"));
+        l.add(choice("gfx", "Cấu hình đồ hoạ", "Mức đồ hoạ", "0",
+            "Như MOD DP 250: mỗi mức bỏ thêm phần vẽ (1 hiệu ứng nền, 2 vật trang trí nền, 3 phụ kiện nhân vật và quái, "
+                + "4 hiệu ứng và chi tiết ô đất, 5 nền phẳng). Nên dùng mức cao khi chạy nhiều slot",
+            "0|Mức 0 - Cao", "1|Mức 1", "2|Mức 2", "3|Mức 3", "4|Mức 4", "5|Mức 5 - Siêu thấp"));
         l.add(bool("anquai", "Cấu hình đồ hoạ", "Ẩn quái", Tier.SAFE, false, ""));
         l.add(bool("anitem", "Cấu hình đồ hoạ", "Ẩn đồ rơi", Tier.SAFE, false, ""));
         l.add(bool("fx", "Cấu hình đồ hoạ", "Xoá hiệu ứng (hào quang, bom, hợp thể)", Tier.SAFE, false, ""));
@@ -341,6 +344,28 @@ public final class ModCatalog {
                 + " skill; buff đang chạy. Chỉ hiển thị, không gửi gì thêm"));
         l.add(bool("uidebug", "Cấu hình hiển thị", "Chế độ chẩn đoán (FPS)", Tier.SAFE, false,
             "Dòng chẩn đoán trong game: FPS và số đo giao diện. Mặc định tắt"));
+        l.add(on(bool("listboss", "Cấu hình hiển thị", "Danh sách boss trong khu", Tier.SAFE, false,
+            "Trong \"Người và boss trong map\" (MOD DP 250); bấm một dòng để tới chỗ người đó")));
+        l.add(on(bool("listtd", "Cấu hình hiển thị", "Danh sách Trái Đất", Tier.SAFE, false, "")));
+        l.add(on(bool("listnm", "Cấu hình hiển thị", "Danh sách Namếc", Tier.SAFE, false, "")));
+        l.add(on(bool("listxd", "Cấu hình hiển thị", "Danh sách Xayda", Tier.SAFE, false, "")));
+        l.add(on(bool("listpet", "Cấu hình hiển thị", "Danh sách đệ tử trong khu", Tier.SAFE, false, "")));
+        l.add(bool("listnoclan", "Cấu hình hiển thị", "Ẩn danh sách bang trong khu", Tier.SAFE, false,
+            "Không liệt kê người cùng bang với mình"));
+        l.add(bool("anpet", "Cấu hình đồ hoạ", "Ẩn pet", Tier.SAFE, false, "Không vẽ đệ, pet của người khác (đệ của mình vẫn hiện)"));
+        l.add(bool("anmoney", "Cấu hình hiển thị", "Ẩn vàng / ngọc", Tier.SAFE, false,
+            "Vàng, ngọc của mình hiện **** trên màn hình (MOD DP 250), ví dụ khi quay video"));
+        l.add(bool("skin", "Cấu hình đồ hoạ", "Mod Skin nhân vật", Tier.SAFE, false,
+            "Như MOD DP 250: vẽ nhân vật với part khác (chỉ trên máy mình, người khác vẫn thấy đồ thật)"));
+        l.add(num("skinhead", "Cấu hình đồ hoạ", "Skin: Đầu (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(num("skinbody", "Cấu hình đồ hoạ", "Skin: Thân (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(num("skinleg", "Cấu hình đồ hoạ", "Skin: Chân (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(num("skinbag", "Cấu hình đồ hoạ", "Skin: Đeo lưng (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(num("skinaura", "Cấu hình đồ hoạ", "Skin: Hào quang (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(bool("petskin", "Cấu hình đồ hoạ", "Mod Skin đệ tử", Tier.SAFE, false, "Như Mod Skin, cho đệ của mình"));
+        l.add(num("petskinhead", "Cấu hình đồ hoạ", "Skin đệ: Đầu (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(num("petskinbody", "Cấu hình đồ hoạ", "Skin đệ: Thân (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
+        l.add(num("petskinleg", "Cấu hình đồ hoạ", "Skin đệ: Chân (id part, -1 = giữ nguyên)", -1, 32767, "-1", "", ""));
         l.add(choice("hud", "Cấu hình hiển thị", "Giao diện HUD", "0",
             "Mới: thanh HP/KI/% kinh nghiệm có số, thời gian buff, vòng hồi chiêu, mục tiêu, bản đồ nhỏ, thông báo. Chỉ hiển thị, không gửi gì thêm",
             "0|Cũ", "1|Mới"));
@@ -477,10 +502,16 @@ public final class ModCatalog {
             "eatbean", "eathp", "eatmp", "eatpct", "eatmppct", "pethp", "petmp", "petpct", "petmppct", "petbean",
             "beanreserve", "thudau", "xindau", "chodau"),
         new Component("light", "Cấu hình đồ hoạ", "Đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
-            "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg", "loginmask"),
+            "gfx", "anquai", "anitem", "annguoi", "anpet", "fx", "tdhs", "tg", "loginmask"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
+        new Component("modskin", "Cấu hình đồ hoạ", "Mod Skin", null, "Như MOD DP 250; chỉ đổi hình trên máy mình.",
+            "skin", "skinhead", "skinbody", "skinleg", "skinbag", "skinaura", "petskin", "petskinhead", "petskinbody",
+            "petskinleg"),
         new Component("views", "Cấu hình hiển thị", "Bảng thông tin", null, "", "view2", "view3", "view4", "view5", "view6",
-            "view7", "uidebug", "hud", "uikeys"),
+            "view7", "uidebug", "hud", "uikeys", "anmoney"),
+        new Component("zonelist", "Cấu hình hiển thị", "Danh sách trong khu", null,
+            "Khi bật \"Người và boss trong map\". Như MOD DP 250: boss trước, rồi người mạnh nhất; bấm một dòng để tới chỗ người đó.", "listboss", "listtd",
+            "listnm", "listxd", "listpet", "listnoclan"),
         new Component("bossnotice", "Cấu hình hiển thị", "Thông báo boss", null,
             "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,

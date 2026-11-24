@@ -7,7 +7,17 @@ import nro.mod.TaiptMod;
 import nro.screen.GameScr;
 
 public class ReduceGraphics {
-   public static boolean enabled = TaiptMod.loadRmsBool("reduceGraphic") || TaiptMod.loadRmsBool("lowGraphic");
+   /**
+    * Mức đồ hoạ as MOD DP 250's 6 levels (0 Cao .. 5 Siêu thấp), each dropping more of what is drawn: 1 the background
+    * effects (weather), 2 the background items, 3 the chars' and mobs' extras (mount, set effects, shadows), 4 the
+    * effects and tile details, 5 a flat background (the old "Xoá đồ hoạ").
+    */
+   public static int level = TaiptMod.loadRmsBool("reduceGraphic") || TaiptMod.loadRmsBool("lowGraphic") ? 5 : 0;
+
+   /** Whether the drawing dropped at this level is off now. */
+   public static boolean at(int n) {
+      return level >= n;
+   }
 
    public static void paintTopTileOutlines(mGraphics g) {
       g.cachedTextures.setColor(0, 0, 102);

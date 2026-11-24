@@ -65,26 +65,24 @@ public final class ItemGuard {
       return isValuable(ids, params);
    }
 
-   public static boolean isProtected(Item item, boolean listed) {
+   /**
+    * Tự vứt keeps this listed item (MOD DP 250, Item.caq): only an option of template type 9 (set activation) or 10
+    * ("$[n]" skill line) keeps it. Stars, +N, set or "không giao dịch" do not: the player put the item in the list
+    * (user 2026-11-24: "Bí ngô N sao" was never dropped because of its stars).
+    */
+   public static boolean keepOnDrop(Item item) {
       if (item == null || item.template == null) {
          return true;
       }
+
       for (int i = 0; item.itemOption != null && i < item.itemOption.length; i++) {
          ItemOption o = item.itemOption[i];
          if (o != null && o.optionTemplate != null && activation(o.optionTemplate.type)) {
-            return true; // a set activation or a "$[n]" skill line: never dropped (MOD DP 250 Item.caq)
+            return true;
          }
       }
 
-      ItemOption[] opts = item.itemOption != null ? item.itemOption : new ItemOption[0];
-      int[] ids = new int[opts.length];
-      int[] params = new int[opts.length];
-      for (int i = 0; i < opts.length; i++) {
-         ids[i] = opts[i] != null && opts[i].optionTemplate != null ? opts[i].optionTemplate.id : -1;
-         params[i] = opts[i] != null ? opts[i].param : 0;
-      }
-
-      return isProtected(item.template.type, ids, params, listed);
+      return false;
    }
 
    /** Option template types 9 (set activation) and 10 ("$[n]" skill lines). Pure. */

@@ -848,7 +848,7 @@ public final class GameScr extends mScreen implements IChatable {
             ((Npc)vNpc.elementAt(k5)).paintOverlay(g);
          }
 
-         if (!ReduceGraphics.enabled) {
+         if (!ReduceGraphics.at(2)) {
             EffecMn.paintLayer3(g);
          }
 
@@ -876,19 +876,19 @@ public final class GameScr extends mScreen implements IChatable {
             Char.myCharz().chatInfo.paint(g, Char.myCharz().cx, Char.myCharz().cy - Char.myCharz().ch, Char.myCharz().cdir);
          }
 
-         if (!ReduceGraphics.enabled) {
+         if (!ReduceGraphics.at(2)) {
             EffectManager.mid2Effects.paintAll(g);
          }
 
-         if (!ReduceGraphics.enabled) {
+         if (!ReduceGraphics.at(2)) {
             EffectManager.midEffects.paintAll(g);
          }
 
-         if (!ReduceGraphics.enabled) {
+         if (!ReduceGraphics.at(2)) {
             BackgroudEffect.paintFront(g);
          }
 
-         for (int j6 = 0; !ReduceGraphics.enabled && j6 < TileMap.vCurrItem.size(); j6++) {
+         for (int j6 = 0; !ReduceGraphics.at(2) && j6 < TileMap.vCurrItem.size(); j6++) {
             BgItem bgitem;
             if ((bgitem = (BgItem)TileMap.vCurrItem.elementAt(j6)).idImage != -1 && bgitem.layer > 3) {
                bgitem.paint(g);

@@ -286,7 +286,7 @@ public final class Effect {
    }
 
    public final void paint(mGraphics g) {
-      if (!ReduceGraphics.enabled) {
+      if (!ReduceGraphics.at(4)) {
          if (this.isPaintz() && getEffDataById(this.effId) != null && getEffDataById(this.effId).img != null) {
             try {
                getEffDataById(this.effId).paintFrame(g, this.currFrame, this.x, this.y, this.trans, this.layer);

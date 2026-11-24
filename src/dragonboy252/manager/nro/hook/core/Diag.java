@@ -88,7 +88,7 @@ public final class Diag {
             .append(" dialog ").append(GameCanvas.currentDialog != null).append(" popup ").append(ChatPopup.currChatPopup != null)
             .append(" menu ").append(GameCanvas.menu != null && GameCanvas.menu.showMenu)
             .append(" panel ").append(GameCanvas.panel != null && GameCanvas.panel.isShow);
-         b.append("; gfx xdh ").append(ReduceGraphics.enabled).append(" low ").append(GameCanvas.lowGraphic)
+         b.append("; gfx ").append(ReduceGraphics.level).append(" low ").append(GameCanvas.lowGraphic)
             .append(" hideChar ").append(HideObjects.hideChar).append(" hideMob ").append(HideObjects.hideMob)
             .append(" imgHP ").append(GameScr.imgHP != null).append(" barW ").append(GameScr.hpBarW);
          Runtime r = Runtime.getRuntime();
