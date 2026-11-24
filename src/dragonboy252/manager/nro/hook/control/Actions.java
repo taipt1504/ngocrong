@@ -52,6 +52,10 @@ public final class Actions {
          } else if (!AutoUpPotential.isRunning) {
             AutoUpPotential.start(stat); // adds from ManagerHook.tick, each after the server's new points
          }
+      } else if (name.equals("useitem")) {
+         return nro.hook.item.ItemRepeat.command(arg); // "id,n[,ms]": MOD DP 250's use by count / advanced
+      } else if (name.equals("crackball")) {
+         return nro.hook.supply.CrackSpin.command(arg); // Vòng quay ngọc rồng: N turns, 7 balls a packet (MOD DP 250)
       } else if (name.equals("variant")) {
          // the in-session A/B switch of a bench run (-Dnro.bench=true); ignored otherwise, never a setting
          return nro.hook.combat.CombatCore.setVariant(arg.trim(), nro.hook.core.Bench.ON);

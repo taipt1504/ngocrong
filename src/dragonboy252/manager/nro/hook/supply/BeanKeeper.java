@@ -17,33 +17,45 @@ import nro.net.Service;
 import nro.screen.GameScr;
 import nro.ui.Command;
 import nro.ui.Menu;
+import nro.ui.Panel;
 
 /**
- * Beans for the Control Manager (features/pet-beans-tdlt.md 5 and 7). Game thread only.
- * - Eat: one keeper for master and pet (one bean heals both). Eats through the stock doUseHP (its own 10 s
- *   cooldown) when the master's HP or KI, or the in-map pet's HP, falls under a percentage; keeps a reserve, no
- *   hourly cap (beanmax removed, user 2026-11-07: the game's 10 s cooldown is the only pace). Within game mechanics at the stock 20 % while TDLT is on. When out of beans under TDLT while the
- *   stock auto-play is off (Tàn sát, a trip), asks with requestPean every 12 s as the stock auto-play would; while it
- *   is on, the stock loop asks itself and this keeper never does (FEATURES.md X21, E22).
+ * Beans for the Control Manager, as MOD DP 250's Auto Đậu Thần (docs/research/moddp250/03 section 3). Game thread only.
+ * - Eat: one keeper for master and pet (one bean heals both), through the stock doUseHP (its own 10 s cooldown). Eight
+ *   thresholds as DP: HP or KI under a number, or under a percentage, for the master and for the pet (0 = that one
+ *   off; the pet's KI comes from its info, so a pet threshold asks for it). DP eats only when its switch is off (a bug
+ *   of DP); here the switch means eat. Keeps a reserve. When out of beans under TDLT while the stock auto-play is off,
+ *   asks with requestPean every 12 s as the stock auto-play would (FEATURES.md X21).
  * - Harvest (thudau): only in the home map, walks to the tree, opens it like a tap (magicTree(1)) and picks the
- *   option whose label is "Thu hoạch"; never an option mentioning ngọc / nâng cấp / kết hạt (the mod picks index 0
- *   blindly, which is "Nâng cấp nhanh N ngọc" while the tree upgrades).
- * - Ask the clan (xindau): in a clan, every 5 min (the server's own limit, "Bạn chỉ có thể xin đậu 5 phút 1 lần")
- *   plus a few seconds, whatever the bag holds (user 2026-11-07: it never asked, since it waited for under 10 beans).
- * - Donate (chodau): every clan member's open request (not ours), one bean at a time as the stock "Cho" button, the
- *   server taking it from our chest; no cap and no reserve (user 2026-11-07: it gave nothing, since it gave only to the
- *   manager's own accounts, kept 10 in the chest and stopped at 20 a session). With no bean left in the chest (or
- *   DONATE_FAILS gives in a row with no answer) the bag's beans go into the chest (StashTrip.beans: home, chest, back;
- *   with Tự ăn đậu on, the largest bean stack stays in the bag) and the giving goes on.
+ *   option whose label is "Thu hoạch"; never an option mentioning ngọc / nâng cấp / kết hạt (DP picks index 0
+ *   blindly, which is "Nâng cấp nhanh N ngọc" while the tree upgrades). With Tự ăn đậu on and the bag at the reserve,
+ *   it also takes bean stacks out of the chest, one every 1 s (DP's "colect-pean"), but never while Cho đậu fills it.
+ * - Ask the clan (xindau): in a clan, every 305 s as DP (the server allows one ask per 5 min), whatever the bag holds.
+ * - Donate (chodau): every clan member's open request (not ours), one bean every 500 ms as DP, each waiting for the
+ *   server's count; the server takes it from our chest. With no bean left in the chest (or DONATE_FAILS gives in a
+ *   row with no answer) the bag's beans go into the chest (StashTrip.beans: home, chest, back; with Tự ăn đậu on, the
+ *   largest bean stack stays in the bag) and the giving goes on.
  */
 public final class BeanKeeper {
    private static final long REQUEST_PEAN_MS = 12000L;
-   private static final long CLAN_ASK_MS = 300000L;
+   /** MOD DP 250's "request-pean" timer: one ask every 305 s, no jitter. */
+   static final long CLAN_ASK_MS = 305000L;
+   /** MOD DP 250's "send-pean" timer: one give every 500 ms while a request is open. */
+   static final long DONATE_GAP_MS = 500L;
+   /** MOD DP 250's "colect-pean" timer: one bean stack moved every 1 s at home. */
+   static final long TAKE_GAP_MS = 1000L;
    private static final Random RANDOM = new Random();
 
    private static boolean eat;
-   private static int masterPct = 20;
+   /** MOD DP 250's eight thresholds: eat when HP or KI falls under a number or a percentage (0 = that one off). */
+   private static int masterPct = 10;
+   private static int masterMpPct = 10;
+   private static long masterHp = 10L;
+   private static long masterMp = 10L;
    private static int petPct;
+   private static int petMpPct;
+   private static long petHp;
+   private static long petMp;
    private static int reserve = 5;
    private static boolean harvest;
    private static boolean ask;
@@ -65,6 +77,7 @@ public final class BeanKeeper {
    private static int donatingRecv;
    private static String harvestStep = "";
    private static long harvestAt;
+   private static long takeAt;
    private static long nextHarvest;
    private static String state = "";
 
@@ -73,7 +86,7 @@ public final class BeanKeeper {
 
    /** Whether eating watches the pet's HP: the pet's info must then be polled. */
    public static boolean wantsPetHp() {
-      return eat && petPct > 0;
+      return eat && (petPct > 0 || petMpPct > 0 || petHp > 0L || petMp > 0L);
    }
 
    private static String state() {
@@ -103,6 +116,7 @@ public final class BeanKeeper {
 
       if (harvest) {
          harvestStep(me, now);
+         takeStep(me, bag, now);
       }
 
       if (ask) {
@@ -121,9 +135,11 @@ public final class BeanKeeper {
          return;
       }
 
-      boolean master = low(me.cHP, me.cHPFull, masterPct) || low(me.cMP, me.cMPFull, masterPct);
+      boolean master = needs(me.cHP, me.cHPFull, me.cMP, me.cMPFull, masterHp, masterMp, masterPct, masterMpPct);
       Char pet = inMapPet(me);
-      boolean petLow = petPct > 0 && pet != null && low(pet.cHP, pet.cHPFull, petPct);
+      Char info = Char.myPetz(); // the pet's info (HP live from the map, KI from PET_INFO)
+      boolean petLow = pet != null && needs(pet.cHP, pet.cHPFull, info != null ? info.cMP : 0L,
+         info != null ? info.cMPFull : 0L, petHp, petMp, petPct, petMpPct);
       if (!master && !petLow) {
          return;
       }
@@ -225,12 +241,32 @@ public final class BeanKeeper {
 
       Service.gI().clanMessage(1, null, -1); // the clan panel's "Xin đậu"
       System.out.println("[bean] " + now + " xin đậu bang (túi " + bag + ")");
-      nextClanAsk = now + askGap(RANDOM.nextInt(20000));
+      nextClanAsk = now + CLAN_ASK_MS;
    }
 
-   /** The wait before the next ask: the server's 5 min and a few seconds. Pure. */
-   static long askGap(int jitter) {
-      return CLAN_ASK_MS + 1000L + Math.max(0, jitter);
+   /**
+    * Thu đậu at home also takes beans out of the chest, as MOD DP 250's "colect-pean" (one stack every 1 s): only when
+    * Tự ăn đậu is on and the bag holds no more than the reserve, never while Cho đậu is on (it fills the chest).
+    */
+   private static void takeStep(Char me, int bag, long now) {
+      if (!takeWanted(TileMap.mapID == me.cgender + 21, eat, donate, bag, reserve, now - takeAt)) {
+         return;
+      }
+
+      Item[] box = me.arrItemBox;
+      for (int i = 0; box != null && i < box.length && i < 30; i++) {
+         if (box[i] != null && box[i].template != null && box[i].template.type == 6) {
+            Service.gI().getItem(Panel.BOX_BAG, (byte)i); // the chest panel's "Lấy" on this slot
+            takeAt = now;
+            state = "lấy đậu từ rương";
+            return;
+         }
+      }
+   }
+
+   /** Whether to take a bean stack out of the chest now. Pure. */
+   static boolean takeWanted(boolean home, boolean eat, boolean donate, int bag, int reserve, long sinceLast) {
+      return home && eat && !donate && bag <= reserve && sinceLast >= TAKE_GAP_MS;
    }
 
    /** An open bean request of another member to give to. Pure. */
@@ -267,7 +303,7 @@ public final class BeanKeeper {
          return;
       }
 
-      if (now - lastDonateAt < 2000L + RANDOM.nextInt(2000) || !nro.hook.item.StashTrip.idle()) {
+      if (now - lastDonateAt < DONATE_GAP_MS || !nro.hook.item.StashTrip.idle()) {
          return;
       }
 
@@ -369,16 +405,31 @@ public final class BeanKeeper {
 
 
    static boolean low(long v, long full, int pct) {
-      return pct > 0 && full > 0L && v * 100L / full <= pct;
+      return pct > 0 && full > 0L && v * 100L / full < pct;
    }
 
-   public static final String[] KEYS = {"eatbean", "eatpct", "petpct", "beanreserve", "thudau", "xindau",
-      "chodau"};
+   /**
+    * MOD DP 250's rule (AutoPean.Update): eat when HP is under its number, or KI under its number, or HP under its
+    * percentage, or KI under its percentage; a threshold of 0 is off. Pure.
+    */
+   static boolean needs(long hp, long hpFull, long mp, long mpFull, long hpMin, long mpMin, int hpPct, int mpPct) {
+      return hpMin > 0L && hpFull > 0L && hp < hpMin || mpMin > 0L && mpFull > 0L && mp < mpMin || low(hp, hpFull, hpPct)
+         || low(mp, mpFull, mpPct);
+   }
+
+   public static final String[] KEYS = {"eatbean", "eatpct", "eatmppct", "eathp", "eatmp", "petpct", "petmppct", "pethp",
+      "petmp", "beanreserve", "thudau", "xindau", "chodau"};
 
    public static String get(String key) {
       if (key.equals("eatbean")) return Values.bool(eat);
       if (key.equals("eatpct")) return String.valueOf(masterPct);
+      if (key.equals("eatmppct")) return String.valueOf(masterMpPct);
+      if (key.equals("eathp")) return String.valueOf(masterHp);
+      if (key.equals("eatmp")) return String.valueOf(masterMp);
       if (key.equals("petpct")) return String.valueOf(petPct);
+      if (key.equals("petmppct")) return String.valueOf(petMpPct);
+      if (key.equals("pethp")) return String.valueOf(petHp);
+      if (key.equals("petmp")) return String.valueOf(petMp);
       if (key.equals("beanreserve")) return String.valueOf(reserve);
       if (key.equals("thudau")) return Values.bool(harvest);
       if (key.equals("xindau")) return Values.bool(ask);
@@ -390,9 +441,21 @@ public final class BeanKeeper {
       if (key.equals("eatbean")) {
          eat = on;
       } else if (key.equals("eatpct")) {
-         masterPct = Values.clamp(value, 0, 90);
+         masterPct = Values.clamp(value, 0, 100);
+      } else if (key.equals("eatmppct")) {
+         masterMpPct = Values.clamp(value, 0, 100);
+      } else if (key.equals("eathp")) {
+         masterHp = Values.clamp(value, 0, Integer.MAX_VALUE);
+      } else if (key.equals("eatmp")) {
+         masterMp = Values.clamp(value, 0, Integer.MAX_VALUE);
       } else if (key.equals("petpct")) {
-         petPct = Values.clamp(value, 0, 90);
+         petPct = Values.clamp(value, 0, 100);
+      } else if (key.equals("petmppct")) {
+         petMpPct = Values.clamp(value, 0, 100);
+      } else if (key.equals("pethp")) {
+         petHp = Values.clamp(value, 0, Integer.MAX_VALUE);
+      } else if (key.equals("petmp")) {
+         petMp = Values.clamp(value, 0, Integer.MAX_VALUE);
       } else if (key.equals("beanreserve")) {
          reserve = Values.clamp(value, 0, 999);
       } else if (key.equals("thudau")) {

@@ -1,0 +1,18 @@
+# DoD: Auto cộng chỉ số (MOD DP 250): with a plan the character has already reached it adds nothing and says "xong";
+# adding for real spends the account's potential and waits for the user's yes.
+#card autopoint
+#block 1
+#group Point farm=0,autopoint=1,pointplan=1hp-1mp-1sd
+#expect autopoint=xong
+#forbid autopoint=bước
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|900
+assign|Acc|Point
+bench|15|5
+dump|Acc
+assign|Acc|Bench idle
+logout|Acc
+wait|5

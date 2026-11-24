@@ -40,7 +40,14 @@ public final class BuffScheduler {
 
    public static final String[] KEYS = {"itemusems"};
    /** Items whose effect icon is known to be their template icon (features/items.md): retried up to 3 times. */
-   private static final int[] KNOWN = {379, 381, 382, 383, 384, 385, 764};
+   private static final int[] KNOWN = {379, 381, 382, 383, 384, 385, 764, 1150, 1151, 1152, 1153, 1154, 1517, 1518};
+   /**
+    * Items that give one effect between them, as MOD DP 250 (AutoItem.che): while one of a group shows its icon, no
+    * other of the group is used. The plain and "2" versions (Cuồng nộ, Bổ huyết, Bổ khí, Giáp Xên, Ẩn danh, Sát thương
+    * chuẩn) and the five foods 663-667. DP forgot Bổ khí (383/1151) and used it every second; here it is grouped too.
+    */
+   static final int[][] GROUPS = {{381, 1150}, {382, 1152}, {383, 1151}, {384, 1153}, {385, 1154}, {1517, 1518},
+      {663, 664, 665, 666, 667}};
    /**
     * Never used from the list, whatever the manager sends: they change the pet, its skills or name, toggle fusion,
     * open the capsule map list, or belong to TDLT / Auto up đệ.
@@ -61,10 +68,8 @@ public final class BuffScheduler {
       long now = System.currentTimeMillis();
       for (int i = 0; i < timers.size(); i++) {
          BuffTimer t = (BuffTimer)timers.elementAt(i);
-         ItemTemplate tpl = ItemTemplates.get((short)t.itemId);
-         ItemTime it = tpl != null ? ItemTime.getItemById(tpl.iconID) : null;
          int bag = Item.findBagIndexByTemplateId((short)t.itemId);
-         if (t.step(now, it != null ? Math.max(0, it.coutTime) : -1, bag >= 0, blocked(t.itemId),
+         if (t.step(now, groupRemaining(t.itemId), bag >= 0, blocked(t.itemId),
             ItemCore.free(ItemCore.BUFF, now), RANDOM.nextDouble())) {
             ItemCore.use(ItemCore.BUFF, t.itemId);
          } else if (t.waitsForSlot()) {
@@ -79,6 +84,32 @@ public final class BuffScheduler {
             ItemCore.use(ItemCore.CAPSULE, CAPSULE);
          }
       }
+   }
+
+   /** Effect seconds left of this item or of any item of its group (GROUPS), -1 when no icon of them shows. */
+   private static int groupRemaining(int itemId) {
+      int[] group = group(itemId);
+      int best = -1;
+      for (int i = 0; i < group.length; i++) {
+         ItemTemplate tpl = ItemTemplates.get((short)group[i]);
+         ItemTime it = tpl != null ? ItemTime.getItemById(tpl.iconID) : null;
+         if (it != null) {
+            best = Math.max(best, Math.max(0, it.coutTime));
+         }
+      }
+
+      return best;
+   }
+
+   /** The items sharing this item's effect, itself included. Pure. */
+   static int[] group(int itemId) {
+      for (int g = 0; g < GROUPS.length; g++) {
+         if (in(GROUPS[g], itemId)) {
+            return GROUPS[g];
+         }
+      }
+
+      return new int[] {itemId};
    }
 
    /**

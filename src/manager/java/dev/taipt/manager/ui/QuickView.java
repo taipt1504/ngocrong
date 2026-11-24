@@ -62,6 +62,8 @@ final class QuickView {
     private final List<PickHistory.Pick> picks = new ArrayList<>();
     private final List<Map.Entry<Integer, long[]>> byItem = new ArrayList<>();
     private final JLabel historyNote = Theme.note("");
+    /** Time spent picking in the history (PickHistory.activeMs), for the hour rate of "Theo item". */
+    private long activeMs;
     private final JPanel hunt = new JPanel(new GridBagLayout());
     private final List<Map.Entry<Integer, long[]>> loot = new ArrayList<>();
     private final Map<Integer, String> lootFrom = new java.util.HashMap<>();
@@ -143,9 +145,11 @@ final class QuickView {
     private final AbstractTableModel itemModel = new AbstractTableModel() {
         @Override public int getRowCount() { return byItem.size(); }
 
-        @Override public int getColumnCount() { return 4; }
+        @Override public int getColumnCount() { return 5; }
 
-        @Override public String getColumnName(int c) { return new String[] {"", "Item", "Tổng số lượng", "Số lần nhặt"}[c]; }
+        @Override public String getColumnName(int c) {
+            return new String[] {"", "Item", "Tổng số lượng", "Số lần nhặt", "Trung bình/giờ"}[c];
+        }
 
         @Override
         public Object getValueAt(int r, int c) {
@@ -154,7 +158,8 @@ final class QuickView {
                 case 0: return item(e.getKey());
                 case 1: return name(e.getKey());
                 case 2: return num(e.getValue()[0]);
-                default: return num(e.getValue()[1]);
+                case 3: return num(e.getValue()[1]);
+                default: return PickHistory.perHour(e.getValue()[0], activeMs);
             }
         }
     };
@@ -317,6 +322,7 @@ final class QuickView {
             picks.addAll(all);
             byItem.clear();
             byItem.addAll(PickHistory.byItem(all).entrySet());
+            activeMs = PickHistory.activeMs(all);
             timeModel.fireTableDataChanged();
             itemModel.fireTableDataChanged();
             lootFrom.clear();

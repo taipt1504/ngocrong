@@ -89,6 +89,26 @@ public final class PickHistory {
         return out;
     }
 
+    /** A pause between two picks longer than this is time off (logged out, not farming), not counted in an hour rate. */
+    public static final long ACTIVE_GAP_MS = 600_000L;
+
+    /** Time spent picking: the gaps between consecutive picks (oldest first) up to ACTIVE_GAP_MS each. */
+    public static long activeMs(List<Pick> picks) {
+        long ms = 0;
+        for (int i = 1; i < picks.size(); i++) {
+            long gap = picks.get(i).at - picks.get(i - 1).at;
+            if (gap > 0 && gap <= ACTIVE_GAP_MS) ms += gap;
+        }
+        return ms;
+    }
+
+    /** MOD DP 250's PickStats: quantity per hour, 2 decimals under 10, whole numbers above; "—" with no time yet. */
+    public static String perHour(long total, long activeMs) {
+        if (activeMs < 60_000L) return "—";
+        double h = total * 3_600_000.0 / activeMs;
+        return h < 10 ? String.format(java.util.Locale.ROOT, "%.2f", h) : String.format(java.util.Locale.ROOT, "%,.0f", h);
+    }
+
     /**
      * The picks of Săn boss sự kiện (a source set), per item: total quantity and number of picks, the item picked most
      * first.

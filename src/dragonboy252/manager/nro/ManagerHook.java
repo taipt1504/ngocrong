@@ -308,6 +308,7 @@ public final class ManagerHook {
          GoBackTask.offline(); // logged out: after a drop the manager feeds the spot back (goto map zone x,y)
          nro.hook.core.TnGain.offline();
          nro.hook.core.DeadHome.offline();
+         nro.hook.item.ItemRepeat.offline();
          nro.hook.pet.PetInfoSource.offline(); // the next session asks for the pet's info at once (E2E petunfuse)
       }
 
@@ -384,6 +385,9 @@ public final class ManagerHook {
             BeanKeeper.tick();
             TdltKeeper.tick();
             DropQueue.tick();
+            nro.hook.item.ItemRepeat.tick();
+            nro.hook.supply.PointPlan.tick();
+            nro.hook.supply.CrackSpin.tick();
             StashTrip.tick();
          } catch (Throwable t) {
             error = "items: " + t;
@@ -1168,6 +1172,8 @@ public final class ManagerHook {
          TdltKeeper.report(h);
          StashTrip.report(h);
          DropQueue.report(h);
+         nro.hook.item.ItemRepeat.report(h);
+         nro.hook.supply.PointPlan.report(h);
          nro.hook.combat.SkillKeeper.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);

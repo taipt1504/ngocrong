@@ -57,7 +57,25 @@ quái, lọc HP hiện tại, bộ skill mặc định, Go back, về nhà khi h
 
 E2E Vũ trụ 15: `kaio`, `thandien`, `mapgoal`, `mapvehicle`, `farm`, `autologin`+`goback` đều PASS.
 
-### Đợt 2: đồ và tài nguyên (03)
+### Đợt 2: đồ và tài nguyên (03) (xong 2026-11-24, trừ phần chuyển sang đợt 5)
+
+Đã làm:
+
+- Auto nhặt: 50 px hoặc cả map (`pickall`), đồ người khác (`pickothers`), dịch chuyển tới đồ (3 gói không TDLT, 1 gói có
+  TDLT), mỗi 551 ms, không đi bộ về. Tự vứt: `ID-N` (option 93), mỗi 2 s, gửi thẳng `useItem` type 2, giữ đồ option
+  type 9/10. Lịch sử nhặt "Theo item" có cột Trung bình/giờ (chỉ tính lúc đang nhặt, nghỉ quá 10 phút không tính).
+- Auto Item: nhóm hiệu ứng như DP (381/1150, 382/1152, 383/1151, 384/1153, 385/1154, 1517/1518, 663–667; thêm Bổ khí
+  mà DP bỏ sót). Dùng theo số lượng / nâng cao: Thao tác → Dùng item nhiều lần (`act useitem id,n,ms`, sàn 100 ms).
+- Auto Đậu Thần: 8 ngưỡng (HP, KI theo số và % cho sư phụ và đệ), xin đậu 305 s (mặc định bật), cho đậu 0,5 s, lấy
+  đậu từ rương khi ở nhà mà túi hết (không chạy cùng Cho đậu). Công tắc "Tự ăn đậu" bật là ăn (không theo lỗi đảo
+  nhánh của DP). Thu hoạch vẫn chọn theo chữ "Thu hoạch".
+- Auto Cộng Chỉ Số (`autopoint`, `pointplan` mặc định `20sd-200hp-120mp-500sd-1def`): gói `min(gói lớn nhất đủ tiềm
+  năng, số còn thiếu)` như DP, chờ `-42` (tối đa 1 s) giữa hai gói.
+- Vòng quay ngọc rồng: Thao tác → Quay vòng quay ngọc rồng (`act crackball N`), 7 viên một gói, 333 ms một gói theo
+  giờ thật.
+
+Chuyển sang đợt 5 (là nút trong túi / shop / bảng của DP, làm cùng menu trong game): Sử dụng nhanh (Set 1/2), Mua
+nhiều, Bán nhanh + Auto Sell Gold, Fake chỉ số.
 
 8. Auto Nhặt theo DP: bán kính 50 px hoặc nhặt toàn map, nhặt đồ người khác (tuỳ chọn), dịch chuyển tới đồ, danh sách
    nhặt / loại trừ / vứt, lịch sử nhặt có lọc và trung bình mỗi giờ.
@@ -95,6 +113,8 @@ E2E Vũ trụ 15: `kaio`, `thandien`, `mapgoal`, `mapvehicle`, `farm`, `autologi
 
 24. Menu chính kiểu DP (phím `x` và nút), bảng cài đặt cho từng tính năng, phím tắt và lệnh chat của DP. Menu đọc và ghi
     cùng giá trị với Control Manager (một nguồn cài đặt), để chỉnh được ở cả hai nơi.
+25. Nút của DP trong túi, shop, bảng tiềm năng và vòng quay (từ đợt 2): Sử dụng nhanh (Set 1/2), Auto Sử Dụng / Ngừng
+    Auto, Mua nhiều, Bán nhanh + Auto Sell Gold, Fake chỉ số, Cộng tới mức, Auto quay.
 
 ## 4. Tàn sát: giữ của mình
 

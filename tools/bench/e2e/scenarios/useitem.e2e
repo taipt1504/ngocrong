@@ -1,0 +1,20 @@
+# DoD: "Dùng item nhiều lần" (MOD DP 250 Sử Dụng Theo Số Lượng): act useitem 381,1,100 uses one Cuồng nộ (381), the bag
+# count drops by one and the run ends by itself.
+#card useitem
+#block 1
+#expect \[driver\] profile .* bag .* 381x(\d+)[\s\S]*\[driver\] profile (?!.* 381x\1\b)
+#forbid useitem381=
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|900
+bench|10|5
+profile|1
+act|Acc|useitem|381,1,100
+bench|20|10
+profile|1
+dump|Acc
+assign|Acc|Bench idle
+logout|Acc
+wait|5

@@ -1,0 +1,20 @@
+# DoD: Auto đậu thần with MOD DP 250's thresholds: "Ăn đậu khi HP sư phụ dưới" above the HP makes it eat (the bag's
+# beans drop), through the game's own bean (one per 10 s).
+#card bean-eat
+#block 1
+#group BeanEat farm=0,eatbean=1,eathp=2000000000,beanreserve=0,xindau=0,chodau=0
+#expect \[driver\] beans: .*bag (\d+),[\s\S]*\[driver\] beans: (?!.*bag \1,)
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|900
+bench|10|5
+beans|1
+assign|Acc|BeanEat
+bench|30|10
+beans|1
+dump|Acc
+assign|Acc|Bench idle
+logout|Acc
+wait|5

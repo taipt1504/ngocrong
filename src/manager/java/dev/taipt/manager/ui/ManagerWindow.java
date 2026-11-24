@@ -485,6 +485,10 @@ public final class ManagerWindow extends JFrame {
         commands.add(new Command("act.uppoint", "Cộng tiềm năng…", cmd, "tiem nang", null, this::upPointChosen, null));
         commands.add(new Command("act.uppoint.stop", "Dừng cộng tiềm năng", cmd, "", null,
             () -> actChosen("uppoint", "-1", "dừng cộng tiềm năng"), null));
+        commands.add(new Command("act.useitem", "Dùng item nhiều lần…", cmd, "su dung so luong", null, this::useItemChosen,
+            null));
+        commands.add(new Command("act.crackball", "Quay vòng quay ngọc rồng…", cmd, "vong quay", null,
+            this::crackBallChosen, null));
         commands.add(new Command("act.move", "Đi bộ tới toạ độ…", cmd, "toa do", null, this::moveChosen, null));
         commands.add(new Command("act.focus", "Tới mục tiêu đang chọn trong game", cmd, "", null,
             () -> actChosen("focus", "", "tới mục tiêu đang chọn"), null));
@@ -1339,7 +1343,7 @@ public final class ManagerWindow extends JFrame {
         add(m, "Đi tới map…" + of, this::gotoMapChosen);
         javax.swing.JMenu act = new javax.swing.JMenu("Thao tác" + of);
         for (String id : new String[] {"act.capsule", "act.earring", "act.zone", "act.uppoint", "act.uppoint.stop",
-            "act.move", "act.focus", "act.position", "act.diag"}) {
+            "act.useitem", "act.crackball", "act.move", "act.focus", "act.position", "act.diag"}) {
             Command c = commands.get(id);
             JMenuItem i = new JMenuItem(c.title);
             i.addActionListener(ev -> c.run());
@@ -1443,7 +1447,7 @@ public final class ManagerWindow extends JFrame {
     private void actionsMenu(JButton anchor) {
         JPopupMenu m = new JPopupMenu();
         for (String id : new String[] {"act.capsule", "act.earring", "act.zone", "act.uppoint", "act.uppoint.stop", "",
-            "act.move", "act.focus", "act.position", "", "act.diag"}) {
+            "act.useitem", "act.crackball", "", "act.move", "act.focus", "act.position", "", "act.diag"}) {
             if (id.isEmpty()) {
                 m.addSeparator();
                 continue;
@@ -1466,6 +1470,27 @@ public final class ManagerWindow extends JFrame {
         for (int i = 0; i < stats.length; i++) {
             if (stats[i].equals(pick)) actChosen("uppoint", String.valueOf(i), "cộng tiềm năng vào " + stats[i]);
         }
+    }
+
+    /** MOD DP 250's "Sử Dụng Theo Số Lượng / Nâng Cao": item id, how many, delay (ms, at least 100). */
+    private void useItemChosen() {
+        String v = JOptionPane.showInputDialog(this, "ID item, số lượng, delay ms (tối thiểu 100), ví dụ 380, 10, 1000."
+            + "\nSố lượng 0 = ngừng auto item đó:", "Dùng item nhiều lần", JOptionPane.PLAIN_MESSAGE);
+        String arg = useItemArg(v);
+        if (arg != null) actChosen("useitem", arg, "dùng item " + arg);
+    }
+
+    /** "id, n[, ms]" from the dialog to the hook's "id,n[,ms]", or null when malformed. */
+    static String useItemArg(String v) {
+        if (v == null || !v.trim().matches("\\d{1,5}\\s*[ ,]\\s*\\d{1,7}(\\s*[ ,]\\s*\\d{1,7})?")) return null;
+        return String.join(",", v.trim().split("\\s*[ ,]\\s*"));
+    }
+
+    /** MOD DP 250's "Auto" of the Vòng quay ngọc rồng screen: N turns while the screen is open. */
+    private void crackBallChosen() {
+        String v = JOptionPane.showInputDialog(this, "Nhập số lượt quay (mở màn vòng quay trong game trước; 0 = dừng):",
+            "Vòng quay ngọc rồng", JOptionPane.PLAIN_MESSAGE);
+        if (v != null && v.trim().matches("\\d{1,6}")) actChosen("crackball", v.trim(), "quay " + v.trim() + " lượt");
     }
 
     private void moveChosen() {

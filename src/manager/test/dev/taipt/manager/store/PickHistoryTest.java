@@ -85,4 +85,16 @@ public class PickHistoryTest {
         assertEquals("Bí ma, Ma trơi", from.get(901));
         assertEquals("Ma trơi", from.get(708));
     }
+
+    @Test
+    public void hourRateCountsOnlyTimeSpentPicking() {
+        List<PickHistory.Pick> p = Arrays.asList(new PickHistory.Pick(0L, 1, 1, 5), new PickHistory.Pick(1_800_000L, 1, 1, 5),
+            new PickHistory.Pick(1_800_000L + 300_000L, 1, 1, 5), new PickHistory.Pick(1_800_000L + 900_000L, 1, 1, 5));
+        // gaps 30 min (off), 5 min, 10 min: 15 min spent picking
+        assertEquals(900_000L, PickHistory.activeMs(p));
+        assertEquals("12", PickHistory.perHour(3, 900_000L));
+        assertEquals("2.00", PickHistory.perHour(1, 1_800_000L));
+        assertEquals("1,200", PickHistory.perHour(300, 900_000L));
+        assertEquals("—", PickHistory.perHour(5, 59_000L));
+    }
 }

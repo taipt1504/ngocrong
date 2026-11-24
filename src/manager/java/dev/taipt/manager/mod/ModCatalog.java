@@ -123,8 +123,16 @@ public final class ModCatalog {
             "", "Gửi 1 lần mỗi khi khác, như chọn trong bảng đệ tử");
         petmode.options = new String[] {"-1|Giữ nguyên", "0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
         l.add(petmode);
-        l.add(num("eatpct", "Auto đậu thần", "Ăn đậu khi HP hoặc KI sư phụ ≤ %", 0, 90, "20", "trong cơ chế ở 20 % khi có TDLT", ""));
-        l.add(num("petpct", "Auto đậu thần", "Ăn đậu khi HP đệ ≤ % (0 = tắt)", 0, 90, "0", "", "Một hạt đậu hồi cả sư phụ và đệ"));
+        l.add(num("eathp", "Auto đậu thần", "Ăn đậu khi HP sư phụ dưới (0 = tắt)", 0, Integer.MAX_VALUE, "10", "",
+            "Như MOD DP 250: ăn khi một trong bốn ngưỡng HP, KI (số hoặc %) bị vượt"));
+        l.add(num("eatmp", "Auto đậu thần", "Ăn đậu khi KI sư phụ dưới (0 = tắt)", 0, Integer.MAX_VALUE, "10", "", ""));
+        l.add(num("eatpct", "Auto đậu thần", "Ăn đậu khi %HP sư phụ dưới (0 = tắt)", 0, 100, "10", "", ""));
+        l.add(num("eatmppct", "Auto đậu thần", "Ăn đậu khi %KI sư phụ dưới (0 = tắt)", 0, 100, "10", "", ""));
+        l.add(num("pethp", "Auto đậu thần", "Ăn đậu khi HP đệ dưới (0 = tắt)", 0, Integer.MAX_VALUE, "0", "",
+            "Một hạt đậu hồi cả sư phụ và đệ. Ngưỡng của đệ làm mod hỏi thông tin đệ (HTTT đệ tử)"));
+        l.add(num("petmp", "Auto đậu thần", "Ăn đậu khi KI đệ dưới (0 = tắt)", 0, Integer.MAX_VALUE, "0", "", ""));
+        l.add(num("petpct", "Auto đậu thần", "Ăn đậu khi %HP đệ dưới (0 = tắt)", 0, 100, "0", "", ""));
+        l.add(num("petmppct", "Auto đậu thần", "Ăn đậu khi %KI đệ dưới (0 = tắt)", 0, 100, "0", "", ""));
         l.add(num("beanreserve", "Auto đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
         l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "225, 226", Tier.SAFE, false, "",
             "Như MOD DP 250: mỗi 2 s bỏ một món; \"ID-N\" chỉ bỏ món còn hạn dưới N ngày; không bỏ đồ có sao, +N, set,"
@@ -177,8 +185,14 @@ public final class ModCatalog {
         l.add(bool("eatbean", "Auto đậu thần", "Tự ăn đậu (sư phụ + đệ)", Tier.CONSUMES, false,
             "Qua đường ăn đậu của game; hết đậu khi có TDLT thì xin đậu như game"));
         l.add(bool("thudau", "Auto đậu thần", "Thu hoạch đậu khi ở nhà", Tier.SAFE, false,
-            "Chọn đúng \"Thu hoạch\", không bao giờ chọn mục tốn ngọc (bản mod có thể tiêu ngọc khi cây đang nâng cấp)"));
-        l.add(bool("xindau", "Auto đậu thần", "Xin đậu bang", Tier.SAFE, false, "Xin đậu bang mỗi 5 phút (giới hạn của server)"));
+            "Chọn đúng \"Thu hoạch\", không bao giờ chọn mục tốn ngọc. Bật Tự ăn đậu mà túi còn ≤ số giữ lại thì lấy đậu"
+                + " từ rương ra, mỗi giây một ô (MOD DP 250); không lấy khi đang bật Cho đậu"));
+        l.add(new Feature("xindau", "Auto đậu thần", "Xin đậu bang", Type.BOOL, 0, 1, "1", Tier.SAFE, false, "",
+            "Mỗi 305 s như MOD DP 250 (server cho xin 5 phút một lần); mặc định bật như DP"));
+        l.add(bool("autopoint", "Auto cộng chỉ số", "Trạng thái", Tier.CONSUMES, false,
+            "Cộng tiềm năng theo danh sách chỉ số; chờ server báo điểm mới rồi mới cộng tiếp"));
+        l.add(new Feature("pointplan", "Auto cộng chỉ số", "Chỉ số", Type.TEXT, 0, 0, "20sd-200hp-120mp-500sd-1def",
+            Tier.SAFE, false, "", "Mỗi bước là mức chỉ số gốc cần đạt: hp, mp (KI), sd (sức đánh), def (giáp)"));
         l.add(new Feature("chodau", "Auto đậu thần", "Cho đậu thành viên trong bang", Type.BOOL, 0, 1, "1", Tier.CONSUMES, // no spend sheet (MODS.md 0.7)
             false, "", "Cho mọi yêu cầu xin đậu của thành viên trong bang, không giới hạn. Game lấy đậu từ rương; rương hết"
                 + " thì về nhà cất đậu từ hành trang vào rương rồi cho tiếp (bật Tự ăn đậu thì giữ lại chồng đậu nhiều nhất)"));
@@ -365,7 +379,7 @@ public final class ModCatalog {
     /** The mod groups of the user's request (enhance-plan.md 1), same names, same order. */
     public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
         "Auto luyện tập", "Auto skill", "Auto map", "Auto boss", "Auto nhặt", "Auto đậu thần", "Cấu hình đồ hoạ",
-        "Cấu hình hiển thị", "Auto item", "Auto up đệ", "Auto login", "Auto chat", "Lịch sử nhặt", "Săn boss sự kiện"));
+        "Cấu hình hiển thị", "Auto item", "Auto cộng chỉ số", "Auto up đệ", "Auto login", "Auto chat", "Lịch sử nhặt", "Săn boss sự kiện"));
 
     /** A card of the request that is not built yet. */
     private static Component todo(String id, String category, String title, String what) {
@@ -431,7 +445,8 @@ public final class ModCatalog {
             "Chỉ đồ có sao, +N hoặc set; đồ thường vẫn theo Item auto bỏ trong hành trang. Đi bằng Phương tiện của Auto map.",
             "stashfull"),
         new Component("bean", "Auto đậu thần", "Đậu thần", "eatbean", "Một hạt hồi cả sư phụ và đệ; game cho 1 hạt / 10 s.",
-            "eatbean", "eatpct", "petpct", "petbean", "beanreserve", "thudau", "xindau", "chodau"),
+            "eatbean", "eathp", "eatmp", "eatpct", "eatmppct", "pethp", "petmp", "petpct", "petmppct", "petbean",
+            "beanreserve", "thudau", "xindau", "chodau"),
         new Component("light", "Cấu hình đồ hoạ", "Đồ hoạ", null, "Nên bật khi chạy nhiều slot.",
             "xdh", "anquai", "anitem", "annguoi", "fx", "tdhs", "tg", "loginmask"),
         new Component("background", "Cấu hình đồ hoạ", "Nền", null, "", "bg", "bgpath", "bgcolor"),
@@ -443,6 +458,9 @@ public final class ModCatalog {
             "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm (ms).", "itemusems"),
         new Component("tdlt", "Auto item", "TDLT (tự động luyện tập)", "tdlt",
             "Item của sư phụ: dùng khi biểu tượng hết và túi có 521, không dùng khi còn hiệu lực.", "tdlt"),
+        new Component("autopoint", "Auto cộng chỉ số", "Auto cộng chỉ số", "autopoint",
+            "Như MOD DP 250: làm lần lượt từng bước \"<mức gốc><hp|mp|sd|def>\", cách nhau bằng dấu -.",
+            "autopoint", "pointplan"),
         new Component("petcall", "Auto up đệ", "Đánh quái khi đệ gọi", "petcall", "Đánh quái gần nhất một lần.",
             "petcall", "petcallskill0", "petcallskill1", "petcallskill2"),
         new Component("antiidle", "Auto up đệ", "Chống mất kết nối", "antiidle", "", "antiidle"),
@@ -508,7 +526,7 @@ public final class ModCatalog {
      * same (ModCatalogTest).
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
-        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "drop",
+        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "drop",
         "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt", "hoisinh"));
 
     /** The value of a STOP_KEYS key that turns it off. */

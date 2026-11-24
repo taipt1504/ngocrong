@@ -6,13 +6,34 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Xin đậu / Cho đậu (user 2026-11-07): ask every 5 min whatever the bag holds, give to every member, no cap. */
+/** Auto Đậu Thần as MOD DP 250: ask every 305 s, give every 500 ms, eight eat thresholds, take beans from the chest. */
 public class BeanKeeperTest {
    @Test
-   public void asksEveryFiveMinutesAndAFewSeconds() {
-      assertEquals(301000L, BeanKeeper.askGap(0));
-      assertEquals(321000L, BeanKeeper.askGap(20000));
-      assertEquals(301000L, BeanKeeper.askGap(-5));
+   public void asksEvery305sAndGivesEvery500msAsDp() {
+      assertEquals(305000L, BeanKeeper.CLAN_ASK_MS);
+      assertEquals(500L, BeanKeeper.DONATE_GAP_MS);
+   }
+
+   @Test
+   public void eatsWhenAnyOfTheFourThresholdsIsCrossed() {
+      // hp, hpFull, mp, mpFull, hpMin, mpMin, hpPct, mpPct
+      assertTrue("HP under its number", BeanKeeper.needs(9, 1000, 1000, 1000, 10, 10, 10, 10));
+      assertTrue("KI under its number", BeanKeeper.needs(1000, 1000, 9, 1000, 10, 10, 10, 10));
+      assertTrue("HP under 10 %", BeanKeeper.needs(99, 1000, 1000, 1000, 10, 10, 10, 10));
+      assertTrue("KI under 10 %", BeanKeeper.needs(1000, 1000, 99, 1000, 10, 10, 10, 10));
+      assertFalse("at 10 % is not under", BeanKeeper.needs(100, 1000, 100, 1000, 10, 10, 10, 10));
+      assertFalse("all off", BeanKeeper.needs(1, 1000, 1, 1000, 0, 0, 0, 0));
+      assertFalse("no KI info: the KI rules wait", BeanKeeper.needs(1000, 1000, 0, 0, 10, 10, 10, 10));
+   }
+
+   @Test
+   public void takesBeansFromTheChestOnlyAtHomeWithEatOnAndTheBagAtTheReserve() {
+      assertTrue(BeanKeeper.takeWanted(true, true, false, 5, 5, 1000));
+      assertFalse("away", BeanKeeper.takeWanted(false, true, false, 5, 5, 1000));
+      assertFalse("eat off", BeanKeeper.takeWanted(true, false, false, 5, 5, 1000));
+      assertFalse("Cho đậu fills the chest", BeanKeeper.takeWanted(true, true, true, 5, 5, 1000));
+      assertFalse("bag above reserve", BeanKeeper.takeWanted(true, true, false, 6, 5, 1000));
+      assertFalse("one stack a second", BeanKeeper.takeWanted(true, true, false, 5, 5, 999));
    }
 
    @Test
