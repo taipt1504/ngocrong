@@ -322,6 +322,41 @@ Bảng phím ở `gk$$.ctor` (danh sách `gs`): `j k l m s v c a f e h g u n i z
 
 Quan sát. Thân hàm lặp của Auto Hồi Sinh (`gk.<>c$$clj`) không được Ghidra xuất ra. Chưa rõ nó gửi gói gì.
 
+### 2.3b Lệnh chat ẩn (`gk$$cnj @ 103c38b0`, gọi từ `GameScr$$bfh` trước khi gửi chat)
+
+Không có trong menu. Gõ vào ô chat thì mod chặn lại, không gửi lên server. Quan sát cho tên lệnh và lời gọi; nghĩa gói
+ghi theo `Cmd.java` của client J2ME.
+
+| Lệnh | Việc | Ghi chú |
+|---|---|---|
+| `ts` | bật Tàn sát | |
+| `tsa` | đánh dấu mọi loại quái trong map vào danh sách Tàn sát | |
+| `tsi<id>` | chỉ đánh quái template `<id>` ("Không tìm thấy quái có ID: …") | |
+| `tts`, `gb`, `tgb` | bật/tắt Tàn sát, Goback (chụp vị trí) | thân `tts`/`tgb` chưa đọc hết |
+| `ak` | bật/tắt Tự đánh (AutoSkill) | |
+| `pick` | `pickItem(-1)` (gói `-20`) | |
+| `k<n>` | đổi sang khu `<n>` (gói `21`) | |
+| `gm<n>` | AutoMap đi tới map `<n>` | |
+| `s<n>` | tốc chạy (`Char+0x118`, mặc định 8) | xem 2.5 |
+| `goto_<x>_<y>` | gán thẳng toạ độ nhân vật rồi gửi `charMove`: dịch chuyển tới toạ độ bất kỳ | |
+| `cheat<f>` / `cheatf<f>` | `Time.timeScale = f` (hoặc f chia một hằng): tăng tốc toàn bộ client, báo "Cheat: …" | |
+| `sfn` | bật/tắt cờ `Service+0x29`: `Service$$ede` (gửi `FINISH_LOADMAP`, `-39`) không gửi nữa | Suy luận: không báo server đã nạp xong map |
+| `fn` | tự dựng và gửi gói `-39` qua `ProxySocket` | đi cặp với `sfn`, gửi "nạp xong map" lúc mình chọn |
+| `protect` | `Service$$dzh(9)` = gói `-45` (`SKILL_NOT_FOCUS`) kiểu 9 | Chưa rõ kiểu 9 là skill nào |
+| `td_<id>` | gói `-118` (`THACHDAU`): thách đấu nhân vật `<id>` | |
+| `fake<tên>` | ghi đè `Char+0x1fc` của mình (Suy luận: tên hiển thị) | chỉ phía client |
+| `gx…` | có nhánh so chuỗi nhưng thân không thấy trong pseudocode | Chưa rõ |
+
+Không có lệnh hay khoá nào bật "đổi khu khi hết quái". Hằng `auto-zone` (mục 2.2) chỉ được gán trong `gk$$.cctor`,
+không có chỗ đọc. Gói đổi khu (`Service$$eah`, `21`) chỉ được gọi từ:
+- phím `[` `]` `g` (`gk$$cmc`) và lệnh `k<n>` (`gk$$cnj`);
+- Goback (`gr$$cpi`);
+- danh sách khu của game (`df$$bue/bum`, `ii$$ctp/ctq`, `km$$ctq`);
+- xin lại khu khi nạp map bị kẹt (`ls$$efi`).
+
+Kết luận: bản 2.5.0 **không có** tự đổi khu khi hết quái. Dòng "Mua Phiên Bản Trả Phí Sẽ Có Nhiều Tính Năng Hơn" cho
+thấy bản trả phí có thể có thêm, nhưng code của tính năng đó không nằm trong bản này.
+
 ### 2.4 Khóa mục tiêu theo charID (`gk$$bfh`, `gk$$cns`)
 
 1. Hộp nhập "Nhập CharID Của Nhân Vật Cần Khóa".
