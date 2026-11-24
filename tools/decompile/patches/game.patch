@@ -1,5 +1,5 @@
 diff --git b/src/dragonboy252/java/nro/GameCanvas.java a/src/dragonboy252/java/nro/GameCanvas.java
-index c9ff401..1d817f9 100644
+index c9ff401..81798ba 100644
 --- b/src/dragonboy252/java/nro/GameCanvas.java
 +++ a/src/dragonboy252/java/nro/GameCanvas.java
 @@ -16,7 +16,6 @@ import nro.gfx.mGraphics;
@@ -10,12 +10,14 @@ index c9ff401..1d817f9 100644
  import nro.mod.TaiptMod;
  import nro.mod.auto.AutoUpPotential;
  import nro.mod.auto.CustomBackground;
-@@ -519,8 +518,10 @@ public final class GameCanvas extends TCanvas implements IActionListener {
+@@ -518,9 +517,11 @@ public final class GameCanvas extends TCanvas implements IActionListener {
+    public static void paintBGGameScr(mGraphics graphics) {
        if (TaiptMod.backgroundMode == 0 && CustomBackground.bgImage != null) {
           CustomBackground.paint(graphics);
-       } else if (ReduceGraphics.enabled) {
+-      } else if (ReduceGraphics.enabled) {
 -         graphics.setColor(6316128);
 -         graphics.fillRect(0, 0, w, h);
++      } else if (ReduceGraphics.at(5)) {
 +         if (!ReduceGraphics.paintCustomBackground(graphics)) { // xdh keeps the player's bgcolor (FEATURES.md X28)
 +            graphics.setColor(6316128);
 +            graphics.fillRect(0, 0, w, h);
@@ -32,6 +34,95 @@ index c9ff401..1d817f9 100644
           if (keyCode >= 48 && keyCode <= 57
              || keyCode >= 65 && keyCode <= 122
              || keyCode == 10
+@@ -1565,7 +1566,7 @@ public final class GameCanvas extends TCanvas implements IActionListener {
+ 
+    public static void loadBG(int typeBG) {
+       try {
+-         if (!ReduceGraphics.enabled) {
++         if (!ReduceGraphics.at(5)) {
+             paintBG = true;
+             if (typeBg == 12) {
+                BackgroudEffect.yfog = TileMap.pxh - 100;
+diff --git b/src/dragonboy252/java/nro/effect/BackgroudEffect.java a/src/dragonboy252/java/nro/effect/BackgroudEffect.java
+index c504362..de4b7b6 100644
+--- b/src/dragonboy252/java/nro/effect/BackgroudEffect.java
++++ a/src/dragonboy252/java/nro/effect/BackgroudEffect.java
+@@ -66,7 +66,7 @@ public final class BackgroudEffect {
+    public int fireFrame;
+ 
+    public static void updateEff() {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          for (int i = 0; i < vBgEffect.size(); i++) {
+             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
+ 
+@@ -265,7 +265,7 @@ public final class BackgroudEffect {
+    }
+ 
+    public BackgroudEffect(int effectType) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          this.typeEff = effectType;
+          switch (this.typeEff) {
+             case 0:
+@@ -505,7 +505,7 @@ public final class BackgroudEffect {
+    }
+ 
+    public static void paintFarAll(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          for (int i = 0; i < vBgEffect.size(); i++) {
+             BackgroudEffect backgroudeffect;
+             switch ((backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i)).typeEff) {
+@@ -542,7 +542,7 @@ public final class BackgroudEffect {
+    }
+ 
+    public static void initCloud() {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          if (mSystem.clientType == 1) {
+             imgCloud1 = null;
+             imgFog = null;
+@@ -590,7 +590,7 @@ public final class BackgroudEffect {
+    }
+ 
+    public static void paintFront(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          for (int i = 0; i < vBgEffect.size(); i++) {
+             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
+             mGraphics mgraphics = g;
+@@ -708,7 +708,7 @@ public final class BackgroudEffect {
+    }
+ 
+    public static void paintBehindTile(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          for (int i = 0; i < vBgEffect.size(); i++) {
+             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
+             mGraphics mgraphics = g;
+@@ -859,7 +859,7 @@ public final class BackgroudEffect {
+    }
+ 
+    public static void paintBack(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(1)) {
+          for (int i = 0; i < vBgEffect.size(); i++) {
+             BackgroudEffect backgroudeffect = (BackgroudEffect)vBgEffect.elementAt(i);
+             mGraphics mgraphics = g;
+diff --git b/src/dragonboy252/java/nro/effect/Effect.java a/src/dragonboy252/java/nro/effect/Effect.java
+index fa920ac..0384f35 100644
+--- b/src/dragonboy252/java/nro/effect/Effect.java
++++ a/src/dragonboy252/java/nro/effect/Effect.java
+@@ -286,7 +286,7 @@ public final class Effect {
+    }
+ 
+    public final void paint(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(4)) {
+          if (this.isPaintz() && getEffDataById(this.effId) != null && getEffDataById(this.effId).img != null) {
+             try {
+                getEffDataById(this.effId).paintFrame(g, this.currFrame, this.x, this.y, this.trans, this.layer);
 diff --git b/src/dragonboy252/java/nro/gfx/SmallImage.java a/src/dragonboy252/java/nro/gfx/SmallImage.java
 index c221af9..6ed7d9f 100644
 --- b/src/dragonboy252/java/nro/gfx/SmallImage.java
@@ -127,6 +218,50 @@ index c221af9..6ed7d9f 100644
     public static void init() {
        new SmallImage();
     }
+diff --git b/src/dragonboy252/java/nro/map/BgItem.java a/src/dragonboy252/java/nro/map/BgItem.java
+index 5169eca..d55f692 100644
+--- b/src/dragonboy252/java/nro/map/BgItem.java
++++ a/src/dragonboy252/java/nro/map/BgItem.java
+@@ -29,7 +29,7 @@ public final class BgItem {
+    public int[] tileY;
+ 
+    public final void paint(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(2)) {
+          if (!Char.isLoadingMap && (this.idImage != 279 || GameScr.gI().tMabuEff < 110)) {
+             int i = GameScr.cmx;
+             int j = GameScr.cmy;
+diff --git b/src/dragonboy252/java/nro/map/TileMap.java a/src/dragonboy252/java/nro/map/TileMap.java
+index 6968ec7..2d90899 100644
+--- b/src/dragonboy252/java/nro/map/TileMap.java
++++ a/src/dragonboy252/java/nro/map/TileMap.java
+@@ -108,7 +108,7 @@ public final class TileMap {
+ 
+    public static void loadTileImage() {
+       System.gc();
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(4)) {
+          if (lastTileID != tileID) {
+             if (mSystem.clientType != 5 && mSystem.clientType != 3 && mSystem.clientType != 8) {
+                if (mSystem.loadImageRMS("/t/" + tileID + "$1.png") != null) {
+@@ -222,7 +222,7 @@ public final class TileMap {
+    }
+ 
+    public static final void loadWaterImages() {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(4)) {
+          if (imgWaterfall == null) {
+             imgWaterfall = mSystem.loadImageRMS("/tWater/wtf.png");
+          }
+@@ -356,7 +356,7 @@ public final class TileMap {
+ 
+    public static final void paintOutTilemap(mGraphics g) {
+       try {
+-         if (ReduceGraphics.enabled) {
++         if (ReduceGraphics.at(4)) {
+             ReduceGraphics.paintTopTileOutlines(g);
+          } else {
+             if (Char.isLoadingMap) {
 diff --git b/src/dragonboy252/java/nro/mod/AutoThread.java a/src/dragonboy252/java/nro/mod/AutoThread.java
 deleted file mode 100644
 index 411a252..0000000
@@ -6629,6 +6764,109 @@ index 2fd3547..0000000
 -      return null;
 -   }
 -}
+diff --git b/src/dragonboy252/java/nro/mod/auto/CustomBackground.java a/src/dragonboy252/java/nro/mod/auto/CustomBackground.java
+index 5f9caba..db2cf91 100644
+--- b/src/dragonboy252/java/nro/mod/auto/CustomBackground.java
++++ a/src/dragonboy252/java/nro/mod/auto/CustomBackground.java
+@@ -1,6 +1,7 @@
+ package nro.mod.auto;
+ 
+ import java.io.InputStream;
++import java.util.Vector;
+ import javax.microedition.io.Connector;
+ import javax.microedition.lcdui.Image;
+ import nro.GameCanvas;
+@@ -9,13 +10,32 @@ import nro.mod.TaiptMod;
+ 
+ public class CustomBackground {
+    public static Image bgImage;
++   /** Ảnh nền from a folder (MOD DP 250's Backgrounds\\): every image in it, one after another every ROTATE_MS. */
++   static final Vector images = new Vector();
++   public static final long ROTATE_MS = 60000L;
++   static final int MAX_IMAGES = 20;
+ 
+    public static void paint(mGraphics g) {
++      if (images.size() > 1) {
++         bgImage = (Image)images.elementAt(at(System.currentTimeMillis(), images.size()));
++      }
++
+       g.setColor(0);
+       g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
+       g.drawImage(bgImage, GameCanvas.w / 2, GameCanvas.h / 2, 3);
+    }
+ 
++   /** The image shown at this time among n, each ROTATE_MS. Pure. */
++   static int at(long now, int n) {
++      return n <= 0 ? 0 : (int)(now / ROTATE_MS % n);
++   }
++
++   /** Whether a file name is an image the game can read. Pure. */
++   static boolean isImage(String name) {
++      String n = name.toLowerCase();
++      return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg");
++   }
++
+    static {
+       loadImage();
+    }
+@@ -41,6 +61,11 @@ public class CustomBackground {
+          }
+ 
+          System.out.println("Path sau khi sua: " + s);
++         images.removeAllElements();
++         if (loadFolder(s)) {
++            return;
++         }
++
+          inputstream = Connector.openInputStream(s);
+          if (inputstream != null) {
+             bgImage = Image.createImage(inputstream);
+@@ -57,4 +82,45 @@ public class CustomBackground {
+          }
+       }
+    }
++
++   /** A folder: its images (up to MAX_IMAGES, by name) rotate. @return false when the path is no folder */
++   private static boolean loadFolder(String url) {
++      try {
++         java.io.File dir = new java.io.File(url.substring("file://".length())); // the emulator runs on a desktop JVM
++         if (!dir.isDirectory()) {
++            return false;
++         }
++
++         String[] all = dir.list();
++         Vector names = new Vector();
++         for (int k = 0; all != null && k < all.length; k++) {
++            if (isImage(all[k])) {
++               int at = 0;
++               while (at < names.size() && ((String)names.elementAt(at)).compareTo(all[k]) < 0) at++;
++               names.insertElementAt(all[k], at);
++            }
++         }
++
++         for (int i = 0; i < names.size() && images.size() < MAX_IMAGES; i++) {
++            InputStream in = null;
++            try {
++               in = new java.io.FileInputStream(new java.io.File(dir, (String)names.elementAt(i)));
++               images.addElement(Image.createImage(in));
++            } catch (Exception ex) {
++               // an unreadable image is skipped
++            } finally {
++               try {
++                  if (in != null) in.close();
++               } catch (Exception ex) {
++               }
++            }
++         }
++
++         bgImage = images.size() > 0 ? (Image)images.elementAt(0) : null;
++         System.out.println(">>> Thu muc anh nen: " + images.size() + " anh");
++         return true;
++      } catch (Throwable t) {
++         return false;
++      }
++   }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/GoBack.java a/src/dragonboy252/java/nro/mod/auto/GoBack.java
 deleted file mode 100644
 index 74dea94..0000000
@@ -6712,10 +6950,10 @@ index 74dea94..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/HideObjects.java a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
-index fc6f2e7..2b4db39 100644
+index fc6f2e7..0c4517f 100644
 --- b/src/dragonboy252/java/nro/mod/auto/HideObjects.java
 +++ a/src/dragonboy252/java/nro/mod/auto/HideObjects.java
-@@ -5,13 +5,14 @@ import nro.model.Char;
+@@ -5,13 +5,23 @@ import nro.model.Char;
  import nro.screen.GameScr;
  
  public class HideObjects {
@@ -6729,10 +6967,19 @@ index fc6f2e7..2b4db39 100644
 -   public static boolean hideTdhs = TaiptMod.loadRmsBool("TDHS");
 +   /** Ẩn hiệu ứng Thái dương hạ san (tdhs): only its white flash in GameScr.paint; being frozen still blocks skills. */
 +   public static boolean hideTdhs;
++   /** MOD DP 250's "Ẩn Pet": other chars' pets are not drawn (our own pet stays). */
++   public static boolean hidePet;
++   /** MOD DP 250's "Ẩn Vàng" / "Ẩn Ngọc": our own gold and gems show as ****, on this screen only. */
++   public static boolean hideMoney;
++
++   /** Our gold or gem figure as drawn: **** while hideMoney. */
++   public static String money(String s) {
++      return hideMoney ? "****" : s;
++   }
  
     public static void clearItemMap() {
        for (int i = 0; i < GameScr.vItemMap.size(); i++) {
-@@ -25,12 +26,13 @@ public class HideObjects {
+@@ -25,12 +35,18 @@ public class HideObjects {
        }
     }
  
@@ -6742,7 +6989,6 @@ index fc6f2e7..2b4db39 100644
 -         if (c0.cTypePk != 5 && c0.charID != Char.myCharz().charID) {
 -            GameScr.vCharInMap.removeElementAt(i);
 -         }
--      }
 +   /**
 +    * Ẩn người chơi khác (annguoi) only skips drawing the char: it stays in GameScr.vCharInMap, where the overlay
 +    * (view2), name search and boss detection read it (FEATURES.md X5). Kept as the mod had it: not oneself, not a
@@ -6750,7 +6996,12 @@ index fc6f2e7..2b4db39 100644
 +    * char, so nobody unseen is ever targeted.
 +    */
 +   public static boolean hidden(Char c) {
-+      return hideChar && c.cTypePk != 5 && c.charID != Char.myCharz().charID;
++      int me = Char.myCharz().charID;
++      if (hidePet && (c.isPet || c.isMiniPet) && c.charID != -me) {
++         return true;
+       }
++
++      return hideChar && c.cTypePk != 5 && c.charID != me;
     }
  }
 diff --git b/src/dragonboy252/java/nro/mod/auto/KeepTarget.java a/src/dragonboy252/java/nro/mod/auto/KeepTarget.java
@@ -7078,6 +7329,29 @@ index 32e5017..4f7f913 100644
 -      }
 -   }
  }
+diff --git b/src/dragonboy252/java/nro/mod/auto/ReduceGraphics.java a/src/dragonboy252/java/nro/mod/auto/ReduceGraphics.java
+index f9c44a0..c7a09d2 100644
+--- b/src/dragonboy252/java/nro/mod/auto/ReduceGraphics.java
++++ a/src/dragonboy252/java/nro/mod/auto/ReduceGraphics.java
+@@ -7,7 +7,17 @@ import nro.mod.TaiptMod;
+ import nro.screen.GameScr;
+ 
+ public class ReduceGraphics {
+-   public static boolean enabled = TaiptMod.loadRmsBool("reduceGraphic") || TaiptMod.loadRmsBool("lowGraphic");
++   /**
++    * Mức đồ hoạ as MOD DP 250's 6 levels (0 Cao .. 5 Siêu thấp), each dropping more of what is drawn: 1 the background
++    * effects (weather), 2 the background items, 3 the chars' and mobs' extras (mount, set effects, shadows), 4 the
++    * effects and tile details, 5 a flat background (the old "Xoá đồ hoạ").
++    */
++   public static int level = TaiptMod.loadRmsBool("reduceGraphic") || TaiptMod.loadRmsBool("lowGraphic") ? 5 : 0;
++
++   /** Whether the drawing dropped at this level is off now. */
++   public static boolean at(int n) {
++      return level >= n;
++   }
+ 
+    public static void paintTopTileOutlines(mGraphics g) {
+       g.cachedTextures.setColor(0, 0, 102);
 diff --git b/src/dragonboy252/java/nro/mod/form/AddServerForm.java a/src/dragonboy252/java/nro/mod/form/AddServerForm.java
 deleted file mode 100644
 index 9a37ae1..0000000
@@ -10400,7 +10674,7 @@ index eb46a17..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..4a41888 100644
+index f39a132..a15a05a 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
@@ -10415,6 +10689,42 @@ index f39a132..4a41888 100644
  import nro.mod.auto.ReduceGraphics;
  import nro.net.Service;
  import nro.screen.GameScr;
+@@ -832,7 +830,7 @@ public class Char implements IMapObject {
+                );
+             }
+ 
+-            if (!ReduceGraphics.enabled && this.xMount > GameScr.cmx && this.xMount < GameScr.cmx + GameCanvas.w) {
++            if (!ReduceGraphics.at(3) && this.xMount > GameScr.cmx && this.xMount < GameScr.cmx + GameCanvas.w) {
+                if (this.me) {
+                   if (this.isEndMount || this.isStartMount || this.isMount) {
+                      if (this.idMount >= idNewMount) {
+@@ -1030,7 +1028,7 @@ public class Char implements IMapObject {
+                }
+ 
+                FrameImage frameimage2;
+-               if (!ReduceGraphics.enabled
++               if (!ReduceGraphics.at(3)
+                   && (!this.me || isPaintAura)
+                   && this.idAuraEff >= 0
+                   && (this.statusMe == 1 || this.statusMe == 6)
+@@ -1041,7 +1039,7 @@ public class Char implements IMapObject {
+                }
+ 
+                this.paintEffBehind(g);
+-               if (!ReduceGraphics.enabled && this.idEff_Set_Item != -1) {
++               if (!ReduceGraphics.at(3) && this.idEff_Set_Item != -1) {
+                   if (this.fraEffSetItem0 != null) {
+                      this.fraEffSetItem0.drawFrame(GameCanvas.gameTick / 4 % this.fraEffSetItem0.nFrame, this.cx, this.cy + 3, this.cdir == 1 ? 0 : 2, 33, g);
+                   } else {
+@@ -1143,7 +1141,7 @@ public class Char implements IMapObject {
+ 
+                      this.paintEffect(g);
+                      this.paintMount(g);
+-                     if (!ReduceGraphics.enabled && this.idEff_Set_Item != -1) {
++                     if (!ReduceGraphics.at(3) && this.idEff_Set_Item != -1) {
+                         if (this.fraEffSetItem1 != null) {
+                            this.fraEffSetItem1
+                               .drawFrame(GameCanvas.gameTick / 4 % this.fraEffSetItem1.nFrame, this.cx, this.cy + 8, this.cdir == 1 ? 0 : 2, 33, g);
 @@ -1701,7 +1699,7 @@ public class Char implements IMapObject {
           }
        }
@@ -10463,6 +10773,15 @@ index f39a132..4a41888 100644
              EffecMn.addEff(new Effect(34, this.cx, this.cy + 12, 2, 1, -1));
           }
  
+@@ -2750,7 +2751,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public void paintOverlay(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          for (int i = 0; i < this.vEff.size(); i++) {
+             Effect effect;
+             if ((effect = (Effect)this.vEff.elementAt(i)).effId >= 201) {
 @@ -2968,21 +2969,20 @@ public class Char implements IMapObject {
        SmallImage.drawSmallImage(g, part.pi[CharInfo[0][0][0]].id, x, y, 0, 10);
     }
@@ -10493,6 +10812,42 @@ index f39a132..4a41888 100644
              return true;
           }
        }
+@@ -3094,7 +3094,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public void paintRedEye(mGraphics g, int xx, int yy, int trans, int anchor) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          if (this.head == 934 && (this.statusMe == 1 || this.statusMe == 6)) {
+             if (fraRedEye == null || fraRedEye.imgFrame == null) {
+                Image image = mSystem.load("/redeye.png");
+@@ -3115,7 +3115,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public void paintEffect(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          if (this.effPaints != null) {
+             for (int i = 0; i < this.effPaints.length; i++) {
+                if (this.effPaints[i] != null) {
+@@ -3320,7 +3320,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public final void paintShadow(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          if (!this.isMabuHold && this.head != 377 && this.leg != 471 && !this.isTeleport && !this.isFlyUp) {
+             byte b0 = TileMap.size;
+             if ((TileMap.mapID < 114 || TileMap.mapID > 120)
+@@ -3399,7 +3399,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public void paintEffFront(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          for (int i = 0; i < this.vEff.size(); i++) {
+             Effect effect;
+             if ((effect = (Effect)this.vEff.elementAt(i)).layer == 1) {
 @@ -4149,7 +4149,7 @@ public class Char implements IMapObject {
                                         this.cvx = 0;
                                      }
@@ -10587,6 +10942,15 @@ index f39a132..4a41888 100644
                          int k5 = Math.abs(myCharz().cx - c0.cx);
                          int j7 = Math.abs(myCharz().cy - c0.cy);
                          int i9 = k5 > j7 ? k5 : j7;
+@@ -5495,7 +5507,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public final void paintMount(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          if (this.xMount > GameScr.cmx && this.xMount < GameScr.cmx + GameCanvas.w) {
+             if (this.me) {
+                if (this.isEndMount || this.isStartMount || this.isMount) {
 @@ -6091,8 +6103,8 @@ public class Char implements IMapObject {
  
     public final void addInfo(String info) {
@@ -10598,6 +10962,15 @@ index f39a132..4a41888 100644
        }
  
        if (this.chatInfo == null) {
+@@ -6255,7 +6267,7 @@ public class Char implements IMapObject {
+    }
+ 
+    public void paintEffBehind(mGraphics g) {
+-      if (!ReduceGraphics.enabled) {
++      if (!ReduceGraphics.at(3)) {
+          for (int i = 0; i < this.vEff.size(); i++) {
+             Effect effect;
+             if ((effect = (Effect)this.vEff.elementAt(i)).layer == 0) {
 diff --git b/src/dragonboy252/java/nro/model/Item.java a/src/dragonboy252/java/nro/model/Item.java
 index 492ca69..37cffce 100644
 --- b/src/dragonboy252/java/nro/model/Item.java
@@ -10763,7 +11136,7 @@ index 492ca69..37cffce 100644
        for (int i = 0; i < Char.myCharz().arrItemBag.length; i++) {
           Item item = Char.myCharz().arrItemBag[i];
 diff --git b/src/dragonboy252/java/nro/model/Mob.java a/src/dragonboy252/java/nro/model/Mob.java
-index 689bf4a..ddd58f8 100644
+index 689bf4a..70e0c75 100644
 --- b/src/dragonboy252/java/nro/model/Mob.java
 +++ a/src/dragonboy252/java/nro/model/Mob.java
 @@ -1,5 +1,6 @@
@@ -10787,6 +11160,15 @@ index 689bf4a..ddd58f8 100644
              this.checkFrameTick(this.stand);
              return;
           }
+@@ -606,7 +612,7 @@ public class Mob implements IMapObject {
+                SmallImage.drawSmallImage(g, this.smallBody, this.xMFB, this.yMFB, this.dir == 1 ? 0 : 2, 33);
+             }
+          } else {
+-            if (!ReduceGraphics.enabled && this.isShadown && this.status != 0) {
++            if (!ReduceGraphics.at(3) && this.isShadown && this.status != 0) {
+                byte b0 = TileMap.size;
+                if (TileMap.tileTypeAt(this.xSd + b0 / 2, this.ySd + 1, 4)) {
+                   g.setClip(this.xSd / b0 * b0, (this.ySd - 30) / b0 * b0, b0, 100);
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
 index 2e39670..d917e7d 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
@@ -11398,7 +11780,7 @@ index e5c47c3..50769b5 100644
           ioexception.printStackTrace();
        }
 diff --git b/src/dragonboy252/java/nro/screen/CrackBallScr.java a/src/dragonboy252/java/nro/screen/CrackBallScr.java
-index a6af0d8..810681a 100644
+index a6af0d8..4a6bfd3 100644
 --- b/src/dragonboy252/java/nro/screen/CrackBallScr.java
 +++ a/src/dragonboy252/java/nro/screen/CrackBallScr.java
 @@ -10,7 +10,6 @@ import nro.gfx.SoundMn;
@@ -11409,6 +11791,20 @@ index a6af0d8..810681a 100644
  import nro.model.BallInfo;
  import nro.model.Char;
  import nro.net.Service;
+@@ -195,10 +194,10 @@ public final class CrackBallScr extends mScreen implements IActionListener {
+          g.fillRect(k1, 0, 240, 15);
+          g.drawImage(Panel.imgTienHoa, k1 + 11, 8, 3);
+          g.drawImage(Panel.imgTicket, k1 + 90, 7, 3);
+-         mFont.tahoma_7_yellow.drawString(g, Char.myCharz().xuStr, k1 + 24, 2, 0, mFont.tahoma_7_grey);
+-         mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongStr, k1 + 100, 2, 0, mFont.tahoma_7_grey);
++         mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().xuStr), k1 + 24, 2, 0, mFont.tahoma_7_grey);
++         mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongStr), k1 + 100, 2, 0, mFont.tahoma_7_grey);
+          g.drawImage(Panel.imgLuong, k1 + 150, 8, 3);
+-         mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongKhoaStr, k1 + 160, 2, 0, mFont.tahoma_7_grey);
++         mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongKhoaStr), k1 + 160, 2, 0, mFont.tahoma_7_grey);
+          g.drawImage(Panel.imgXu, k1 + 200, 8, 3);
+          mFont.tahoma_7_yellow.drawString(g, String.valueOf(this.numTicket), k1 + 210, 2, 0, mFont.tahoma_7_grey);
+          if (this.step < 4) {
 @@ -243,13 +242,6 @@ public final class CrackBallScr extends mScreen implements IActionListener {
              }
           }
@@ -11444,7 +11840,7 @@ index a6af0d8..810681a 100644
              if (this.countTicketBalls() + this.countPaidBalls() > 0) {
                 this.step = 2;
 diff --git b/src/dragonboy252/java/nro/screen/GameScr.java a/src/dragonboy252/java/nro/screen/GameScr.java
-index 429a663..2060696 100644
+index 429a663..a4842cc 100644
 --- b/src/dragonboy252/java/nro/screen/GameScr.java
 +++ a/src/dragonboy252/java/nro/screen/GameScr.java
 @@ -37,13 +37,10 @@ import nro.map.Teleport;
@@ -11496,6 +11892,15 @@ index 429a663..2060696 100644
                 && c3.skillPaint != null
                 && c3.skillInfoPaint() != null
                 && c3.indexSkill < c3.skillInfoPaint().length) {
+@@ -850,7 +848,7 @@ public final class GameScr extends mScreen implements IChatable {
+             ((Npc)vNpc.elementAt(k5)).paintOverlay(g);
+          }
+ 
+-         if (!ReduceGraphics.enabled) {
++         if (!ReduceGraphics.at(2)) {
+             EffecMn.paintLayer3(g);
+          }
+ 
 @@ -869,7 +867,7 @@ public final class GameScr extends mScreen implements IChatable {
              } catch (Exception exception2) {
              }
@@ -11505,6 +11910,30 @@ index 429a663..2060696 100644
                 c4.chatInfo.paint(g, c4.cx, c4.cy - c4.ch, c4.cdir);
              }
           }
+@@ -878,19 +876,19 @@ public final class GameScr extends mScreen implements IChatable {
+             Char.myCharz().chatInfo.paint(g, Char.myCharz().cx, Char.myCharz().cy - Char.myCharz().ch, Char.myCharz().cdir);
+          }
+ 
+-         if (!ReduceGraphics.enabled) {
++         if (!ReduceGraphics.at(2)) {
+             EffectManager.mid2Effects.paintAll(g);
+          }
+ 
+-         if (!ReduceGraphics.enabled) {
++         if (!ReduceGraphics.at(2)) {
+             EffectManager.midEffects.paintAll(g);
+          }
+ 
+-         if (!ReduceGraphics.enabled) {
++         if (!ReduceGraphics.at(2)) {
+             BackgroudEffect.paintFront(g);
+          }
+ 
+-         for (int j6 = 0; !ReduceGraphics.enabled && j6 < TileMap.vCurrItem.size(); j6++) {
++         for (int j6 = 0; !ReduceGraphics.at(2) && j6 < TileMap.vCurrItem.size(); j6++) {
+             BgItem bgitem;
+             if ((bgitem = (BgItem)TileMap.vCurrItem.elementAt(j6)).idImage != -1 && bgitem.layer > 3) {
+                bgitem.paint(g);
 @@ -1278,7 +1276,7 @@ public final class GameScr extends mScreen implements IChatable {
  
     public final void onChatFromMe(String text, String to) {
@@ -12052,7 +12481,7 @@ index 29d68cc..e25f23f 100644
           if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
              if (this.info.infoWaitToShow.size() > 10) {
 diff --git b/src/dragonboy252/java/nro/ui/Panel.java a/src/dragonboy252/java/nro/ui/Panel.java
-index c594669..24fbe2a 100644
+index c594669..3197fe5 100644
 --- b/src/dragonboy252/java/nro/ui/Panel.java
 +++ a/src/dragonboy252/java/nro/ui/Panel.java
 @@ -14,11 +14,7 @@ import nro.gfx.SoundMn;
@@ -12875,6 +13304,24 @@ index c594669..24fbe2a 100644
        g.translate(-g.getTranslateX(), -g.getTranslateY());
        g.translate(-this.cmx, 0);
        g.translate(this.X, 0);
+@@ -6421,14 +6607,14 @@ public final class Panel implements IActionListener, IChatable {
+             g.drawImage(imgTicket, this.X + 75, this.H - 8, 3);
+             int i3 = this.X + 24;
+             int j3 = this.H - 13;
+-            mFont.tahoma_7_yellow.drawString(g, Char.myCharz().xuStr, i3, j3, 0, mFont.tahoma_7_grey);
++            mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().xuStr), i3, j3, 0, mFont.tahoma_7_grey);
+             i3 = this.X + 85;
+             j3 = this.H - 13;
+-            mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongStr, i3, j3, 0, mFont.tahoma_7_grey);
++            mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongStr), i3, j3, 0, mFont.tahoma_7_grey);
+             g.drawImage(imgLuong, this.X + 130, this.H - 8, 3);
+             i3 = this.X + 140;
+             j3 = this.H - 13;
+-            mFont.tahoma_7_yellow.drawString(g, Char.myCharz().luongKhoaStr, i3, j3, 0, mFont.tahoma_7_grey);
++            mFont.tahoma_7_yellow.drawString(g, nro.mod.auto.HideObjects.money(Char.myCharz().luongKhoaStr), i3, j3, 0, mFont.tahoma_7_grey);
+          }
+ 
+          this.paintTab(g);
 @@ -6669,119 +6855,11 @@ public final class Panel implements IActionListener, IChatable {
        }
     }
