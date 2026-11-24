@@ -10340,7 +10340,7 @@ index eb46a17..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..2e49f54 100644
+index f39a132..94448d7 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
@@ -10373,16 +10373,27 @@ index f39a132..2e49f54 100644
           if (index == 0) {
              this.deFocusNPC();
              this.charFocus = null;
-@@ -2140,6 +2138,9 @@ public class Char implements IMapObject {
+@@ -2140,13 +2138,16 @@ public class Char implements IMapObject {
     }
  
     public final void setFusion(byte fusion) {
 +      // fused or split is game state, not an effect: "Xoá hiệu ứng" (hideFusion) skipped it too, so Tự hợp thể never
 +      // saw the fusion and used the Porata earring again 10 s later, which split it (user report 2026-11-07)
 +      this.isNhapThe = fusion != 1;
++      if ((fusion == 4 || fusion == 5) && this.me) {
++         Service.gI().funsion(fusion); // the stock reply, also with the effect hidden (as MOD DP 250 does)
++      }
++
        if (!HideObjects.hideFusion) {
           this.tFusion = 0;
           if (fusion == 4 || fusion == 5) {
+-            if (this.me) {
+-               Service.gI().funsion(fusion);
+-            }
+-
+             EffecMn.addEff(new Effect(34, this.cx, this.cy + 12, 2, 1, -1));
+          }
+ 
 @@ -2968,21 +2969,20 @@ public class Char implements IMapObject {
        SmallImage.drawSmallImage(g, part.pi[CharInfo[0][0][0]].id, x, y, 0, 10);
     }
