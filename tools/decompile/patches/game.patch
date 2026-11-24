@@ -2453,10 +2453,10 @@ index 1d72d83..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/TaiptMod.java a/src/dragonboy252/java/nro/mod/TaiptMod.java
-index 739809e..a4130be 100644
+index 739809e..ed4cad1 100644
 --- b/src/dragonboy252/java/nro/mod/TaiptMod.java
 +++ a/src/dragonboy252/java/nro/mod/TaiptMod.java
-@@ -1,852 +1,45 @@
+@@ -1,852 +1,42 @@
  package nro.mod;
  
  import nro.GameCanvas;
@@ -2570,13 +2570,12 @@ index 739809e..a4130be 100644
 -   public static byte autoPickMoveType;
 -   public static int petBeanStamina;
 -   public static String proxyUser;
-+   public static String autoChatContent = "";
 +   public static String backgroundImagePath = "";
 +   public static byte backgroundMode = 1;
     public static TaiptMod instance;
 -   public static int tanSatCenterY;
 -   public static boolean autoOpenMysteryCapsule;
-    public static byte autoChatType;
+-   public static byte autoChatType;
 -   public static byte bossZoneOrder;
 -   public static byte filterItemAction;
 -   public static byte proxyType;
@@ -2613,7 +2612,6 @@ index 739809e..a4130be 100644
 -   public static byte changeZoneNoMobMode;
 -   public static long switchTargetDelay;
 -   public static byte changeZoneLagMode;
-+   public static int autoChatDelay = 6000;
 +   public static String bossNames = "";
 +   /** "Boss cần auto đánh": the listed bosses at any HP (BossAttack). */
 +   public static int bossHpLimit = Integer.MAX_VALUE;
@@ -3328,7 +3326,7 @@ index 739809e..a4130be 100644
        }
  
        return instance;
-@@ -858,46 +51,14 @@ public class TaiptMod {
+@@ -858,46 +48,14 @@ public class TaiptMod {
  
     public static void loadSettings() {
        try {
@@ -3375,7 +3373,7 @@ index 739809e..a4130be 100644
        } catch (Exception exception) {
        }
     }
-@@ -910,121 +71,17 @@ public class TaiptMod {
+@@ -910,121 +68,17 @@ public class TaiptMod {
        return Rms.loadRMSInt(key) == 1;
     }
  
@@ -3675,78 +3673,131 @@ index 14337d4..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoChat.java a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
-index 8045f78..3e3d856 100644
+index 8045f78..17716e4 100644
 --- b/src/dragonboy252/java/nro/mod/auto/AutoChat.java
 +++ a/src/dragonboy252/java/nro/mod/auto/AutoChat.java
-@@ -6,31 +6,35 @@ import nro.net.Service;
+@@ -1,54 +1,88 @@
+ package nro.mod.auto;
+ 
+-import nro.mod.TaiptMod;
+ import nro.model.Char;
++import nro.model.Item;
+ import nro.net.Service;
  import nro.util.NinjaUtil;
  
++/**
++ * Auto chat as MOD DP 250 (AutoChat, docs/research/moddp250/04 section 3): the map channel and the world channel run
++ * at the same time, each with its own lines and delay. Map chat waits at least MAP_FLOOR_MS (DP's 5 s); world chat
++ * waits its own delay (DP: no floor; here at least WORLD_FLOOR_MS so one wrong value cannot flood), through the stock
++ * world channel (-71) with 5 ngọc, or by using a "Loa liên server" (1653) instead when worldLoa is on, as DP. Lines
++ * go out in turn. DP prefixes "#n dp "; ours sends the line as written. Game thread (ModControl.tick, every 100 ms).
++ */
  public class AutoChat {
-+   /** Lowest gap between two lines (FEATURES.md E25): map chat 5 s, world chat 30 s. */
-+   public static final int MAP_FLOOR_MS = 5000;
-+   public static final int WORLD_FLOOR_MS = 30000;
-    public static int chatIndex = 0;
-    public static long lastChatTime;
-    public static boolean isWaiting;
-    public static int chatDelay;
-    public static boolean isEnabled;
- 
+-   public static int chatIndex = 0;
+-   public static long lastChatTime;
+-   public static boolean isWaiting;
+-   public static int chatDelay;
+-   public static boolean isEnabled;
+-
 -   public static void startDelay(int ms) {
-+   public static void startDelay(long now, int ms) {
-       isWaiting = true;
+-      isWaiting = true;
 -      lastChatTime = System.currentTimeMillis();
-+      lastChatTime = now;
-       chatDelay = ms;
-    }
+-      chatDelay = ms;
+-   }
++   public static final int MAP_FLOOR_MS = 5000;
++   public static final int WORLD_FLOOR_MS = 1000;
++   public static final int LOA = 1653;
  
 -   public static void update() {
-+   /** Game thread (ModControl.tick, every 100 ms as AutoThread did); now is the wall clock. */
-+   public static void update(long now) {
-       try {
+-      try {
 -         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
 -         if (!isEnabled || isDelayRunning()) {
-+         if (!isDue(now)) {
-             return;
-          }
+-            return;
+-         }
++   /** One channel: on, its lines ("a;b;c"), its delay, the next line, when it is due. */
++   public static final class Channel {
++      public final int type;
++      public boolean isEnabled;
++      public String content = "";
++      public int delayMs;
++      public int chatIndex;
++      public long nextAt;
  
-+         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
-          if (TaiptMod.autoChatType == 0) {
-             Service.gI().chat(astring[chatIndex]);
-          }
- 
-          if (TaiptMod.autoChatType == 1 && Char.myCharz().checkLuong() >= 5) {
+-         if (TaiptMod.autoChatType == 0) {
 -            Service.gI().chat(astring[chatIndex]);
-+            Service.gI().chatGlobal(astring[chatIndex]); // the stock world channel (-71), as Panel sends it
+-         }
++      Channel(int type, int delayMs) {
++         this.type = type;
++         this.delayMs = delayMs;
++      }
++
++      /** Whether the next line is due: on, lines set, its delay since the last line passed. */
++      public boolean isDue(long now) {
++         return this.isEnabled && this.content.length() > 0 && now >= this.nextAt;
++      }
+ 
+-         if (TaiptMod.autoChatType == 1 && Char.myCharz().checkLuong() >= 5) {
+-            Service.gI().chat(astring[chatIndex]);
++      /** The next line, moving on to the one after. */
++      String next() {
++         String[] lines = NinjaUtil.split(this.content, ";");
++         if (this.chatIndex >= lines.length) {
++            this.chatIndex = 0;
           }
  
-          chatIndex++;
-@@ -38,13 +42,23 @@ public class AutoChat {
-             chatIndex = 0;
+-         chatIndex++;
+-         if (chatIndex == astring.length) {
+-            chatIndex = 0;
++         return lines[this.chatIndex++];
++      }
++   }
++
++   public static final Channel MAP = new Channel(0, 5000);
++   public static final Channel WORLD = new Channel(1, 60000);
++   /** "Dùng Loa Liên Server Khi Chat Thế Giới". */
++   public static boolean worldLoa;
++
++   public static void update(long now) {
++      try {
++         if (MAP.isDue(now)) {
++            Service.gI().chat(MAP.next());
++            MAP.nextAt = now + delay(0, MAP.delayMs);
           }
  
 -         startDelay(TaiptMod.autoChatDelay);
-+         startDelay(now, delay(TaiptMod.autoChatType, TaiptMod.autoChatDelay));
++         if (WORLD.isDue(now)) {
++            if (worldLoa) {
++               int idx = Item.findBagIndexByTemplateId((short)LOA);
++               if (idx >= 0) {
++                  Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1); // the loa, as DP (no line sent)
++               }
++            } else if (Char.myCharz().checkLuong() >= 5) {
++               Service.gI().chatGlobal(WORLD.next()); // the stock world channel (-71), as Panel sends it
++            }
++
++            WORLD.nextAt = now + delay(1, WORLD.delayMs);
++         }
        } catch (Exception exception) {
        }
     }
  
 -   public static boolean isDelayRunning() {
 -      boolean flag = isWaiting && System.currentTimeMillis() - lastChatTime >= chatDelay;
-+   /** The gap after a line: the chosen one, never under the channel's floor (applied at use, whatever came first). */
+-      if (flag) {
+-         isWaiting = false;
+-      }
++   /** Driver and diagnostics: each channel's switch, lines and next time. */
++   public static String state() {
++      return "map " + MAP.isEnabled + " '" + MAP.content + "' " + MAP.nextAt + " world " + WORLD.isEnabled + " '"
++         + WORLD.content + "' " + WORLD.nextAt;
++   }
+ 
+-      return isWaiting;
++   /** The gap after a line: the chosen one, never under the channel's floor. */
 +   public static int delay(int type, int chosenMs) {
 +      return Math.max(chosenMs, type == 1 ? WORLD_FLOOR_MS : MAP_FLOOR_MS);
-+   }
-+
-+   /** Whether the next line is due: on, and the delay since the last line has passed. */
-+   public static boolean isDue(long now) {
-+      return isEnabled && !isDelayRunning(now);
-+   }
-+
-+   public static boolean isDelayRunning(long now) {
-+      boolean flag = isWaiting && now - lastChatTime >= chatDelay;
-       if (flag) {
-          isWaiting = false;
-       }
+    }
+ }
 diff --git b/src/dragonboy252/java/nro/mod/auto/AutoCrackBallTask.java a/src/dragonboy252/java/nro/mod/auto/AutoCrackBallTask.java
 deleted file mode 100644
 index 4df5bdc..0000000
@@ -6358,7 +6409,7 @@ index f5f966a..b9db7b0 100644
           }
        }
 diff --git b/src/dragonboy252/java/nro/mod/auto/BossNotify.java a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
-index adc4ab6..2a39a20 100644
+index adc4ab6..44fa604 100644
 --- b/src/dragonboy252/java/nro/mod/auto/BossNotify.java
 +++ a/src/dragonboy252/java/nro/mod/auto/BossNotify.java
 @@ -5,7 +5,6 @@ import nro.gfx.mFont;
@@ -6369,7 +6420,16 @@ index adc4ab6..2a39a20 100644
  import nro.model.Char;
  import nro.screen.GameScr;
  import nro.util.MyVector;
-@@ -43,7 +42,7 @@ public class BossNotify {
+@@ -14,6 +13,8 @@ public class BossNotify {
+    public static MyVector listBoss = new MyVector("ListBoss");
+ 
+    public static void onServerChat(String chat) {
++      nro.hook.control.AutoClose.onText(chat); // Control Manager: "Hệ thống sẽ bảo trì" (MOD DP 250 Thoát game)
++      nro.hook.core.BossLog.onServerChat(chat); // Control Manager: Thông báo boss history (MOD DP 250)
+       if (chat.toLowerCase().trim().startsWith("boss")) {
+          String[] astring = parseBossMessage(chat);
+          String s = astring[0];
+@@ -43,7 +44,7 @@ public class BossNotify {
     public static String formatElapsed(long elapsedMs) {
        long l;
        long i = (l = elapsedMs / 1000L) / 3600L;
@@ -6378,7 +6438,7 @@ index adc4ab6..2a39a20 100644
        long k = l % 3600L % 60L;
        String s = "";
        String s1 = "";
-@@ -128,30 +127,6 @@ public class BossNotify {
+@@ -128,30 +129,6 @@ public class BossNotify {
        }
     }
  
@@ -10340,7 +10400,7 @@ index eb46a17..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..1e22a56 100644
+index f39a132..4a41888 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
@@ -10527,17 +10587,17 @@ index f39a132..1e22a56 100644
                          int k5 = Math.abs(myCharz().cx - c0.cx);
                          int j7 = Math.abs(myCharz().cy - c0.cy);
                          int i9 = k5 > j7 ? k5 : j7;
-@@ -6091,10 +6103,6 @@ public class Char implements IMapObject {
+@@ -6091,8 +6103,8 @@ public class Char implements IMapObject {
  
     public final void addInfo(String info) {
        nro.ManagerHook.onChat(this, info);
 -      if (PetHelper.isAttackOnPetCall && info.toLowerCase().startsWith("sao sư phụ")) {
 -         PetHelper.isPetCalled = true;
--      }
--
-       if (this.chatInfo == null) {
-          this.chatInfo = new Info();
++      if (nro.hook.ui.ChatFilter.hides(info)) {
++         return; // Control Manager: ads and other mods' tagged auto chat hidden (MOD DP 250)
        }
+ 
+       if (this.chatInfo == null) {
 diff --git b/src/dragonboy252/java/nro/model/Item.java a/src/dragonboy252/java/nro/model/Item.java
 index 492ca69..37cffce 100644
 --- b/src/dragonboy252/java/nro/model/Item.java
@@ -10728,7 +10788,7 @@ index 689bf4a..ddd58f8 100644
              return;
           }
 diff --git b/src/dragonboy252/java/nro/net/Controller.java a/src/dragonboy252/java/nro/net/Controller.java
-index 2e39670..d1ea594 100644
+index 2e39670..d917e7d 100644
 --- b/src/dragonboy252/java/nro/net/Controller.java
 +++ a/src/dragonboy252/java/nro/net/Controller.java
 @@ -26,8 +26,7 @@ import nro.map.BgItem;
@@ -10848,7 +10908,17 @@ index 2e39670..d1ea594 100644
                 }
                 break;
              case Cmd.GET_EFFDATA:
-@@ -4087,7 +4086,9 @@ public final class Controller implements IMessageHandler {
+@@ -3413,6 +3412,9 @@ public final class Controller implements IMessageHandler {
+                         nro.hook.core.EventBus.post(Cmd.PLAYER_ATTACK_PLAYER, i2, 0, c38); // Control Manager: event for the game thread
+                      } else {
+                         c41 = GameScr.findCharInMap(j2);
++                        if (j2 == -Char.myCharz().charID) {
++                           nro.hook.core.EventBus.post(Cmd.PLAYER_ATTACK_PLAYER, i2, 1, c38); // Control Manager: our pet hit (MOD DP 250 flag)
++                        }
+                      }
+ 
+                      achar[i30] = c41;
+@@ -4087,7 +4089,9 @@ public final class Controller implements IMessageHandler {
                 byte b29 = msg.reader().readByte();
                 byte b30 = msg.reader().readByte();
                 String s4 = msg.reader().readUTF();
@@ -10859,7 +10929,7 @@ index 2e39670..d1ea594 100644
                 break;
              case Cmd.ME_LOAD_POINT:
                 Char.myCharz().cHPGoc = msg.readInt();
-@@ -4549,6 +4550,10 @@ public final class Controller implements IMessageHandler {
+@@ -4549,6 +4553,10 @@ public final class Controller implements IMessageHandler {
                       } else if (s23.length() != 1) {
                          GameScr.info1.addInfo(s23, 0);
                       }
@@ -10870,7 +10940,7 @@ index 2e39670..d1ea594 100644
                       break label4972;
                    }
                 }
-@@ -5115,11 +5120,14 @@ public final class Controller implements IMessageHandler {
+@@ -5115,11 +5123,14 @@ public final class Controller implements IMessageHandler {
                 Char c8;
                 if ((c8 = GameScr.findCharInMap(msg.reader().readInt())) != null) {
                    c8.killCharId = Char.myCharz().charID;
@@ -10890,7 +10960,7 @@ index 2e39670..d1ea594 100644
                    GameScr.info1.addInfo(c8.cName + mResources.startKillingYou, 0);
                 }
                 break;
-@@ -5129,6 +5137,10 @@ public final class Controller implements IMessageHandler {
+@@ -5129,6 +5140,10 @@ public final class Controller implements IMessageHandler {
                 Char.myCharz().mobFocus = null;
                 Char.myCharz().itemFocus = null;
                 Char.myCharz().charFocus = GameScr.findCharInMap(Char.myCharz().killCharId);
@@ -10901,7 +10971,17 @@ index 2e39670..d1ea594 100644
                 Char.isManualFocus = true;
                 break;
              case Cmd.CLEAR_CUU_SAT:
-@@ -5547,8 +5559,8 @@ public final class Controller implements IMessageHandler {
+@@ -5514,6 +5529,9 @@ public final class Controller implements IMessageHandler {
+ 
+                long j10 = msg.reader().readLong();
+                mob9.dame = c14.cHP - j10;
++               if (c14.charID == -Char.myCharz().charID) {
++                  nro.hook.core.EventBus.post(Cmd.NPC_ATTACK_PLAYER, 0, 0, mob9); // Control Manager: our pet hit (MOD DP 250 flag)
++               }
+ 
+                try {
+                   c14.cMP = msg.reader().readLong();
+@@ -5547,8 +5565,8 @@ public final class Controller implements IMessageHandler {
                    return;
                 }
  
@@ -10912,7 +10992,7 @@ index 2e39670..d1ea594 100644
                 }
  
                 boolean flag4 = msg.reader().readBoolean();
-@@ -5873,6 +5885,7 @@ public final class Controller implements IMessageHandler {
+@@ -5873,6 +5891,7 @@ public final class Controller implements IMessageHandler {
                 return;
           }
        } catch (Exception exception40) {
