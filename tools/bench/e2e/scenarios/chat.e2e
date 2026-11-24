@@ -1,13 +1,17 @@
 # DoD: Auto chat: sends the listed line in the map channel at the set pace (a line shows over our head).
+# Run in Làng Mori (7): at home no chat bubble came back (E2E 2026-11-24).
 #card chat
 #block 1
-#group Chat farm=0,atc=1,atcmode=0,atctext=hi,atcdelay=30000
+#group Chat farm=0,atc=1,atctext=hi,atcdelay=30000,atcw=0
 #expect \[driver\] peek me.chatInfo=(?!null)\S+
 wait|3
 addfile|Acc|{cred}|{server}
-assign|Acc|Chat
+assign|Acc|Bench idle
 login|Acc
 waitgame|Acc|900
+goto|Acc|7
+waitmap|1|7|180
+assign|Acc|Chat
 watchpeek|1|me.chatInfo|70
 assign|Acc|Bench idle
 logout|Acc

@@ -526,7 +526,7 @@ public class ProxyDialog extends JDialog {
                   }
 
                   if (proxyinfo.getUsername() != null && !proxyinfo.getUsername().isEmpty()) {
-                     Authenticator.setDefault(new ProxyAuthenticator(proxyinfo));
+                     ProxyAuthenticator.use(proxyinfo);
                   }
 
                   URL url = new URL("http://www.google.com");

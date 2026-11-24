@@ -6,13 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Tự tách hợp thể and Chống mất kết nối (DoD: split a fusion every 10 s at most; step 12 px aside then back). */
+/** Tự tách hợp thể and Chống mất kết nối (DoD: split a fusion every 2 s at most, MOD DP 250; step 12 px aside then back). */
 public class PetCardsTest {
    @Test
-   public void splitsAFusionTenSecondsApart() {
-      assertTrue(PetKeeper.unfuseDue(true, 20000L, 10000L));
+   public void splitsAFusionTwoSecondsApart() {
+      assertTrue(PetKeeper.unfuseDue(true, 12000L, 10000L));
       assertFalse("not fused", PetKeeper.unfuseDue(false, 20000L, 0L));
-      assertFalse("10 s gap", PetKeeper.unfuseDue(true, 19999L, 10000L));
+      assertFalse("2 s gap", PetKeeper.unfuseDue(true, 11999L, 10000L));
    }
 
    @Test

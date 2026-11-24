@@ -128,6 +128,8 @@ public final class SlotController implements LoginTarget {
         final int[] pickSeq = {0};
         /** Lịch sử diệt boss: the last kill sequence of this game load already written. */
         final int[] killSeq = {0};
+        /** The last boss notice sequence recorded (store.BossNotices). */
+        final int[] noticeSeq = {0};
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         long inGameSince;
@@ -1352,6 +1354,12 @@ public final class SlotController implements LoginTarget {
                 checkGameVersion(s, slot);
                 if (hook(s.slotId).api < 2) updateMods(s, slot);
                 alerts(s, slot);
+                if (!slot.quit.isEmpty()) {
+                    // Tự thoát game (MOD DP 250): this account only, and no auto login after it
+                    ManagerLog.warn(s.account, "tự thoát game: " + slot.quit + ".");
+                    doLogout(s.account.id);
+                    break;
+                }
                 if (slot.screen == SlotInfo.Screen.IN_GAME && slot.connected) {
                     s.missing = 0;
                     s.charName = slot.charName;
@@ -1369,6 +1377,7 @@ public final class SlotController implements LoginTarget {
                     saveZoneMemory(s, slot);
                     recordPicks(s, slot);
                     recordKills(s, slot);
+                    recordNotices(s, slot);
                     for (String line : s.alerts.events(s.slotId, slot.event.getOrDefault("diag", ""),
                         slot.event.getOrDefault("warn", ""))) {
                         ManagerLog.warn(s.account, line);
@@ -1677,6 +1686,27 @@ public final class SlotController implements LoginTarget {
                 ManagerLog.warn(a, "không ghi được lịch sử diệt boss: " + e);
             }
         });
+    }
+
+    /** Thông báo boss (MOD DP 250): the account's new server boss notices, appended unless the pick history is off. */
+    private void recordNotices(Session s, SlotInfo slot) {
+        List<dev.taipt.manager.store.BossNotices.Notice> n = dev.taipt.manager.store.BossNotices.newNotices(slot.bossLog,
+            s.noticeSeq);
+        if (n.isEmpty() || "0".equals(modValues.apply(s.account.id).get("pickhist"))) return;
+        Path f = noticeFile(s.account.id);
+        Account a = s.account;
+        StoreWriter.shared().execute(() -> {
+            try {
+                dev.taipt.manager.store.BossNotices.append(f, n);
+            } catch (IOException e) {
+                ManagerLog.warn(a, "không ghi được thông báo boss: " + e);
+            }
+        });
+    }
+
+    /** The account's boss notice history file (store.BossNotices). */
+    public Path noticeFile(String accountId) {
+        return dev.taipt.manager.store.BossNotices.file(accountDataDir, accountId);
     }
 
     /** The account's boss kill history file (store.BossKills). */

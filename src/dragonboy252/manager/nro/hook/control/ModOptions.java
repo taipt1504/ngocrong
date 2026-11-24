@@ -15,7 +15,7 @@ final class ModOptions {
    static final String[] KEYS = {
       "bossnames",
       "pickids", "nopickids", "pickall", "pickothers",
-      "atc", "atcmode", "atctext", "atcdelay",
+      "atc", "atctext", "atcdelay", "atcw", "atcwtext", "atcwdelay", "atcwloa",
       "annguoi", "tdhs", "bg", "bgpath", "bgcolor"
    };
 
@@ -47,17 +47,27 @@ final class ModOptions {
       } else if (key.equals("pickothers")) {
          nro.hook.core.PickCore.pickOthers = on; // Nhặt vật phẩm của người khác (MOD DP 250)
       } else if (key.equals("atc")) {
-         AutoChat.isEnabled = on && TaiptMod.autoChatContent.length() > 0;
-         if (on && !AutoChat.isEnabled) {
+         AutoChat.MAP.isEnabled = on;
+         if (on && AutoChat.MAP.content.length() == 0) {
             return "need:nội dung chat";
          }
-      } else if (key.equals("atcmode")) {
-         TaiptMod.autoChatType = (byte)Values.clamp(value, 0, 1);
       } else if (key.equals("atctext")) {
-         TaiptMod.autoChatContent = lines(value);
-         AutoChat.chatIndex = 0;
+         AutoChat.MAP.content = lines(value);
+         AutoChat.MAP.chatIndex = 0;
       } else if (key.equals("atcdelay")) {
-         TaiptMod.autoChatDelay = Values.clamp(value, AutoChat.MAP_FLOOR_MS, 3600000); // world chat: 30 s at use
+         AutoChat.MAP.delayMs = Values.clamp(value, AutoChat.MAP_FLOOR_MS, 3600000);
+      } else if (key.equals("atcw")) {
+         AutoChat.WORLD.isEnabled = on;
+         if (on && !AutoChat.worldLoa && AutoChat.WORLD.content.length() == 0) {
+            return "need:nội dung chat thế giới";
+         }
+      } else if (key.equals("atcwtext")) {
+         AutoChat.WORLD.content = lines(value);
+         AutoChat.WORLD.chatIndex = 0;
+      } else if (key.equals("atcwdelay")) {
+         AutoChat.WORLD.delayMs = Values.clamp(value, AutoChat.WORLD_FLOOR_MS, 36000000);
+      } else if (key.equals("atcwloa")) {
+         AutoChat.worldLoa = on;
       } else if (key.equals("annguoi")) {
          HideObjects.hideChar = on;
       } else if (key.equals("tdhs")) {

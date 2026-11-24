@@ -147,11 +147,14 @@ public final class ModCatalog {
             false, "", "Nhặt cả đồ rơi của người khác (MOD DP 250)"));
         l.add(new Feature("nopickids", "Auto nhặt", "Item không nhặt", Type.TEXT, 0, 0, "342, 343, 344, 345", Tier.SAFE,
             false, "", ""));
-        l.add(choice("atcmode", "Auto chat", "Kênh", "0", "", "0|Chat trong map", "1|Chat thế giới (≥ 5 ngọc)"));
-        l.add(new Feature("atctext", "Auto chat", "Nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "", Tier.SAFE,
-            false, "", "Gửi lần lượt từng câu"));
-        l.add(num("atcdelay", "Auto chat", "Mỗi câu cách (ms)", 5000, 3600000, "6000", "",
-            "Ít nhất 5 000 ms với chat trong map, 30 000 ms với chat thế giới (game kẹp lên nếu thấp hơn)"));
+        l.add(new Feature("atctext", "Auto chat", "Chat khu vực: nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "",
+            Tier.SAFE, false, "", "Gửi lần lượt từng câu"));
+        l.add(num("atcdelay", "Auto chat", "Chat khu vực: mỗi câu cách (ms)", 5000, 3600000, "5000", "",
+            "Ít nhất 5 000 ms như MOD DP 250"));
+        l.add(new Feature("atcwtext", "Auto chat", "Chat thế giới: nội dung, các câu cách nhau bằng |", Type.NAMES, 0, 0, "",
+            Tier.SAFE, false, "", "Gửi lần lượt từng câu; mỗi câu tốn 5 ngọc"));
+        l.add(num("atcwdelay", "Auto chat", "Chat thế giới: mỗi câu cách (ms)", 1000, 36000000, "60000", "",
+            "Mặc định 60 000 ms như MOD DP 250"));
         l.add(new Feature("bgpath", "Cấu hình đồ hoạ", "Ảnh nền: đường dẫn file", Type.NAMES, 0, 0, "", Tier.SAFE, false,
             "", "Ảnh PNG trên máy"));
         l.add(num("bgcolor", "Cấu hình đồ hoạ", "Màu nền (số RGB, -1 = mặc định)", -1, 0xFFFFFF, "-1", "", "Ví dụ 0 = đen"));
@@ -162,7 +165,13 @@ public final class ModCatalog {
             false, "", "Thay cho trạng thái thường từ lúc đạt ngưỡng");
         goalMode.options = new String[] {"0|Đi theo", "1|Bảo vệ", "2|Tấn công", "3|Về nhà"};
         l.add(goalMode);
-        l.add(num("flagonms", "Auto up đệ", "Bật lại cờ sau (ms không bị đánh)", 60000, 36000000, "600000", "", ""));
+        l.add(num("flagonms", "Auto up đệ", "Bật lại cờ sau (ms không bị đánh)", 60000, 36000000, "300000", "",
+            "Mặc định 5 phút như MOD DP 250"));
+        l.add(num("fusehp", "Auto up đệ", "Hợp thể khi HP dưới (0 = tắt)", 0, Integer.MAX_VALUE, "0", "",
+            "Như MOD DP 250 \"Hợp Thể Theo HP\": dùng bông tai Porata, mỗi lần cách ít nhất 1 s"));
+        l.add(num("fusehppct", "Auto up đệ", "Hợp thể khi %HP dưới (0 = tắt)", 0, 100, "0", "", ""));
+        l.add(num("fuseafter", "Auto up đệ", "Hợp thể sau (giây) kể từ lần tách", 1, 86400, "60", "", ""));
+        l.add(num("unfuseafter", "Auto up đệ", "Tách hợp thể sau (giây) kể từ lần hợp thể", 1, 86400, "60", "", ""));
         for (int i = 0; i < SkillNames.PLANETS.length; i++) {
             l.add(new Feature("petcallskill" + i, "Auto up đệ", "Skill đánh giúp đệ " + SkillNames.PLANETS[i], Type.TEXT, 0, 0,
                 "", Tier.SAFE, false, "", "Skill đầu tiên đã học trong danh sách; trống = skill tốn ít KI nhất"));
@@ -268,19 +277,39 @@ public final class ModCatalog {
             "Ăn một hạt (một hạt hồi cả sư phụ và đệ) qua đường ăn đậu của game"));
         l.add(bool("antiidle", "Auto up đệ", "Chống mất kết nối", Tier.SAFE, false,
             "Đứng yên 4–7 phút thì bước 12 px sang bên, lần sau bước lại, như người chơi; không chạy khi Tàn sát"));
-        l.add(bool("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", Tier.SAFE, false, "Máu tụt là tắt cờ, như chọn ở bảng cờ"));
-        l.add(bool("flagon", "Auto up đệ", "Bật lại cờ khi không bị đánh", Tier.SAFE, false,
-            "Bật lại cờ đang treo trước đó (cờ 8 nếu chưa biết), sau thời gian (ms) bên dưới"));
+        l.add(bool("flagoff", "Auto up đệ", "Tự tắt cờ khi bị đánh", Tier.SAFE, false,
+            "Mình hoặc đệ bị quái, bị người có cờ đánh là tắt cờ, như MOD DP 250"));
+        l.add(bool("flagon", "Auto up đệ", "Tự bật cờ khi không bị đánh", Tier.SAFE, false,
+            "Bật lại cờ đã tắt trước đó, chưa có thì bật cờ đen (8) như MOD DP 250, sau thời gian (ms) bên dưới"));
         l.add(bool("petx2", "Auto up đệ", "Item x2 TNSM đệ tử (1628)", Tier.CONSUMES, false,
             "Dùng lại 30 phút + 5 s sau lần dùng trước (hoặc 5 s sau khi biểu tượng của nó hết, nếu game hiện)."
                 + " Trong game tên là \"Bùa x2 tn,sm đệ tử\", mua ở Santa (Đảo Kamê, Đảo Guru, Vách núi đen), tab Hỗ trợ"));
         l.add(bool("petunfuse", "Auto up đệ", "Tự tách hợp thể", Tier.SAFE, false,
-            "Đang hợp thể thì dùng bông tai Porata để tách, cứ 10 s thử một lần"));
+            "Đang hợp thể thì dùng bông tai Porata để tách, cứ 2 s thử một lần (MOD DP 250)"));
+        l.add(num("closepet", "Auto login", "Thoát game khi sức mạnh đệ vượt (triệu, 0 = tắt)", 0, 2000000, "0", "",
+            "MOD DP 250 dùng 149 (149 000 000)"));
+        l.add(num("closeonline", "Auto login", "Thoát game sau (phút online, 0 = tắt)", 0, 100000, "0", "",
+            "Tính từ lúc vào game của phiên này; DP mặc định 180"));
+        l.add(new Feature("closeat", "Auto login", "Thoát game lúc (HH:MM, trống = tắt)", Type.TEXT, 0, 0, "", Tier.SAFE,
+            false, "", "Trong giờ đó, từ phút đó trở đi, như MOD DP 250 (ví dụ 3:20)"));
+        l.add(bool("closemaint", "Auto login", "Thoát game khi server báo bảo trì", Tier.SAFE, false,
+            "Khi có dòng \"Hệ thống sẽ bảo trì sau…\""));
+        l.add(bool("namekbuff", "Auto up đệ", "Tự buff vào bản thân (Namếc)", Tier.SAFE, false,
+            "Như MOD DP 250: cứ 5 s dùng Trị thương lên chính mình khi skill đã hồi, không xét HP"));
+        l.add(bool("fusetimed", "Auto up đệ", "Hợp thể theo thời gian", Tier.SAFE, false,
+            "Luân phiên: hợp thể sau N giây kể từ lần tách, tách sau M giây kể từ lần hợp thể (bông tai Porata)"));
         l.add(bool("petfuse", "Auto up đệ", "Tự hợp thể", Tier.SAFE, false,
-            "Chưa hợp thể thì dùng bông tai Porata nếu có trong túi, không có thì chọn Hợp thể ở bảng đệ tử; cứ 10 s một lần, "
+            "Chưa hợp thể thì dùng bông tai Porata nếu có trong túi, không có thì chọn Hợp thể ở bảng đệ tử; cứ 2 s một lần, "
                 + "3 lần không được thì chờ 2 phút. "
                 + "Bật cùng Tự tách hợp thể thì chỉ Tự tách chạy"));
-        l.add(bool("atc", "Auto chat", "Auto chat", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
+        l.add(bool("atc", "Auto chat", "Tự động chat khu vực", Tier.SAFE, false, "Gửi công khai: người khác đọc được"));
+        l.add(new Feature("atcw", "Auto chat", "Tự động chat thế giới", Type.BOOL, 0, 1, "0", Tier.CONSUMES, false, "",
+            "Chạy cùng lúc với chat khu vực, như MOD DP 250"));
+        l.add(new Feature("chatfilter", "Auto chat", "Ẩn chat quảng cáo", Type.BOOL, 0, 1, "1", Tier.SAFE, false, "",
+            "Như MOD DP 250: ẩn câu chat nhắc modnro.pro, vangnick.com, shopngocrong.vn và câu auto chat của mod khác (bắt đầu"
+                + " bằng #). Chỉ ẩn trên máy mình"));
+        l.add(new Feature("atcwloa", "Auto chat", "Dùng loa liên server khi chat thế giới", Type.BOOL, 0, 1, "0",
+            Tier.CONSUMES, false, "", "Dùng item Loa (1653) thay cho câu chat, như MOD DP 250"));
         l.add(bool("annguoi", "Cấu hình đồ hoạ", "Ẩn người chơi khác", Tier.SAFE, false, ""));
         l.add(new Feature("loginmask", "Cấu hình đồ hoạ", "Che tên đăng nhập", Type.BOOL, 0, 1, "1", Tier.SAFE, false, "",
             "Trong game hiện \"taiptdev\" thay cho tên tài khoản (ô đăng nhập, dòng máy chủ). Chỉ đổi phần hiển thị: game vẫn "
@@ -471,11 +500,19 @@ public final class ModCatalog {
             "Item \"Bùa x2 tn,sm đệ tử\" (1628) mua ở Santa: Đảo Kamê, Đảo Guru hoặc Vách núi đen, tab Hỗ trợ.", "petx2"),
         new Component("petunfuse", "Auto up đệ", "Tự tách hợp thể", "petunfuse", "", "petunfuse"),
         new Component("petfuse", "Auto up đệ", "Tự hợp thể", "petfuse", "", "petfuse"),
+        new Component("namekbuff", "Auto up đệ", "Tự buff Namếc", "namekbuff", "", "namekbuff"),
+        new Component("fusemodes", "Auto up đệ", "Hợp thể theo HP, theo thời gian", null,
+            "Như MOD DP 250. Theo thời gian thay cho Tự hợp thể và Tự tách hợp thể khi bật.", "fusehp", "fusehppct",
+            "fusetimed", "fuseafter", "unfuseafter"),
         new Component("petmode", "Auto up đệ", "Trạng thái đệ", null,
             "Trạng thái thường, và trạng thái khi đệ đạt sức mạnh (0 = không đổi).", "petmode", "petgoal", "petgoalmode"),
         new Component("autologin", "Auto login", "Auto login", "autologin",
             "Tự đăng nhập lại khi mất kết nối; mặc định bật. Về lại map, khu cũ là việc của Go back.", "autologin"),
-        new Component("chat", "Auto chat", "Auto chat", "atc", "", "atc", "atcmode", "atctext", "atcdelay"),
+        new Component("autoclose", "Auto login", "Tự thoát game", null,
+            "Như \"Cài Đặt Thoát Game\" của MOD DP 250: chỉ thoát tài khoản này và không tự đăng nhập lại.", "closepet",
+            "closeonline", "closeat", "closemaint"),
+        new Component("chat", "Auto chat", "Auto chat", "atc", "Khu vực và thế giới chạy cùng lúc (MOD DP 250).", "atc",
+            "atctext", "atcdelay", "atcw", "atcwtext", "atcwdelay", "atcwloa", "chatfilter"),
         new Component("pickhist", "Lịch sử nhặt", "Ghi lịch sử nhặt", "pickhist",
             "Mọi món nhặt được mà server xác nhận, theo giờ và gộp theo item; xem ở ngăn chi tiết của tài khoản.", "pickhist"),
         new Component("evhunt", "Săn boss sự kiện", "Săn boss Halloween", "evhunt",
@@ -526,7 +563,7 @@ public final class ModCatalog {
      * same (ModCatalogTest).
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
-        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "drop",
+        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "atcw", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "drop",
         "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt", "hoisinh"));
 
     /** The value of a STOP_KEYS key that turns it off. */

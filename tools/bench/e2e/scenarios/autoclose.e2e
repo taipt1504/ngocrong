@@ -1,0 +1,16 @@
+# DoD: Tự thoát game (MOD DP 250 "Cài Đặt Thoát Game"): after 1 minute online the account leaves the game by itself and
+# auto login does not bring it back.
+#card autoclose
+#block 1
+#group Close farm=0,autologin=1,closeonline=1
+#expect tự thoát game: online quá 1 phút
+#forbid tự thoát game[\s\S]*vào game
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Close
+login|Acc
+waitgame|Acc|900
+wait|150
+dumplog
+assign|Acc|Bench idle
+wait|5

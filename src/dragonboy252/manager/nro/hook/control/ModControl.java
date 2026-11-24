@@ -25,7 +25,7 @@ public final class ModControl {
    public static final String[] KEYS = concat(new String[][] {
       FarmEngine.KEYS, nro.hook.farm.EventHunter.KEYS, SkillKeeper.KEYS, BeanKeeper.KEYS, PetKeeper.KEYS, TargetKeeper.KEYS, TdltKeeper.KEYS,
       nro.hook.item.StashTrip.KEYS, nro.hook.farm.BossHunt.KEYS, nro.hook.core.DeadHome.KEYS,
-      DropQueue.KEYS, BuffScheduler.KEYS, nro.hook.supply.PointPlan.KEYS, ModFlags.KEYS, ModOptions.KEYS,
+      DropQueue.KEYS, BuffScheduler.KEYS, nro.hook.supply.PointPlan.KEYS, AutoClose.KEYS, nro.hook.ui.ChatFilter.KEYS, ModFlags.KEYS, ModOptions.KEYS,
       nro.hook.ui.UiFlags.KEYS});
 
    private ModControl() {
@@ -51,6 +51,8 @@ public final class ModControl {
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.get(key);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.get(key);
       if (Values.contains(nro.hook.supply.PointPlan.KEYS, k)) return nro.hook.supply.PointPlan.get(key);
+      if (Values.contains(AutoClose.KEYS, k)) return AutoClose.get(key);
+      if (Values.contains(nro.hook.ui.ChatFilter.KEYS, k)) return nro.hook.ui.ChatFilter.get(key);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.get(key);
       if (nro.hook.ui.UiFlags.owns(k)) return nro.hook.ui.UiFlags.get(key);
       return ModFlags.get(key);
@@ -72,6 +74,8 @@ public final class ModControl {
       if (Values.contains(DropQueue.KEYS, k)) return DropQueue.set(key, value);
       if (Values.contains(BuffScheduler.KEYS, k)) return BuffScheduler.set(key, value);
       if (Values.contains(nro.hook.supply.PointPlan.KEYS, k)) return nro.hook.supply.PointPlan.set(key, value);
+      if (Values.contains(AutoClose.KEYS, k)) return AutoClose.set(key, value);
+      if (Values.contains(nro.hook.ui.ChatFilter.KEYS, k)) return nro.hook.ui.ChatFilter.set(key, value);
       if (Values.contains(ModFlags.KEYS, k)) return ModFlags.set(key, value);
       if (Values.contains(ModOptions.KEYS, k)) return ModOptions.set(key, value);
       if (k.equals(ModFlags.LEGACY_BOSS_NOTICE)) return ModFlags.setLegacyBossNotice(value);

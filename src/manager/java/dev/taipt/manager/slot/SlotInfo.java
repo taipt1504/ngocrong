@@ -64,6 +64,8 @@ public final class SlotInfo {
     public final boolean hasPet;
     public final long petPower;
     public final boolean captcha;
+    /** The hook's "Tự thoát game" (MOD DP 250 AutoClose): why to leave, "" to stay. */
+    public final String quit;
     public final int stamina;
     /** The round trip to the game server (net.ping, ms), -1 unknown. */
     public final int ping;
@@ -87,6 +89,8 @@ public final class SlotInfo {
     public final String picks;
     /** In game: the hook's last boss kills, "seq|ms|boss|mapId|zone|ours" lines (store.BossKills). */
     public final String kills;
+    /** In game: the server's boss notices the hook saw, "seq|ms|a|boss|map|killer" lines (store.BossNotices). */
+    public final String bossLog;
     /** In game: bosses in the map with their head icon, "name|iconId" lines (store.BossNames). */
     public final String bossIcons;
     /** Icon fetching figures of the game ("recv N, queue N, asked N, found N"), for checks. */
@@ -172,6 +176,7 @@ public final class SlotInfo {
         this.ground = str(s.get("ground"));
         this.picks = str(s.get("picks"));
         this.kills = str(s.get("kills"));
+        this.bossLog = str(s.get("bosslog"));
         this.bossIcons = str(s.get("bossicons"));
         this.icons = str(s.get("icons"));
         this.pickers = str(s.get("pickers"));
@@ -186,6 +191,7 @@ public final class SlotInfo {
         }
         this.nanos = ns;
         this.captcha = "1".equals(s.get("captcha"));
+        this.quit = str(s.get("quit"));
         this.hasPet = "1".equals(s.get("pet.has"));
         this.tdlt = str(s.get("tdlt.on")) + "/" + str(s.get("tdlt.stock"));
         this.gems = num(s.get("gems"));

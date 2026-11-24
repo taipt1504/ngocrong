@@ -23,7 +23,11 @@ import nro.screen.GameScr;
  */
 public final class SkillKeeper {
    public static final String[] KEYS = {"skilllock0", "skilllock1", "skilllock2", "autoskill0", "autoskill1", "autoskill2",
-      "bossskill0", "bossskill1", "bossskill2"};
+      "bossskill0", "bossskill1", "bossskill2", "namekbuff"};
+   /** MOD DP 250's "Tự Buff Vào Bản Thân (Dành Cho Namếc)": Trị thương on ourselves every NAMEK_BUFF_MS, no HP check. */
+   private static boolean namekBuff;
+   static final long NAMEK_BUFF_MS = 5000L;
+   private static long namekBuffAt;
    private static final int TTNL = 8;
    private static final int HEAL = 7;
    private static final long GAP_MS = 1000L;
@@ -43,11 +47,21 @@ public final class SkillKeeper {
    }
 
    public static String get(String key) {
-      return SkillBook.get(key);
+      return key.equals("namekbuff") ? nro.hook.core.Values.bool(namekBuff) : SkillBook.get(key);
    }
 
    public static String set(String key, String value) {
+      if (key.equals("namekbuff")) {
+         namekBuff = nro.hook.core.Values.on(value);
+         return "ok";
+      }
+
       return SkillBook.set(key, value);
+   }
+
+   /** Whether the Namek self buff is due: on, a Namek (gender 1), NAMEK_BUFF_MS since the last one. Pure. */
+   static boolean namekBuffDue(boolean on, int gender, long now, long lastAt) {
+      return on && gender == 1 && now - lastAt >= NAMEK_BUFF_MS;
    }
 
    public static void tick() {
@@ -63,6 +77,19 @@ public final class SkillKeeper {
       if (restore != null && now >= restoreAt) {
          if (me.myskill != restore) GameScr.gI().selectSkill(restore, true);
          restore = null;
+      }
+
+      if (namekBuffDue(namekBuff, me.cgender, now, namekBuffAt) && !TaiptMod.isMeDead() && !GameScr.gI().isCharging()
+         && CombatCore.slotFree(now) && CombatCore.floorOpen(Clock.now())) {
+         Skill heal = SkillPick.find(me, HEAL);
+         if (heal != null && ready(heal, now) && SkillPick.affordable(me, heal)) {
+            Skill before = me.myskill;
+            nro.net.Service.gI().selectSkill(HEAL);
+            AutoHealNamek.healChar(me); // Trị thương on ourselves
+            if (before != null) nro.net.Service.gI().selectSkill(before.template.id);
+            namekBuffAt = now;
+            return;
+         }
       }
 
       if (autos.length == 0 || now < nextAt || TaiptMod.isMeDead() || TileMap.mapID == me.cgender + 21

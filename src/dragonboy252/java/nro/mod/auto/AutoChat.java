@@ -1,68 +1,88 @@
 package nro.mod.auto;
 
-import nro.mod.TaiptMod;
 import nro.model.Char;
+import nro.model.Item;
 import nro.net.Service;
 import nro.util.NinjaUtil;
 
+/**
+ * Auto chat as MOD DP 250 (AutoChat, docs/research/moddp250/04 section 3): the map channel and the world channel run
+ * at the same time, each with its own lines and delay. Map chat waits at least MAP_FLOOR_MS (DP's 5 s); world chat
+ * waits its own delay (DP: no floor; here at least WORLD_FLOOR_MS so one wrong value cannot flood), through the stock
+ * world channel (-71) with 5 ngọc, or by using a "Loa liên server" (1653) instead when worldLoa is on, as DP. Lines
+ * go out in turn. DP prefixes "#n dp "; ours sends the line as written. Game thread (ModControl.tick, every 100 ms).
+ */
 public class AutoChat {
-   /** Lowest gap between two lines (FEATURES.md E25): map chat 5 s, world chat 30 s. */
    public static final int MAP_FLOOR_MS = 5000;
-   public static final int WORLD_FLOOR_MS = 30000;
-   public static int chatIndex = 0;
-   public static long lastChatTime;
-   public static boolean isWaiting;
-   public static int chatDelay;
-   public static boolean isEnabled;
+   public static final int WORLD_FLOOR_MS = 1000;
+   public static final int LOA = 1653;
 
-   public static void startDelay(long now, int ms) {
-      isWaiting = true;
-      lastChatTime = now;
-      chatDelay = ms;
+   /** One channel: on, its lines ("a;b;c"), its delay, the next line, when it is due. */
+   public static final class Channel {
+      public final int type;
+      public boolean isEnabled;
+      public String content = "";
+      public int delayMs;
+      public int chatIndex;
+      public long nextAt;
+
+      Channel(int type, int delayMs) {
+         this.type = type;
+         this.delayMs = delayMs;
+      }
+
+      /** Whether the next line is due: on, lines set, its delay since the last line passed. */
+      public boolean isDue(long now) {
+         return this.isEnabled && this.content.length() > 0 && now >= this.nextAt;
+      }
+
+      /** The next line, moving on to the one after. */
+      String next() {
+         String[] lines = NinjaUtil.split(this.content, ";");
+         if (this.chatIndex >= lines.length) {
+            this.chatIndex = 0;
+         }
+
+         return lines[this.chatIndex++];
+      }
    }
 
-   /** Game thread (ModControl.tick, every 100 ms as AutoThread did); now is the wall clock. */
+   public static final Channel MAP = new Channel(0, 5000);
+   public static final Channel WORLD = new Channel(1, 60000);
+   /** "Dùng Loa Liên Server Khi Chat Thế Giới". */
+   public static boolean worldLoa;
+
    public static void update(long now) {
       try {
-         if (!isDue(now)) {
-            return;
+         if (MAP.isDue(now)) {
+            Service.gI().chat(MAP.next());
+            MAP.nextAt = now + delay(0, MAP.delayMs);
          }
 
-         String[] astring = NinjaUtil.split(TaiptMod.autoChatContent, ";");
-         if (TaiptMod.autoChatType == 0) {
-            Service.gI().chat(astring[chatIndex]);
-         }
+         if (WORLD.isDue(now)) {
+            if (worldLoa) {
+               int idx = Item.findBagIndexByTemplateId((short)LOA);
+               if (idx >= 0) {
+                  Service.gI().useItem((byte)0, (byte)1, (byte)idx, (short)-1); // the loa, as DP (no line sent)
+               }
+            } else if (Char.myCharz().checkLuong() >= 5) {
+               Service.gI().chatGlobal(WORLD.next()); // the stock world channel (-71), as Panel sends it
+            }
 
-         if (TaiptMod.autoChatType == 1 && Char.myCharz().checkLuong() >= 5) {
-            Service.gI().chatGlobal(astring[chatIndex]); // the stock world channel (-71), as Panel sends it
+            WORLD.nextAt = now + delay(1, WORLD.delayMs);
          }
-
-         chatIndex++;
-         if (chatIndex == astring.length) {
-            chatIndex = 0;
-         }
-
-         startDelay(now, delay(TaiptMod.autoChatType, TaiptMod.autoChatDelay));
       } catch (Exception exception) {
       }
    }
 
-   /** The gap after a line: the chosen one, never under the channel's floor (applied at use, whatever came first). */
+   /** Driver and diagnostics: each channel's switch, lines and next time. */
+   public static String state() {
+      return "map " + MAP.isEnabled + " '" + MAP.content + "' " + MAP.nextAt + " world " + WORLD.isEnabled + " '"
+         + WORLD.content + "' " + WORLD.nextAt;
+   }
+
+   /** The gap after a line: the chosen one, never under the channel's floor. */
    public static int delay(int type, int chosenMs) {
       return Math.max(chosenMs, type == 1 ? WORLD_FLOOR_MS : MAP_FLOOR_MS);
-   }
-
-   /** Whether the next line is due: on, and the delay since the last line has passed. */
-   public static boolean isDue(long now) {
-      return isEnabled && !isDelayRunning(now);
-   }
-
-   public static boolean isDelayRunning(long now) {
-      boolean flag = isWaiting && now - lastChatTime >= chatDelay;
-      if (flag) {
-         isWaiting = false;
-      }
-
-      return isWaiting;
    }
 }

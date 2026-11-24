@@ -23,12 +23,9 @@ public class TaiptMod {
    public static boolean freezeMobs;
    public static long xmapDelay = 1000L;
    public static int autoPickDistance = 150;
-   public static String autoChatContent = "";
    public static String backgroundImagePath = "";
    public static byte backgroundMode = 1;
    public static TaiptMod instance;
-   public static byte autoChatType;
-   public static int autoChatDelay = 6000;
    public static String bossNames = "";
    /** "Boss cần auto đánh": the listed bosses at any HP (BossAttack). */
    public static int bossHpLimit = Integer.MAX_VALUE;

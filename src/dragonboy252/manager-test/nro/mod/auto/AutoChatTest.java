@@ -6,33 +6,44 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+/** Auto chat as MOD DP 250: map and world channels at once, each its own lines and delay. */
 public class AutoChatTest {
    @Test
-   public void nextLineWaitsTheChatDelayOfRealTime() {
-      AutoChat.isEnabled = true;
-      AutoChat.isWaiting = false;
-      assertTrue(AutoChat.isDue(1000));
-      AutoChat.startDelay(1000, 6000); // a line went out
-      assertFalse(AutoChat.isDue(1100));
-      assertFalse(AutoChat.isDue(6999));
-      assertTrue(AutoChat.isDue(7000));
-      AutoChat.isEnabled = false;
-      assertFalse(AutoChat.isDue(20000));
+   public void aChannelIsDueOnceItsDelayPassed() {
+      AutoChat.Channel c = new AutoChat.Channel(0, 6000);
+      assertFalse("off", c.isDue(1000));
+      c.isEnabled = true;
+      assertFalse("no lines", c.isDue(1000));
+      c.content = "a;b";
+      assertTrue(c.isDue(1000));
+      c.nextAt = 7000;
+      assertFalse(c.isDue(6999));
+      assertTrue(c.isDue(7000));
    }
 
    @Test
-   public void theGapNeverGoesUnderTheChannelFloor() {
-      assertEquals(5000, AutoChat.delay(0, 1000)); // map chat
+   public void linesGoOutInTurn() {
+      AutoChat.Channel c = new AutoChat.Channel(1, 60000);
+      c.content = "a;b";
+      assertEquals("a", c.next());
+      assertEquals("b", c.next());
+      assertEquals("a", c.next());
+   }
+
+   @Test
+   public void mapChatFloorFiveSecondsWorldChatAsChosen() {
+      assertEquals(5000, AutoChat.delay(0, 1000));
       assertEquals(6000, AutoChat.delay(0, 6000));
-      assertEquals(30000, AutoChat.delay(1, 6000)); // world chat
-      assertEquals(45000, AutoChat.delay(1, 45000));
+      assertEquals(6000, AutoChat.delay(1, 6000)); // DP: no 30 s floor
+      assertEquals(1000, AutoChat.delay(1, 10));
    }
 
    @Test
-   public void worldChatGoesThroughTheStockWorldChannel() throws java.io.IOException {
+   public void worldChatGoesThroughTheStockWorldChannelOrTheLoa() throws java.io.IOException {
       String src = new String(java.nio.file.Files.readAllBytes(new java.io.File("java/nro/mod/auto/AutoChat.java").toPath()),
          java.nio.charset.StandardCharsets.UTF_8);
       assertTrue(src.contains("Service.gI().chatGlobal("));
+      assertTrue(src.contains("findBagIndexByTemplateId((short)LOA)"));
    }
 
    @Test

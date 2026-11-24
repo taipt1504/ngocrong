@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 
-/** PET_INFO -107 (FEATURES.md X18, E16): at most one ask per 5 min, once more after our PET_STATUS. */
+/** PET_INFO -107 as MOD DP 250: at most one ask per second while a feature wants it, none without a pet. */
 public class PetInfoSourceTest {
    @Before
    public void fresh() {
@@ -26,9 +26,8 @@ public class PetInfoSourceTest {
    }
 
    @Test
-   public void atMostOncePerFiveMinutes() {
-      int n = asks(1000000L, 1000000L + 30L * 60000L, true); // 30 min, no reply ever (a lost reply)
-      assertEquals(6, n); // 0, 5, 10, 15, 20, 25 min
+   public void atMostOncePerSecond() {
+      assertEquals(10, asks(1000000L, 1000000L + 10000L, true)); // no reply ever (a lost reply)
    }
 
    @Test
@@ -45,32 +44,13 @@ public class PetInfoSourceTest {
       assertTrue(PetInfoSource.ask(t + PetInfoSource.EVERY_MS, true, true));
    }
 
-   @Test
-   public void onceMoreAfterOurPetStatus() {
-      long t = 5000000L;
-      assertTrue(PetInfoSource.ask(t, true, true));
-      PetInfoSource.afterStatus(t + 1000L);
-      assertEquals(1, asks(t + 1, t + 60000L, true)); // the follow-up, 2 s after the status
-      assertFalse(PetInfoSource.ask(t + 3000L, true, true));
-   }
-
-   @Test
-   public void noFollowUpWhenAnInfoCameMeanwhile() {
-      long t = 5000000L;
-      PetInfoSource.onInfo(t);
-      PetInfoSource.afterStatus(t + 1000L);
-      PetInfoSource.onInfo(t + 1500L);
-      assertEquals(0, asks(t + 1500L, t + 60000L, true));
-   }
-
-   /** A new session asks at once, whatever the session before asked (E2E petunfuse 2026-11-07). */
+   /** A new session asks at once (E2E petunfuse 2026-11-07). */
    @Test
    public void afterALogoutTheNextSessionAsksAtOnce() {
-      PetInfoSource.reset();
       assertTrue(PetInfoSource.ask(1000000L, true, true));
-      assertFalse("asked: not again within 5 min", PetInfoSource.ask(1000000L + 60000L, true, true));
+      assertFalse("asked: not again within 1 s", PetInfoSource.ask(1000000L + 500L, true, true));
       PetInfoSource.offline();
-      assertTrue(PetInfoSource.ask(1000000L + 61000L, true, true));
+      assertTrue(PetInfoSource.ask(1000000L + 600L, true, true));
       assertFalse("nothing known of the pet yet", PetKeeper.petKnown(PetInfoSource.infoAt()));
    }
 }

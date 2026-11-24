@@ -3412,6 +3412,9 @@ public final class Controller implements IMessageHandler {
                         nro.hook.core.EventBus.post(Cmd.PLAYER_ATTACK_PLAYER, i2, 0, c38); // Control Manager: event for the game thread
                      } else {
                         c41 = GameScr.findCharInMap(j2);
+                        if (j2 == -Char.myCharz().charID) {
+                           nro.hook.core.EventBus.post(Cmd.PLAYER_ATTACK_PLAYER, i2, 1, c38); // Control Manager: our pet hit (MOD DP 250 flag)
+                        }
                      }
 
                      achar[i30] = c41;
@@ -5526,6 +5529,9 @@ public final class Controller implements IMessageHandler {
 
                long j10 = msg.reader().readLong();
                mob9.dame = c14.cHP - j10;
+               if (c14.charID == -Char.myCharz().charID) {
+                  nro.hook.core.EventBus.post(Cmd.NPC_ATTACK_PLAYER, 0, 0, mob9); // Control Manager: our pet hit (MOD DP 250 flag)
+               }
 
                try {
                   c14.cMP = msg.reader().readLong();

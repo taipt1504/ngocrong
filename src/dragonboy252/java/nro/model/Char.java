@@ -6103,6 +6103,10 @@ public class Char implements IMapObject {
 
    public final void addInfo(String info) {
       nro.ManagerHook.onChat(this, info);
+      if (nro.hook.ui.ChatFilter.hides(info)) {
+         return; // Control Manager: ads and other mods' tagged auto chat hidden (MOD DP 250)
+      }
+
       if (this.chatInfo == null) {
          this.chatInfo = new Info();
       }

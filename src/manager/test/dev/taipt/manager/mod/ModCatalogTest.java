@@ -135,8 +135,8 @@ public class ModCatalogTest {
             {"Auto item", "Item dùng tự động", "TDLT (tự động luyện tập)"},
             {"Auto cộng chỉ số", "Auto cộng chỉ số"},
             {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Item x2 TNSM đệ tử",
-                "Tự tách hợp thể", "Tự hợp thể", "Trạng thái đệ"},
-            {"Auto login", "Auto login"},
+                "Tự tách hợp thể", "Tự hợp thể", "Tự buff Namếc", "Hợp thể theo HP, theo thời gian", "Trạng thái đệ"},
+            {"Auto login", "Auto login", "Tự thoát game"},
             {"Auto chat", "Auto chat"},
             {"Lịch sử nhặt", "Ghi lịch sử nhặt"},
             {"Săn boss sự kiện", "Săn boss Halloween", "Boss cần săn"}};
@@ -167,7 +167,7 @@ public class ModCatalogTest {
         assertEquals("Auto item", byKey.get("tdlt").category);
         assertEquals("tdlt", byKey.get("tdlt").mainKey);
         assertEquals("petx2", byKey.get("petx2").mainKey);
-        assertEquals(44, ModCatalog.components().size());
+        assertEquals(47, ModCatalog.components().size());
         for (ModCatalog.Feature f : ModCatalog.all()) {
             if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
         }
@@ -204,6 +204,17 @@ public class ModCatalogTest {
         assertEquals("379:300000,381:10000,385:5000,380:0", out.get("itemusems"));
         assertFalse(out.containsKey("itemuse"));
         assertFalse(out.containsKey("acn") || out.containsKey("acn.buf") || out.containsKey("abh") || out.containsKey("cskb"));
+        v.clear();
+        v.put("atc", "1");
+        v.put("atcmode", "1");
+        v.put("atctext", "a | b");
+        v.put("atcdelay", "40000");
+        out = ManagerStore.migrate(v);
+        assertEquals("world chat moves to the world channel", "1", out.get("atcw"));
+        assertEquals("0", out.get("atc"));
+        assertEquals("a | b", out.get("atcwtext"));
+        assertEquals("40000", out.get("atcwdelay"));
+        assertFalse(out.containsKey("atcmode"));
     }
 
     /**

@@ -88,7 +88,30 @@ nhiều, Bán nhanh + Auto Sell Gold, Fake chỉ số.
 12. Auto Cộng Chỉ Số theo chuỗi mức đích "20sd-200hp-120mp-500sd-1def".
 13. Tự quay vòng quay ngọc rồng theo số lượt.
 
-### Đợt 3: đệ, hợp thể, chat, boss, thoát game (04)
+### Đợt 3: đệ, hợp thể, chat, boss, thoát game (04) (xong 2026-11-24)
+
+Đã làm:
+
+- Cờ: tắt cờ khi mình **hoặc đệ** bị quái đánh, bị người có cờ đánh; bật lại cờ sau `flagonms` (mặc định 5 phút như DP),
+  chưa có cờ nào đã tắt thì bật cờ đen 8. Tự tách hợp thể 2 s một lần. Hỏi thông tin đệ (-107) mỗi 1 s khi có tính
+  năng cần, như DP. Tự buff Namếc (`namekbuff`): Trị thương lên mình mỗi 5 s. "Cho đệ tấn công" là `petmode` = Tấn công.
+- Auto hợp thể: theo HP (`fusehp`, `fusehppct`, 1 s giữa hai lần bông tai), theo thời gian (`fusetimed`, `fuseafter`,
+  `unfuseafter`, luân phiên), tự động 2 s (`petfuse`). "Cho đệ về nhà" sau khi tách đi cùng phím tắt ở đợt 5.
+- Auto chat: khu vực và thế giới chạy cùng lúc (`atc`/`atctext`/`atcdelay` ≥ 5 s, `atcw`/`atcwtext`/`atcwdelay`,
+  `atcwloa` dùng Loa 1653); bỏ `atcmode` (nhóm cũ tự chuyển). Không gắn tiền tố `#n dp`. Ẩn chat quảng cáo
+  (`chatfilter`, mặc định bật).
+- Thông báo boss: bấm dòng trên lớp phủ để đi tới map; lịch sử "Thông báo boss" (xuất hiện, bị ai tiêu diệt, nhóm họ
+  boss của DP) trong ngăn chi tiết → Lịch sử nhặt.
+- Tự thoát game (`closepet` triệu, `closeonline` phút, `closeat` HH:MM, `closemaint`): chỉ thoát tài khoản đó và không
+  tự đăng nhập lại (DP tắt cả client).
+- Proxy: đã có từ trước (SOCKS5/HTTP từng tài khoản, lỗi thì không kết nối bằng IP máy). Sửa: hai slot dùng hai proxy
+  SOCKS5 có mật khẩu cùng lúc từng ghi đè thông tin đăng nhập của nhau.
+
+Chưa làm (sang đợt 4): danh sách boss trong khu trên màn hình.
+
+E2E Vũ trụ 15: `fusemodes` (luân phiên 15 s), `autoclose`, `flag-black`, `chat`, `bossnotice-log` PASS. Phát hiện: ở map
+nhà server không nhận hợp thể bằng bông tai và không trả bong bóng chat khu vực, nên hai kịch bản này chạy ở Làng Mori.
+Chưa kiểm khi chạy thật: Tự buff Namếc, hợp thể theo HP, chat thế giới (tốn ngọc), loa, cờ tắt khi đệ bị đánh.
 
 14. Up đệ theo DP: hiển thị thông tin đệ, tắt cờ khi bị đánh (cả khi đệ bị đánh), bật cờ đen sau 5 phút, tách hợp thể,
     buff Namếc, cho đệ tấn công, xin đậu, cấu hình / FPS up đệ, nhảy tại chỗ cho Kaioken.

@@ -1,0 +1,19 @@
+# DoD: tidy-up: the flag raised by a test run is taken down (the flag panel's own request), retried after a minute.
+#card flag-down
+#block 1
+#expect \[driver\] peek me.cFlag=0
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|900
+peek|1|me.cFlag
+setflag|1|0
+bench|10|5
+peek|1|me.cFlag
+bench|70|10
+setflag|1|0
+bench|10|5
+peek|1|me.cFlag
+logout|Acc
+wait|5

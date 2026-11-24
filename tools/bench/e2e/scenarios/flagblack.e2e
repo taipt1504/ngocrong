@@ -1,0 +1,19 @@
+# DoD: Tự bật cờ (MOD DP 250): with no flag and no hit for the set time, the black flag (8) goes up; taken down at the
+# end of the run.
+#card flag-black
+#block 1
+#group Black farm=0,flagon=1,flagonms=60000
+#expect \[flag\] \d+ bật cờ 8
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Black
+login|Acc
+waitgame|Acc|900
+bench|20|10
+peek|1|me.cFlag
+assign|Acc|Bench idle
+setflag|1|0
+bench|5|5
+peek|1|me.cFlag
+logout|Acc
+wait|5

@@ -11,7 +11,7 @@ import nro.hook.core.Values;
 public final class StopSwitch {
    /** The keys that make the character act; the manager's ModCatalog.STOP_KEYS lists the same (ModCatalogTest). */
    public static final String[] KEYS = {
-      "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "drop",
+      "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "atcw", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "drop",
       "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt", "hoisinh"
    };
 

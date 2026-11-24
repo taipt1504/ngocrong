@@ -13,6 +13,8 @@ public class BossNotify {
    public static MyVector listBoss = new MyVector("ListBoss");
 
    public static void onServerChat(String chat) {
+      nro.hook.control.AutoClose.onText(chat); // Control Manager: "Hệ thống sẽ bảo trì" (MOD DP 250 Thoát game)
+      nro.hook.core.BossLog.onServerChat(chat); // Control Manager: Thông báo boss history (MOD DP 250)
       if (chat.toLowerCase().trim().startsWith("boss")) {
          String[] astring = parseBossMessage(chat);
          String s = astring[0];

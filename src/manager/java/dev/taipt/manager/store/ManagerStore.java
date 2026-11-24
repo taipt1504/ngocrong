@@ -167,7 +167,7 @@ public final class ManagerStore {
         "tdltbuy", "tdltmin", "tdltrefill", "tdltmax", "gsm", "gsmname", "onoff", "offat", "onat", "farmrest", "kts", "nb",
         "keep", "keepnames", "switch", "xmapdelay", "kokmode", "koktarget", "kokmove", "kokmobs", "pickmode", "pickmove",
         "x", "sb", "bosszone", "bosshp", "bossmode", "fb", "petcallhit", "kvt", "dropfree", "dropmax", "td", "ttnlmode",
-        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag", "donatereserve", "donatemax", "beanmax"};
+        "ttnlpct", "ahsnmmode", "ahsnmpct", "ttnl", "ahsnm", "petgoalm", "porata", "cflag", "donatereserve", "donatemax", "beanmax", "atcmode"};
 
     /**
      * Values saved before the mod groups were rebuilt (docs/control-manager/enhance-plan.md 1): "Độ dài khung hình"
@@ -177,7 +177,8 @@ public final class ManagerStore {
     public static Map<String, String> migrate(Map<String, String> values) {
         Map<String, String> v = new LinkedHashMap<>(values);
         for (String k : REMOVED) {
-            if (!k.equals("td") && !k.equals("sz") && !k.equals("ttnl") && !k.equals("ahsnm")) {
+            if (!k.equals("td") && !k.equals("sz") && !k.equals("ttnl") && !k.equals("ahsnm")
+                && !k.equals("atcmode")) {
                 v.remove(k);
                 v.remove(k + ".buf");
             }
@@ -260,6 +261,13 @@ public final class ManagerStore {
                 }
             }
             v.put("itemusems", ms.toString());
+        }
+        // Auto chat as MOD DP 250 (2026-11-24): one channel chosen by atcmode became two channels at once
+        if ("1".equals(v.remove("atcmode")) && !v.containsKey("atcw")) {
+            v.put("atcw", v.getOrDefault("atc", "0"));
+            v.put("atc", "0");
+            if (v.containsKey("atctext")) v.put("atcwtext", v.get("atctext"));
+            if (v.containsKey("atcdelay")) v.put("atcwdelay", v.get("atcdelay"));
         }
         String flagMin = v.remove("flagonmin");
         if (flagMin != null && !v.containsKey("flagonms")) {

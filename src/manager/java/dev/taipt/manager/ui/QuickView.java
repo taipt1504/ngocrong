@@ -109,6 +109,29 @@ final class QuickView {
             }
         }
     };
+    /** Thông báo boss (store.BossNotices), oldest first. */
+    private final List<dev.taipt.manager.store.BossNotices.Notice> notices = new ArrayList<>();
+    private final AbstractTableModel noticeModel = new AbstractTableModel() {
+        private final SimpleDateFormat fmt = new SimpleDateFormat("dd/MM HH:mm:ss");
+
+        @Override public int getRowCount() { return notices.size(); }
+
+        @Override public int getColumnCount() { return 5; }
+
+        @Override public String getColumnName(int c) { return new String[] {"Lúc", "Nhóm", "Boss", "Sự kiện", "Map / người diệt"}[c]; }
+
+        @Override
+        public Object getValueAt(int r, int c) {
+            dev.taipt.manager.store.BossNotices.Notice n = notices.get(notices.size() - 1 - r); // newest first
+            switch (c) {
+                case 0: return fmt.format(new Date(n.at));
+                case 1: return dev.taipt.manager.store.BossNotices.group(n.boss);
+                case 2: return n.boss;
+                case 3: return n.appeared ? "xuất hiện" : "bị tiêu diệt";
+                default: return n.appeared ? n.map : n.killer;
+            }
+        }
+    };
     private long historyReadAt;
     private String bagShown = "";
 
@@ -176,6 +199,8 @@ final class QuickView {
         history.addTab("Theo item", new JScrollPane(table(itemModel, 0)));
         history.addTab("Diệt boss", new JScrollPane(new EmptyTable(killModel,
             "Chưa hạ boss nào khi Boss cần auto đánh, Đi săn boss hoặc Săn boss sự kiện đang đánh")));
+        history.addTab("Thông báo boss", new JScrollPane(new EmptyTable(noticeModel,
+            "Chưa có thông báo boss nào của server (boss xuất hiện, bị tiêu diệt)")));
         JPanel h = new JPanel(new BorderLayout(0, Theme.S1));
         h.add(history, BorderLayout.CENTER);
         h.add(historyNote, BorderLayout.SOUTH);
@@ -284,18 +309,22 @@ final class QuickView {
             Account forAccount = account;
             java.nio.file.Path file = slots.pickFile(account.id);
             java.nio.file.Path killFile = slots.killFile(account.id);
+            java.nio.file.Path noticeFile = slots.noticeFile(account.id);
             READER.execute(() -> {
                 List<PickHistory.Pick> all = null;
                 List<dev.taipt.manager.store.BossKills.Kill> bosses = Collections.emptyList();
+                List<dev.taipt.manager.store.BossNotices.Notice> seen = Collections.emptyList();
                 String err = null;
                 try {
                     all = PickHistory.read(file);
                     bosses = dev.taipt.manager.store.BossKills.read(killFile);
+                    seen = dev.taipt.manager.store.BossNotices.read(noticeFile);
                 } catch (IOException e) {
                     err = e.getMessage();
                 }
                 List<PickHistory.Pick> read = all;
                 List<dev.taipt.manager.store.BossKills.Kill> readKills = bosses;
+                List<dev.taipt.manager.store.BossNotices.Notice> readNotices = seen;
                 String error = err;
                 javax.swing.SwingUtilities.invokeLater(() -> {
                     reading = false;
@@ -305,6 +334,11 @@ final class QuickView {
                             kills.clear();
                             kills.addAll(readKills);
                             killModel.fireTableDataChanged();
+                        }
+                        if (readNotices.size() != notices.size()) {
+                            notices.clear();
+                            notices.addAll(readNotices);
+                            noticeModel.fireTableDataChanged();
                         }
                     }
                 });

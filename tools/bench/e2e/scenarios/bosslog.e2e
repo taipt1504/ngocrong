@@ -1,0 +1,15 @@
+# DoD: Thông báo boss (MOD DP 250): the server's boss notices seen in game are kept in the account's history file.
+#card bossnotice-log
+#block 1
+#group Idle farm=0
+#expect \[driver\] file .*bossnotices\.csv [1-9]
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|900
+bench|420|60
+files|bossnotices
+assign|Acc|Bench idle
+logout|Acc
+wait|5

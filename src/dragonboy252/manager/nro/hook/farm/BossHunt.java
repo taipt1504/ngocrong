@@ -105,7 +105,7 @@ public final class BossHunt {
     * "BOSS X vừa xuất hiện tại Y" (any case, a leading "!", extra spaces, a trailing "." or "khu N") as {X, Y}, or
     * null for any other text. Pure.
     */
-   static String[] parse(String text) {
+   public static String[] parse(String text) {
       String t = clean(text);
       String low = t.toLowerCase();
       int at = low.indexOf(" vừa xuất hiện tại ");
@@ -155,7 +155,7 @@ public final class BossHunt {
     * The map of a notice's map name: the first map of exactly that name (any case), else the longest map name of at
     * least 4 letters the text holds; -1 none. Pure.
     */
-   static int mapFor(String name, String[] mapNames) {
+   public static int mapFor(String name, String[] mapNames) {
       if (name == null || mapNames == null) {
          return -1;
       }

@@ -63,9 +63,12 @@ public class TickPathTest {
       m.put("pickall", new String[] {PICK, "s == AUTO && pickAll ? Integer.MAX_VALUE / 2 : s.reach"});
       m.put("pickothers", new String[] {PICK, "s == AUTO && pickOthers"});
       m.put("atc", new String[] {CONTROL, "AutoChat.update(now)"});
-      m.put("atcmode", new String[] {CHAT, "TaiptMod.autoChatType"});
-      m.put("atctext", new String[] {CHAT, "TaiptMod.autoChatContent"});
-      m.put("atcdelay", new String[] {CHAT, "TaiptMod.autoChatDelay"});
+      m.put("atctext", new String[] {CHAT, "if (MAP.isDue(now))"});
+      m.put("atcdelay", new String[] {CHAT, "delay(0, MAP.delayMs)"});
+      m.put("atcw", new String[] {CHAT, "if (WORLD.isDue(now))"});
+      m.put("atcwtext", new String[] {CHAT, "chatGlobal(WORLD.next())"});
+      m.put("atcwdelay", new String[] {CHAT, "delay(1, WORLD.delayMs)"});
+      m.put("atcwloa", new String[] {CHAT, "if (worldLoa)"});
       m.put("annguoi", new String[] {SCR, "HideObjects.hidden(c2)"});
       m.put("tdhs", new String[] {SCR, "HideObjects.hideTdhs"});
       m.put("bg", new String[] {CANVAS, "TaiptMod.backgroundMode"});
@@ -110,14 +113,15 @@ public class TickPathTest {
       int n = 0;
       while (owner.find()) {
          String name = owner.group(1);
-         // flag holders read where they are used (UiFlags: the new UI's paint), no tick of their own
-         if (!name.equals("ModFlags") && !name.equals("ModOptions") && !name.equals("UiFlags")) {
+         // flag holders read where they are used (UiFlags: the new UI's paint; ChatFilter: Char.addInfo), no tick
+         if (!name.equals("ModFlags") && !name.equals("ModOptions") && !name.equals("UiFlags") && !name.equals("ChatFilter")) {
             assertTrue(name + ".tick() in ManagerHook.tick", hook.contains(name + ".tick()"));
             n++;
          }
       }
 
       assertTrue(n >= 9);
+      assertTrue(read("java/nro/model/Char.java").contains("nro.hook.ui.ChatFilter.hides(info)"));
    }
 
    private static String read(String path) throws IOException {

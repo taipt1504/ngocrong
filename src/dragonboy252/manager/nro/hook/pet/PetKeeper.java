@@ -43,7 +43,15 @@ public final class PetKeeper {
    /** petfuse: not fused -> the pet panel's "Hợp thể" (PET_STATUS 4), as a player picks it. */
    private static boolean fuse;
    /** One "Hợp thể" at most this often; after FUSE_TRIES unanswered ones, FUSE_BACKOFF_MS. */
-   static final long FUSE_GAP_MS = 10000L;
+   static final long FUSE_GAP_MS = 2000L;
+   /** MOD DP 250's "Hợp Thể Theo HP": fuse when HP is under a number or a percentage (0 = off), 1 s between earrings. */
+   private static long fuseHp;
+   private static int fuseHpPct;
+   static final long FUSE_HP_GAP_MS = 1000L;
+   /** MOD DP 250's "Hợp Thể Theo Thời Gian": fuse fuseAfterS after the last split, split unfuseAfterS after the fuse. */
+   private static boolean fuseTimed;
+   private static int fuseAfterS = 60;
+   private static int unfuseAfterS = 60;
    static final int FUSE_TRIES = 3;
    static final long FUSE_BACKOFF_MS = 120000L;
    private static long fuseAt = -FUSE_GAP_MS;
@@ -52,7 +60,9 @@ public final class PetKeeper {
    private static boolean antiIdle;
    private static boolean flagOff;
    private static boolean flagOn;
-   private static int flagOnMs = 600000;
+   private static int flagOnMs = 300000;
+   /** MOD DP 250's "Tự Động Bật Cờ Đen": the flag raised when none was taken down before. */
+   static final byte BLACK_FLAG = 8;
    private static boolean x2;
    /** Pet power goal (millions) and the status to set once reached; 0 = none. */
    private static int goalMillions;
@@ -117,8 +127,8 @@ public final class PetKeeper {
    }
 
    public static void tick() {
-      if (mode < 0 && !answerCall && !unfuse && !fuse && !beanOnAsk && !antiIdle && !flagOff && !flagOn && !x2
-         && goalMillions <= 0) {
+      if (mode < 0 && !answerCall && !unfuse && !fuse && !fuseTimed && fuseHp <= 0L && fuseHpPct <= 0 && !beanOnAsk
+         && !antiIdle && !flagOff && !flagOn && !x2 && goalMillions <= 0) {
          return;
       }
 
@@ -143,14 +153,23 @@ public final class PetKeeper {
          callStep(me, now);
       }
 
-      if ((unfuse || fuse) && !petKnown(PetInfoSource.infoAt())) {
+      boolean byHp = fuseHp > 0L || fuseHpPct > 0;
+      if ((unfuse || fuse || fuseTimed || byHp) && !petKnown(PetInfoSource.infoAt())) {
          // Char.havePet starts true and only the server's PET_INFO says otherwise: no hợp thể or tách before it
          // came (user's rule 2026-11-06: only a character with a pet uses these; pollPetInfo asks for it)
          state = "chờ thông tin đệ tử";
+      } else if (fuseTimed) {
+         if (timedDue(me.isNhapThe, now, lastFusionUse, fuseAfterS * 1000L, unfuseAfterS * 1000L)) {
+            useEarring(now, me.isNhapThe ? "tách theo thời gian" : "hợp thể theo thời gian");
+         }
       } else if (unfuse) {
          unfuseStep(me, now);
-      } else if (fuse) {
-         fuseStep(me, now); // both on would split and fuse in turns: Tự tách wins
+      } else {
+         if (byHp && hpDue(me.isNhapThe, me.cHP, me.cHPFull, fuseHp, fuseHpPct, now, lastFusionUse)) {
+            useEarring(now, "HP thấp: hợp thể");
+         } else if (fuse) {
+            fuseStep(me, now); // both on would split and fuse in turns: Tự tách wins
+         }
       }
 
       if (beanOnAsk && beanAskedAt > beanAnswered && now - beanAskedAt < CALL_FRESH_MS) {
@@ -196,9 +215,43 @@ public final class PetKeeper {
       lastFusionUse = now;
    }
 
-   /** Tự tách hợp thể: fused, and 10 s since the last earring use. Pure. */
+   /** Uses the Porata earring now (fuses, or splits while fused), through the shared item clock. */
+   private static void useEarring(long now, String why) {
+      int id = earring();
+      if (id < 0) {
+         state = "need:không có bông tai Porata";
+         return;
+      }
+
+      if (!ItemCore.free(ItemCore.PET, now)) {
+         ItemCore.want(ItemCore.PET, now);
+         return;
+      }
+
+      ItemCore.use(ItemCore.PET, id);
+      lastFusionUse = now;
+      flagSentAt = now; // the server's answer of the next 3 s is printed ([flag] server: ...)
+      state = why;
+      System.out.println("[fuse] " + now + " bông tai " + id + ": " + why + " (map " + nro.map.TileMap.mapID + ")");
+   }
+
+   /** Hợp Thể Theo HP (MOD DP 250): not fused, 1 s since the last earring, HP under its number or percentage. Pure. */
+   static boolean hpDue(boolean fused, long hp, long hpFull, long hpMin, int pct, long now, long lastUse) {
+      if (fused || now - lastUse < FUSE_HP_GAP_MS) {
+         return false;
+      }
+
+      return hpMin > 0L && hp < hpMin || pct > 0 && hpFull > 0L && hp * 100L / hpFull < pct;
+   }
+
+   /** Hợp Thể Theo Thời Gian (MOD DP 250): fuse fuseAfter after the last earring, split unfuseAfter after it. Pure. */
+   static boolean timedDue(boolean fused, long now, long lastUse, long fuseAfterMs, long unfuseAfterMs) {
+      return now - lastUse >= (fused ? unfuseAfterMs : fuseAfterMs);
+   }
+
+   /** Tự tách hợp thể: fused, and 2 s since the last earring use (MOD DP 250). Pure. */
    static boolean unfuseDue(boolean fused, long now, long lastUse) {
-      return fused && now - lastUse >= 10000L;
+      return fused && now - lastUse >= 2000L;
    }
 
    /** Chống mất kết nối: the step aside is due once standing still this long. Pure. */
@@ -298,7 +351,7 @@ public final class PetKeeper {
       }
 
       wired = true;
-      EventBus.Listener hit = new EventBus.Listener() {
+      final EventBus.Listener hit = new EventBus.Listener() {
          public void on(EventBus.Event e) {
             long now = System.currentTimeMillis();
             if (heldFlag > 0 && now - hurtAt > 5000L) {
@@ -317,7 +370,16 @@ public final class PetKeeper {
          }
       });
       EventBus.listen(nro.net.Cmd.NPC_ATTACK_ME, hit);
-      EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_PLAYER, hit); // posted only when we are a target
+      EventBus.listen(nro.net.Cmd.NPC_ATTACK_PLAYER, hit); // posted only when our pet is the target (MOD DP 250)
+      EventBus.listen(nro.net.Cmd.PLAYER_ATTACK_PLAYER, new EventBus.Listener() {
+         public void on(EventBus.Event e) {
+            // us among the targets (b 0), or our pet (b 1) by a char with a flag, as MOD DP 250 counts it
+            Char by = (Char)e.obj;
+            if (e.b == 0 || by != null && by.cFlag != 0) {
+               hit.on(e);
+            }
+         }
+      }); // posted only when we or our pet are a target
    }
 
    /** Tests and the listener: an attack on us landed now. */
@@ -334,9 +396,10 @@ public final class PetKeeper {
          System.out.println("[flag] " + now + " bị đánh: tắt cờ " + heldFlag);
          state = "bị đánh: tắt cờ";
       } else if (a == FLAG_UP) {
-         Service.gI().getFlag((byte)1, heldFlag);
+         byte up = heldFlag > 0 ? heldFlag : BLACK_FLAG; // none taken down by us: the black flag, as MOD DP 250
+         Service.gI().getFlag((byte)1, up);
          flagSentAt = now;
-         System.out.println("[flag] " + now + " bật lại cờ " + heldFlag);
+         System.out.println("[flag] " + now + " bật cờ " + up);
          state = flagOnMs + " ms không bị đánh: bật cờ";
       }
    }
@@ -345,7 +408,10 @@ public final class PetKeeper {
    static final int FLAG_DOWN = 1;
    static final int FLAG_UP = 2;
 
-   /** What the flag does now: down within 1.5 s of an attack on us, up after flagOnMs without one; one per 3 s. */
+   /**
+    * What the flag does now: down within 1.5 s of an attack on us or our pet, up (the flag held before, else the black
+    * one) after flagOnMs without one, also when no flag was ever up (MOD DP 250); one per 3 s.
+    */
    static int flagAction(int flag, long now) {
       if (now - flagSentAt < 3000L) {
          return FLAG_NONE;
@@ -355,7 +421,7 @@ public final class PetKeeper {
          return FLAG_DOWN;
       }
 
-      if (flagOn && flag == 0 && heldFlag > 0 && now - hurtAt >= flagOnMs) {
+      if (flagOn && flag == 0 && now - hurtAt >= flagOnMs) {
          return FLAG_UP;
       }
 
@@ -567,7 +633,8 @@ public final class PetKeeper {
    }
 
    public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
-      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonms", "petx2", "petunfuse", "petfuse"};
+      "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonms", "petx2", "petunfuse", "petfuse", "fusehp",
+      "fusehppct", "fusetimed", "fuseafter", "unfuseafter"};
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
@@ -582,6 +649,11 @@ public final class PetKeeper {
       if (key.equals("petx2")) return Values.bool(x2);
       if (key.equals("petunfuse")) return Values.bool(unfuse);
       if (key.equals("petfuse")) return Values.bool(fuse);
+      if (key.equals("fusehp")) return String.valueOf(fuseHp);
+      if (key.equals("fusehppct")) return String.valueOf(fuseHpPct);
+      if (key.equals("fusetimed")) return Values.bool(fuseTimed);
+      if (key.equals("fuseafter")) return String.valueOf(fuseAfterS);
+      if (key.equals("unfuseafter")) return String.valueOf(unfuseAfterS);
       return Values.bool(answerCall);
    }
 
@@ -617,6 +689,16 @@ public final class PetKeeper {
       } else if (key.equals("petfuse")) {
          fuse = on;
          fuseTries = 0;
+      } else if (key.equals("fusehp")) {
+         fuseHp = Values.clamp(value, 0, Integer.MAX_VALUE);
+      } else if (key.equals("fusehppct")) {
+         fuseHpPct = Values.clamp(value, 0, 100);
+      } else if (key.equals("fusetimed")) {
+         fuseTimed = on;
+      } else if (key.equals("fuseafter")) {
+         fuseAfterS = Values.clamp(value, 1, 86400);
+      } else if (key.equals("unfuseafter")) {
+         unfuseAfterS = Values.clamp(value, 1, 86400);
       } else {
          answerCall = Values.on(value);
          configure();
@@ -630,7 +712,8 @@ public final class PetKeeper {
     * and the like), through PetInfoSource (at most once per 5 min, plus once after our PET_STATUS; FEATURES.md X18).
     */
    public static void pollPetInfo(long now, boolean modFeature) {
-      PetInfoSource.poll(now, modFeature || mode >= 0 || goalMillions > 0 || fuse || unfuse, Char.myCharz().havePet);
+      PetInfoSource.poll(now, modFeature || mode >= 0 || goalMillions > 0 || fuse || unfuse || fuseTimed || fuseHp > 0L
+         || fuseHpPct > 0 || flagOff || flagOn, Char.myCharz().havePet);
    }
 
    public static void report(Hashtable h) {
@@ -641,7 +724,8 @@ public final class PetKeeper {
          h.put("pet.status", String.valueOf(pet.petStatus));
       }
 
-      if (mode >= 0 || answerCall || unfuse || fuse || beanOnAsk || antiIdle || flagOff || flagOn || x2 || goalMillions > 0) {
+      if (mode >= 0 || answerCall || unfuse || fuse || fuseTimed || fuseHp > 0L || fuseHpPct > 0 || beanOnAsk || antiIdle
+         || flagOff || flagOn || x2 || goalMillions > 0) {
          h.put("buff.petmode", state());
       }
    }

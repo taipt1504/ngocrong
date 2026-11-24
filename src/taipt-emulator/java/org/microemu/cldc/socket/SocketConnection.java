@@ -75,7 +75,7 @@ public class SocketConnection implements javax.microedition.io.SocketConnection 
                   );
                Proxy proxy = new Proxy(Type.SOCKS, new InetSocketAddress(proxyinfo.getHost(), proxyinfo.getPort()));
                if (proxyinfo.getUsername() != null && !proxyinfo.getUsername().isEmpty()) {
-                  Authenticator.setDefault(new ProxyAuthenticator(proxyinfo));
+                  ProxyAuthenticator.use(proxyinfo);
                }
 
                this.socket = new Socket(proxy);

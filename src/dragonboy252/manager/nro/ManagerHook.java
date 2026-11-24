@@ -309,6 +309,7 @@ public final class ManagerHook {
          nro.hook.core.TnGain.offline();
          nro.hook.core.DeadHome.offline();
          nro.hook.item.ItemRepeat.offline();
+         nro.hook.control.AutoClose.offline();
          nro.hook.pet.PetInfoSource.offline(); // the next session asks for the pet's info at once (E2E petunfuse)
       }
 
@@ -388,6 +389,8 @@ public final class ManagerHook {
             nro.hook.item.ItemRepeat.tick();
             nro.hook.supply.PointPlan.tick();
             nro.hook.supply.CrackSpin.tick();
+            nro.hook.control.AutoClose.tick();
+            nro.hook.ui.BossTap.tick();
             StashTrip.tick();
          } catch (Throwable t) {
             error = "items: " + t;
@@ -702,12 +705,20 @@ public final class ManagerHook {
     */
    public static void periodicRequests() {
       long now = System.currentTimeMillis();
-      boolean modPetFeature = AutoKaioken.autoKaioken || ModInfoOverlay.showPetInfo || BeanKeeper.wantsPetHp();
+      boolean modPetFeature = AutoKaioken.autoKaioken || ModInfoOverlay.showPetInfo || BeanKeeper.wantsPetHp()
+         || nro.hook.control.AutoClose.wantsPetInfo();
       PetKeeper.pollPetInfo(now, modPetFeature);
    }
 
    /** "Đi tới map" from the manager: walk there with the Xmap stepper (Travel); -1 when idle. */
    private static int gotoMap = -1;
+
+   /** A trip to this map, as the manager's "goto" (BossTap: a tapped boss notice line). Game thread. */
+   public static void gotoMap(int map) {
+      GoBackTask.cancel();
+      gotoMap = map;
+      gotoState = "";
+   }
    private static String gotoState = "";
 
    private static void gotoStep() {
@@ -1174,6 +1185,7 @@ public final class ManagerHook {
          DropQueue.report(h);
          nro.hook.item.ItemRepeat.report(h);
          nro.hook.supply.PointPlan.report(h);
+         nro.hook.control.AutoClose.report(h);
          nro.hook.combat.SkillKeeper.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);
@@ -1268,6 +1280,7 @@ public final class ManagerHook {
       h.put("pickers", String.valueOf(nro.net.Service.pickCallers));
       h.put("picks", nro.hook.item.PickLog.text());
       h.put("kills", nro.hook.combat.BossKills.text()); // Lịch sử diệt boss (FEATURES.md 2.13)
+      h.put("bosslog", nro.hook.core.BossLog.text()); // Thông báo boss history (MOD DP 250)
       h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
          + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size() + ", sent " + nro.net.Service.iconRequests
          + ", cmd-67 " + nro.net.Controller.cmdCount[0xBD] + ", cmd66 " + nro.net.Controller.cmdCount[66] + ", cmd-74 "

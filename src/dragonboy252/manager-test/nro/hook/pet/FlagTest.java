@@ -15,7 +15,7 @@ public class FlagTest {
    public void downOnAnAttackUpAfterTheQuietMinutes() {
       PetKeeper.set("flagoff", "1");
       PetKeeper.set("flagon", "1");
-      PetKeeper.set("flagonmin", "10");
+      PetKeeper.set("flagonms", "600000");
       long t = 100000000L;
       PetKeeper.holdFlag((byte)0, 0L);
       PetKeeper.hurt(t - 60L * 60000L);
@@ -31,9 +31,22 @@ public class FlagTest {
    }
 
    @Test
+   public void raisesTheBlackFlagWhenNoneWasTakenDownAsDp() {
+      PetKeeper.set("flagon", "1");
+      PetKeeper.set("flagonms", "300000");
+      long t = 100000000L;
+      PetKeeper.holdFlag((byte)0, 0L);
+      PetKeeper.hurt(t - 300000L);
+      assertEquals(PetKeeper.FLAG_UP, PetKeeper.flagAction(0, t)); // 5 min quiet, no flag: up (BLACK_FLAG)
+      assertEquals(8, PetKeeper.BLACK_FLAG);
+      PetKeeper.set("flagon", "0");
+   }
+
+   @Test
    public void noHpComparisonLeft() throws IOException {
       String src = new String(Files.readAllBytes(new File("manager/nro/hook/pet/PetKeeper.java").toPath()), StandardCharsets.UTF_8);
       assertEquals(-1, src.indexOf("lastHp"));
-      assertEquals(true, src.indexOf("Cmd.NPC_ATTACK_ME") > 0 && src.indexOf("Cmd.PLAYER_ATTACK_PLAYER") > 0);
+      assertEquals(true, src.indexOf("Cmd.NPC_ATTACK_ME") > 0 && src.indexOf("Cmd.PLAYER_ATTACK_PLAYER") > 0
+         && src.indexOf("Cmd.NPC_ATTACK_PLAYER") > 0);
    }
 }

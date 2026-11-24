@@ -5,13 +5,14 @@ import nro.net.Cmd;
 import nro.net.Service;
 
 /**
- * The pet's info (FEATURES.md 4.6, X18, E16): every PET_INFO (-107) the server sends counts, whoever asked for it (the
- * stock pet panel, a push of the server, our own ask). The mod asks only while a feature wants it (view4, the power
- * goal, the pet status) and the last info and the last ask are both older than EVERY_MS; once more AFTER_STATUS_MS
- * after the mod sent a PET_STATUS (-108), unless an info came meanwhile. Game thread only.
+ * The pet's info: every PET_INFO (-107) the server sends counts, whoever asked for it (the stock pet panel, a push of
+ * the server, our own ask). The mod asks while a feature wants it (view4, the power goal, the pet status, flag, fusion,
+ * the pet's bean thresholds) and the last info and the last ask are both older than EVERY_MS: 1 s, as MOD DP 250 asks
+ * while its "Chức Năng Up Đệ" run (the 5 min of FEATURES.md E16 is gone with the old principles, 2026-11-24); once
+ * more AFTER_STATUS_MS after the mod sent a PET_STATUS (-108), unless an info came meanwhile. Game thread only.
  */
 public final class PetInfoSource {
-   static final long EVERY_MS = 300000L;
+   static final long EVERY_MS = 1000L;
    static final long AFTER_STATUS_MS = 2000L;
 
    private static long infoAt = -EVERY_MS;
