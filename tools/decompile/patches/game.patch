@@ -10340,7 +10340,7 @@ index eb46a17..0000000
 -   }
 -}
 diff --git b/src/dragonboy252/java/nro/model/Char.java a/src/dragonboy252/java/nro/model/Char.java
-index f39a132..94448d7 100644
+index f39a132..1e22a56 100644
 --- b/src/dragonboy252/java/nro/model/Char.java
 +++ a/src/dragonboy252/java/nro/model/Char.java
 @@ -27,11 +27,9 @@ import nro.gfx.mGraphics;
@@ -10355,6 +10355,15 @@ index f39a132..94448d7 100644
  import nro.mod.auto.ReduceGraphics;
  import nro.net.Service;
  import nro.screen.GameScr;
+@@ -1701,7 +1699,7 @@ public class Char implements IMapObject {
+          }
+       }
+ 
+-      if (this.me && !ischangingMap && this.isInWaypoint()) {
++      if (this.me && !ischangingMap && this.isInWaypoint() && !nro.hook.core.Travel.mapLocked()) {
+          Service.gI().charMove();
+          if (TileMap.isTrainingMap()) {
+             ischangingMap = true;
 @@ -1857,7 +1855,7 @@ public class Char implements IMapObject {
     }
  
@@ -10424,6 +10433,15 @@ index f39a132..94448d7 100644
              return true;
           }
        }
+@@ -4149,7 +4149,7 @@ public class Char implements IMapObject {
+                                        this.cvx = 0;
+                                     }
+ 
+-                                    if (!ischangingMap && this.isInWaypoint()) {
++                                    if (!ischangingMap && this.isInWaypoint() && !nro.hook.core.Travel.mapLocked()) {
+                                        Service.gI().charMove();
+                                        if (TileMap.isTrainingMap()) {
+                                           Service.gI().getMapOffline();
 @@ -4729,7 +4729,7 @@ public class Char implements IMapObject {
     }
  
