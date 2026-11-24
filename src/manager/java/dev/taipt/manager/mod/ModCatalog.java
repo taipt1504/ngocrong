@@ -79,6 +79,9 @@ public final class ModCatalog {
             if (type == Type.NAMES) {
                 return value.indexOf(';') < 0 && value.indexOf('\n') < 0 ? null : "tên cách nhau bằng dấu phẩy";
             }
+            if (type == Type.TEXT && key.equals("dropids")) { // MOD DP 250: "ID" or "ID-N" (expires in under N days)
+                return value.matches("\\s*(\\d+(-\\d+)?\\s*(,\\s*\\d+(-\\d+)?\\s*)*)?") ? null : "dạng 225, 226-7";
+            }
             if (type == Type.TEXT) {
                 return value.matches("\\s*(\\d+\\s*(,\\s*\\d+\\s*)*)?") ? null : "dạng 225, 226, 227";
             }
@@ -123,12 +126,17 @@ public final class ModCatalog {
         l.add(num("eatpct", "Auto đậu thần", "Ăn đậu khi HP hoặc KI sư phụ ≤ %", 0, 90, "20", "trong cơ chế ở 20 % khi có TDLT", ""));
         l.add(num("petpct", "Auto đậu thần", "Ăn đậu khi HP đệ ≤ % (0 = tắt)", 0, 90, "0", "", "Một hạt đậu hồi cả sư phụ và đệ"));
         l.add(num("beanreserve", "Auto đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
-        l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "", Tier.SAFE, false, "",
-            "Bỏ ngay khi có trong túi, từng món; không bỏ đồ có sao, +N, set, \"không giao dịch\"; không bỏ ở map 21–23"));
+        l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "225, 226", Tier.SAFE, false, "",
+            "Như MOD DP 250: mỗi 2 s bỏ một món; \"ID-N\" chỉ bỏ món còn hạn dưới N ngày; không bỏ đồ có sao, +N, set,"
+                + " set kích hoạt hay dòng nâng skill; không bỏ ở map 21–23"));
         l.add(new Feature("bossnames", "Auto boss", "Tên boss cần auto đánh, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "",
             Tier.SAFE, false, "", "Dùng cho tấn công, khoá mục tiêu và thông báo boss"));
         l.add(new Feature("pickids", "Auto nhặt", "Item cần nhặt (không chọn = mọi món)", Type.TEXT, 0, 0, "", Tier.SAFE,
             false, "", ""));
+        l.add(new Feature("pickall", "Auto nhặt", "Nhặt toàn map", Type.BOOL, 0, 1, "0", Tier.SAFE, false, "",
+            "Nhặt đồ ở mọi chỗ trong map thay vì trong 50 px quanh nhân vật (MOD DP 250)"));
+        l.add(new Feature("pickothers", "Auto nhặt", "Nhặt vật phẩm của người khác", Type.BOOL, 0, 1, "0", Tier.SAFE,
+            false, "", "Nhặt cả đồ rơi của người khác (MOD DP 250)"));
         l.add(new Feature("nopickids", "Auto nhặt", "Item không nhặt", Type.TEXT, 0, 0, "342, 343, 344, 345", Tier.SAFE,
             false, "", ""));
         l.add(choice("atcmode", "Auto chat", "Kênh", "0", "", "0|Chat trong map", "1|Chat thế giới (≥ 5 ngọc)"));
@@ -413,7 +421,9 @@ public final class ModCatalog {
             "bosshunt"),
         new Component("bossskill", "Auto boss", "Skill săn boss", null,
             "Khi Boss cần auto đánh đang đánh một boss.", "bossskill0", "bossskill1", "bossskill2"),
-        new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat", "", "anhat", "pickids"),
+        new Component("pick", "Auto nhặt", "Item cần auto nhặt", "anhat",
+            "Như MOD DP 250: trong 50 px (hoặc cả map), dịch chuyển tới món đồ, nhặt mỗi 0,55 s.", "anhat", "pickids",
+            "pickall", "pickothers"),
         new Component("nopick", "Auto nhặt", "Item auto bỏ qua không nhặt", null,
             "Mod không xin nhặt các item này. Đồ server tự cộng khi đứng gần (luôn có vàng 76, 188, 189, 190; có lúc cả đồ khác) thì không chặn được.", "nopickids"),
         new Component("drop", "Auto nhặt", "Item auto bỏ trong hành trang", "drop", "", "drop", "dropids"),

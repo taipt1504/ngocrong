@@ -24,7 +24,11 @@ public final class DropQueue {
    private static final Random RANDOM = new Random();
 
    private static boolean enabled;
-   private static int[] ids = new int[0];
+   private static int[] ids = {225, 226};
+   /** "ID-N" of dropids: only items whose expiry (option 93, days) is under N; 0 = every item (MOD DP 250). */
+   private static int[] days = {0, 0};
+   /** MOD DP 250: one item every 2 s, the drop packet itself (useItem type 2), from the last bag slot up. */
+   static final long DP_GAP_MS = 2000L;
    private static int dropped;
 
    private static volatile int pendingIndex = -1; // read by takePrompt on the network thread
@@ -79,7 +83,6 @@ public final class DropQueue {
          if (it == null || it.template.id != pendingTemplate) {
             dropped++;
             pendingIndex = -1;
-            nextAt = now + 500L + RANDOM.nextInt(700);
             return;
          }
 
@@ -107,17 +110,17 @@ public final class DropQueue {
 
       for (int i = me.arrItemBag.length - 1; i >= 0; i--) {
          Item it = me.arrItemBag[i];
-         if (it != null && it.template != null && listed(it.template.id) && !ItemGuard.isProtected(it, true)) {
+         if (it != null && it.template != null && dropNow(it) && !ItemGuard.isProtected(it, true)) {
             request++;
             pendingIndex = i;
             pendingTemplate = it.template.id;
-            confirmed = false;
+            confirmed = true; // MOD DP 250 sends the drop itself, no question first
             prompted = false;
             sentAt = now;
             refusal = "";
-            confirmDelay = 400L + RANDOM.nextInt(500);
-            Service.gI().useItem((byte)1, (byte)1, (byte)i, (short)-1);
+            Service.gI().useItem((byte)2, (byte)1, (byte)i, (short)-1);
             state = "vứt ô " + i;
+            nextAt = now + DP_GAP_MS;
             return;
          }
       }
@@ -152,26 +155,71 @@ public final class DropQueue {
       prompted = true;
    }
 
-   private static boolean listed(int templateId) {
+   private static boolean dropNow(Item it) {
+      return dropNow(ids, days, it.template.id, expiryDays(it));
+   }
+
+   /** Listed, and with "ID-N" its expiry (days, -1 none) is under N (MOD DP 250 AutoPick.ckn). Pure. */
+   static boolean dropNow(int[] ids, int[] days, int templateId, int expiry) {
       for (int i = 0; i < ids.length; i++) {
-         if (ids[i] == templateId) return true;
+         if (ids[i] == templateId) return days[i] <= 0 || expiry >= 0 && expiry < days[i];
       }
 
       return false;
+   }
+
+   /** Option 93 "Hạn sử dụng # ngày", -1 when the item has none (DP Item.cbo). */
+   static int expiryDays(Item it) {
+      for (int i = 0; it.itemOption != null && i < it.itemOption.length; i++) {
+         if (it.itemOption[i] != null && it.itemOption[i].optionTemplate != null
+            && it.itemOption[i].optionTemplate.id == 93) return it.itemOption[i].param;
+      }
+
+      return -1;
+   }
+
+   /** "225, 226-7" -> ids {225, 226}, days {0, 7}. Pure. */
+   static int[][] parseRules(String value) {
+      String[] parts = value == null ? new String[0] : value.split(",");
+      int n = 0;
+      int[] id = new int[parts.length];
+      int[] d = new int[parts.length];
+      for (int i = 0; i < parts.length; i++) {
+         String p = parts[i].trim();
+         if (p.length() == 0) continue;
+         try {
+            int dash = p.indexOf('-');
+            id[n] = Integer.parseInt(dash < 0 ? p : p.substring(0, dash).trim());
+            d[n] = dash < 0 ? 0 : Integer.parseInt(p.substring(dash + 1).trim());
+            n++;
+         } catch (NumberFormatException e) {
+            // skipped, as Values.parseIds does
+         }
+      }
+
+      int[] ri = new int[n];
+      int[] rd = new int[n];
+      System.arraycopy(id, 0, ri, 0, n);
+      System.arraycopy(d, 0, rd, 0, n);
+      return new int[][] {ri, rd};
    }
 
    public static final String[] KEYS = {"dropids", "drop"};
 
    public static String get(String key) {
       if (key.equals("drop")) return Values.bool(enabled);
-      return Values.ids(ids);
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; i < ids.length; i++) b.append(i > 0 ? ", " : "").append(ids[i]).append(days[i] > 0 ? "-" + days[i] : "");
+      return b.toString();
    }
 
    public static String set(String key, String value) {
       if (key.equals("drop")) {
          setEnabled(Values.on(value));
       } else {
-         ids = Values.parseIds(value);
+         int[][] r = parseRules(value);
+         ids = r[0];
+         days = r[1];
       }
 
       return "ok";

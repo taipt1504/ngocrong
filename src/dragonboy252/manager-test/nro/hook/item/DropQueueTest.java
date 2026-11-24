@@ -79,4 +79,25 @@ public class DropQueueTest {
    private static void set(String name, Object v) throws Exception {
       field(name).set(null, v);
    }
+
+   /** MOD DP 250's dropids: "ID" drops every one, "ID-N" only those expiring in under N days (option 93). */
+   @Test
+   public void idDashNDropsOnlyItemsExpiringSooner() {
+      int[][] r = DropQueue.parseRules("225, 226-7, x, 9");
+      org.junit.Assert.assertArrayEquals(new int[] {225, 226, 9}, r[0]);
+      org.junit.Assert.assertArrayEquals(new int[] {0, 7, 0}, r[1]);
+      org.junit.Assert.assertTrue(DropQueue.dropNow(r[0], r[1], 225, -1));
+      org.junit.Assert.assertTrue(DropQueue.dropNow(r[0], r[1], 226, 6));
+      org.junit.Assert.assertFalse("7 days left: kept", DropQueue.dropNow(r[0], r[1], 226, 7));
+      org.junit.Assert.assertFalse("no expiry: kept", DropQueue.dropNow(r[0], r[1], 226, -1));
+      org.junit.Assert.assertFalse(DropQueue.dropNow(r[0], r[1], 1, -1));
+   }
+
+   /** Set activation (option type 9) and "$[n]" skill lines (type 10) are never dropped. */
+   @Test
+   public void setActivationAndSkillLinesAreProtected() {
+      org.junit.Assert.assertTrue(ItemGuard.activation(9));
+      org.junit.Assert.assertTrue(ItemGuard.activation(10));
+      org.junit.Assert.assertFalse(ItemGuard.activation(0));
+   }
 }

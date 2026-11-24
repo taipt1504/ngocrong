@@ -14,7 +14,7 @@ import nro.mod.auto.HideObjects;
 final class ModOptions {
    static final String[] KEYS = {
       "bossnames",
-      "pickids", "nopickids",
+      "pickids", "nopickids", "pickall", "pickothers",
       "atc", "atcmode", "atctext", "atcdelay",
       "annguoi", "tdhs", "bg", "bgpath", "bgcolor"
    };
@@ -42,6 +42,10 @@ final class ModOptions {
          nro.hook.core.PickCore.setLists(Values.parseIds(value), null); // empty list: every item
       } else if (key.equals("nopickids")) {
          nro.hook.core.PickCore.setLists(null, Values.parseIds(value));
+      } else if (key.equals("pickall")) {
+         nro.hook.core.PickCore.pickAll = on; // Nhặt toàn map (MOD DP 250)
+      } else if (key.equals("pickothers")) {
+         nro.hook.core.PickCore.pickOthers = on; // Nhặt vật phẩm của người khác (MOD DP 250)
       } else if (key.equals("atc")) {
          AutoChat.isEnabled = on && TaiptMod.autoChatContent.length() > 0;
          if (on && !AutoChat.isEnabled) {

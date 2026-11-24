@@ -31,6 +31,9 @@ public class FarmPickTest {
    @Before
    public void setUp() throws Exception {
       PickCore.use(new PickCore.Wire() {
+         public void teleport(nro.model.Char c, int x, int y) {
+         }
+
          public void pick(int itemMapId) {
          }
 

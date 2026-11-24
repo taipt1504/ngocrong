@@ -44,6 +44,10 @@ public class CharMoveTest {
             n -= hop;
          }
 
+         if (f.getPath().equals("manager/nro/hook/core/PickCore.java")) {
+            n -= 3; // Auto nhặt's teleport onto an item as MOD DP 250 (user 2026-11-24: DP is the reference)
+         }
+
          if (n > 0) {
             bad.add(f.getPath() + " x" + n);
          }

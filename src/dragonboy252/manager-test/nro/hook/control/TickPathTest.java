@@ -60,6 +60,8 @@ public class TickPathTest {
       m.put("bossnames", new String[] {"java/nro/mod/auto/BossInfo.java", "TaiptMod.bossNames"});
       m.put("pickids", new String[] {PICK, "pickOnly.length == 0 || listed(id)"});
       m.put("nopickids", new String[] {PICK, "int[] never = pickNever;"});
+      m.put("pickall", new String[] {PICK, "s == AUTO && pickAll ? Integer.MAX_VALUE / 2 : s.reach"});
+      m.put("pickothers", new String[] {PICK, "s == AUTO && pickOthers"});
       m.put("atc", new String[] {CONTROL, "AutoChat.update(now)"});
       m.put("atcmode", new String[] {CHAT, "TaiptMod.autoChatType"});
       m.put("atctext", new String[] {CHAT, "TaiptMod.autoChatContent"});

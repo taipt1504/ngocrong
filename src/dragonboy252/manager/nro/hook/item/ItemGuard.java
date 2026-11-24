@@ -69,6 +69,12 @@ public final class ItemGuard {
       if (item == null || item.template == null) {
          return true;
       }
+      for (int i = 0; item.itemOption != null && i < item.itemOption.length; i++) {
+         ItemOption o = item.itemOption[i];
+         if (o != null && o.optionTemplate != null && activation(o.optionTemplate.type)) {
+            return true; // a set activation or a "$[n]" skill line: never dropped (MOD DP 250 Item.caq)
+         }
+      }
 
       ItemOption[] opts = item.itemOption != null ? item.itemOption : new ItemOption[0];
       int[] ids = new int[opts.length];
@@ -79,6 +85,11 @@ public final class ItemGuard {
       }
 
       return isProtected(item.template.type, ids, params, listed);
+   }
+
+   /** Option template types 9 (set activation) and 10 ("$[n]" skill lines). Pure. */
+   static boolean activation(int optionTemplateType) {
+      return optionTemplateType == 9 || optionTemplateType == 10;
    }
 
    private static boolean in(int v, int[] a) {

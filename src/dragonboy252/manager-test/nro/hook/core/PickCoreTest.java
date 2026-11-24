@@ -31,6 +31,7 @@ import org.junit.Test;
  * and a recording Wire. Gradle runs tests from src/dragonboy252.
  */
 public class PickCoreTest {
+   private final List<String> teleports = new ArrayList<String>();
    private static final long T0 = 1000000L;
    private static final long LONG_AGO = Long.MAX_VALUE;
 
@@ -50,6 +51,12 @@ public class PickCoreTest {
          }
       });
       PickCore.use(new PickCore.Wire() {
+         public void teleport(nro.model.Char c, int x, int y) {
+            teleports.add(x + "," + y);
+            c.cx = x;
+            c.cy = y;
+         }
+
          public void pick(int itemMapId) {
             if (PickCore.packet()) { // as Service.pickItem
                sent.add(itemMapId);
@@ -125,10 +132,11 @@ public class PickCoreTest {
    public void oneClockForEveryPickOfTheClientByHandToo() {
       item(5, 110, 240, -1);
       assertTrue(PickCore.packet()); // a pick by hand (Service.pickItem), or HomeHeal's
-      t[0] += 999L;
-      assertFalse("the server would drop it: not sent", PickCore.packet());
+      t[0] += 550L;
+      assertFalse("within the client's 551 ms gate: not sent", PickCore.packet());
+      t[0] += 449L;
       assertEquals(PickCore.BUSY, PickCore.step(farm, me, t[0], false));
-      assertEquals("waits for the clock, no packet", 0, sent.size());
+      assertEquals("Tàn sát keeps its own second: no packet", 0, sent.size());
       t[0] += 1L;
       PickCore.step(farm, me, t[0], false);
       assertEquals(1, sent.size());
@@ -150,15 +158,17 @@ public class PickCoreTest {
    }
 
    @Test
-   public void underTdltTheFarmAndTheHunterJumpAutoNhatWalks() {
+   public void underTdltTheFarmAndTheHunterJumpAutoNhatTeleports() {
       item(5, 200, 240, -1);
       GameScr.canAutoPlay = true;
       assertEquals(PickCore.JUMP, PickCore.step(farm, me, t[0], false));
       assertNull("the caller jumps: no walk", me.currentMovePoint);
       PickCore.stop(farm);
       AutoPick.isAutoPick = true;
+      PickCore.pickAll = true;
       assertEquals(PickCore.BUSY, PickCore.step(PickCore.AUTO, me, t[0], false));
-      assertEquals(200, me.currentMovePoint.xEnd);
+      assertEquals("MOD DP 250: onto the item", "[200,240]", teleports.toString());
+      PickCore.pickAll = false;
    }
 
    @Test
@@ -233,16 +243,37 @@ public class PickCoreTest {
       assertEquals(1, farm.got());
    }
 
+   /** DP 250: Auto nhặt takes items within 50 px (or the whole map), others' too when asked, and stays put after. */
    @Test
-   public void autoNhatWalksBackWhereItStartedOnceItsItemsAreDone() {
+   public void autoNhatAsModDp250() {
       AutoPick.isAutoPick = true;
-      ItemMap it = item(5, 110, 240, -1);
+      ItemMap far = item(5, 180, 240, -1);
+      assertEquals("80 px away: out of the 50 px reach", PickCore.NONE, PickCore.step(PickCore.AUTO, me, t[0], false));
+      ItemMap near = item(6, 140, 240, 12); // someone else's, 40 px
+      assertEquals(PickCore.NONE, PickCore.step(PickCore.AUTO, me, t[0], false));
+      PickCore.pickOthers = true;
+      assertEquals(PickCore.BUSY, PickCore.step(PickCore.AUTO, me, t[0], false));
+      assertEquals(6, PickCore.itemId(PickCore.AUTO));
+      assertEquals("in the 50 px box: a pick at once", 1, sent.size());
+      GameScr.vItemMap.removeElement(near);
+      PickCore.pickAll = true;
+      t[0] += PickCore.DP_GAP_MS;
       PickCore.step(PickCore.AUTO, me, t[0], false);
-      assertEquals(1, sent.size());
-      GameScr.vItemMap.removeElement(it);
-      me.cx = 110;
-      PickCore.step(PickCore.AUTO, me, t[0] + 100L, false);
-      assertEquals(100, me.currentMovePoint.xEnd);
+      assertEquals(5, PickCore.itemId(PickCore.AUTO));
+      assertEquals("[180,240]", teleports.toString());
+      assertNull("no walk back", me.currentMovePoint);
+      PickCore.pickOthers = false;
+      PickCore.pickAll = false;
+      assertTrue(GameScr.vItemMap.contains(far));
+   }
+
+   @Test
+   public void autoNhatPicksEvery551msInA50pxBox() {
+      assertEquals(PickCore.PICK, PickCore.actDp(50, -50, 0, 0L, Long.MAX_VALUE));
+      assertEquals(PickCore.TELEPORT, PickCore.actDp(51, 0, 0, 0L, Long.MAX_VALUE));
+      assertEquals(PickCore.WAIT, PickCore.actDp(0, 0, 1, 0L, 550L));
+      assertEquals(PickCore.PICK, PickCore.actDp(0, 0, 1, 0L, 551L));
+      assertEquals(PickCore.LEAVE, PickCore.actDp(0, 0, 3, 0L, 551L));
    }
 
    /** The pick packets of the hook go out of PickCore only, but HomeHeal's chicken (its own file, on the same clock). */
@@ -253,7 +284,6 @@ public class PickCoreTest {
       collect(new File("java/nro/mod"), Pattern.compile("\\.pickItem\\("), senders);
       java.util.Collections.sort(senders);
       assertEquals("[manager/nro/hook/core/PickCore.java, manager/nro/hook/supply/HomeHeal.java]", senders.toString());
-      assertFalse(Pattern.compile("charMove\\(|teleportTo\\s*\\(").matcher(read("manager/nro/hook/core/PickCore.java")).find());
       assertTrue(read("java/nro/net/Service.java").contains("if (!nro.hook.core.PickCore.packet()) {"));
    }
 

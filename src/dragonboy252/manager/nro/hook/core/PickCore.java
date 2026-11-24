@@ -34,8 +34,15 @@ public final class PickCore {
    /** The stock pick box (GameScr.pickItem): |dx| <= BOX_DX and |dy| < BOX_DY. */
    public static final int BOX_DX = 40;
    public static final int BOX_DY = 40;
-   /** Servers drop a second pick within 1 000 ms (E18): one clock for every pick of the client. */
+   /** Tàn sát and the event hunter: one pick a second (their own pace, kept with Tàn sát's algorithm). */
    public static final long GAP_MS = 1000L;
+   /** Auto nhặt as MOD DP 250 (AutoPick.cki): the pick box |dx| < 51, |dy| < 51, a pick every 551 ms. */
+   public static final int DP_BOX = 50;
+   public static final long DP_GAP_MS = 551L;
+   /** The client's shared gate (Service.pickItem): the shortest pace of any feature. */
+   static final long PACKET_GAP_MS = DP_GAP_MS;
+   /** Auto nhặt's teleports to an item, at most one per this (DP: 100 ms). */
+   static final long DP_TELE_MS = 100L;
    public static final int MAX_TRIES = 3;
    /** An item not picked in this long from its first step is left (Đảo Balê, Vũ trụ 15: a ledge no walk reaches). */
    public static final long GIVE_UP_MS = 5000L;
@@ -94,8 +101,15 @@ public final class PickCore {
       }
    }
 
-   /** Auto nhặt (anhat): the stock walk within TaiptMod.autoPickDistance, its lists, the walk back when done. */
-   public static final Spec AUTO = new Spec("anhat", 150, true, true, false);
+   /**
+    * Auto nhặt (anhat) as MOD DP 250: items within 50 px on both axes (pickall: the whole map), ours and free ones
+    * (pickothers: anyone's), a teleport to the item (DP AutoPick.ckl), then the pick in its 50 px box every 551 ms.
+    */
+   public static final Spec AUTO = new Spec("anhat", DP_BOX, false, true, false);
+   /** Nhặt toàn map, Nhặt vật phẩm của người khác (MOD DP 250). */
+   public static boolean pickAll;
+   public static boolean pickOthers;
+   private static long teleAt = -1L;
 
    /** The game calls: Service and CombatCore in the game, a recorder in a test. */
    public interface Wire {
@@ -104,6 +118,9 @@ public final class PickCore {
 
       /** Hard stop (E7): CombatCore.stopped. */
       boolean stopped();
+
+      /** Auto nhặt's teleport onto an item (MOD DP 250 AutoPick.ckl). */
+      void teleport(Char me, int x, int y);
    }
 
    private static Wire wire = game();
@@ -136,6 +153,7 @@ public final class PickCore {
       drop();
       skipped.clear();
       lastPacketAt = -1L;
+      teleAt = -1L;
       lastSender = null;
       autoBatch = false;
       pickOnly = new int[0];
@@ -156,6 +174,19 @@ public final class PickCore {
          public boolean stopped() {
             return CombatCore.stopped();
          }
+
+         public void teleport(Char me, int x, int y) {
+            // stand on it and send the move; without TDLT three moves (y, y + 1, y), as DP does; with TDLT one
+            me.cx = x;
+            me.cy = y;
+            Service.gI().charMove();
+            if (!GameScr.canAutoPlay) {
+               me.cy = y + 1;
+               Service.gI().charMove();
+               me.cy = y;
+               Service.gI().charMove();
+            }
+         }
       };
    }
 
@@ -166,7 +197,7 @@ public final class PickCore {
     */
    public static boolean packet() {
       long now = Clock.now();
-      if (lastPacketAt >= 0L && now - lastPacketAt < GAP_MS) {
+      if (lastPacketAt >= 0L && now - lastPacketAt < PACKET_GAP_MS) {
          gated++;
          return false;
       }
@@ -201,6 +232,21 @@ public final class PickCore {
       return sinceLast < GAP_MS ? WAIT : PICK;
    }
 
+   /** Auto nhặt's step as MOD DP 250: TELEPORT out of the 50 px box, WAIT for 551 ms, else PICK. Pure. */
+   static final int TELEPORT = 4;
+
+   static int actDp(int dx, int dy, int tried, long elapsed, long sinceLast) {
+      if (elapsed >= GIVE_UP_MS || tried >= MAX_TRIES && sinceLast >= DP_GAP_MS) {
+         return LEAVE;
+      }
+
+      if (Math.abs(dx) > DP_BOX || Math.abs(dy) > DP_BOX) {
+         return TELEPORT;
+      }
+
+      return sinceLast < DP_GAP_MS || tried >= MAX_TRIES ? WAIT : PICK;
+   }
+
    /** Whether s may pick now (Body): its own claim holds the body; Auto nhặt only while nobody's does. Pure on Body. */
    static boolean mayAct(Spec s) {
       if (s == AUTO) {
@@ -233,10 +279,7 @@ public final class PickCore {
       prune();
       for (int n = 0; n < 2; n++) { // a pick that ended goes straight on to the next item
          if (current == null && !choose(s, me, now)) {
-            if (s == AUTO && autoBatch) {
-               autoBatch = false;
-               me.currentMovePoint = new MovePoint(returnX, returnY); // walk back where it started
-            }
+            autoBatch = false; // MOD DP 250 stays where the last item was
 
             return NONE;
          }
@@ -254,7 +297,17 @@ public final class PickCore {
          }
 
          long since = lastPacketAt < 0L ? Long.MAX_VALUE : now - lastPacketAt;
-         int a = act(it.x - me.cx, it.y - me.cy, tries, now - startedAt, since);
+         int a = s == AUTO ? actDp(it.x - me.cx, it.y - me.cy, tries, now - startedAt, since)
+            : act(it.x - me.cx, it.y - me.cy, tries, now - startedAt, since);
+         if (a == TELEPORT) {
+            if (teleAt < 0L || now - teleAt > DP_TELE_MS) {
+               teleAt = now;
+               wire.teleport(me, it.x, it.y);
+            }
+
+            return BUSY;
+         }
+
          if (a == LEAVE) {
             skip(it);
             continue;
@@ -292,7 +345,6 @@ public final class PickCore {
          return;
       }
 
-      AUTO.reach = TaiptMod.autoPickDistance;
       step(AUTO, me, now, false);
    }
 
@@ -383,14 +435,16 @@ public final class PickCore {
       boolean bestOwn = false;
       for (int i = 0; i < GameScr.vItemMap.size(); i++) {
          ItemMap it = (ItemMap)GameScr.vItemMap.elementAt(i);
-         if (it == null || it.playerId != me.charID && it.playerId != -1 || skipped.containsKey(it)) {
+         if (it == null || it.playerId != me.charID && it.playerId != -1 && !(s == AUTO && pickOthers)
+            || skipped.containsKey(it)) {
             continue;
          }
 
          long dx = it.x - me.cx;
          long dy = it.y - me.cy;
          long d = dx * dx + dy * dy;
-         boolean in = s.round ? d <= (long)s.reach * s.reach : Math.abs(dx) <= s.reach && Math.abs(dy) <= s.reach;
+         int reach = s == AUTO && pickAll ? Integer.MAX_VALUE / 2 : s.reach; // Nhặt toàn map (MOD DP 250)
+         boolean in = s.round ? d <= (long)reach * reach : Math.abs(dx) <= reach && Math.abs(dy) <= reach;
          if (!in || !wanted(it, s.useList) || !bagTakes(me, it) || s == AUTO && full(me, it) || FarmEngine.nearWaypoint(it.x, it.y)) {
             continue;
          }
