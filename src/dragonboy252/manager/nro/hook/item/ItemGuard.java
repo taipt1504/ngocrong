@@ -66,9 +66,10 @@ public final class ItemGuard {
    }
 
    /**
-    * Tự vứt keeps this listed item (MOD DP 250, Item.caq): only an option of template type 9 (set activation) or 10
-    * ("$[n]" skill line) keeps it. Stars, +N, set or "không giao dịch" do not: the player put the item in the list
-    * (user 2026-11-24: "Bí ngô N sao" was never dropped because of its stars).
+    * Tự vứt keeps this listed item as MOD DP 250 does: gear with crystal stars (an option "# Sao Pha Lê", 102 or 107,
+    * above 0: holes made or stars set; user 2026-11-24: "N sao" in an item's name is no star option), or an option
+    * whose template type is 9 or 10 (DP's Item.caq; none on Vũ trụ 15, E2E 2026-11-24). "Không giao dịch", +N and
+    * the set lines no longer keep a listed item (Bí ngô N sao were never dropped).
     */
    public static boolean keepOnDrop(Item item) {
       if (item == null || item.template == null) {
@@ -77,12 +78,30 @@ public final class ItemGuard {
 
       for (int i = 0; item.itemOption != null && i < item.itemOption.length; i++) {
          ItemOption o = item.itemOption[i];
-         if (o != null && o.optionTemplate != null && activation(o.optionTemplate.type)) {
+         if (o != null && o.optionTemplate != null && keeps(o.optionTemplate.id, o.optionTemplate.type, o.param)) {
             return true;
          }
       }
 
       return false;
+   }
+
+   /** Whether one option keeps a listed item from Tự vứt. Pure. */
+   static boolean keeps(int optionId, int optionType, int param) {
+      return (optionId == 102 || optionId == 107) && param > 0 || activation(optionType);
+   }
+
+   /** Driver: the option templates of type 9 or 10, and the type of each star option (102, 107), as the server sent. */
+   public static String optionTypes() {
+      nro.model.ItemOptionTemplate[] t = nro.screen.GameScr.gI().iOptionTemplates;
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; t != null && i < t.length; i++) {
+         if (t[i] != null && (activation(t[i].type) || i == 102 || i == 107 || i == 30 || i == 72)) {
+            b.append(i).append(':').append(t[i].type).append(' ');
+         }
+      }
+
+      return b.toString();
    }
 
    /** Option template types 9 (set activation) and 10 ("$[n]" skill lines). Pure. */

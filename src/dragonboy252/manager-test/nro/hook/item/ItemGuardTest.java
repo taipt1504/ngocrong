@@ -61,4 +61,16 @@ public class ItemGuardTest {
          assertTrue(ItemGuard.isProtected(14, ids[i], new int[] {1}, true)); // never dropped nor sold, listed or not
       }
    }
+
+   @Test
+   public void tuVutKeepsOnlyCrystalStarGearAndDpsTypes9And10() {
+      assertTrue("stars set", ItemGuard.keeps(102, 0, 3));
+      assertTrue("holes made", ItemGuard.keeps(107, 0, 2));
+      assertFalse("no hole", ItemGuard.keeps(107, 0, 0));
+      assertTrue(ItemGuard.keeps(200, 9, 1));
+      assertTrue(ItemGuard.keeps(200, 10, 1));
+      assertFalse("không giao dịch", ItemGuard.keeps(30, 0, 0));
+      assertFalse("+N", ItemGuard.keeps(72, 0, 5));
+      assertFalse("set line", ItemGuard.keeps(130, 0, 0));
+   }
 }

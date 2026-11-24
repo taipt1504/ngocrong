@@ -147,8 +147,10 @@ Không làm / chuyển:
 - Font chữ lớn cho danh sách, thanh mục tiêu mới: HUD mới (`hud`) đã có thanh mục tiêu.
 
 Sửa theo phản hồi (2026-11-24): Tự vứt không bỏ được "Bí ngô N sao" vì mình còn giữ luật cũ "không bỏ đồ có sao, +N,
-set, không giao dịch" và "không bỏ ở map 21–23". DP chỉ giữ lại món có dòng set kích hoạt (option type 9) hoặc dòng
-nâng skill (type 10). Giờ làm đúng như DP: món trong danh sách thì bỏ, ở mọi map.
+set, không giao dịch" và "không bỏ ở map 21–23". Người dùng chốt: luật "sao" của DP là trang bị đã đục lỗ / ép sao
+pha lê (option 102, 107 > 0), không phải tên "N sao". Giờ: món trong danh sách thì bỏ ở mọi map, chỉ giữ trang bị có
+sao pha lê và option có template type 9/10 (`Item.caq` của DP; trên Vũ trụ 15 server không gửi option nào type 9/10,
+kiểm 2026-11-24).
 
 21. Cài đặt hiển thị: danh sách boss / Trái Đất / Namếc / Xayda / đệ trong khu, ẩn bang, ẩn người, ẩn pet, ẩn vàng /
     ngọc, font lớn, hiện thời gian, thanh mục tiêu mới, bấm dòng để tới người đó.

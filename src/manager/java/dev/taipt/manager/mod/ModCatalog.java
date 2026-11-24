@@ -135,8 +135,8 @@ public final class ModCatalog {
         l.add(num("petmppct", "Auto đậu thần", "Ăn đậu khi %KI đệ dưới (0 = tắt)", 0, 100, "0", "", ""));
         l.add(num("beanreserve", "Auto đậu thần", "Giữ lại ít nhất N đậu", 0, 999, "5", "", ""));
         l.add(new Feature("dropids", "Auto nhặt", "Item cần bỏ", Type.TEXT, 0, 0, "225, 226", Tier.SAFE, false, "",
-            "Như MOD DP 250: mỗi 2 s bỏ một món, ở mọi map; \"ID-N\" chỉ bỏ món còn hạn dưới N ngày; chỉ giữ lại đồ có"
-                + " dòng set kích hoạt hoặc dòng nâng skill (món có sao, +N vẫn bỏ nếu nằm trong danh sách)"));
+            "Như MOD DP 250: mỗi 2 s bỏ một món, ở mọi map; \"ID-N\" chỉ bỏ món còn hạn dưới N ngày; chỉ giữ lại trang bị đã"
+                + " đục lỗ / ép sao pha lê (tên \"N sao\" như Bí ngô 1 sao vẫn bỏ)"));
         l.add(new Feature("bossnames", "Auto boss", "Tên boss cần auto đánh, cách nhau bằng dấu phẩy", Type.NAMES, 0, 0, "",
             Tier.SAFE, false, "", "Dùng cho tấn công, khoá mục tiêu và thông báo boss"));
         l.add(new Feature("pickids", "Auto nhặt", "Item cần nhặt (không chọn = mọi món)", Type.TEXT, 0, 0, "", Tier.SAFE,
