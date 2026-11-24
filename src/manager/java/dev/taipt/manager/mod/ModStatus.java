@@ -76,7 +76,7 @@ public final class ModStatus {
             if (now == null) {
                 continue;
             }
-            if (now.equals(e.getValue())) {
+            if (same(now, e.getValue())) {
                 matched.add(key);
             } else if (f.selfOff && "1".equals(e.getValue()) && matched.contains(key)) {
                 selfOff.add(f.label);
@@ -92,6 +92,14 @@ public final class ModStatus {
         State st = !need.isEmpty() ? State.NEED : !changed.isEmpty() ? State.CHANGED
             : !selfOff.isEmpty() ? State.SELF_OFF : State.OK;
         return new ModStatus(st, all);
+    }
+
+    /**
+     * The game's value is the group's: equal, or equal but for spaces (a list the game writes "225, 226" for the
+     * group's "225,226": Item cần bỏ showed "Đổi trong game" for it, user 2026-11-24). Pure.
+     */
+    static boolean same(String game, String group) {
+        return game.equals(group) || game.replace(" ", "").equals(group.replace(" ", ""));
     }
 
     private static String itemName(int id) {

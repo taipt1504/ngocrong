@@ -1,6 +1,7 @@
 package dev.taipt.manager.mod;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
@@ -56,5 +57,14 @@ public class ModStatusTest {
     public void selfOffFeatureThatNeverMatchedIsAChange() {
         ModStatus s = ModStatus.compute(map("dbq", "1"), map("dbq", "0"), "dbq=ok", new HashMap<>(), new HashSet<>());
         assertEquals(ModStatus.State.CHANGED, s.state);
+    }
+
+    @Test
+    public void aListWrittenWithSpacesIsTheSameValue() {
+        ModStatus s = ModStatus.compute(map("dropids", "225,226,702"), map("dropids", "225, 226, 702"), "dropids=ok",
+            new HashMap<>(), new HashSet<>());
+        assertEquals(ModStatus.State.OK, s.state);
+        assertTrue(ModStatus.same("1", "1"));
+        assertFalse(ModStatus.same("225, 226", "225,227"));
     }
 }
