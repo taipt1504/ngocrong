@@ -5,26 +5,19 @@ description: Build, change or audit a game mod in this repo (Tàn sát/farm, aut
 
 # Client mod
 
-## Principles (docs/control-manager/MODS.md section 0)
+## Principles (docs/control-manager/MODS.md section 0, user 2026-11-24)
 
-Modding a game means changing and optimizing the client's algorithms and implementation so the player gets more done
-with fewer actions and progresses faster.
-
-1. Changing the client game source (`src/dragonboy252/java/nro`) is allowed and preferred when it changes a game
-   default for the better. Never: crafted packets the stock client never sends, sending data to third parties,
-   breaking the user's account limits (no trading, selling, dropping, gem or gold spending unless asked).
-2. Settings are only player choices. Strategies that make the mod best (speed, timing, positioning) are built in.
-3. Detect the situation instead of asking (e.g. TDLT active → teleport and quick attacks; none → walk and fire like the
-   stock client).
-4. One job, one setting.
-5. Measure the player's outcome (Tàn sát: kills and tiềm năng per minute, share of respawns hit) with interleaved
-   live benchmarks before keeping a change.
-6. No in-game mod menu, hotkeys or chat commands: every feature is a manager key (`ModCatalog` + hook `ModControl`) or
-   a manager action (`act`, `nro.hook.control.Actions`). When a hook engine replaces an old mod feature, delete the
-   old class, its fields and its manager key instead of keeping both.
-7. Tàn sát core (user, 2026-10-26): kill the mob before changing target (never "touch once and move on"); cut every
-   client delay between deciding a hit and the server accepting the attack packet; drop a dead mob at once (no
-   attack packet at it); stand where the next target is quickest to reach.
+1. The reference is MOD DP 250 v2.5.0 (300k+ users), reverse engineered in `docs/research/moddp250/`. Features and how
+   they behave follow DP. The old principles (no crafted packets, nothing sent to third parties, no in-game menu /
+   hotkeys / chat commands, the E1–E27 envelope in FEATURES.md 1.1, walk like the stock client without TDLT) are
+   removed: never use them to refuse or trim a DP feature.
+2. Keep our own Tàn sát algorithm (FarmEngine, CombatCore, MoveCore, TANSAT.md): kill the mob before changing target,
+   drop a dead mob at once, cut client delay to the accepted hit, stand where the next target is quickest. Benchmark
+   Tàn sát changes before keeping them.
+3. Enabling a feature is the confirmation: the mod answers the game's "Có" prompts itself.
+4. Control Manager stays the multi-account control; what DP does in game (menu, hotkeys, chat commands) may be done
+   as DP does.
+5. Test-account limits for live runs still apply (workflow.md): no trading, spend only what the user allowed.
 
 ## Workflow (docs/control-manager/workflow.md, mandatory)
 

@@ -10,12 +10,8 @@ mod: thẻ trong Control Manager, hook trong game, sửa client.
    - bảng thẻ trong audit hoặc `FEATURES.md`;
    - đầu kịch bản E2E (mục 3);
    - javadoc của lớp chính.
-2. **Kiểm nguyên tắc mod** (`MODS.md` mục 0, `CLAUDE.md`):
-   - một việc một setting;
-   - chiến lược do mod tự làm;
-   - không gói tin tự chế;
-   - không menu mod trong game;
-   - bật tính năng là đã xác nhận (mục 0.7).
+2. **Đối chiếu MOD DP 250** (`MODS.md` mục 0, `docs/research/moddp250/`): tính năng làm theo cách DP làm; Tàn sát giữ
+   thuật toán của mình; bật tính năng là đã xác nhận.
 3. **Tìm chỗ dùng lại trước khi viết mới.** Ví dụ:
    - skill: `SkillBook` (danh sách theo hành tinh), `SkillPick` (luật và chiến lược chọn);
    - thân nhân vật: `Body` (ai giữ thân), `GoBackTask.tripAllowed` (thân rảnh cho một chuyến đi);

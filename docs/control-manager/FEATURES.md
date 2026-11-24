@@ -79,6 +79,9 @@ mục tiêu). Ý tưởng cộng đồng trùng với danh sách này không đ�
 
 ### 1.1 Đường bao an toàn
 
+> **Đã gỡ (người dùng 2026-11-24, `MODS.md` mục 0).** Bảng E1–E27 dưới đây không còn là luật chung; tính năng theo MOD
+> DP 250. Chỉ các mục dùng trong thuật toán Tàn sát (E1–E10 khi Tàn sát chạy) được giữ như một phần thuật toán đó.
+
 Mọi tính năng, cũ hay mới, phải nằm trong các luật dưới đây. Mỗi luật diễn đạt theo "client gốc làm gì" rồi "mod giữ khuôn đó
 thế nào", vì mục đích là ở đúng phạm vi client gốc, không phải tìm chỗ server không kiểm. Không có luật nào được lấp bằng
 cách dò server: chỗ chưa biết chỉ lấp bằng quan sát thụ động khi chơi bình thường (README nghiên cứu, cuối mục "Cơ sở tri

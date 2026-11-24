@@ -8,7 +8,21 @@ Chưa chạy thật (sẽ tiêu ngọc, bán/vứt đồ hoặc cần điều ki
 
 Bằng chứng (đọc từ source, kèm `file:line`): [`research/f01-f22.md`](research/f01-f22.md), [`research/f23-f47.md`](research/f23-f47.md), [`research/f48-f73-infra.md`](research/f48-f73-infra.md). Mã `F..` theo [`docs/research/mod-features.md`](../research/mod-features.md).
 
-## 0. Nguyên tắc mod (người dùng chốt ngày 2026-10-25)
+## 0. Nguyên tắc mod (người dùng chốt 2026-11-24, thay bản 2026-10-25)
+
+1. **Chuẩn tham chiếu là MOD DP 250** v2.5.0 (hơn 300 nghìn người dùng). Tính năng và cách chạy của mod này theo DP
+   (`docs/research/moddp250/`, lộ trình ở `06-so-sanh-va-lo-trinh.md`).
+2. **Gỡ bỏ các nguyên tắc cũ** dưới đây (mục "Bản cũ 2026-10-25") và đường bao an toàn E1–E27 (`FEATURES.md` 1.1):
+   không gói tự chế, không gửi dữ liệu ra ngoài, không menu / phím tắt / lệnh chat trong game, đi bộ như client gốc khi
+   không có TDLT, nhịp gói theo client gốc... Chúng không còn là lý do để từ chối, cắt bớt hay đổi một tính năng của DP.
+3. **Giữ thuật toán Tàn sát của mình** (người dùng 2026-11-24: "tương đối tốt"): `FarmEngine`, `CombatCore`,
+   `MoveCore` và lõi Tàn sát bên dưới. Các luật E1–E10 vẫn đúng **bên trong Tàn sát** như một phần thuật toán của nó,
+   không còn là luật chung. Thay đổi Tàn sát vẫn có benchmark trước khi chốt.
+4. **Bật tính năng là đã xác nhận** (mục 7 cũ) vẫn giữ.
+5. Control Manager vẫn là nơi điều khiển nhiều tài khoản. Phần DP làm trong game (menu, phím tắt, lệnh chat) được làm
+   theo DP khi cần.
+
+### Bản cũ 2026-10-25 (đã gỡ, giữ để tra lịch sử; trừ lõi Tàn sát và mục 7)
 
 Dùng để audit và để xây mọi mod. Mod game là thay đổi và tối ưu thuật toán, giải thuật, cách implement ở phía client
 để tăng hiệu quả, bớt thao tác và đẩy nhanh tiến trình chơi của người chơi.
