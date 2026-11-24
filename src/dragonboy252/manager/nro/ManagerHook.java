@@ -392,6 +392,9 @@ public final class ManagerHook {
             nro.hook.control.AutoClose.tick();
             nro.hook.ui.StripTap.tick();
             nro.hook.ui.ModSkin.tick();
+            nro.hook.item.EquipSet.tick();
+            nro.hook.item.SellGold.tick();
+            nro.hook.ui.ItemMenu.tick();
             StashTrip.tick();
          } catch (Throwable t) {
             error = "items: " + t;
@@ -1192,6 +1195,7 @@ public final class ManagerHook {
          nro.hook.item.ItemRepeat.report(h);
          nro.hook.supply.PointPlan.report(h);
          nro.hook.control.AutoClose.report(h);
+         nro.hook.item.SellGold.report(h);
          nro.hook.combat.SkillKeeper.report(h);
          h.put("zone", String.valueOf(TileMap.zoneID));
          h.put("pos", Char.myCharz().cx + "," + Char.myCharz().cy);

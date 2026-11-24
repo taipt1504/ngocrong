@@ -413,7 +413,7 @@ public final class UiKeys {
             flip("hoisinh", "Tự hồi sinh");
             break;
          case DP_FUSE:
-            nro.hook.control.Actions.run("earring", "");
+            nro.hook.pet.PetKeeper.fuseKey(); // the earring; a split sends the pet home (Cho đệ về nhà)
             break;
          case DP_LOCK:
             nro.model.Char me = nro.model.Char.myCharz();

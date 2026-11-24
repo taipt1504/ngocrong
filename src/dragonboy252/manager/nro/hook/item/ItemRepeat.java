@@ -76,6 +76,28 @@ public final class ItemRepeat {
       return true;
    }
 
+   /** DP's "Sử Dụng Theo Thời Gian": use the item every delay ms while its effect is off, until stopped or none left. */
+   public static void timed(int id, long delayMs) {
+      stop(id);
+      runs.addElement(new Run(id, -1, Math.max(MIN_DELAY_MS, delayMs)));
+      nro.screen.GameScr.info1.addInfo("Auto '" + id + "': theo thời gian (" + Math.max(MIN_DELAY_MS, delayMs) + " Mili Giây)", 0);
+   }
+
+   /** Whether an auto use of this item runs (the bag menu then shows "Ngừng Auto"). */
+   public static boolean running(int id) {
+      for (int i = 0; i < runs.size(); i++) {
+         if (((Run)runs.elementAt(i)).itemId == id) return true;
+      }
+
+      return false;
+   }
+
+   /** DP's "Ngừng Auto". */
+   public static void stopItem(int id) {
+      stop(id);
+      nro.screen.GameScr.info1.addInfo("Ngừng Auto " + id, 0);
+   }
+
    private static String[] split(String arg) {
       Vector v = new Vector();
       int from = 0;
@@ -104,7 +126,7 @@ public final class ItemRepeat {
 
    /** Whether this run is over: the bag holds stopAt or fewer. Pure. */
    static boolean done(Run r, int have) {
-      return have <= r.stopAt;
+      return have <= Math.max(0, r.stopAt);
    }
 
    public static void tick() {
@@ -116,6 +138,10 @@ public final class ItemRepeat {
       for (int i = runs.size() - 1; i >= 0; i--) {
          Run r = (Run)runs.elementAt(i);
          int have = count(r.itemId);
+         if (r.stopAt < 0 && have > 0 && BuffScheduler.effectOn(r.itemId)) {
+            continue; // by time (DP's "Sử Dụng Theo Thời Gian"): not while its effect shows
+         }
+
          if (done(r, have)) {
             runs.removeElementAt(i);
             nro.screen.GameScr.info1.addInfo("Xong Auto " + r.itemId, 0);
@@ -153,7 +179,7 @@ public final class ItemRepeat {
    public static void report(Hashtable h) {
       for (int i = 0; i < runs.size(); i++) {
          Run r = (Run)runs.elementAt(i);
-         h.put("buff.useitem" + r.itemId, "auto:đến khi còn " + r.stopAt);
+         h.put("buff.useitem" + r.itemId, r.stopAt < 0 ? "auto:theo thời gian" : "auto:đến khi còn " + r.stopAt);
       }
    }
 }

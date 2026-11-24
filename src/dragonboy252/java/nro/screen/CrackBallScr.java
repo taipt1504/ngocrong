@@ -233,6 +233,8 @@ public final class CrackBallScr extends mScreen implements IActionListener {
          }
 
          g.drawImage(imgNut3, xSkill[1] + 14 - 10, ySkill + 14 - 10, 0);
+         g.drawImage(GameScr.imgSkill, xSkill[2], ySkill, 0); // Control Manager: MOD DP 250's "Auto" button
+         mFont.tahoma_7b_white.drawString(g, nro.hook.supply.CrackSpin.running() ? "Stop" : "Auto", xSkill[2] + 14, ySkill + 9, 2);
          if (this.step > 3) {
             Paint.paintFrameSimple(this.popupX, this.yP, this.popupW, this.popupH, g);
             int l1 = GameCanvas.hw - this.idItem.length * 30 / 2;
@@ -470,7 +472,8 @@ public final class CrackBallScr extends mScreen implements IActionListener {
 
    public void doClickSkill(int index) {
       if (index == 2) {
-         return; // where the mod's auto button was: no action
+         nro.hook.supply.CrackSpin.button(); // Control Manager: MOD DP 250's "Auto" (a count of turns) / "Stop"
+         return;
       }
 
       this.indexSkillSelect = index;

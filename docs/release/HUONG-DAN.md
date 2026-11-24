@@ -305,6 +305,11 @@ Ghi lại kết quả chơi theo từng phút để xem theo ngày, theo tháng:
 - **Lệnh chat** (gõ vào ô chat, không gửi lên server): `ts` bật/tắt Tàn sát, `tsa` đánh mọi loại quái trong map,
   `tsi<id>` chỉ đánh quái id, `ak` Tự đánh, `gb` Trở lại, `pick` nhặt, `k<n>` sang khu n, `gm<n>` đi tới map n,
   `s<n>` tốc chạy, `goto_<x>_<y>` dịch chuyển tới toạ độ, `fake<tên>` đổi tên hiển thị trên máy mình.
+- **Menu món đồ** (bấm món trong hành trang): **Auto sử dụng** (theo thời gian, theo số lượng, nâng cao) hoặc **Ngừng
+  Auto**; trang bị: **Thêm vào / Xoá khỏi Set 1, Set 2** (mặc cả set: menu mod → Sử dụng nhanh); thỏi vàng: **Bán nhanh**
+  (về Đảo Kamê bán ở Santa, giữ vàng dưới 2 tỉ); mọi món: **Fake chỉ số** (chỉ đổi chữ trên máy mình). Shop: **Mua
+  nhiều**. Vòng quay ngọc rồng: nút **Auto** (nhập số lượt) / **Stop**. Phím **F** khi đang hợp thể: tách rồi cho đệ về
+  nhà (tắt được ở "Cho đệ về nhà khi tách bằng phím F").
 
 ## 9. Giới hạn đã biết của bản beta
 

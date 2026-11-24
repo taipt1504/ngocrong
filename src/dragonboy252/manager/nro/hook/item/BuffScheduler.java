@@ -101,6 +101,11 @@ public final class BuffScheduler {
       return best;
    }
 
+   /** Whether this item's effect (or its group's) shows now. */
+   public static boolean effectOn(int itemId) {
+      return groupRemaining(itemId) >= 0;
+   }
+
    /** The items sharing this item's effect, itself included. Pure. */
    static int[] group(int itemId) {
       for (int g = 0; g < GROUPS.length; g++) {

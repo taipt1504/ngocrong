@@ -2766,6 +2766,10 @@ public final class Panel implements IActionListener, IChatable {
                }
 
 
+               if (GameCanvas.panel.type != 12 && GameCanvas.panel.type != 13) {
+                  nro.hook.ui.ItemMenu.bag(myvector, this.currItem); // Control Manager: MOD DP 250's item rows
+               }
+
                GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
                   : (this.selected + 1) * this.ITEM_HEIGHT) - this.cmy + this.yScroll);
                nro.hook.ui.UiBag.opened(this, myvector); // double tap uses the item (client-ui.md 3.3.2)
@@ -3595,6 +3599,8 @@ public final class Panel implements IActionListener, IChatable {
                                        )
                                     );
                                  }
+
+                                 nro.hook.ui.ItemMenu.shop(myvector3, this.currItem); // Control Manager: MOD DP 250's "Mua nhiều"
                               } else {
                                  if (this.currItem.buyCoin != -1) {
                                     myvector3.addElement(

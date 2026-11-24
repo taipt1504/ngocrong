@@ -52,6 +52,17 @@ public final class PetKeeper {
    private static boolean fuseTimed;
    private static int fuseAfterS = 60;
    private static int unfuseAfterS = 60;
+   /** MOD DP 250's "Cho Đệ Về Nhà": the f key's split sends the pet home. */
+   private static boolean fuseHome = true;
+
+   /** The f key (MOD DP 250 AutoFusion.cfd): the earring; a split sends the pet home when fusehome is on. */
+   public static void fuseKey() {
+      boolean fused = Char.myCharz().isNhapThe;
+      nro.hook.control.Actions.run("earring", "");
+      if (fused && fuseHome) {
+         Service.gI().petStatus((byte)3);
+      }
+   }
    static final int FUSE_TRIES = 3;
    static final long FUSE_BACKOFF_MS = 120000L;
    private static long fuseAt = -FUSE_GAP_MS;
@@ -634,7 +645,7 @@ public final class PetKeeper {
 
    public static final String[] KEYS = {"petmode", "petcall", "petcallskill0", "petcallskill1", "petcallskill2", "petbean",
       "antiidle", "petgoal", "petgoalmode", "flagoff", "flagon", "flagonms", "petx2", "petunfuse", "petfuse", "fusehp",
-      "fusehppct", "fusetimed", "fuseafter", "unfuseafter"};
+      "fusehppct", "fusetimed", "fuseafter", "unfuseafter", "fusehome"};
 
    public static String get(String key) {
       if (key.equals("petmode")) return String.valueOf(mode);
@@ -654,6 +665,7 @@ public final class PetKeeper {
       if (key.equals("fusetimed")) return Values.bool(fuseTimed);
       if (key.equals("fuseafter")) return String.valueOf(fuseAfterS);
       if (key.equals("unfuseafter")) return String.valueOf(unfuseAfterS);
+      if (key.equals("fusehome")) return Values.bool(fuseHome);
       return Values.bool(answerCall);
    }
 
@@ -699,6 +711,8 @@ public final class PetKeeper {
          fuseAfterS = Values.clamp(value, 1, 86400);
       } else if (key.equals("unfuseafter")) {
          unfuseAfterS = Values.clamp(value, 1, 86400);
+      } else if (key.equals("fusehome")) {
+         fuseHome = on;
       } else {
          answerCall = Values.on(value);
          configure();

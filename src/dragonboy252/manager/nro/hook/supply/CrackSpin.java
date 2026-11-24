@@ -40,6 +40,45 @@ public final class CrackSpin {
       return true;
    }
 
+   /** The screen's "Auto" button (MOD DP 250): asks "Nhập số lượt quay:" with the price; "Stop" while spinning. */
+   public static void button() {
+      if (remaining > 0) {
+         remaining = 0;
+         return;
+      }
+
+      CrackBallScr scr = CrackBallScr.instance;
+      String price = scr == null ? "" : "\n" + scr.pricePerBall + (scr.typePrice == 0 ? " vàng" : " ngọc") + "/1 lượt";
+      if (input == null) {
+         input = new nro.ui.InputDlg();
+      }
+
+      input.show("Nhập số lượt quay:" + price, new nro.ui.Command("OK", new nro.ui.IActionListener() {
+         public void perform(int idAction, Object p) {
+            String v = input.tfInput.getText().trim();
+            nro.GameCanvas.currentDialog = null;
+            int n;
+            try {
+               n = Integer.parseInt(v);
+            } catch (NumberFormatException e) {
+               n = 0;
+            }
+
+            if (n < 1) {
+               GameScr.info1.addInfo("Số lượt quay không hợp lệ, vui lòng nhập lại!", 0);
+            } else {
+               command(String.valueOf(n));
+            }
+         }
+      }, 1, null), 0);
+   }
+
+   private static nro.ui.InputDlg input;
+
+   public static boolean running() {
+      return remaining > 0;
+   }
+
    /** Balls of the next packet, 0 when done. Pure. */
    static int balls(int remaining) {
       return Math.max(0, Math.min(MAX_BALLS, remaining));

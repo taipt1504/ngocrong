@@ -296,6 +296,13 @@ public final class ModCatalog {
             "Khi có dòng \"Hệ thống sẽ bảo trì sau…\""));
         l.add(bool("namekbuff", "Auto up đệ", "Tự buff vào bản thân (Namếc)", Tier.SAFE, false,
             "Như MOD DP 250: cứ 5 s dùng Trị thương lên chính mình khi skill đã hồi, không xét HP"));
+        l.add(on(bool("fusehome", "Auto up đệ", "Cho đệ về nhà khi tách bằng phím F", Tier.SAFE, false,
+            "Như MOD DP 250: phím F dùng bông tai; nếu đang hợp thể thì tách rồi cho đệ về nhà")));
+        l.add(new Feature("equipset1", "Auto item", "Set 1 (Sử dụng nhanh)", Type.TEXT, 0, 0, "", Tier.SAFE, false, "",
+            "Thêm / xoá món ở menu món đồ trong game; mặc bằng menu mod (phím X) → Sử dụng nhanh"));
+        l.add(new Feature("equipset2", "Auto item", "Set 2 (Sử dụng nhanh)", Type.TEXT, 0, 0, "", Tier.SAFE, false, "", ""));
+        l.add(bool("sellgold", "Auto item", "Bán nhanh thỏi vàng (Auto Sell Gold)", Tier.CONSUMES, false,
+            "Như MOD DP 250: về Đảo Kamê, bán thỏi vàng ở Santa, giữ vàng dưới 2 tỉ; bật ở menu của thỏi vàng"));
         l.add(bool("fusetimed", "Auto up đệ", "Hợp thể theo thời gian", Tier.SAFE, false,
             "Luân phiên: hợp thể sau N giây kể từ lần tách, tách sau M giây kể từ lần hợp thể (bông tai Porata)"));
         l.add(bool("petfuse", "Auto up đệ", "Tự hợp thể", Tier.SAFE, false,
@@ -516,6 +523,8 @@ public final class ModCatalog {
             "Boss server báo xuất hiện, hiện ở góc màn hình với map và thời gian.", "view1"),
         new Component("items", "Auto item", "Item dùng tự động", null,
             "Chọn trong các item dùng được mà nhân vật đã có trong túi; mỗi item một mức đệm (ms).", "itemusems"),
+        new Component("quickitems", "Auto item", "Sử dụng nhanh, Bán nhanh", null,
+            "Như MOD DP 250, chỉnh ở menu món đồ trong game.", "equipset1", "equipset2", "sellgold"),
         new Component("tdlt", "Auto item", "TDLT (tự động luyện tập)", "tdlt",
             "Item của sư phụ: dùng khi biểu tượng hết và túi có 521, không dùng khi còn hiệu lực.", "tdlt"),
         new Component("autopoint", "Auto cộng chỉ số", "Auto cộng chỉ số", "autopoint",
@@ -534,7 +543,7 @@ public final class ModCatalog {
         new Component("namekbuff", "Auto up đệ", "Tự buff Namếc", "namekbuff", "", "namekbuff"),
         new Component("fusemodes", "Auto up đệ", "Hợp thể theo HP, theo thời gian", null,
             "Như MOD DP 250. Theo thời gian thay cho Tự hợp thể và Tự tách hợp thể khi bật.", "fusehp", "fusehppct",
-            "fusetimed", "fuseafter", "unfuseafter"),
+            "fusetimed", "fuseafter", "unfuseafter", "fusehome"),
         new Component("petmode", "Auto up đệ", "Trạng thái đệ", null,
             "Trạng thái thường, và trạng thái khi đệ đạt sức mạnh (0 = không đổi).", "petmode", "petgoal", "petgoalmode"),
         new Component("autologin", "Auto login", "Auto login", "autologin",
@@ -614,7 +623,7 @@ public final class ModCatalog {
      * same (ModCatalogTest).
      */
     public static final List<String> STOP_KEYS = Collections.unmodifiableList(Arrays.asList(
-        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "atcw", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "drop",
+        "farm", "evhunt", "ak", "akb", "anhat", "kok", "atc", "atcw", "tdlt", "eatbean", "thudau", "xindau", "chodau", "autopoint", "sellgold", "drop",
         "petcall", "antiidle", "autoskill0", "autoskill1", "autoskill2", "itemusems", "stashfull", "bosshunt", "hoisinh"));
 
     /** The value of a STOP_KEYS key that turns it off. */

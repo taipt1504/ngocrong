@@ -132,7 +132,7 @@ public class ModCatalogTest {
             {"Auto đậu thần", "Đậu thần"},
             {"Cấu hình đồ hoạ", "Đồ hoạ", "Nền", "Mod Skin"},
             {"Cấu hình hiển thị", "Bảng thông tin", "Danh sách trong khu", "Thông báo boss"},
-            {"Auto item", "Item dùng tự động", "TDLT (tự động luyện tập)"},
+            {"Auto item", "Item dùng tự động", "Sử dụng nhanh, Bán nhanh", "TDLT (tự động luyện tập)"},
             {"Auto cộng chỉ số", "Auto cộng chỉ số"},
             {"Auto up đệ", "Đánh quái khi đệ gọi", "Chống mất kết nối", "Up đệ Kaioken", "Cờ khi bị đánh", "Item x2 TNSM đệ tử",
                 "Tự tách hợp thể", "Tự hợp thể", "Tự buff Namếc", "Hợp thể theo HP, theo thời gian", "Trạng thái đệ"},
@@ -167,7 +167,7 @@ public class ModCatalogTest {
         assertEquals("Auto item", byKey.get("tdlt").category);
         assertEquals("tdlt", byKey.get("tdlt").mainKey);
         assertEquals("petx2", byKey.get("petx2").mainKey);
-        assertEquals(49, ModCatalog.components().size());
+        assertEquals(50, ModCatalog.components().size());
         for (ModCatalog.Feature f : ModCatalog.all()) {
             if (!f.managerOnly) assertEquals(f.key, byKey.get(f.key).category, f.section);
         }

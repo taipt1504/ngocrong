@@ -169,6 +169,11 @@ kiểm 2026-11-24).
 - 5c: phím DP x [ ] a c d f n (e, i của DP là phím skill qwerty của game nên bỏ); lệnh chat ts, tsa, tsi, ak, gb, pick,
   k, gm, s, goto_x_y, fake (không làm cheat, sfn/fn, protect, td_: có thể treo phiên hay gây đánh nhau). E2E `ingame`
   PASS.
+- 5d: menu món đồ trong túi: Auto sử dụng (theo thời gian / số lượng / nâng cao) và Ngừng Auto, Thêm / Xoá khỏi Set 1,
+  Set 2 (mặc bằng menu mod → Sử dụng nhanh), Bán nhanh trên thỏi vàng (Auto Sell Gold: Đảo Kamê, Santa, giữ vàng dưới
+  2 tỉ), Fake chỉ số (chỉ trên máy mình); shop: Mua nhiều (1,05 s một lần); vòng quay: nút Auto / Stop; phím F tách thì
+  cho đệ về nhà (`fusehome`). Cộng tới mức: dùng chuỗi `pointplan` ở menu mod (Auto cộng chỉ số). Chưa thử trên server:
+  Bán nhanh (không bán trên tài khoản test), Mua nhiều, Set, Fake chỉ số, nút Auto vòng quay.
 
 24. Menu chính kiểu DP (phím `x` và nút), bảng cài đặt cho từng tính năng, phím tắt và lệnh chat của DP. Menu đọc và ghi
     cùng giá trị với Control Manager (một nguồn cài đặt), để chỉnh được ở cả hai nơi.

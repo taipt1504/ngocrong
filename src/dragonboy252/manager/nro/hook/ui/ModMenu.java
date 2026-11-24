@@ -25,6 +25,7 @@ public final class ModMenu implements IActionListener {
    static final int INPUT_OK = 4;
    static final int SAVE_GROUP = 5;
    static final int RELOAD = 6;
+   static final int WEAR = 7;
 
    /** {key, category, label, type, min, max, options} per setting, in card order. */
    private static final Vector catalog = new Vector();
@@ -105,6 +106,8 @@ public final class ModMenu implements IActionListener {
          items.addElement(new Command((String)g.elementAt(i), LISTENER, GROUP, g.elementAt(i)));
       }
 
+      items.addElement(new Command("Sử dụng nhanh: Set 1", LISTENER, WEAR, new Integer(0)));
+      items.addElement(new Command("Sử dụng nhanh: Set 2", LISTENER, WEAR, new Integer(1)));
       items.addElement(new Command("Lưu cho toàn bộ (vào nhóm mod)", LISTENER, SAVE_GROUP, null));
       items.addElement(new Command("Reload cài đặt (theo nhóm)", LISTENER, RELOAD, null));
       show(items);
@@ -189,6 +192,8 @@ public final class ModMenu implements IActionListener {
          } else if (idAction == SAVE_GROUP) {
             ModEdits.edit(ModEdits.SAVE_TO_GROUP, "");
             GameScr.info1.addInfo("Đã gửi: lưu cài đặt riêng vào nhóm mod", 0);
+         } else if (idAction == WEAR) {
+            nro.hook.item.EquipSet.wear(((Integer)p).intValue());
          } else if (idAction == RELOAD) {
             ModEdits.edit(ModEdits.RESET, "");
             GameScr.info1.addInfo("Đã gửi: áp lại nhóm mod", 0);
