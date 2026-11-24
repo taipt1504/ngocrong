@@ -323,6 +323,15 @@ public class Driver {
                 System.out.println("[driver] tap " + s[2]);
                 break;
             }
+            case "gameedit": { // gameedit|slot|key|value: a setting changed in game (hook.control.ModEdits.edit, as the mod menu does)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object r = cl.loadClass("nro.hook.control.ModEdits").getMethod("edit", String.class, String.class)
+                    .invoke(null, s[2], s.length > 3 ? s[3] : "");
+                System.out.println("[driver] gameedit " + s[2] + "=" + (s.length > 3 ? s[3] : "") + " -> " + r);
+                break;
+            }
             case "setflag": { // setflag|slot|n: the flag panel's own request (Service.getFlag(1, n)); 0 takes the flag down
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

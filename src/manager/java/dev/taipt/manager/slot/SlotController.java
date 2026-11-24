@@ -130,6 +130,8 @@ public final class SlotController implements LoginTarget {
         final int[] killSeq = {0};
         /** The last boss notice sequence recorded (store.BossNotices). */
         final int[] noticeSeq = {0};
+        /** The last in-game setting change taken (store.Overrides). */
+        final int[] editSeq = {0};
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         long inGameSince;
@@ -230,6 +232,10 @@ public final class SlotController implements LoginTarget {
     /** Mod group values for an account id (empty: no group). Set by the window, read on the poll thread. */
     private volatile Function<String, Map<String, String>> modValues = id -> Collections.emptyMap();
     private volatile Path accountDataDir = Config.getConfigPath().toPath().resolve("manager").resolve("accounts");
+    /** Each account's own mod values over its group, changed in game (store.Overrides). */
+    private final dev.taipt.manager.store.Overrides overrides = new dev.taipt.manager.store.Overrides(accountDataDir);
+    /** "Lưu cho toàn bộ" asked in game: the account id and its own values, to put into its mod group (Swing side). */
+    private volatile java.util.function.BiConsumer<String, Map<String, String>> saveToGroup = (id, v) -> { };
     /** Thống kê (docs/design/stats-dashboard.md): the recorder samples on this thread, off until the setting is on. */
     private final dev.taipt.manager.stats.StatsService stats =
         new dev.taipt.manager.stats.StatsService(accountDataDir, java.time.ZoneId.systemDefault());
@@ -1378,6 +1384,7 @@ public final class SlotController implements LoginTarget {
                     recordPicks(s, slot);
                     recordKills(s, slot);
                     recordNotices(s, slot);
+                    recordEdits(s, slot);
                     for (String line : s.alerts.events(s.slotId, slot.event.getOrDefault("diag", ""),
                         slot.event.getOrDefault("warn", ""))) {
                         ManagerLog.warn(s.account, line);
@@ -1702,6 +1709,50 @@ public final class SlotController implements LoginTarget {
                 ManagerLog.warn(a, "không ghi được thông báo boss: " + e);
             }
         });
+    }
+
+    /** Each account's own mod values (changed in game), applied over its group. */
+    public dev.taipt.manager.store.Overrides overrides() {
+        return overrides;
+    }
+
+    /** Who puts an account's own values into its mod group when the game asks ("@group"). */
+    public void onSaveToGroup(java.util.function.BiConsumer<String, Map<String, String>> f) {
+        saveToGroup = f;
+    }
+
+    /**
+     * Settings changed in game (MOD DP 250 menu, hotkeys, chat commands; hook.control.ModEdits): a valid value becomes
+     * the account's own value over its group (sent again at every login), an invalid one is refused and the group's
+     * value sent back; "@group" puts the account's own values into its group, "@reset" drops them.
+     */
+    private void recordEdits(Session s, SlotInfo slot) throws Exception {
+        for (String[] e : dev.taipt.manager.store.Overrides.newEdits(slot.edits, s.editSeq)) {
+            String key = e[0];
+            String value = e[1];
+            if (key.equals("@reset")) {
+                overrides.clear(s.account.id);
+                ManagerLog.info(s.account, "bỏ cài đặt riêng, áp lại nhóm mod (trong game).");
+                sendMods(s);
+            } else if (key.equals("@group")) {
+                Map<String, String> own = overrides.of(s.account.id);
+                saveToGroup.accept(s.account.id, own);
+                ManagerLog.info(s.account, "lưu " + own.size() + " cài đặt riêng vào nhóm mod (trong game).");
+            } else {
+                ModCatalog.Feature f = ModCatalog.get(key);
+                String why = f == null ? "không có trong danh mục" : f.managerOnly ? "chỉ chỉnh ở manager" : f.check(value);
+                if (why != null) {
+                    ManagerLog.warn(s.account, "bỏ thay đổi trong game " + key + "=" + value + ": " + why + ".");
+                    sendMods(s);
+                    continue;
+                }
+                overrides.put(s.account.id, key, value);
+                Map<String, String> want = new java.util.HashMap<>(s.modDesired);
+                want.put(key, value);
+                s.modDesired = want;
+                ManagerLog.info(s.account, "trong game: " + (f.label.isEmpty() ? key : f.label) + " = " + value + ".");
+            }
+        }
     }
 
     /** The account's boss notice history file (store.BossNotices). */

@@ -1282,6 +1282,7 @@ public final class ManagerHook {
       h.put("picks", nro.hook.item.PickLog.text());
       h.put("kills", nro.hook.combat.BossKills.text()); // Lịch sử diệt boss (FEATURES.md 2.13)
       h.put("bosslog", nro.hook.core.BossLog.text()); // Thông báo boss history (MOD DP 250)
+      h.put("edits", nro.hook.control.ModEdits.text()); // settings changed in game (menu, hotkeys, chat commands)
       h.put("icons", "recv " + (nro.net.Controller.gI() != null ? (int)nro.net.Controller.gI().iconReceivedCount : -1)
          + ", failed " + nro.gfx.SmallImage.loadFailed + ", queue " + nro.gfx.SmallImage.vt_images_watingDowload.size() + ", sent " + nro.net.Service.iconRequests
          + ", cmd-67 " + nro.net.Controller.cmdCount[0xBD] + ", cmd66 " + nro.net.Controller.cmdCount[66] + ", cmd-74 "

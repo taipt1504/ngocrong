@@ -1,0 +1,29 @@
+# DoD: A setting changed in game (MOD DP 250 menu) becomes the account's own value: the manager logs it, keeps it in
+# overrides.properties, sends it again at the next login; "Reload" (@reset) drops it and the group's value is back.
+#card editsync
+#block 1
+#group E farm=0,anquai=0
+#expect trong game: .* = 1
+#expect \[driver\] file .*overrides\.properties
+#expect \[driver\] peek nro.mod.auto.HideObjects#hideMob=true[\s\S]*bỏ cài đặt riêng[\s\S]*\[driver\] peek nro.mod.auto.HideObjects#hideMob=false
+#forbid bỏ thay đổi trong game
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|E
+login|Acc
+waitgame|Acc|900
+gameedit|1|anquai|1
+bench|10|5
+files|overrides
+logout|Acc
+wait|130
+login|Acc
+waitgame|Acc|900
+bench|10|5
+peek|1|nro.mod.auto.HideObjects#hideMob
+gameedit|1|@reset|
+bench|10|5
+peek|1|nro.mod.auto.HideObjects#hideMob
+assign|Acc|Bench idle
+logout|Acc
+wait|5

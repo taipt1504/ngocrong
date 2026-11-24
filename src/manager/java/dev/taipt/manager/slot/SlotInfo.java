@@ -91,6 +91,8 @@ public final class SlotInfo {
     public final String kills;
     /** In game: the server's boss notices the hook saw, "seq|ms|a|boss|map|killer" lines (store.BossNotices). */
     public final String bossLog;
+    /** In game: settings changed in game, "seq|key|value" lines (store.Overrides, hook.control.ModEdits). */
+    public final String edits;
     /** In game: bosses in the map with their head icon, "name|iconId" lines (store.BossNames). */
     public final String bossIcons;
     /** Icon fetching figures of the game ("recv N, queue N, asked N, found N"), for checks. */
@@ -177,6 +179,7 @@ public final class SlotInfo {
         this.picks = str(s.get("picks"));
         this.kills = str(s.get("kills"));
         this.bossLog = str(s.get("bosslog"));
+        this.edits = str(s.get("edits"));
         this.bossIcons = str(s.get("bossicons"));
         this.icons = str(s.get("icons"));
         this.pickers = str(s.get("pickers"));

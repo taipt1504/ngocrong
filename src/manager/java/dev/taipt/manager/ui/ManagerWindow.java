@@ -183,6 +183,7 @@ public final class ManagerWindow extends JFrame {
         slots.stats().configure(settings.statsOn, settings.statsDays);
         slots.setMaxSlots(settings.maxSlots);
         slots.setModValues(this::modValuesFor);
+        slots.onSaveToGroup((id, own) -> SwingUtilities.invokeLater(() -> saveOwnToGroup(id, own)));
 
         buildUi();
         model.fireTableDataChanged(); // the sorter was built before the accounts were loaded
@@ -1366,7 +1367,8 @@ public final class ManagerWindow extends JFrame {
         for (Account a : accounts) {
             if (a.id.equals(accountId)) {
                 for (ModProfile p : profiles) {
-                    if (p.id.equals(a.profileId)) return p.values;
+                    // the group's values, then this account's own values changed in game (MOD DP 250 per account)
+                    if (p.id.equals(a.profileId)) return dev.taipt.manager.store.Overrides.merge(p.values, slots.overrides().of(a.id));
                 }
             }
         }
@@ -1522,6 +1524,39 @@ public final class ManagerWindow extends JFrame {
             return;
         }
         slots.act(ids, action, arg, logText);
+    }
+
+    /**
+     * "Lưu cho toàn bộ" from the game (MOD DP 250): the account's own values go into its mod group, the account's own
+     * values are dropped, and the group is applied again to its members in game.
+     */
+    private void saveOwnToGroup(String accountId, Map<String, String> own) {
+        Account a = null;
+        for (Account x : accounts) if (x.id.equals(accountId)) a = x;
+        if (a == null || a.profileId.isEmpty() || own.isEmpty()) return;
+        List<ModProfile> next = new ArrayList<>();
+        for (ModProfile p : profiles) {
+            if (p.id.equals(a.profileId)) {
+                Map<String, String> v = new java.util.LinkedHashMap<>(p.values);
+                v.putAll(own);
+                next.add(new ModProfile(p.id, p.name, v));
+            } else {
+                next.add(p);
+            }
+        }
+        profiles = next;
+        saveProfilesFile();
+        try {
+            slots.overrides().clear(accountId);
+        } catch (java.io.IOException e) {
+            ManagerLog.warn(a, "không xoá được cài đặt riêng: " + e);
+        }
+        List<String> members = new ArrayList<>();
+        for (Account x : accounts) {
+            if (x.profileId.equals(a.profileId) && session(x).state == AccountSession.State.IN_GAME) members.add(x.id);
+        }
+        if (!members.isEmpty()) slots.applyMods(members);
+        model.fireTableDataChanged();
     }
 
     private void applyModsToChosen() {
