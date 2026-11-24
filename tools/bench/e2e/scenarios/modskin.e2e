@@ -1,0 +1,20 @@
+# DoD: Mod Skin (MOD DP 250): the chosen head is drawn on our character (this screen only); off puts the real one back.
+#card modskin
+#block 1
+#group Skin farm=0,skin=1,skinhead=30
+#group NoSkin farm=0,skin=0,skinhead=-1
+#expect \[driver\] peek me.head=30
+#expect \[driver\] peek me.head=30[\s\S]*\[driver\] peek me.head=(?!30\b)\d+
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Skin
+login|Acc
+waitgame|Acc|900
+bench|5|5
+peek|1|me.head
+assign|Acc|NoSkin
+bench|5|5
+peek|1|me.head
+assign|Acc|Bench idle
+logout|Acc
+wait|5

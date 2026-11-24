@@ -88,6 +88,7 @@ public final class SkillKeeper {
             AutoHealNamek.healChar(me); // Trị thương on ourselves
             if (before != null) nro.net.Service.gI().selectSkill(before.template.id);
             namekBuffAt = now;
+            System.out.println("[namekbuff] " + now + " Trị thương lên mình");
             return;
          }
       }

@@ -1,0 +1,18 @@
+# DoD: Danh sách trong khu (MOD DP 250): in Làng Mori the zone's chars are listed, each line with its tap action.
+#card zonelist
+#block 1
+#group Z farm=0,view2=1,listboss=1,listtd=1,listnm=1,listxd=1,listpet=1
+#expect \[driver\] peek nro.hook.ui.ModStrip#text\(\)=.*\{char:-?\d+\}
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|900
+goto|Acc|7
+waitmap|1|7|180
+assign|Acc|Z
+bench|10|5
+peek|1|nro.hook.ui.ModStrip#text()
+assign|Acc|Bench idle
+logout|Acc
+wait|5

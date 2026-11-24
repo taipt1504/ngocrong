@@ -65,6 +65,13 @@ UNIT = {
     'pickhist': [MGR_T + 'store/PickHistoryTest.java'],
     'evhunt': [HOOK_T + 'hook/farm/EventHunterTest.java'],
     'evboss': [HOOK_T + 'hook/farm/EventHunterTest.java'],
+    'modskin': [HOOK_T + 'hook/ui/ModSkinTest.java', HOOK_T + 'mod/auto/CustomBackgroundTest.java'],
+    'zonelist': [HOOK_T + 'hook/ui/StripTapTest.java'],
+    'quickitems': [HOOK_T + 'hook/item/QuickItemsTest.java', HOOK_T + 'hook/ui/ItemMenuTest.java'],
+    'autopoint': [HOOK_T + 'hook/supply/PointPlanTest.java'],
+    'namekbuff': [HOOK_T + 'hook/combat/NamekBuffTest.java'],
+    'fusemodes': [HOOK_T + 'hook/pet/FuseModesTest.java'],
+    'autoclose': [HOOK_T + 'hook/control/AutoCloseTest.java'],
 }
 
 

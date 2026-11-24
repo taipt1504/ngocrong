@@ -168,6 +168,16 @@ public final class ModStrip {
       }
    }
 
+   /** Driver and diagnostics: the lines built last, each with its tap action. */
+   public static String text() {
+      StringBuffer b = new StringBuffer();
+      for (int i = 0; i < count; i++) {
+         b.append(lines[i]).append(actions[i] != null ? " {" + actions[i] + "}" : "").append(" | ");
+      }
+
+      return b.toString();
+   }
+
    /** The action of the line drawn at this screen point, or null. Pure on the last render. */
    public static String actionAt(int px, int py) {
       int i = lineAt(px, py, shownX, shownY, shownW, shownLh, shownN);

@@ -29,6 +29,26 @@ Kết luận: mod của mình chặt và an toàn hơn ở phần lõi (đánh, 
 | B1 | `MapLinks` có hai cạnh cùng NPC 19, cùng mục 3, khác đích | `MapLinks.java:134` `addNpcLink(45, 48, 19, 3)` và `:159` `addNpcLink(45, 46, 19, 3)`. DP đi 45→48 bằng "Đến Kaio", 45→46 bằng đi bộ tới (100, 576) (02 §8.2) | Bỏ cạnh NPC 45→46, dùng đường đi bộ. Kiểm trên Vũ trụ 15 |
 | B2 | Khi bật "Xoá hiệu ứng" (`hideFusion`), client bỏ luôn gói `FUSION` (125) mà client gốc gửi lúc nhận hợp thể 4/5 | `Char.java:2144–2149`: `Service.gI().funsion(fusion)` nằm trong `if (!HideObjects.hideFusion)`. DP vẫn gửi gói này (04 §2) | Đưa `funsion(4/5)` ra ngoài điều kiện, chỉ ẩn hiệu ứng. Đây là sửa client, cần tạo lại file patch |
 
+## Tình trạng (cập nhật 2026-11-24, sau beta.21)
+
+| Đợt | Nội dung | Tình trạng | Phát hành |
+|---|---|---|---|
+| 0 | Sửa lỗi B1 (Thần điện), B2 (gói hợp thể) | Xong, E2E pass | beta.19 |
+| 1 | Bản đồ, menu NPC theo chữ, mapdelay, maplock | Xong, E2E pass | beta.19 |
+| 2 | Nhặt, vứt, item, đậu, cộng chỉ số, vòng quay | Xong (vứt: luật DP + giữ sao pha lê, beta.20) | beta.19, 20 |
+| 3 | Đệ, hợp thể, chat, boss, tự thoát game, proxy | Xong, E2E pass | beta.19 |
+| 4 | Danh sách trong khu, ẩn, mức đồ hoạ, Mod Skin, ảnh nền | Xong (không làm hue, theme UI) | beta.20 |
+| 5 | Menu X, phím, lệnh chat, cài đặt riêng tài khoản, nút món đồ / shop / vòng quay | Xong | beta.21 |
+
+Độ phủ thẻ: 45/50 (`docs/control-manager/coverage.md`). Còn thiếu:
+
+- `drop`: cần một item trên tài khoản test được phép vứt (item 63 đã hết).
+- `quickitems` (Set 1/2, Bán nhanh): chưa có kịch bản; Bán nhanh không chạy được trên tài khoản test (không bán).
+- `bossauto`, `bossskill`, `stashfull`: treo theo người dùng (2026-11-08).
+
+Chưa thử trên server thật: Hợp thể theo HP, chat thế giới và Loa, tắt cờ khi đệ bị đánh, Quay vòng quay, cộng chỉ số
+thật, proxy SOCKS5 có mật khẩu, Mua nhiều, Set 1/2, Fake chỉ số, nút Auto vòng quay.
+
 ## 3. Lộ trình nâng cấp theo DP (bản 2026-11-24)
 
 Nguyên tắc chọn: tính năng nào DP có thì làm theo cách DP làm (hành vi, nhịp, giá trị mặc định), nối vào Control

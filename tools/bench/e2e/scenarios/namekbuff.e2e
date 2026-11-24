@@ -1,0 +1,17 @@
+# DoD: Tự buff Namếc (MOD DP 250): a Namek uses Trị thương on itself every 5 s when the skill is ready.
+#card namekbuff
+#block 1
+#group N farm=0,namekbuff=1
+#expectn 2 \[namekbuff\] \d+ Trị thương lên mình
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Bench idle
+login|Acc
+waitgame|Acc|900
+goto|Acc|7
+waitmap|1|7|180
+assign|Acc|N
+bench|60|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5
