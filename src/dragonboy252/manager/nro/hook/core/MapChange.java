@@ -74,4 +74,48 @@ public final class MapChange {
    static int unlocks() {
       return unlocks;
    }
+
+   /** Map load retry (MOD DP 250): since when the map loads, the last retry, retries made. */
+   private static long loadSince = -1L;
+   private static long loadAskedAt;
+   private static int loadAsks;
+   static final long LOAD_RETRY_MS = 1000L;
+   static final int LOAD_ASKS_TO_REJOIN = 10;
+   static final int LOAD_NONE = 0;
+   static final int LOAD_TEMPLATE = 1;
+   static final int LOAD_REJOIN = 2;
+
+   /**
+    * A map load that hangs (MOD DP 250 ProxySocket): every LOAD_RETRY_MS of loading, ask the map template again; after
+    * LOAD_ASKS_TO_REJOIN asks, ask for the same zone again. Pure.
+    */
+   static int loadRetry(long since, long askedAt, int asks, long now) {
+      if (since < 0L || now - since < LOAD_RETRY_MS || now - askedAt < LOAD_RETRY_MS) return LOAD_NONE;
+      return asks >= LOAD_ASKS_TO_REJOIN ? LOAD_REJOIN : LOAD_TEMPLATE;
+   }
+
+   /** Every frame (ModControl). */
+   public static void loadTick(long now) {
+      if (!Char.isLoadingMap || TaiptMod.isMeDead()) {
+         loadSince = -1L;
+         loadAsks = 0;
+         return;
+      }
+
+      if (loadSince < 0L) {
+         loadSince = now;
+         loadAskedAt = now;
+      }
+
+      int a = loadRetry(loadSince, loadAskedAt, loadAsks, now);
+      if (a == LOAD_TEMPLATE) {
+         loadAskedAt = now;
+         loadAsks++;
+         nro.net.Service.gI().requestMaptemplate(TileMap.mapID);
+      } else if (a == LOAD_REJOIN) {
+         loadAskedAt = now;
+         loadAsks = 0;
+         ZoneCore.join(TileMap.zoneID, ZoneCore.ASK);
+      }
+   }
 }

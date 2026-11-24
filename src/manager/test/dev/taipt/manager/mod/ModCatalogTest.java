@@ -91,7 +91,7 @@ public class ModCatalogTest {
         assertNull(speed.check("4"));
         assertNull(speed.check("0")); // the server's speed
         assertNotNull(speed.check("9"));
-        assertEquals("0", speed.def);
+        assertEquals("8", speed.def); // MOD DP 250 runs at 8
         assertFalse(speed.outsideMechanics("0"));
         assertFalse(speed.outsideMechanics("4"));
         assertTrue(speed.outsideMechanics("8"));

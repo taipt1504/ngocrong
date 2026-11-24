@@ -41,17 +41,21 @@ quái, lọc HP hiện tại, bộ skill mặc định, Go back, về nhà khi h
    `thandien.e2e` pass trên Vũ trụ 15 (47→46→45 lên, 45→46→47 xuống, không qua Hành tinh Kaio).
 2. B2: luôn gửi gói `FUSION` khi hợp thể, chỉ ẩn hiệu ứng (`Char.setFusion`). E2E `petfuse.e2e` (fx=1) pass.
 
-### Đợt 1: di chuyển và bản đồ (02)
+### Đợt 1: di chuyển và bản đồ (02) (xong 2026-11-24)
 
-3. Thêm các cạnh map DP có (Bill, Ngục tù, Khí Ga, Noel, 52↔181, 160–163, "Về nhà" từ 85–91, Khiêu chiến Boss).
-4. Chọn mục menu NPC theo chữ (VI/EN/ID), gỡ cạnh khi NPC vắng, tự bấm từ chối menu sự kiện, bỏ màn tàu tương lai,
-   chặn tự đổi map khi chạm mép.
-5. Delay sau nạp map theo DP: mặc định 1 000 ms, sàn 100 ms, tính từ lúc nạp map; capsule (194 rồi 193) khi đường bộ
-   từ 3 bước.
-6. Dịch chuyển trong Auto map như DP (không cần TDLT), chống kẹt nạp map (xin lại template mỗi 1 s, sau 10 lần xin lại
-   khu), tốc chạy chỉnh được (`s<n>`, mặc định 8).
-7. Phím tắt và lệnh chat của DP: `[` `]` đổi khu, `j/k/l` qua cổng trái/giữa/phải, `m` danh sách khu, `k<n>`, `gm<n>`,
-   `goto_x_y`, `ts`/`tsa`/`tsi<id>`, `gb`, `ak`, `pick`, khoá mục tiêu theo charID (`i`).
+3. Cạnh map của DP: chuỗi 160–163, Khí Ga 149–148, 155↔166, Noel 173–175; cạnh NPC Bill / Ngục tù / Khiêu chiến Boss /
+   0→149 / 52↔181 / Noel; nhóm "Khí Ga", "Map mới". Chưa có: "Về nhà" từ 85–91 (mã NPC trong bản DP bị cắt).
+4. Menu NPC chọn theo chữ (`MapStep.byText`, VI/EN/ID, quét từ cuối); gỡ cạnh khi NPC vắng 2,5 s hoặc 3 menu liền không
+   có mục, rồi tính lại đường, hết đường thì báo ngay; tự bấm từ chối menu sự kiện; Khóa đổi map (`maplock`, client
+   `Char`). Phát hiện: NPC 19 ở Thần điện trên Vũ trụ 15 là Mr.PôPô, không có "Đến Kaio" (cạnh cũ theo vị trí bấm nhầm
+   "Quay ngọc May mắn").
+5. Delay sau nạp map `mapdelay` (mặc định 1 000 ms, sàn 100), bước trong map thử lại mỗi 1 s. Capsule: giữ cách tính
+   giá của mình (đã dùng capsule khi rút ngắn đường).
+6. Nạp map treo: xin lại template mỗi 1 s, sau 10 lần xin lại khu (`MapChange.loadTick`). Tốc chạy mặc định 8.
+   Dịch chuyển trong Auto map đã có (`mapmove` = 1). Chưa làm "Qua nhanh map tương lai" (chưa rõ DP đóng gì).
+7. Phím tắt và lệnh chat chuyển sang đợt 5 (cùng menu trong game).
+
+E2E Vũ trụ 15: `kaio`, `thandien`, `mapgoal`, `mapvehicle`, `farm`, `autologin`+`goback` đều PASS.
 
 ### Đợt 2: đồ và tài nguyên (03)
 

@@ -19,7 +19,7 @@ final class ModFlags {
       "kok",
       "view1", "akb",
       "anhat",
-      "gb", "speed", "tg", "mapmove",
+      "gb", "speed", "tg", "mapmove", "mapdelay", "maplock",
       "xdh", "anquai", "anitem", "fx", "view2", "view3", "view4", "view5", "view6", "view7", "dbq", "loginmask"
    };
 
@@ -59,6 +59,8 @@ final class ModFlags {
       if (key.equals("gb")) return String.valueOf(nro.hook.core.GoBackTask.mode());
       if (key.equals("speed")) return String.valueOf(TaiptMod.charSpeed);
       if (key.equals("mapmove")) return String.valueOf(nro.hook.core.MoveCore.mode);
+      if (key.equals("mapdelay")) return String.valueOf(TaiptMod.xmapDelay);
+      if (key.equals("maplock")) return Values.bool(nro.hook.core.Travel.mapLock);
       if (key.equals("tg")) return String.valueOf(100L - TaiptMod.gameSpeedDelay);
       if (key.equals("xdh")) return Values.bool(ReduceGraphics.enabled);
       if (key.equals("anquai")) return Values.bool(HideObjects.hideMob);
@@ -108,6 +110,10 @@ final class ModFlags {
       } else if (key.equals("mapmove")) {
          // Auto map's way across a map: 0 the stock walk, 1 teleport (user decision 2026-11-02, FEATURES.md E9)
          nro.hook.core.MoveCore.mode = Values.clamp(value, 0, 1);
+      } else if (key.equals("maplock")) {
+         nro.hook.core.Travel.mapLock = on; // Khóa đổi map (MOD DP 250)
+      } else if (key.equals("mapdelay")) {
+         TaiptMod.xmapDelay = Values.clamp(value, 100, 10000); // Auto map: wait after a map loads (MOD DP 250, 1000)
       } else if (key.equals("speed")) {
          TaiptMod.charSpeed = Values.clamp(value, 0, 8); // 0 = the server's speed; not kept in RMS (the manager re-applies)
       } else if (key.equals("tg")) {

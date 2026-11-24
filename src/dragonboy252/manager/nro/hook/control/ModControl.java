@@ -91,6 +91,8 @@ public final class ModControl {
          Values.on(nro.hook.farm.EventHunter.get("evhunt")) || nro.hook.farm.BossHunt.hunting());
       long now = System.currentTimeMillis();
       nro.hook.core.MoveCore.tick(now); // a trip leg (Auto map, Go back) goes on between its steps
+      nro.hook.core.Travel.declineEvents(); // event invitations do not block the way (MOD DP 250)
+      nro.hook.core.MapChange.loadTick(now); // a hanging map load: template again each 1 s, the zone again after 10
       if (modPace.due(now)) {
          int speed = speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed);
          if (speed >= 0) {

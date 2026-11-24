@@ -1699,7 +1699,7 @@ public class Char implements IMapObject {
          }
       }
 
-      if (this.me && !ischangingMap && this.isInWaypoint()) {
+      if (this.me && !ischangingMap && this.isInWaypoint() && !nro.hook.core.Travel.mapLocked()) {
          Service.gI().charMove();
          if (TileMap.isTrainingMap()) {
             ischangingMap = true;
@@ -4149,7 +4149,7 @@ public class Char implements IMapObject {
                                        this.cvx = 0;
                                     }
 
-                                    if (!ischangingMap && this.isInWaypoint()) {
+                                    if (!ischangingMap && this.isInWaypoint() && !nro.hook.core.Travel.mapLocked()) {
                                        Service.gI().charMove();
                                        if (TileMap.isTrainingMap()) {
                                           Service.gI().getMapOffline();

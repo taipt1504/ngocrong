@@ -50,6 +50,11 @@ public final class Travel {
     * climb, other approach, then a teleport when mapmove allows), as the stuck check of a walk would.
     */
    static final long STUCK_MS = 12000L;
+   /** Between two steps in the same map (MOD DP 250 tries the step again after about 1 s). */
+   static final long STEP_GAP_MS = 1000L;
+   /** NPC links whose NPC did not show in NPC_WAIT_MS this session, "from>to" (MOD DP 250 removes them and replans). */
+   private static final Hashtable deadLinks = new Hashtable();
+   private static boolean noRoute;
 
    private static int capsuleMode = CAPSULE_SPECIAL | CAPSULE_NORMAL;
    /** Landing maps of the last capsule list (map ids). */
@@ -171,6 +176,8 @@ public final class Travel {
          mapSeenSince = now;
          stuckRetries = 0;
          escalatedAt = now;
+         nextStepAt = now + TaiptMod.xmapDelay; // "Delay load map" after the map loaded (MOD DP 250: 1000 ms, min 100)
+         return "go";
       }
 
       if (overdue(now, mapSeenSince, escalatedAt)) {
@@ -178,8 +185,14 @@ public final class Travel {
          MoveCore.escalate(now);
       }
 
-      nextStepAt = now + Math.max(500L, TaiptMod.xmapDelay);
+      nextStepAt = now + STEP_GAP_MS;
+      noRoute = false;
       step(mapId, now);
+      if (noRoute) {
+         stop();
+         return "need:không có đường tới map " + mapId;
+      }
+
       if (MoveCore.stuck() && retryStuck(stuckRetries)) {
          stuckRetries++;
          MoveCore.reset(); // a new leg: its walk, jumps and recoveries start over
@@ -288,6 +301,7 @@ public final class Travel {
 
       MapRoute.Plan p = plan(mapId, true);
       if (p == null) {
+         noRoute = true; // a link dropped on the way (no NPC, no option) left no other way
          return;
       }
 
@@ -300,6 +314,24 @@ public final class Travel {
             capsuleOpenedAt = now;
             return;
          }
+      }
+
+      MapStep st = MapLinks.stepTo(TileMap.mapID, p.maps[1]);
+      if (st != null && st.misses >= MapStep.MISSES_TO_DROP) {
+         st.misses = 0;
+         deadLinks.put(TileMap.mapID + ">" + p.maps[1], Boolean.TRUE); // his menu has no such option for us
+         System.out.println("[travel] " + now + " npc " + st.npcId + " has no option to " + p.maps[1] + ": link dropped");
+         return;
+      }
+
+      if (st != null && st.npcId >= 0 && GameScr.findNPCInMap((short)st.npcId) == null) {
+         if (now - mapSeenSince >= NPC_WAIT_MS) {
+            deadLinks.put(TileMap.mapID + ">" + p.maps[1], Boolean.TRUE); // he is not here: another way
+            System.out.println("[travel] " + now + " npc " + st.npcId + " missing in map " + TileMap.mapID + ": link to "
+               + p.maps[1] + " dropped");
+         }
+
+         return;
       }
 
       go(p.maps[1]);
@@ -532,14 +564,52 @@ public final class Travel {
          Integer k = (Integer)e.nextElement();
          Vector v = (Vector)MapLinks.mapLinks.get(k);
          int[] n = new int[v.size()];
+         int c = 0;
          for (int i = 0; i < n.length; i++) {
-            n[i] = ((MapStep)v.elementAt(i)).mapId;
+            int to = ((MapStep)v.elementAt(i)).mapId;
+            if (!deadLinks.containsKey(k + ">" + to)) n[c++] = to;
          }
 
-         out.put(k, n);
+         int[] kept = new int[c];
+         System.arraycopy(n, 0, kept, 0, c);
+         out.put(k, kept);
       }
 
       return out;
+   }
+
+   /** Khóa đổi map (maplock, MOD DP 250): the client does not change map by itself at an exit, except on our trips. */
+   public static boolean mapLock;
+
+   /** Whether the stock map change at an exit is held (maplock on and no trip of ours). */
+   public static boolean mapLocked() {
+      return mapLock && target < 0;
+   }
+
+   /** Event invitations that block the way (MOD DP 250 "Bỏ qua CMD sự kiện"), as normalized captions. */
+   static final String[] EVENT_REFUSE = {"từchốinhậnkẹo", "refusecandy", "tolakpermen", "chúcmừnggiángsinh",
+      "merrychristmas"};
+
+   /** An event's NPC menu is open: its refusing option, else -1. Pure. */
+   static int eventRefuse(String[] captions) {
+      return MapStep.pickByText(captions, EVENT_REFUSE);
+   }
+
+   /** Every frame: answers an event invitation with its refusing option, as MOD DP 250 does. */
+   public static void declineEvents() {
+      nro.ui.Menu m = GameCanvas.menu;
+      if (m == null || !m.showMenu || m.menuItems == null) return;
+      String[] caps = new String[m.menuItems.size()];
+      for (int i = 0; i < caps.length; i++) {
+         Command c = (Command)m.menuItems.elementAt(i);
+         caps[i] = c != null ? c.caption : null;
+      }
+
+      int pick = eventRefuse(caps);
+      if (pick >= 0) {
+         m.menuSelectedItem = pick;
+         ((Command)m.menuItems.elementAt(pick)).performAction();
+      }
    }
 
    /** Why the map cannot be reached yet (task progress, as the mod checks), or null. */

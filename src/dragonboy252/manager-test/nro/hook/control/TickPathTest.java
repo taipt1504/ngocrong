@@ -40,6 +40,8 @@ public class TickPathTest {
       m.put("akb", new String[] {CONTROL, "BossAttack.tick()"});
       m.put("anhat", new String[] {CONTROL, "PickCore.tick(now)"});
       m.put("gb", new String[] {HOOK, "GoBackTask.tick()"});
+      m.put("mapdelay", new String[] {"manager/nro/hook/core/Travel.java", "TaiptMod.xmapDelay"});
+      m.put("maplock", new String[] {"java/nro/model/Char.java", "Travel.mapLocked()"});
       m.put("mapmove", new String[] {CONTROL, "MoveCore.tick(now)"});
       m.put("speed", new String[] {CONTROL, "speedToWrite(TaiptMod.charSpeed, Char.myCharz().cspeed)"});
       m.put("tg", new String[] {"java/nro/TCanvas.java", "TaiptMod.gameSpeedDelay"});

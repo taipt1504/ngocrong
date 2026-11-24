@@ -25,6 +25,9 @@ public final class MapLinks {
    public static int[] mapsPotaufeu = new int[]{139, 140};
    public static int[] mapsYardart = new int[]{131, 132, 133};
    public static int[] mapsBangHoi = new int[]{153, 156, 157, 158, 159};
+   /** MOD DP 250's groups we did not have: Khí Ga, and its "Map Mới" (new maps, Bill and Ngục tù, Noel). */
+   public static int[] mapsKhiGa = new int[]{149, 147, 152, 151, 148};
+   public static int[] mapsMoi = new int[]{154, 155, 166, 160, 161, 162, 163, 165, 173, 174, 175, 181};
 
    static {
       initWaypointLinks();
@@ -43,6 +46,17 @@ public final class MapLinks {
       }
 
       return false;
+   }
+
+   /** The step from one map to another, or null. */
+   public static MapStep stepTo(int fromMapId, int toMapId) {
+      Vector v = (Vector)mapLinks.get(new Integer(fromMapId));
+      for (int i = 0; v != null && i < v.size(); i++) {
+         MapStep st = (MapStep)v.elementAt(i);
+         if (st.mapId == toMapId) return st;
+      }
+
+      return null;
    }
 
    /** One step from this map toward the next one: into its exit (MoveCore) or its NPC menu. False when none. */
@@ -72,6 +86,8 @@ public final class MapLinks {
       planetMaps.put("Potaufeu", mapsPotaufeu);
       planetMaps.put("Yardart", mapsYardart);
       planetMaps.put("Bang hội", mapsBangHoi);
+      planetMaps.put("Khí Ga", mapsKhiGa);
+      planetMaps.put("Map mới", mapsMoi);
    }
 
    private static void initWaypointLinks() {
@@ -113,6 +129,11 @@ public final class MapLinks {
       addWaypointChain(new int[]{123, 124, 122});
       addWaypointChain(new int[]{139, 140});
       addWaypointChain(new int[]{156, 157, 158, 159});
+      // MOD DP 250's chains we did not have: Khí Ga, the new maps, Ngục tù, Noel
+      addWaypointChain(new int[]{160, 161, 162, 163});
+      addWaypointChain(new int[]{149, 147, 152, 151, 148});
+      addWaypointChain(new int[]{155, 166});
+      addWaypointChain(new int[]{173, 174, 175});
    }
 
    private static void addWaypointChain(int[] mapIds) {
@@ -134,13 +155,39 @@ public final class MapLinks {
    }
 
    private static void initNpcLinks() {
-      addNpcLink(153, 156, 47, 2);
-      addNpcLink(45, 48, 19, 3);
-      addNpcLinkMenus(48, 45, 20, new int[]{3, 0});
-      addNpcLinkMenus(48, 50, 20, new int[]{3, 1});
-      addNpcLink(50, 48, 44, 0);
-      addNpcLinkMenus(5, 153, 13, new int[]{0, 2});
-      addNpcLink(153, 5, 10, 1);
+      // options by text (MOD DP 250 AutoMap): Vietnamese, English, Indonesian captions of the NPC menus on the way
+      String[] KAIO = {"Đến Kaio", "Go to Kaio", "Pergi ke Kaio"};
+      String[] BILL = {"Đến hành tinh Bill", "Go to Beerus planet", "Pergi ke Beerus planet"};
+      String[] ARENA_BACK = {"Về Đại Hội Võ Thuật", "Go to Martial Art Arena", "Pergi ke Martial Art Tournament"};
+      // by text, as MOD DP 250: the server may add or reorder options (events, languages)
+      addTextLink(45, 48, 19, KAIO);
+      addTextLink(48, 45, 20, new String[]{"Di chuyển", "Về thần điện", "Move", "Go to the Palace of god",
+         "Pergi ke Istana Dewa"});
+      addTextLink(48, 50, 20, new String[]{"Di chuyển", "Thánh địa Kaio", "Move", "Kaio Realm"});
+      addTextLink(50, 48, 44, KAIO);
+      addTextLink(50, 154, 44, BILL);
+      addTextLink(154, 50, 55, new String[]{"Về thánh địa Kaio", "Go to The Sacred World of the Kais",
+         "Pergi ke The Sacred World of the Kais"});
+      addTextLink(154, 155, 44, new String[]{"Đến hành tinh Ngục tù", "Go to Prison", "Pergi ke Penjara planet"});
+      addTextLink(155, 154, 44, BILL);
+      addTextLink(5, 153, 13, new String[]{"Nói chuyện", "Về khu vực bang", "Talk", "Return to Clan area", "Bicara",
+         "Kembali ke area Clan"});
+      addTextLink(153, 5, 10, new String[]{"Đảo Kame", "Kame Island"});
+      addTextLink(52, 113, 23, new String[]{"Giải Siêu Hạng", "Super Rank"});
+      addTextLink(113, 52, 23, ARENA_BACK);
+      addTextLink(52, 129, 23, new String[]{"Đại Hội Võ Thuật Lần thứ 23", "World Martial Arena 23rd",
+         "Tournament Tenkaichi Budokai ke 23"});
+      addTextLink(129, 52, 23, ARENA_BACK);
+      addTextLink(153, 165, 47, new String[]{"Khiêu chiến Boss", "Miễn phí", "Challenge Boss", "Close",
+         "Tantangan Bos", "Tutup"});
+      addTextLink(153, 156, 47, new String[]{"OK"});
+      addTextLink(0, 149, 67, new String[]{"OK", "Đồng ý", "Yes"});
+      addTextLink(52, 181, 44, new String[]{"Bình hút năng lượng", "OK"});
+      String[] noel = {"Vùng đất băng giá Sự kiện Noel"};
+      addTextLink(0, 173, 81, noel);
+      addTextLink(7, 173, 81, noel);
+      addTextLink(17, 173, 81, noel);
+      // by position (the same in our data and MOD DP 250)
       addNpcLink(24, 139, 63, 0);
       addNpcLink(139, 24, 63, 0);
       addNpcLink(139, 25, 63, 1);
@@ -161,17 +208,18 @@ public final class MapLinks {
       addNpcLink(28, 102, 38, 1);
       addNpcLink(29, 102, 38, 1);
       addNpcLink(52, 127, 44, 0);
-      addNpcLink(52, 129, 23, 3);
-      addNpcLink(52, 113, 23, 2);
       addNpcLink(68, 19, 12, 0);
       addNpcLink(80, 131, 60, 0);
       addNpcLink(102, 27, 38, 1);
-      addNpcLink(113, 52, 22, 4);
       addNpcLink(127, 52, 44, 2);
-      addNpcLink(129, 52, 23, 3);
       addNpcLink(131, 80, 60, 1);
+      addNpcLink(181, 52, 44, 0);
       addNpcLinkMenus(0, 123, 49, new int[]{0});
       addNpcLinkMenus(123, 0, 49, new int[]{0});
+   }
+
+   private static void addTextLink(int fromMapId, int toMapId, int npcId, String[] options) {
+      addLink(fromMapId, MapStep.byText(toMapId, npcId, options));
    }
 
    private static void addLink(int fromMapId, MapStep step) {

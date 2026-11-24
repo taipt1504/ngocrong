@@ -108,8 +108,12 @@ public final class ModCatalog {
     static {
         List<Feature> l = new ArrayList<>();
         // parameters first
-        l.add(num("speed", "Auto map", "Tốc chạy (0 = tốc server)", 0, 8, "0", "trong cơ chế khi 0 hoặc ≤ tốc server gửi (thường 4)",
-            "0 = dùng tốc server gửi. 1–8: ghi đè một lần mỗi khi server đặt lại tốc; server đo thời gian di chuyển (CHECK_MOVE)"));
+        l.add(num("speed", "Auto map", "Tốc chạy (0 = tốc server)", 0, 8, "8", "",
+            "Mặc định 8 như MOD DP 250. 0 = dùng tốc server gửi (thường 4)"));
+        l.add(new Feature("maplock", "Auto map", "Khóa đổi map", Type.BOOL, 0, 1, "0", Tier.SAFE, false, "",
+            "Đứng ở cổng không tự sang map khác (trừ khi đang đi map), như MOD DP 250"));
+        l.add(num("mapdelay", "Auto map", "Delay load map (ms)", 100, 10000, "1000", "",
+            "Chờ sau khi nạp xong map rồi mới đi bước kế, như MOD DP 250 (mặc định 1000, tối thiểu 100)"));
         l.add(num("tg", "Cấu hình đồ hoạ", "Tốc game (0–100, cao = nhanh)", 0, 100, "60", "trong cơ chế khi ≤ 60",
             "Mỗi khung hình dài 100 − giá trị (ms); game gốc là 60. Thấp hơn làm game chậm lại, đỡ CPU khi chạy nhiều slot"));
         Feature petmode = new Feature("petmode", "Auto up đệ", "Trạng thái thường", Type.ENUM, -1, 3, "1", Tier.SAFE, false,
@@ -398,7 +402,7 @@ public final class ModCatalog {
         new Component("mapvehicle", "Auto map", "Phương tiện", null,
             "Đường ít map nhất; qua mỗi map bằng Di chuyển trong map (dịch chuyển hoặc đi bộ) rồi qua cổng như game. Có capsule "
                 + "đặc biệt thì bay bằng nó thay cho đi; không có mà có capsule thường thì bay bằng capsule thường.",
-            "mapmove", "mapcs194", "mapcs193"),
+            "mapmove", "mapcs194", "mapcs193", "mapdelay", "maplock"),
         new Component("speed", "Auto map", "Tốc chạy", null, "", "speed"),
         new Component("bossauto", "Auto boss", "Boss cần auto đánh", "akb", "", "akb", "bossnames"),
         new Component("bossscan", "Auto boss", "Rà boss", "bossscan",

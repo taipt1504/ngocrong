@@ -166,4 +166,42 @@ public class MapRouteTest {
       }
       assertTrue(up && toKarin);
    }
+
+   /** NPC options are picked by text, the last match from the bottom, spaces and line breaks ignored (MOD DP 250). */
+   @Test
+   public void npcOptionsArePickedByText() {
+      String[] opts = {MapStep.norm("Đến Kaio"), MapStep.norm("Go to Kaio")};
+      assertEquals(2, MapStep.pickByText(new String[] {"Nói chuyện", "Mua", "Đến\nKaio"}, opts));
+      assertEquals(-1, MapStep.pickByText(new String[] {"Nói chuyện", "Về thần điện"}, opts));
+      assertEquals(2, MapStep.pickByText(new String[] {"Go to Kaio", "x", "đến kaio"}, opts));
+   }
+
+   /** Event invitations are refused so they do not block the way; any other menu is left alone. */
+   @Test
+   public void eventInvitationsAreRefused() {
+      assertEquals(1, Travel.eventRefuse(new String[] {"Nhận kẹo", "Từ chối nhận kẹo"}));
+      assertEquals(0, Travel.eventRefuse(new String[] {"Merry Christmas"}));
+      assertEquals(-1, Travel.eventRefuse(new String[] {"Nói chuyện", "Đóng"}));
+   }
+
+   /** A hanging map load asks the template again each second, then the zone again after 10 asks. */
+   @Test
+   public void aHangingMapLoadIsRetried() {
+      assertEquals(MapChange.LOAD_NONE, MapChange.loadRetry(-1L, 0L, 0, 5000L));
+      assertEquals(MapChange.LOAD_NONE, MapChange.loadRetry(0L, 0L, 0, 900L));
+      assertEquals(MapChange.LOAD_TEMPLATE, MapChange.loadRetry(0L, 0L, 0, 1000L));
+      assertEquals(MapChange.LOAD_NONE, MapChange.loadRetry(0L, 4500L, 3, 5000L));
+      assertEquals(MapChange.LOAD_REJOIN, MapChange.loadRetry(0L, 9000L, 10, 10000L));
+   }
+
+   /** MOD DP 250's links: Bill and Ngục tù, Khí Ga, Khiêu chiến Boss, 52 to 181 and back. */
+   @Test
+   public void theLinksFromModDp250AreThere() {
+      int[][] want = {{50, 154}, {154, 155}, {155, 154}, {154, 50}, {155, 166}, {0, 149}, {149, 147}, {153, 165},
+         {52, 181}, {181, 52}, {160, 161}, {173, 174}};
+      for (int i = 0; i < want.length; i++) {
+         assertTrue(want[i][0] + ">" + want[i][1], MapLinks.stepTo(want[i][0], want[i][1]) != null);
+      }
+      assertTrue(MapLinks.stepTo(50, 154).texts != null);
+   }
 }

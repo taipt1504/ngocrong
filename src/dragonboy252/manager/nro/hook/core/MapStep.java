@@ -18,6 +18,16 @@ public final class MapStep {
    public int[] menuSelects;
    public int waypointDir;
    public int menuIndex = 0;
+   /**
+    * NPC steps by text (MOD DP 250 AutoMap.ciq): the option of each menu the NPC shows is the last one whose caption,
+    * normalized (norm), is one of these, in Vietnamese, English or Indonesian; null: by position (menuSelects).
+    */
+   public String[] texts;
+   /** When our menu request or pick went out (texts steps). */
+   private long textAt;
+   /** Menus of this NPC in a row without our option (texts steps): Travel drops the link at MISSES_TO_DROP. */
+   public int misses;
+   static final int MISSES_TO_DROP = 3;
    /** A step that walks to a point instead of an exit (pointX >= 0): the way down from Thần điện and Tháp Karin. */
    public int pointX = -1;
    public int pointY = -1;
@@ -77,8 +87,89 @@ public final class MapStep {
       return s;
    }
 
+   /** A step through an NPC's menus picked by text. */
+   public static MapStep byText(int toMapId, int npcId, String[] options) {
+      MapStep s = new MapStep(toMapId, npcId, new int[0], 0);
+      s.texts = new String[options.length];
+      for (int i = 0; i < options.length; i++) s.texts[i] = norm(options[i]);
+      return s;
+   }
+
+   /** A caption as compared: no line breaks, no spaces, lower case (DP fk.chp). Pure. */
+   static String norm(String caption) {
+      if (caption == null) return "";
+      StringBuffer b = new StringBuffer();
+      String t = caption.toLowerCase();
+      for (int i = 0; i < t.length(); i++) {
+         char c = t.charAt(i);
+         if (c != '\n' && c != '\r' && c != '\b' && c != ' ') b.append(c);
+      }
+
+      return b.toString();
+   }
+
+   /** The last caption (from the end, as DP) that is one of the normalized texts; -1 none. Pure. */
+   static int pickByText(String[] captions, String[] normTexts) {
+      for (int i = captions.length - 1; i >= 0; i--) {
+         String c = norm(captions[i]);
+         for (int k = 0; k < normTexts.length; k++) {
+            if (c.equals(normTexts[k])) return i;
+         }
+      }
+
+      return -1;
+   }
+
+   /** Texts step: open the NPC's menu (beside him), then pick by text in each menu he shows. */
+   private void processText(long now) {
+      nro.ui.Menu m = nro.GameCanvas.menu;
+      if (m != null && m.showMenu && m.menuItems != null && this.textAt > 0L && now - this.textAt < 6000L) {
+         String[] caps = new String[m.menuItems.size()];
+         for (int i = 0; i < caps.length; i++) {
+            nro.ui.Command c = (nro.ui.Command)m.menuItems.elementAt(i);
+            caps[i] = c != null ? c.caption : null;
+         }
+
+         int pick = pickByText(caps, this.texts);
+         StringBuffer seen = new StringBuffer();
+         for (int i = 0; i < caps.length; i++) seen.append(i > 0 ? " | " : "").append(caps[i] != null ? caps[i].replace('\n', ' ') : "");
+         System.out.println("[travel] " + now + " npc " + this.npcId + " menu: " + seen + " -> " + pick);
+         m.showMenu = false;
+         if (pick >= 0) {
+            Service.gI().confirmMenu((short)this.npcId, (byte)pick); // the next menu, if any, is picked the same way
+            this.textAt = now;
+            this.misses = 0;
+         } else {
+            this.textAt = now - 4000L; // not this menu: ask again in 2 s
+            this.misses++; // seen on Vũ trụ 15: NPC 19 in Thần điện (Mr.PôPô) had no "Đến Kaio"
+         }
+
+         return;
+      }
+
+      if (this.textAt > 0L && now - this.textAt < 6000L) {
+         return; // the menu is on its way
+      }
+
+      nro.model.Npc npc = GameScr.findNPCInMap((short)this.npcId);
+      if (npc == null) {
+         return; // Travel drops the link when he stays away (Travel.NPC_WAIT_MS)
+      }
+
+      Char me = Char.myCharz();
+      if (Math.abs(me.cx - npc.cx) > 60 && MoveCore.go(npc.cx + (me.cx < npc.cx ? -25 : 25), npc.cy, 15, now) == MoveCore.MOVING) {
+         return;
+      }
+
+      me.npcFocus = npc;
+      Service.gI().openMenu(this.npcId);
+      this.textAt = now;
+   }
+
    public void process() {
-      if (this.pointX >= 0) {
+      if (this.texts != null) {
+         processText(System.currentTimeMillis());
+      } else if (this.pointX >= 0) {
          MoveCore.go(this.pointX, this.pointY, 12, System.currentTimeMillis()); // the stock map change follows there
       } else if (this.menuSelects == null && this.npcId == -1) {
          Waypoint waypoint = this.findWaypoint(this.waypointDir);

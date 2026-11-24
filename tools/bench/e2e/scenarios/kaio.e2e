@@ -1,0 +1,22 @@
+# DoD: NPC menus picked by text (MOD DP 250): Thần điện -> Hành tinh Kaio through NPC 19's "Đến Kaio". On Vũ trụ 15
+# NPC 19 there is Mr.PôPô with no such option (2026-11-24): after 3 menus without it the link is dropped and the trip
+# says there is no way, at once instead of after 180 s.
+#card mapgoal-npctext
+#block 1
+#group Idle farm=0,mapcs194=0,mapcs193=0
+#expect \[driver\] waitmap 45 ok
+#expect \[travel\] \d+ npc 19 has no option to 48: link dropped
+#expect không có đường tới map 48|need:không có đường
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|900
+profile|1
+goto|Acc|45
+waitmap|1|45|300
+goto|Acc|48
+bench|40|10
+assign|Acc|Bench idle
+logout|Acc
+wait|5
