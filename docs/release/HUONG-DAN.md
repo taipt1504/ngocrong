@@ -1,6 +1,6 @@
 # nro-mod: hướng dẫn cài và sử dụng
 
-Bản **1.0.0-beta.18** (08/11/2026). Đây là bản thử: có thể còn lỗi. Hãy dùng thử với tài khoản phụ trước.
+Bản **1.0.0-beta.19** (24/11/2026). Đây là bản thử: có thể còn lỗi. Hãy dùng thử với tài khoản phụ trước.
 
 nro-mod gồm ba file:
 - **Control Manager** (`manager.jar`): quản lý nhiều tài khoản Ngọc Rồng Online, đăng nhập, bật tắt mod;
@@ -18,7 +18,7 @@ Mọi tính năng mod chỉ chỉnh trong Control Manager. Trong game không có
 
 ## 2. Cài
 
-1. Giải nén file `nro-mod-1.0.0-beta.18.zip` vào một thư mục, ví dụ `Documents/nro-mod`.
+1. Giải nén file `nro-mod-1.0.0-beta.19.zip` vào một thư mục, ví dụ `Documents/nro-mod`.
 2. Giữ nguyên các file trong thư mục giải nén (`manager.jar`, `emulator.jar`, `game.jar`, các file `start.*`), không
    tách riêng file nào.
 3. Chạy:
@@ -298,6 +298,10 @@ Ghi lại kết quả chơi theo từng phút để xem theo ngày, theo tháng:
 - Đường leo tường khi săn boss mà không có TDLT chưa được thử trên server thật.
 - Dơi nhí chưa gặp lần nào nên chưa thử.
 - Server có thể đổi cơ chế sự kiện bất cứ lúc nào.
+- Ở map nhà, server không nhận hợp thể bằng bông tai Porata và không hiện lại chat khu vực của mình: Hợp thể theo
+  thời gian / theo HP và Auto chat nên dùng ngoài map nhà.
+- Chưa thử trên server thật: Tự buff Namếc, Hợp thể theo HP, chat thế giới và Loa, tắt cờ khi đệ bị đánh, Quay vòng quay
+  ngọc rồng, Auto cộng chỉ số khi cộng thật, proxy SOCKS5 có mật khẩu.
 
 - Trình đọc màn hình: Swing trên macOS hỗ trợ hạn chế (Java Access Bridge chỉ có trên Windows).
 
