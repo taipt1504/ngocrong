@@ -161,6 +161,15 @@ kiểm 2026-11-24).
 
 ### Đợt 5: menu mod trong game (người dùng 2026-11-24: làm lại menu mod cho game)
 
+Đã làm (2026-11-24):
+
+- 5a: thay đổi trong game thành cài đặt riêng của tài khoản (`ModEdits` → snapshot `edits` → `store.Overrides`, gộp sau
+  nhóm, gửi lại mỗi lần đăng nhập); "Lưu cho toàn bộ" (`@group`), "Reload" (`@reset`). E2E `editsync` PASS.
+- 5b: menu mod phím X (`ModMenu`), danh mục do manager gửi (`modcat`, `ModCatalog.menuLines`): một nguồn nhãn.
+- 5c: phím DP x [ ] a c d f n (e, i của DP là phím skill qwerty của game nên bỏ); lệnh chat ts, tsa, tsi, ak, gb, pick,
+  k, gm, s, goto_x_y, fake (không làm cheat, sfn/fn, protect, td_: có thể treo phiên hay gây đánh nhau). E2E `ingame`
+  PASS.
+
 24. Menu chính kiểu DP (phím `x` và nút), bảng cài đặt cho từng tính năng, phím tắt và lệnh chat của DP. Menu đọc và ghi
     cùng giá trị với Control Manager (một nguồn cài đặt), để chỉnh được ở cả hai nơi.
 25. Nút của DP trong túi, shop, bảng tiềm năng và vòng quay (từ đợt 2): Sử dụng nhanh (Set 1/2), Auto Sử Dụng / Ngừng

@@ -323,6 +323,22 @@ public class Driver {
                 System.out.println("[driver] tap " + s[2]);
                 break;
             }
+            case "chatcmd": { // chatcmd|slot|text: the player's chat send (GameScr.onChatFromMe), where DP's chat commands are taken
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object taken = cl.loadClass("nro.hook.control.ChatCommands").getMethod("handle", String.class).invoke(null, s[2]);
+                System.out.println("[driver] chatcmd " + s[2] + " -> " + taken);
+                break;
+            }
+            case "gamekey": { // gamekey|slot|char: a key of the game window (UiKeys.latch, then the game thread runs it)
+                Object reg = field(field(w, "slots"), "registry");
+                Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));
+                ClassLoader cl = (ClassLoader) entry.getClass().getField("loader").get(entry);
+                Object taken = cl.loadClass("nro.hook.ui.UiKeys").getMethod("latch", int.class).invoke(null, (int) s[2].charAt(0));
+                System.out.println("[driver] gamekey " + s[2] + " -> " + taken);
+                break;
+            }
             case "gameedit": { // gameedit|slot|key|value: a setting changed in game (hook.control.ModEdits.edit, as the mod menu does)
                 Object reg = field(field(w, "slots"), "registry");
                 Object entry = reg.getClass().getMethod("get", int.class).invoke(reg, Integer.parseInt(s[1]));

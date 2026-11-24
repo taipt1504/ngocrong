@@ -875,6 +875,11 @@ public final class ManagerHook {
          return inGame() && cmd.length > 1 && Actions.run(cmd[1], cmd.length > 2 ? cmd[2] : "");
       }
 
+      if ("modcat".equals(cmd[0])) {
+         nro.hook.ui.ModMenu.setCatalog(cmd); // the in-game mod menu's labels (ModCatalog.menuLines)
+         return true;
+      }
+
       if ("stash".equals(cmd[0])) {
          if (!inGame()) {
             return false;

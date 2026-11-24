@@ -10,8 +10,9 @@ import nro.ui.Menu;
 import nro.ui.Panel;
 
 /**
- * Desktop shortcuts (docs/design/client-ui.md 3.3.4), on with uikeys. Each one runs the stock handler of the row the
- * player would tap, with every check of that handler; none touches Service. Not a mod feature: no key runs a mod.
+ * Desktop shortcuts (docs/design/client-ui.md 3.3.4), on with uikeys. B, K, Z, M, digits and the right click run the
+ * stock handler of the row the player would tap. MOD DP 250's letters (x [ ] a c d f n, see DP_MENU) run the
+ * mod: its menu, a zone change, a capsule or earring use, or flip a setting through ModEdits.
  *
  * <ul>
  * <li>B: main panel, Hành trang tab (as the stock Menu command 11000 with the tab picked);</li>
@@ -43,6 +44,20 @@ public final class UiKeys {
    static final int SKILLS = 2;
    static final int ZONE = 3;
    static final int MAP = 4;
+   /** MOD DP 250's keys (AutoMenu.cmc): x the mod menu, [ ] zone -1 / +1, a Tự đánh, c capsule, d Đóng băng quái,
+    * f bông tai Porata, n Auto nhặt. Its b, k, m, j, l stay ours (above); its e (Tự hồi sinh) and i (lock the target)
+    * are the stock skill slots 3 and 8 under qwerty here, so they stay the game's; DP_REVIVE and DP_LOCK run from
+    * the chat commands instead. */
+   static final int DP_MENU = 10;
+   static final int DP_ZONE_PREV = 11;
+   static final int DP_ZONE_NEXT = 12;
+   static final int DP_AK = 13;
+   static final int DP_CAPSULE = 14;
+   static final int DP_FREEZE = 15;
+   static final int DP_REVIVE = 16;
+   static final int DP_FUSE = 17;
+   static final int DP_LOCK = 18;
+   static final int DP_PICK = 19;
    /** MENU_ROW + n: row n (0-based) of the open menu */
    static final int MENU_ROW = 100;
    /** ZONE_PICK + n: zone number n on the zone panel */
@@ -102,6 +117,28 @@ public final class UiKeys {
          case 'm':
          case 'M':
             return MAP;
+         case 'x':
+         case 'X':
+            return DP_MENU;
+         case '[':
+            return DP_ZONE_PREV;
+         case ']':
+            return DP_ZONE_NEXT;
+         case 'a':
+         case 'A':
+            return DP_AK;
+         case 'c':
+         case 'C':
+            return DP_CAPSULE;
+         case 'd':
+         case 'D':
+            return DP_FREEZE;
+         case 'f':
+         case 'F':
+            return DP_FUSE;
+         case 'n':
+         case 'N':
+            return DP_PICK;
          default:
             return NONE;
       }
@@ -344,12 +381,64 @@ public final class UiKeys {
                map(p);
                break;
             default:
+               dp(k);
                break;
          }
       } catch (Throwable t) {
          // a shortcut that fails is a key that did nothing
       }
    }
+
+   /** MOD DP 250's keys; a setting it flips goes through ModEdits (the manager keeps it as this account's own). */
+   static void dp(int k) {
+      switch (k) {
+         case DP_MENU:
+            ModMenu.open();
+            break;
+         case DP_ZONE_PREV:
+         case DP_ZONE_NEXT:
+            int z = nro.map.TileMap.zoneID + (k == DP_ZONE_NEXT ? 1 : -1);
+            if (z >= 0) nro.hook.control.Actions.run("zone", String.valueOf(z));
+            break;
+         case DP_AK:
+            flip("ak", "Tự đánh");
+            break;
+         case DP_CAPSULE:
+            nro.hook.control.Actions.run("capsule", "");
+            break;
+         case DP_FREEZE:
+            flip("dbq", "Đóng băng quái");
+            break;
+         case DP_REVIVE:
+            flip("hoisinh", "Tự hồi sinh");
+            break;
+         case DP_FUSE:
+            nro.hook.control.Actions.run("earring", "");
+            break;
+         case DP_LOCK:
+            nro.model.Char me = nro.model.Char.myCharz();
+            if (nro.mod.auto.KeepTarget.target != null) {
+               nro.mod.auto.KeepTarget.target = null;
+               GameScr.info1.addInfo("Bỏ khoá mục tiêu", 0);
+            } else if (me.charFocus != null) {
+               nro.mod.auto.KeepTarget.target = me.charFocus;
+               GameScr.info1.addInfo("Khoá: " + me.charFocus.cName, 0);
+            }
+            break;
+         case DP_PICK:
+            flip("anhat", "Auto nhặt");
+            break;
+         default:
+            break;
+      }
+   }
+
+   private static void flip(String key, String label) {
+      boolean on = !"1".equals(nro.hook.control.ModControl.get(key));
+      nro.hook.control.ModEdits.edit(key, on ? "1" : "0");
+      GameScr.info1.addInfo(label + ": " + (on ? "ON" : "OFF"), 0);
+   }
+
 
    /**
     * The menu's own fire path on row n (Menu.updateMenuKey, keyPressed[5]): select it, perform after 2 frames. The

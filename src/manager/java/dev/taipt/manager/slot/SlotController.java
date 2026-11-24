@@ -132,6 +132,8 @@ public final class SlotController implements LoginTarget {
         final int[] noticeSeq = {0};
         /** The last in-game setting change taken (store.Overrides). */
         final int[] editSeq = {0};
+        /** The in-game menu's catalog went to this session's game. */
+        boolean catalogSent;
         /** In game: "x,y" of the character, for Go back to the same point after a drop. */
         String pos = "";
         long inGameSince;
@@ -1019,6 +1021,13 @@ public final class SlotController implements LoginTarget {
     private void acks(int slotId, Map<?, ?> fast, SlotInfo info, boolean slowChanged) {
         Session s = sessionIn(slotId);
         if (s == null) return;
+        if (s.state == AccountSession.State.IN_GAME) {
+            try {
+                recordEdits(s, info); // before the status: a change made in game is the account's own, not "đổi"
+            } catch (Exception e) {
+                ManagerLog.warn(s.account, "không lưu được thay đổi trong game: " + e);
+            }
+        }
         long ver = lnum(fast.get("modVer"));
         if (ver != 0 && ver != s.ackVer) {
             s.ackVer = ver;
@@ -1384,7 +1393,7 @@ public final class SlotController implements LoginTarget {
                     recordPicks(s, slot);
                     recordKills(s, slot);
                     recordNotices(s, slot);
-                    recordEdits(s, slot);
+                    recordEdits(s, slot); // also on the API 2 snapshot path (acks); the sequence keeps each edit once
                     for (String line : s.alerts.events(s.slotId, slot.event.getOrDefault("diag", ""),
                         slot.event.getOrDefault("warn", ""))) {
                         ManagerLog.warn(s.account, line);
@@ -1426,6 +1435,12 @@ public final class SlotController implements LoginTarget {
      */
     private void sendMods(Session s) {
         HookAdapter h = hook(s.slotId);
+        if (!s.catalogSent) {
+            List<String> cat = new ArrayList<>();
+            cat.add("modcat");
+            cat.addAll(ModCatalog.menuLines());
+            s.catalogSent = h.post(cat.toArray(new String[0])); // the in-game mod menu's labels (hook.ui.ModMenu)
+        }
         if (h.api >= 2) {
             String[] kv = stops.isStopped(s.account.id) ? ModCatalog.stoppedArgs()
                 : ModCatalog.applyArgs(modValues.apply(s.account.id)).toArray(new String[0]);

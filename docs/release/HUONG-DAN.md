@@ -293,6 +293,19 @@ Ghi lại kết quả chơi theo từng phút để xem theo ngày, theo tháng:
 | Game chậm, máy nóng khi chạy nhiều slot | Bật **Cấu hình đồ hoạ**, giảm số slot, tăng `-Xmx` (mục 7) |
 | Slot báo hết bộ nhớ (OutOfMemoryError) | Tăng `-Xmx` (mục 7) |
 
+## 8b. Trong game: menu mod, phím tắt, lệnh chat (như MOD DP 250)
+
+- **Menu mod:** phím **X** trong cửa sổ game. Chọn nhóm (như các nhóm của Control Manager), rồi chọn cài đặt: công tắc
+  bật/tắt ngay, lựa chọn mở danh sách, số hay chữ thì nhập vào ô của game. Hai dòng cuối: **Lưu cho toàn bộ** (đưa các
+  cài đặt riêng của tài khoản này vào nhóm mod, áp lại cho cả nhóm) và **Reload cài đặt (theo nhóm)** (bỏ cài đặt riêng).
+- Mọi thay đổi trong game (menu, phím, lệnh chat) thành **cài đặt riêng của tài khoản** đó: Nhật ký ghi "trong game: …",
+  lần đăng nhập sau vẫn giữ. Giá trị sai thì manager bỏ và áp lại giá trị của nhóm.
+- **Phím** (cần bật "Phím tắt bàn phím"): X menu mod, [ ] lùi / tiến một khu, A Tự đánh, C capsule, D Đóng băng quái,
+  F bông tai Porata, N Auto nhặt. B, K, Z, M, 1–9 giữ như cũ. E và I của DP là phím skill của game nên không dùng.
+- **Lệnh chat** (gõ vào ô chat, không gửi lên server): `ts` bật/tắt Tàn sát, `tsa` đánh mọi loại quái trong map,
+  `tsi<id>` chỉ đánh quái id, `ak` Tự đánh, `gb` Trở lại, `pick` nhặt, `k<n>` sang khu n, `gm<n>` đi tới map n,
+  `s<n>` tốc chạy, `goto_<x>_<y>` dịch chuyển tới toạ độ, `fake<tên>` đổi tên hiển thị trên máy mình.
+
 ## 9. Giới hạn đã biết của bản beta
 
 - Đường leo tường khi săn boss mà không có TDLT chưa được thử trên server thật.

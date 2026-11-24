@@ -1282,6 +1282,10 @@ public final class GameScr extends mScreen implements IChatable {
                Service.gI().chatPlayer(text, info2.playerID);
             }
          } else if (!text.equals("")) {
+            if (nro.hook.control.ChatCommands.handle(text)) {
+               return; // Control Manager: a MOD DP 250 chat command, never sent
+            }
+
             if (text.equals("pingABCD")) {
                Service.gI().sendCheckController();
                Service.gI().sendCheckMap();

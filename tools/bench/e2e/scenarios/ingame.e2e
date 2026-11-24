@@ -1,0 +1,32 @@
+# DoD: MOD DP 250 in game: the mod menu has the manager's catalog and opens on x (letters wait while a menu is open); the n key flips Auto nhặt and the
+# chat command s6 sets the run speed, both kept by the manager as this account's own values; Reload puts the group back.
+#card ingame
+#block 1
+#group G farm=0,anhat=0,speed=8
+#expect \[driver\] peek nro.hook.ui.ModMenu#ready\(\)=true
+#expect \[driver\] gamekey x -> true
+#expect trong game: Auto nhặt = 1
+#expect \[driver\] gamekey n -> true
+#expect \[driver\] chatcmd s6 -> true
+#expect trong game: .* = 6
+#expect bỏ cài đặt riêng
+#forbid bỏ thay đổi trong game
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|G
+login|Acc
+waitgame|Acc|900
+bench|5|5
+peek|1|nro.hook.ui.ModMenu#ready()
+gamekey|1|n
+bench|5|5
+gamekey|1|x
+bench|3|3
+peek|1|nro.GameCanvas#menu
+chatcmd|1|s6
+bench|5|5
+gameedit|1|@reset|
+bench|5|5
+assign|Acc|Bench idle
+logout|Acc
+wait|5

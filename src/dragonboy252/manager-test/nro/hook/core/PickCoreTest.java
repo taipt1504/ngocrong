@@ -276,14 +276,15 @@ public class PickCoreTest {
       assertEquals(PickCore.LEAVE, PickCore.actDp(0, 0, 3, 0L, 551L));
    }
 
-   /** The pick packets of the hook go out of PickCore only, but HomeHeal's chicken (its own file, on the same clock). */
+   /** The pick packets of the hook go out of PickCore only, but HomeHeal's chicken and the player's "pick" command. */
    @Test
    public void onlyPickCoreSendsPicksInTheHook() throws IOException {
       List<String> senders = new ArrayList<String>();
       collect(new File("manager"), Pattern.compile("\\.pickItem\\("), senders);
       collect(new File("java/nro/mod"), Pattern.compile("\\.pickItem\\("), senders);
       java.util.Collections.sort(senders);
-      assertEquals("[manager/nro/hook/core/PickCore.java, manager/nro/hook/supply/HomeHeal.java]", senders.toString());
+      assertEquals("[manager/nro/hook/control/ChatCommands.java, manager/nro/hook/core/PickCore.java, "
+         + "manager/nro/hook/supply/HomeHeal.java]", senders.toString()); // ChatCommands: the player's own "pick"
       assertTrue(read("java/nro/net/Service.java").contains("if (!nro.hook.core.PickCore.packet()) {"));
    }
 

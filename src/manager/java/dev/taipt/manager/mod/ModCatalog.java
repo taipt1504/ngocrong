@@ -554,6 +554,26 @@ public final class ModCatalog {
             "Chỉ boss của server, không bao giờ người chơi bị lây mang hình boss. Ma trơi, Dơi nhí cần Túi Đựng Ngọc.",
             "evzombie", "evbima", "evmatroi", "evdoinhi")));
 
+    /**
+     * The in-game mod menu's catalog (MOD DP 250 menu; hook.ui.ModMenu): one line per setting the game holds, in card
+     * order, "key TAB category TAB label TAB type TAB min TAB max TAB options" (options "v|label;v|label"). Labels and
+     * choices then come from here only, the one source of the settings.
+     */
+    public static List<String> menuLines() {
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Component c : components()) {
+            for (String k : c.keys) {
+                Feature f = get(k);
+                if (f == null || f.managerOnly || !seen.add(k)) continue;
+                String label = f.label.replace('\t', ' ');
+                out.add(k + "\t" + c.category + "\t" + label + "\t" + f.type + "\t" + f.min + "\t" + f.max + "\t"
+                    + String.join(";", f.options));
+            }
+        }
+        return out;
+    }
+
     public static List<Component> components() {
         return COMPONENTS;
     }
