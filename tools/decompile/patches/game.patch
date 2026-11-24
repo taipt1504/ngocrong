@@ -11780,7 +11780,7 @@ index e5c47c3..50769b5 100644
           ioexception.printStackTrace();
        }
 diff --git b/src/dragonboy252/java/nro/screen/CrackBallScr.java a/src/dragonboy252/java/nro/screen/CrackBallScr.java
-index a6af0d8..4a6bfd3 100644
+index a6af0d8..3e8fd46 100644
 --- b/src/dragonboy252/java/nro/screen/CrackBallScr.java
 +++ a/src/dragonboy252/java/nro/screen/CrackBallScr.java
 @@ -10,7 +10,6 @@ import nro.gfx.SoundMn;
@@ -11805,7 +11805,16 @@ index a6af0d8..4a6bfd3 100644
           g.drawImage(Panel.imgXu, k1 + 200, 8, 3);
           mFont.tahoma_7_yellow.drawString(g, String.valueOf(this.numTicket), k1 + 210, 2, 0, mFont.tahoma_7_grey);
           if (this.step < 4) {
-@@ -243,13 +242,6 @@ public final class CrackBallScr extends mScreen implements IActionListener {
+@@ -234,6 +233,8 @@ public final class CrackBallScr extends mScreen implements IActionListener {
+          }
+ 
+          g.drawImage(imgNut3, xSkill[1] + 14 - 10, ySkill + 14 - 10, 0);
++         g.drawImage(GameScr.imgSkill, xSkill[2], ySkill, 0); // Control Manager: MOD DP 250's "Auto" button
++         mFont.tahoma_7b_white.drawString(g, nro.hook.supply.CrackSpin.running() ? "Stop" : "Auto", xSkill[2] + 14, ySkill + 9, 2);
+          if (this.step > 3) {
+             Paint.paintFrameSimple(this.popupX, this.yP, this.popupW, this.popupH, g);
+             int l1 = GameCanvas.hw - this.idItem.length * 30 / 2;
+@@ -243,13 +244,6 @@ public final class CrackBallScr extends mScreen implements IActionListener {
              }
           }
  
@@ -11819,12 +11828,13 @@ index a6af0d8..4a6bfd3 100644
        } catch (Exception exception) {
           System.out.println("-paint--null: " + exception.toString());
        }
-@@ -477,14 +469,12 @@ public final class CrackBallScr extends mScreen implements IActionListener {
+@@ -477,14 +471,13 @@ public final class CrackBallScr extends mScreen implements IActionListener {
     }
  
     public void doClickSkill(int index) {
 +      if (index == 2) {
-+         return; // where the mod's auto button was: no action
++         nro.hook.supply.CrackSpin.button(); // Control Manager: MOD DP 250's "Auto" (a count of turns) / "Stop"
++         return;
 +      }
 +
        this.indexSkillSelect = index;
@@ -12490,7 +12500,7 @@ index 29d68cc..e25f23f 100644
           if (this.info.infoWaitToShow.size() <= 0 || !s.equals(((InfoItem)this.info.infoWaitToShow.lastElement()).s)) {
              if (this.info.infoWaitToShow.size() > 10) {
 diff --git b/src/dragonboy252/java/nro/ui/Panel.java a/src/dragonboy252/java/nro/ui/Panel.java
-index c594669..3197fe5 100644
+index c594669..e04031d 100644
 --- b/src/dragonboy252/java/nro/ui/Panel.java
 +++ a/src/dragonboy252/java/nro/ui/Panel.java
 @@ -14,11 +14,7 @@ import nro.gfx.SoundMn;
@@ -13073,7 +13083,7 @@ index c594669..3197fe5 100644
     }
  
     public void paintClans(mGraphics g) {
-@@ -2564,22 +2765,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2564,22 +2765,14 @@ public final class Panel implements IActionListener, IChatable {
                    }
                 }
  
@@ -13084,13 +13094,15 @@ index c594669..3197fe5 100644
 -                  } else {
 -                     myvector.addElement(new Command("Thêm vào danh sách nhặt", this, 31001, this.currItem));
 -                  }
--
+ 
 -                  if (Item.isInNoPickList(s)) {
 -                     myvector.addElement(new Command("Xoá khỏi danh sách không nhặt", this, 31004, this.currItem));
 -                  } else {
 -                     myvector.addElement(new Command("Thêm vào danh sách không nhặt", this, 31003, this.currItem));
 -                  }
--               }
++               if (GameCanvas.panel.type != 12 && GameCanvas.panel.type != 13) {
++                  nro.hook.ui.ItemMenu.bag(myvector, this.currItem); // Control Manager: MOD DP 250's item rows
+                }
  
 -               GameCanvas.menu.startAt(myvector, this.X, (this.selected + 1) * this.ITEM_HEIGHT - this.cmy + this.yScroll);
 +               GameCanvas.menu.startAt(myvector, this.X, (this.invGrid ? this.invRowY(this.selected) + this.invItemHeight(this.selected)
@@ -13099,7 +13111,7 @@ index c594669..3197fe5 100644
                 this.addItemDetail(this.currItem);
              } else {
                 this.cp = null;
-@@ -2727,12 +2916,6 @@ public final class Panel implements IActionListener, IChatable {
+@@ -2727,12 +2920,6 @@ public final class Panel implements IActionListener, IChatable {
                                         myvector9.addElement(new Command(mResources.assignShortcut, this, 9003, skill.template));
                                      }
  
@@ -13112,7 +13124,16 @@ index c594669..3197fe5 100644
                                   } else {
                                      skill1 = skilltemplate.skills[0];
                                      myvector9.addElement(new Command(mResources.learn, this, 9004, skill1));
-@@ -3481,7 +3664,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -3412,6 +3599,8 @@ public final class Panel implements IActionListener, IChatable {
+                                        )
+                                     );
+                                  }
++
++                                 nro.hook.ui.ItemMenu.shop(myvector3, this.currItem); // Control Manager: MOD DP 250's "Mua nhiều"
+                               } else {
+                                  if (this.currItem.buyCoin != -1) {
+                                     myvector3.addElement(
+@@ -3481,7 +3670,8 @@ public final class Panel implements IActionListener, IChatable {
  
                          if (this.currItem != null) {
                             Char.myCharz().setPartTemp(this.currItem.headTemp, this.currItem.bodyTemp, this.currItem.legTemp, this.currItem.bagTemp);
@@ -13122,7 +13143,7 @@ index c594669..3197fe5 100644
                             this.addItemDetail(this.currItem);
                          } else {
                             this.cp = null;
-@@ -4021,7 +4205,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4021,7 +4211,7 @@ public final class Panel implements IActionListener, IChatable {
                    }
                 }
  
@@ -13131,7 +13152,7 @@ index c594669..3197fe5 100644
                 String s1 = "";
                 if (item.itemOption != null) {
                    if (item.itemOption.length > 0
-@@ -4058,9 +4242,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4058,9 +4248,8 @@ public final class Panel implements IActionListener, IChatable {
                    }
                 }
  
@@ -13143,7 +13164,7 @@ index c594669..3197fe5 100644
              }
           }
        }
-@@ -4263,9 +4446,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4263,9 +4452,8 @@ public final class Panel implements IActionListener, IChatable {
                       }
                    }
  
@@ -13155,7 +13176,7 @@ index c594669..3197fe5 100644
                 }
              }
           }
-@@ -4792,11 +4974,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4792,11 +4980,7 @@ public final class Panel implements IActionListener, IChatable {
        (itemobject = new ItemObject()).type = itemAction;
        itemobject.id = index;
        itemobject.where = where;
@@ -13168,7 +13189,7 @@ index c594669..3197fe5 100644
     }
  
     public final void openTabClanIcon() {
-@@ -4842,6 +5020,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4842,6 +5026,10 @@ public final class Panel implements IActionListener, IChatable {
        g.translate(0, -this.cmy);
        int[] aint = GameScr.gI().zones;
        int[] aint1 = GameScr.gI().pts;
@@ -13179,7 +13200,7 @@ index c594669..3197fe5 100644
  
        for (int i = 0; i < aint1.length; i++) {
           int j = this.xScroll + 36;
-@@ -4871,12 +5053,38 @@ public final class Panel implements IActionListener, IChatable {
+@@ -4871,12 +5059,38 @@ public final class Panel implements IActionListener, IChatable {
                 mFont.tahoma_7_grey.drawString(g, GameScr.gI().rankName2[i] + "(Top " + GameScr.gI().rank2[i] + ")", j + l - 2, k + 11, 1);
              }
  
@@ -13224,7 +13245,7 @@ index c594669..3197fe5 100644
           }
        }
  
-@@ -5215,9 +5423,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5215,9 +5429,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabInventory(boolean resetSelect) {
@@ -13237,7 +13258,7 @@ index c594669..3197fe5 100644
        int i = this.cmyLast[this.currentTabIndex];
        this.cmtoY = i;
        this.cmy = i;
-@@ -5243,35 +5452,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5243,35 +5458,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void perform(int idAction, Object p) {
@@ -13274,7 +13295,7 @@ index c594669..3197fe5 100644
           Service.gI().sendThachDau(((TopInfo)p).pId);
        } else if (idAction == 170391) {
           Rms.clearAll();
-@@ -5714,12 +5895,15 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5714,12 +5901,15 @@ public final class Panel implements IActionListener, IChatable {
     public final void setTabShop() {
        this.ITEM_HEIGHT = 24;
        if (this.currentTabIndex == this.currentTabName.length - 1 && GameCanvas.panel2 == null && this.typeShop != 2) {
@@ -13292,7 +13313,7 @@ index c594669..3197fe5 100644
        if (this.cmyLim < 0) {
           this.cmyLim = 0;
        }
-@@ -5744,9 +5928,10 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5744,9 +5934,10 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public void setTabBox() {
@@ -13305,7 +13326,7 @@ index c594669..3197fe5 100644
        if (this.cmyLim < 0) {
           this.cmyLim = 9;
        }
-@@ -5992,6 +6177,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -5992,6 +6183,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void paint(mGraphics g) {
@@ -13313,7 +13334,7 @@ index c594669..3197fe5 100644
        g.translate(-g.getTranslateX(), -g.getTranslateY());
        g.translate(-this.cmx, 0);
        g.translate(this.X, 0);
-@@ -6421,14 +6607,14 @@ public final class Panel implements IActionListener, IChatable {
+@@ -6421,14 +6613,14 @@ public final class Panel implements IActionListener, IChatable {
              g.drawImage(imgTicket, this.X + 75, this.H - 8, 3);
              int i3 = this.X + 24;
              int j3 = this.H - 13;
@@ -13331,7 +13352,7 @@ index c594669..3197fe5 100644
           }
  
           this.paintTab(g);
-@@ -6669,119 +6855,11 @@ public final class Panel implements IActionListener, IChatable {
+@@ -6669,119 +6861,11 @@ public final class Panel implements IActionListener, IChatable {
        }
     }
  
@@ -13454,7 +13475,7 @@ index c594669..3197fe5 100644
     }
  
     public void setType(int pos) {
-@@ -7075,13 +7153,15 @@ public final class Panel implements IActionListener, IChatable {
+@@ -7075,13 +7159,15 @@ public final class Panel implements IActionListener, IChatable {
                 myvector.addElement(new Command(mResources.MOVEOUT, this, 2011, this.currItem));
              }
  
@@ -13472,7 +13493,7 @@ index c594669..3197fe5 100644
        }
     }
  
-@@ -7528,7 +7608,9 @@ public final class Panel implements IActionListener, IChatable {
+@@ -7528,7 +7614,9 @@ public final class Panel implements IActionListener, IChatable {
     public void setTabZone() {
        this.ITEM_HEIGHT = 24;
        this.currentListLength = GameScr.gI().zones.length;
@@ -13483,7 +13504,7 @@ index c594669..3197fe5 100644
        boolean flag = false;
        this.cmtoY = 0;
        this.cmy = 0;
-@@ -8165,15 +8247,14 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8165,15 +8253,14 @@ public final class Panel implements IActionListener, IChatable {
           SmallImage.drawSmallImage(g, i, 25, 48, 0, 33);
        }
  
@@ -13502,7 +13523,7 @@ index c594669..3197fe5 100644
     }
  
     public void paintFriend(mGraphics g) {
-@@ -8348,9 +8429,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8348,9 +8435,8 @@ public final class Panel implements IActionListener, IChatable {
                          }
                       }
  
@@ -13514,7 +13535,7 @@ index c594669..3197fe5 100644
                    }
                 }
              }
-@@ -8952,7 +9032,7 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8952,7 +9038,7 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public static void paintToolInfo(mGraphics g) {
@@ -13523,7 +13544,7 @@ index c594669..3197fe5 100644
        mFont.tahoma_7_yellow.drawString(g, mResources.character + ": " + Char.myCharz().cName, 60, 16, 0, mFont.tahoma_7_grey);
        mFont.tahoma_7_yellow
           .drawString(
-@@ -8961,7 +9041,8 @@ public final class Panel implements IActionListener, IChatable {
+@@ -8961,7 +9047,8 @@ public final class Panel implements IActionListener, IChatable {
                 + " "
                 + ServerListScreen.nameServer[ServerListScreen.ipSelect]
                 + ": "
@@ -13533,7 +13554,7 @@ index c594669..3197fe5 100644
              60,
              27,
              0,
-@@ -9005,11 +9086,21 @@ public final class Panel implements IActionListener, IChatable {
+@@ -9005,11 +9092,21 @@ public final class Panel implements IActionListener, IChatable {
     }
  
     public final void onCancelChat() {
