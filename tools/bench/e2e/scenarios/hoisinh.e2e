@@ -2,7 +2,7 @@
 # alive again where it died. The VT15 test accounts know no Tự phát nổ (14, the old bomb death): block 0, a weak
 # character (power ~400k), trains in Thung lũng Nappa (68), whose mobs (and those of Vách núi đen on the way) kill it every ~15 s (2026-11-08). Each revive is 1 gem: the run is cut to ~75 s, 2-4 revives (one 2026-11-08 run spent 10).
 #card hoisinh
-#block 0
+#block 1
 #group Rev hoisinh=1,farm=1
 #expect \[deadhome\] \d+ dead \d+ s: Hồi sinh \(1 ngọc\)
 # a revive the server took: the gem count of the next death's first revive is lower. When the server stops taking

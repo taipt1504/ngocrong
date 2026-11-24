@@ -2141,13 +2141,13 @@ public class Char implements IMapObject {
       // fused or split is game state, not an effect: "Xoá hiệu ứng" (hideFusion) skipped it too, so Tự hợp thể never
       // saw the fusion and used the Porata earring again 10 s later, which split it (user report 2026-11-07)
       this.isNhapThe = fusion != 1;
+      if ((fusion == 4 || fusion == 5) && this.me) {
+         Service.gI().funsion(fusion); // the stock reply, also with the effect hidden (as MOD DP 250 does)
+      }
+
       if (!HideObjects.hideFusion) {
          this.tFusion = 0;
          if (fusion == 4 || fusion == 5) {
-            if (this.me) {
-               Service.gI().funsion(fusion);
-            }
-
             EffecMn.addEff(new Effect(34, this.cx, this.cy + 12, 2, 1, -1));
          }
 

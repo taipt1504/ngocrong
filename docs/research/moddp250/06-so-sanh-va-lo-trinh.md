@@ -35,10 +35,11 @@ Nguyên tắc chọn: tính năng nào DP có thì làm theo cách DP làm (hàn
 Manager để bật cho nhiều tài khoản. Tàn sát giữ thuật toán của mình; phần DP làm trong Tàn sát (nhặt trước khi chọn
 quái, lọc HP hiện tại, bộ skill mặc định, Go back, về nhà khi hết KI) được xét như tuỳ chọn bổ sung, không thay lõi.
 
-### Đợt 0: sửa lỗi đã xác nhận
+### Đợt 0: sửa lỗi đã xác nhận (xong 2026-11-24)
 
-1. B1: bỏ cạnh NPC 45→46 sai trong `MapLinks`.
-2. B2: luôn gửi gói `FUSION` khi hợp thể, chỉ ẩn hiệu ứng.
+1. B1: bỏ cạnh NPC 45→46 sai trong `MapLinks`; 45→46 và 46→47 đi bộ tới (100, 576) như DP (`MapStep.toPoint`). E2E
+   `thandien.e2e` pass trên Vũ trụ 15 (47→46→45 lên, 45→46→47 xuống, không qua Hành tinh Kaio).
+2. B2: luôn gửi gói `FUSION` khi hợp thể, chỉ ẩn hiệu ứng (`Char.setFusion`). E2E `petfuse.e2e` (fx=1) pass.
 
 ### Đợt 1: di chuyển và bản đồ (02)
 
@@ -74,8 +75,7 @@ quái, lọc HP hiện tại, bộ skill mặc định, Go back, về nhà khi h
 17. Thông báo boss theo DP: lớp phủ 5 dòng, bấm để đi tới map, danh sách boss trong khu, nhóm theo họ boss; lịch sử
     boss.
 18. Tự tắt game theo sức mạnh đệ, thời gian online, mốc giờ, thông báo bảo trì.
-19. Auto Captcha theo DP: gửi ảnh captcha tới dịch vụ giải và gõ đáp án. Cần key API và dịch vụ của người dùng chọn;
-    cấu hình key ở Control Manager.
+19. ~~Auto Captcha~~: không làm (người dùng 2026-11-24).
 20. Proxy SOCKS5 / HTTP cho từng tài khoản (không khoá nhà cung cấp như DP).
 
 ### Đợt 4: hiển thị (05)
@@ -87,6 +87,11 @@ quái, lọc HP hiện tại, bộ skill mặc định, Go back, về nhà khi h
 23. Lưu cài đặt theo tài khoản / toàn bộ / hành tinh với "Reload (theo toàn bộ)", nối vào nhóm mod của Control
     Manager.
 
+### Đợt 5: menu mod trong game (người dùng 2026-11-24: làm lại menu mod cho game)
+
+24. Menu chính kiểu DP (phím `x` và nút), bảng cài đặt cho từng tính năng, phím tắt và lệnh chat của DP. Menu đọc và ghi
+    cùng giá trị với Control Manager (một nguồn cài đặt), để chỉnh được ở cả hai nơi.
+
 ## 4. Tàn sát: giữ của mình
 
 Thuật toán Tàn sát của mình (`FarmEngine`, `CombatCore`, `MoveCore`, `TANSAT.md`) được giữ. Không thay bằng cách DP
@@ -97,9 +102,7 @@ có thể thêm quanh Tàn sát, mỗi ý đo bằng benchmark trước khi ch�
 - toạ độ người và boss theo server (01 §8.2);
 - khôi phục thanh skill theo tài khoản (01 §6.6).
 
-## 5. Câu hỏi cho người dùng
+## 5. Quyết định của người dùng
 
-1. Thứ tự đợt: đề xuất 0 → 1 → 2 → 3 → 4. Có muốn ưu tiên đợt nào trước không?
-2. Auto Captcha: dùng dịch vụ nào (DP dùng `vietanhnd.site` với key mua ở `dungpham.com.vn`)?
-3. Menu và phím tắt trong game: có muốn làm lại menu trong game như DP, hay chỉ làm phím tắt / lệnh chat và giữ cài đặt
-   ở Control Manager?
+Đã chốt (2026-11-24): làm theo thứ tự 0 → 5; không làm Auto Captcha; làm lại menu mod trong game. Test chỉ trên một
+tài khoản (khối 1 của `docs/account.md`) ở Vũ trụ 15; các kịch bản cần hai tài khoản (`flag`, `bossscan`) tạm không chạy được.

@@ -1,7 +1,7 @@
 # DoD: Đánh siêu quái off: a super mob that comes up is left out (NOPICK ... super=true) while the others are farmed.
 # Opportunistic: runs 15 min in Rừng băng and passes once a super mob appears.
 #card farmsuper
-#block 2
+#block 1
 #group NoSuper farm=1,farmsuper=0
 #expect super=true
 wait|3

@@ -1,6 +1,6 @@
 # DoD: Item dùng tự động uses a listed buff item (Cuồng nộ, 381) when its effect is not on, and again when it ends.
 #card items
-#block 3
+#block 1
 #group Items farm=0,itemusems=381:0
 #expect \[driver\] profile .* bag .* 381x(\d+)[\s\S]*\[driver\] profile .* bag .* 381x(?!\1\b)\d+
 wait|3

@@ -2,7 +2,7 @@
 # set, +N), the trip starts by itself: home, the chest, the worth-keeping stacks into it, back to the farm map. The bag
 # is filled first from the account's own chest (the panel's "Lấy", worth-keeping stacks first): nothing bought or dropped.
 #card stashfull
-#block 2
+#block 1
 #group Idle farm=0
 #group Farm farm=1,stashfull=1
 #expect \[driver\] boxfill \d+ valuable

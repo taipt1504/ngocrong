@@ -133,4 +133,37 @@ public class MapRouteTest {
       assertTrue(Travel.retryStuck(2));
       assertFalse(Travel.retryStuck(3));
    }
+
+   /**
+    * Thần điện (45): NPC 19's option 3 goes to Hành tinh Kaio (48) only; the way down to Tháp Karin (46), and from there
+    * to Rừng Karin (47), is a walk to (100, 576) (MOD DP 250 AutoMap). Up stays the exits.
+    */
+   @Test
+   public void thanDienGoesDownOnFootAndKaioByTheNpc() {
+      java.util.Vector from45 = (java.util.Vector)MapLinks.mapLinks.get(new Integer(45));
+      int down = 0, kaio = 0;
+      for (int i = 0; i < from45.size(); i++) {
+         MapStep st = (MapStep)from45.elementAt(i);
+         if (st.mapId == 46) {
+            down++;
+            assertEquals(100, st.pointX);
+            assertEquals(576, st.pointY);
+            assertEquals(-1, st.npcId);
+         }
+         if (st.mapId == 48) {
+            kaio++;
+            assertEquals(19, st.npcId);
+         }
+      }
+      assertEquals(1, down);
+      assertEquals(1, kaio);
+      java.util.Vector from46 = (java.util.Vector)MapLinks.mapLinks.get(new Integer(46));
+      boolean up = false, toKarin = false;
+      for (int i = 0; i < from46.size(); i++) {
+         MapStep st = (MapStep)from46.elementAt(i);
+         up |= st.mapId == 45 && st.pointX < 0;
+         toKarin |= st.mapId == 47 && st.pointX == 100;
+      }
+      assertTrue(up && toKarin);
+   }
 }

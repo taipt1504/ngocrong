@@ -3,7 +3,7 @@
 # 21 gold picks for 7 requests, all of them HomeHeal's and PickCore's), so no list can leave it. The server also
 # added 225 and 901 with no request (21:32 run: 3 and 6 picks, 0 requests): the card controls the requests only.
 #card nopick
-#block 2
+#block 1
 #group NoGold farm=1,anhat=1,nopickids=225,901
 # what the client asks for ([pickreq], -Dnro.farmtrace): never a listed item, other items still
 #expect \[pickreq\] \d+ \S+ (?!225$|901$)\d+$

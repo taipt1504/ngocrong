@@ -1,5 +1,6 @@
 # Not a card: what the account can test (gender, pet, clan, gems, TDLT, learned skills, bag item ids).
 #card profile
+#block 1
 #expect \[driver\] profile gender
 wait|3
 addfile|Acc|{cred}|{server}

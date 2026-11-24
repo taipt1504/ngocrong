@@ -45,7 +45,7 @@ def account(block):
 
 
 def parse(path):
-    sc = {'card': os.path.basename(path).rsplit('.', 1)[0], 'block': 0, 'groups': [], 'expect': [], 'forbid': [],
+    sc = {'card': os.path.basename(path).rsplit('.', 1)[0], 'block': 1, 'groups': [], 'expect': [], 'forbid': [],
           'steps': []}
     for line in open(path, encoding='utf-8').read().splitlines():
         if line.startswith('#card '):

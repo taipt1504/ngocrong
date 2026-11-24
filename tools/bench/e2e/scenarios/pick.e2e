@@ -1,6 +1,6 @@
 # DoD: Tàn sát picks its own drops (Rừng băng, where its own drops fall) (Item cần auto nhặt empty = every item): picks rise while farming.
 #card pick pickhist
-#block 2
+#block 1
 #group Pick farm=1,anhat=1
 #expect[pick] RUNNING IN_GAME .* picks [1-9]
 #expect[pick] \[pick\] \d+ picked \d+

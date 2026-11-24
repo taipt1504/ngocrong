@@ -18,6 +18,9 @@ public final class MapStep {
    public int[] menuSelects;
    public int waypointDir;
    public int menuIndex = 0;
+   /** A step that walks to a point instead of an exit (pointX >= 0): the way down from Thần điện and Tháp Karin. */
+   public int pointX = -1;
+   public int pointY = -1;
 
    public Waypoint findWaypoint() {
       return this.findWaypoint(0);
@@ -66,8 +69,18 @@ public final class MapStep {
       return waypoint != null ? waypoint : waypoint1;
    }
 
+   /** A step to toMapId by walking to (x, y), where the map has no exit of its own (MOD DP 250 AutoMap.cir). */
+   public static MapStep toPoint(int toMapId, int x, int y) {
+      MapStep s = new MapStep(toMapId, -1, null, 0);
+      s.pointX = x;
+      s.pointY = y;
+      return s;
+   }
+
    public void process() {
-      if (this.menuSelects == null && this.npcId == -1) {
+      if (this.pointX >= 0) {
+         MoveCore.go(this.pointX, this.pointY, 12, System.currentTimeMillis()); // the stock map change follows there
+      } else if (this.menuSelects == null && this.npcId == -1) {
          Waypoint waypoint = this.findWaypoint(this.waypointDir);
          // into the exit by MoveCore (mapmove: one teleport onto its ground, or the stock walk with the stuck
          // recovery); inside it the stock map change starts by itself (Char.isInWaypoint). Then, and for doors, the

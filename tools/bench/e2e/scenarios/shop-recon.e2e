@@ -1,6 +1,6 @@
 # Not a card: Bà Hạt Mít (21) in Siêu thị (84): her menu and her charm shop, for Bùa x2 tn,sm đệ tử (1628).
 #card shop-recon
-#block 3
+#block 1
 #group Idle farm=0
 #expect \[driver\] menu
 wait|3

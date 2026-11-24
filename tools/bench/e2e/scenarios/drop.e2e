@@ -1,7 +1,7 @@
 # DoD: Item auto bỏ trong hành trang drops a listed item from the bag by itself, confirming the game's prompt
 # (Đậu thần cấp 5, 63, a stack in the bag of block 3; spend approved 2026-11-07; Áo len Pico (4) is one the server refuses).
 #card drop
-#block 3
+#block 1
 #group Drop farm=0,drop=1,dropids=63
 #expect \[driver\] profile .* bag .* 63x\d+[\s\S]*\[driver\] profile (?!.* 63x)
 #expect Item auto bỏ trong hành trang — lần thứ 1

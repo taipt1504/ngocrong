@@ -96,7 +96,11 @@ public final class MapLinks {
       addWaypointChain(new int[]{80, 105});
       addWaypointChain(new int[]{109, 108, 107, 110, 106});
       addWaypointChain(new int[]{3, 27, 28, 29, 30});
-      addWaypointChain(new int[]{47, 46, 45});
+      // up through the exits, down by walking to (100, 576): Thần điện and Tháp Karin have no exit down (MOD DP 250)
+      addLink(47, new MapStep(46, -1, null, 2));
+      addLink(46, new MapStep(45, -1, null, 2));
+      addLink(45, MapStep.toPoint(46, 100, 576));
+      addLink(46, MapStep.toPoint(47, 100, 576));
       addWaypointChain(new int[]{42, 0, 1, 2, 3, 4, 5, 6});
       addWaypointChain(new int[]{11, 31, 32, 33, 34});
       addWaypointChain(new int[]{43, 7, 8, 9, 11, 12, 13, 10});
@@ -156,7 +160,6 @@ public final class MapLinks {
       addNpcLink(27, 53, 25, 0);
       addNpcLink(28, 102, 38, 1);
       addNpcLink(29, 102, 38, 1);
-      addNpcLink(45, 46, 19, 3);
       addNpcLink(52, 127, 44, 0);
       addNpcLink(52, 129, 23, 3);
       addNpcLink(52, 113, 23, 2);
@@ -169,6 +172,15 @@ public final class MapLinks {
       addNpcLink(131, 80, 60, 1);
       addNpcLinkMenus(0, 123, 49, new int[]{0});
       addNpcLinkMenus(123, 0, 49, new int[]{0});
+   }
+
+   private static void addLink(int fromMapId, MapStep step) {
+      Integer integer = new Integer(fromMapId);
+      if (!mapLinks.containsKey(integer)) {
+         mapLinks.put(integer, new Vector());
+      }
+
+      ((Vector)mapLinks.get(integer)).addElement(step);
    }
 
    private static void addNpcLink(int fromMapId, int toMapId, int npcId, int menuSelect) {

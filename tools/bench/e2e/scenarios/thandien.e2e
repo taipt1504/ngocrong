@@ -1,0 +1,23 @@
+# DoD: Auto map Thần điện: up 47 -> 46 -> 45 by the exits, down 45 -> 46 -> 47 by walking to (100, 576) (MOD DP 250);
+# never NPC 19's option 3, which goes to Hành tinh Kaio (48).
+#card mapgoal-thandien
+#block 1
+#group Idle farm=0,mapcs194=0,mapcs193=0
+#expect \[driver\] waitmap 45 ok
+#expect \[driver\] waitmap 46 ok
+#expect \[driver\] waitmap 47 ok
+#forbid Hành tinh Kaio
+wait|3
+addfile|Acc|{cred}|{server}
+assign|Acc|Idle
+login|Acc
+waitgame|Acc|900
+goto|Acc|45
+waitmap|1|45|300
+goto|Acc|46
+waitmap|1|46|180
+goto|Acc|47
+waitmap|1|47|180
+assign|Acc|Bench idle
+logout|Acc
+wait|5

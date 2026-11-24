@@ -2,7 +2,7 @@
 # (Namek, task 25, knows 2 3 7 17): the list holds Đấm Demon (2), not a stronger skill the stock choice would take.
 # Block 0 (task 12) never reached a boss in three 15 min runs (2026-11-08): too weak and too far.
 #card bossskill
-#block 3
+#block 1
 #group Bs farm=0,akb=1,bosshunt=1,bossskill1=2,bossnames=Broly,Số 1,Số 2,Số 3,Số 4,Kuku,Mập đầu đinh,Rambo,Fide,Cell,Xên
 #expect \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,2,
 #forbid \[ctrace\] A,\d+,akb,[^,]*,c,[^,]*,[^,]*,\d+,\d+,-?\d+,\d+,(?!2,)\d+,

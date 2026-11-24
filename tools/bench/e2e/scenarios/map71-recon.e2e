@@ -1,6 +1,6 @@
 # Not a card: why Travel sticks in Căn cứ Raspberry (71) on the way to 72 (bossskill runs 2026-11-08, three times).
 #card map71-recon
-#block 3
+#block 1
 #group Idle farm=0
 #expect \[driver\] waypoints map 71
 wait|3

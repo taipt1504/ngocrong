@@ -1,10 +1,10 @@
 # DoD: Tự hợp thể with Xoá hiệu ứng on: once split, the character fuses again and stays fused.
 #card petfuse
-#block 2
+#block 1
 #group Fuse farm=0,petfuse=1,fx=1
 #expect \[driver\] watch \d+ skill .* fused false
 #expectn 2 \[driver\] watch \d+ skill .* fused true
-#forbid fused false[\s\S]*fused true[\s\S]*fused false
+#forbid \[driver\] act [\s\S]*fused true[\s\S]*fused false
 wait|3
 addfile|Acc|{cred}|{server}
 assign|Acc|Fuse

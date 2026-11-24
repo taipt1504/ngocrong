@@ -1,7 +1,7 @@
 # DoD: Thông báo boss: a boss in the map is reported to the manager (Nhật ký "boss trong map"); Đi săn boss takes the
 # character where one is.
 #card bossnotice
-#block 2
+#block 1
 #group Notice farm=0,view1=1,bosshunt=1,bossnames=Broly,Số 1,Số 2,Số 3,Số 4,Kuku,Mập đầu đinh,Rambo,Fide,Cell,Xên
 #expect WARN Acc: \(slot 1\) boss trong map
 wait|3
